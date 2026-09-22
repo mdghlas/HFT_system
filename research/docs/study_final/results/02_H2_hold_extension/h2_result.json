@@ -1,0 +1,612 @@
+{
+ "definition": "H2 (secondary): the one-slot hold extension. PRE_REGISTRATION.md sections 2.1-2.2.\n\nBase policies, pure (no fill rule, no protect): lane C good -> hold_6; lane C unknown -> hold_6;\nlane W hot x active x >= 2 SOL -> hold_7. Size 1 SOL, fill position 1 (positions[\"1\"] reserves), our own\nfill priced on the constant product (study_v3.py simulate). At the base exit slot k: defer by one slot when\nprice_end_k >= 1.10 x price_end_{k-1} (integer form) OR the slot's net flow > 0; primary arm reads all-wallet\nflow (buys_all - sells_all > 0, micro-SOL integers), secondary arm net_lam_k > 0. One deferral at most;\nfire slot min(k+1, 20). Effect = pnl(defer) - pnl(base) per SOL, paired, CR1 clustered on creator / mint.\nDiscordant = rows on which the condition fired. Split at the in-scope median; the adoption bar of section 6\napplies to the primary cell and the primary arm; the family-wise permutation runs over the two arms.",
+ "median_slot": 447073190,
+ "cells": {
+  "primary: lane C x class good (hold_6)": {
+   "derive (s < median)": {
+    "n": 4469,
+    "clusters": 985,
+    "base_mean": 0.05289298890969455,
+    "fired_all": 880,
+    "fired_net": 1108,
+    "fired_price_only": 165,
+    "arm_all_wallet": {
+     "mean": -0.0010490668838134922,
+     "se": 0.0006708785709969966,
+     "n": 4469,
+     "clusters": 985,
+     "discordant": 589,
+     "t": -1.56372096108908
+    },
+    "arm_net_lam": {
+     "mean": -0.0009300836953569024,
+     "se": 0.000764714853715912,
+     "n": 4469,
+     "clusters": 985,
+     "discordant": 763,
+     "t": -1.2162490251594147
+    },
+    "signflip": {
+     "t_obs": {
+      "all_wallet": -1.56372096108908,
+      "net_lam": -1.2162490251594147
+     },
+     "p_familywise": {
+      "all_wallet": 0.961,
+      "net_lam": 0.926
+     },
+     "draws": 1000,
+     "clusters": 985
+    }
+   },
+   "confirm (s > median)": {
+    "n": 4537,
+    "clusters": 990,
+    "base_mean": 0.0807187260716167,
+    "fired_all": 815,
+    "fired_net": 982,
+    "fired_price_only": 231,
+    "arm_all_wallet": {
+     "mean": 0.0010547653749118353,
+     "se": 0.0009407418319038316,
+     "n": 4537,
+     "clusters": 990,
+     "discordant": 543,
+     "t": 1.1212059878077794
+    },
+    "arm_net_lam": {
+     "mean": 0.0019702761898198144,
+     "se": 0.0009917415359919847,
+     "n": 4537,
+     "clusters": 990,
+     "discordant": 685,
+     "t": 1.9866831410353858
+    },
+    "signflip": {
+     "t_obs": {
+      "all_wallet": 1.1212059878077794,
+      "net_lam": 1.9866831410353858
+     },
+     "p_familywise": {
+      "all_wallet": 0.152,
+      "net_lam": 0.032
+     },
+     "draws": 1000,
+     "clusters": 990
+    }
+   },
+   "whole window": {
+    "n": 9006,
+    "clusters": 1678,
+    "base_mean": 0.06691090690921052,
+    "fired_all": 1695,
+    "fired_net": 2090,
+    "fired_price_only": 396,
+    "arm_all_wallet": {
+     "mean": 1.0791761293859721e-05,
+     "se": 0.0006097333502372997,
+     "n": 9006,
+     "clusters": 1678,
+     "discordant": 1132,
+     "t": 0.017699148799487054
+    },
+    "arm_net_lam": {
+     "mean": 0.0005310458626096491,
+     "se": 0.0006524796688298953,
+     "n": 9006,
+     "clusters": 1678,
+     "discordant": 1448,
+     "t": 0.8138887508356915
+    },
+    "signflip": {
+     "t_obs": {
+      "all_wallet": 0.017699148799487054,
+      "net_lam": 0.8138887508356915
+     },
+     "p_familywise": {
+      "all_wallet": 0.538,
+      "net_lam": 0.23
+     },
+     "draws": 1000,
+     "clusters": 1678
+    }
+   },
+   "clean period": {
+    "n": 4131,
+    "clusters": 931,
+    "base_mean": 0.04873293264683187,
+    "fired_all": 817,
+    "fired_net": 1027,
+    "fired_price_only": 140,
+    "arm_all_wallet": {
+     "mean": -0.0012879328229060754,
+     "se": 0.0006624668885345392,
+     "n": 4131,
+     "clusters": 931,
+     "discordant": 547,
+     "t": -1.9441467116268196
+    },
+    "arm_net_lam": {
+     "mean": -0.0012554621670328003,
+     "se": 0.0007638459680418238,
+     "n": 4131,
+     "clusters": 931,
+     "discordant": 708,
+     "t": -1.6436064593641457
+    },
+    "signflip": {
+     "t_obs": {
+      "all_wallet": -1.9441467116268196,
+      "net_lam": -1.6436064593641457
+     },
+     "p_familywise": {
+      "all_wallet": 0.987,
+      "net_lam": 0.974
+     },
+     "draws": 1000,
+     "clusters": 931
+    }
+   },
+   "pre-v1": {
+    "n": 5081,
+    "clusters": 1108,
+    "base_mean": 0.051373035060389184,
+    "fired_all": 997,
+    "fired_net": 1258,
+    "fired_price_only": 188,
+    "arm_all_wallet": {
+     "mean": -0.0008714410533556382,
+     "se": 0.0006404290469590657,
+     "n": 5081,
+     "clusters": 1108,
+     "discordant": 665,
+     "t": -1.3607144421282598
+    },
+    "arm_net_lam": {
+     "mean": -0.0005541167221782125,
+     "se": 0.0007183292430446371,
+     "n": 5081,
+     "clusters": 1108,
+     "discordant": 868,
+     "t": -0.7713965810852832
+    },
+    "signflip": {
+     "t_obs": {
+      "all_wallet": -1.3607144421282598,
+      "net_lam": -0.7713965810852832
+     },
+     "p_familywise": {
+      "all_wallet": 0.944,
+      "net_lam": 0.814
+     },
+     "draws": 1000,
+     "clusters": 1108
+    }
+   },
+   "verdict": {
+    "arm_all_wallet": {
+     "derive_diff": -0.0010490668838134922,
+     "confirm_diff": 0.0010547653749118353,
+     "confirm_se": 0.0009407418319038316,
+     "p_familywise": 0.152,
+     "discordant": 543,
+     "provisional": false,
+     "adopt": false
+    },
+    "arm_net_lam": {
+     "derive_diff": -0.0009300836953569024,
+     "confirm_diff": 0.0019702761898198144,
+     "confirm_se": 0.0009917415359919847,
+     "p_familywise": 0.032,
+     "discordant": 685,
+     "provisional": false,
+     "adopt": false
+    }
+   }
+  },
+  "secondary: lane C x class unknown (hold_6)": {
+   "derive (s < median)": {
+    "n": 8385,
+    "clusters": 8340,
+    "base_mean": 0.026784190816854493,
+    "fired_all": 1267,
+    "fired_net": 1417,
+    "fired_price_only": 177,
+    "arm_all_wallet": {
+     "mean": 0.0017323229613088848,
+     "se": 0.00041789246859838747,
+     "n": 8385,
+     "clusters": 8340,
+     "discordant": 734,
+     "t": 4.145379712439185
+    },
+    "arm_net_lam": {
+     "mean": 0.00179770052470483,
+     "se": 0.0004313732666485618,
+     "n": 8385,
+     "clusters": 8340,
+     "discordant": 854,
+     "t": 4.167389738060448
+    },
+    "signflip": {
+     "t_obs": {
+      "all_wallet": 4.145379712439185,
+      "net_lam": 4.167389738060448
+     },
+     "p_familywise": {
+      "all_wallet": 0.0,
+      "net_lam": 0.0
+     },
+     "draws": 1000,
+     "clusters": 8340
+    }
+   },
+   "confirm (s > median)": {
+    "n": 6858,
+    "clusters": 6801,
+    "base_mean": 0.035538724113987306,
+    "fired_all": 932,
+    "fired_net": 1021,
+    "fired_price_only": 154,
+    "arm_all_wallet": {
+     "mean": 0.001420883975823856,
+     "se": 0.00038910950562442054,
+     "n": 6858,
+     "clusters": 6801,
+     "discordant": 518,
+     "t": 3.6516300817264873
+    },
+    "arm_net_lam": {
+     "mean": 0.0015123492369932933,
+     "se": 0.0004031425912306946,
+     "n": 6858,
+     "clusters": 6801,
+     "discordant": 581,
+     "t": 3.751400298282712
+    },
+    "signflip": {
+     "t_obs": {
+      "all_wallet": 3.6516300817264873,
+      "net_lam": 3.751400298282712
+     },
+     "p_familywise": {
+      "all_wallet": 0.001,
+      "net_lam": 0.001
+     },
+     "draws": 1000,
+     "clusters": 6801
+    }
+   },
+   "whole window": {
+    "n": 15243,
+    "clusters": 15140,
+    "base_mean": 0.0307229554531949,
+    "fired_all": 2199,
+    "fired_net": 2438,
+    "fired_price_only": 331,
+    "arm_all_wallet": {
+     "mean": 0.0015922030005100704,
+     "se": 0.0002889430384676499,
+     "n": 15243,
+     "clusters": 15140,
+     "discordant": 1252,
+     "t": 5.51043904346681
+    },
+    "arm_net_lam": {
+     "mean": 0.001669317717440793,
+     "se": 0.00029866763391974717,
+     "n": 15243,
+     "clusters": 15140,
+     "discordant": 1435,
+     "t": 5.589215327862889
+    },
+    "signflip": {
+     "t_obs": {
+      "all_wallet": 5.51043904346681,
+      "net_lam": 5.589215327862889
+     },
+     "p_familywise": {
+      "all_wallet": 0.0,
+      "net_lam": 0.0
+     },
+     "draws": 1000,
+     "clusters": 15140
+    }
+   },
+   "clean period": {
+    "n": 7578,
+    "clusters": 7536,
+    "base_mean": 0.026150670866061286,
+    "fired_all": 1138,
+    "fired_net": 1252,
+    "fired_price_only": 157,
+    "arm_all_wallet": {
+     "mean": 0.001900035259770058,
+     "se": 0.00042718373950744896,
+     "n": 7578,
+     "clusters": 7536,
+     "discordant": 650,
+     "t": 4.44781737703976
+    },
+    "arm_net_lam": {
+     "mean": 0.0020178664622987597,
+     "se": 0.0004392728082519925,
+     "n": 7578,
+     "clusters": 7536,
+     "discordant": 738,
+     "t": 4.5936521095592004
+    },
+    "signflip": {
+     "t_obs": {
+      "all_wallet": 4.44781737703976,
+      "net_lam": 4.5936521095592004
+     },
+     "p_familywise": {
+      "all_wallet": 0.0,
+      "net_lam": 0.0
+     },
+     "draws": 1000,
+     "clusters": 7536
+    }
+   },
+   "pre-v1": {
+    "n": 9709,
+    "clusters": 9654,
+    "base_mean": 0.025841564031622712,
+    "fired_all": 1436,
+    "fired_net": 1601,
+    "fired_price_only": 205,
+    "arm_all_wallet": {
+     "mean": 0.0018126888552103717,
+     "se": 0.0003724855932607661,
+     "n": 9709,
+     "clusters": 9654,
+     "discordant": 838,
+     "t": 4.866467020487855
+    },
+    "arm_net_lam": {
+     "mean": 0.0018851336720517046,
+     "se": 0.00038385481171323486,
+     "n": 9709,
+     "clusters": 9654,
+     "discordant": 967,
+     "t": 4.911059115392892
+    },
+    "signflip": {
+     "t_obs": {
+      "all_wallet": 4.866467020487855,
+      "net_lam": 4.911059115392892
+     },
+     "p_familywise": {
+      "all_wallet": 0.0,
+      "net_lam": 0.0
+     },
+     "draws": 1000,
+     "clusters": 9654
+    }
+   },
+   "verdict": {
+    "arm_all_wallet": {
+     "derive_diff": 0.0017323229613088848,
+     "confirm_diff": 0.001420883975823856,
+     "confirm_se": 0.00038910950562442054,
+     "p_familywise": 0.001,
+     "discordant": 518,
+     "provisional": false,
+     "adopt": true
+    },
+    "arm_net_lam": {
+     "derive_diff": 0.00179770052470483,
+     "confirm_diff": 0.0015123492369932933,
+     "confirm_se": 0.0004031425912306946,
+     "p_familywise": 0.001,
+     "discordant": 581,
+     "provisional": false,
+     "adopt": true
+    }
+   }
+  },
+  "secondary: lane W x hot x active x >= 2 SOL (hold_7)": {
+   "derive (s < median)": {
+    "n": 1078,
+    "clusters": 581,
+    "base_mean": 0.09491531606168829,
+    "fired_all": 390,
+    "fired_net": 415,
+    "fired_price_only": 49,
+    "arm_all_wallet": {
+     "mean": 0.0012821139946428558,
+     "se": 0.001662004340502833,
+     "n": 1078,
+     "clusters": 581,
+     "discordant": 316,
+     "t": 0.7714263816272328
+    },
+    "arm_net_lam": {
+     "mean": 0.0021283564424744886,
+     "se": 0.0018310918912496615,
+     "n": 1078,
+     "clusters": 581,
+     "discordant": 336,
+     "t": 1.1623427817278758
+    },
+    "signflip": {
+     "t_obs": {
+      "all_wallet": 0.7714263816272328,
+      "net_lam": 1.1623427817278758
+     },
+     "p_familywise": {
+      "all_wallet": 0.282,
+      "net_lam": 0.167
+     },
+     "draws": 1000,
+     "clusters": 581
+    }
+   },
+   "confirm (s > median)": {
+    "n": 1725,
+    "clusters": 787,
+    "base_mean": 0.13251577707092754,
+    "fired_all": 567,
+    "fired_net": 606,
+    "fired_price_only": 85,
+    "arm_all_wallet": {
+     "mean": 0.00256139677256522,
+     "se": 0.0017067258153801242,
+     "n": 1725,
+     "clusters": 787,
+     "discordant": 444,
+     "t": 1.500766408689226
+    },
+    "arm_net_lam": {
+     "mean": 0.0026893482232246404,
+     "se": 0.0017211182691396199,
+     "n": 1725,
+     "clusters": 787,
+     "discordant": 474,
+     "t": 1.5625586407661776
+    },
+    "signflip": {
+     "t_obs": {
+      "all_wallet": 1.500766408689226,
+      "net_lam": 1.5625586407661776
+     },
+     "p_familywise": {
+      "all_wallet": 0.087,
+      "net_lam": 0.081
+     },
+     "draws": 1000,
+     "clusters": 787
+    }
+   },
+   "whole window": {
+    "n": 2803,
+    "clusters": 1368,
+    "base_mean": 0.11805509317226184,
+    "fired_all": 957,
+    "fired_net": 1021,
+    "fired_price_only": 134,
+    "arm_all_wallet": {
+     "mean": 0.0020694000424188383,
+     "se": 0.0012297941396375986,
+     "n": 2803,
+     "clusters": 1368,
+     "discordant": 760,
+     "t": 1.6827206893575364
+    },
+    "arm_net_lam": {
+     "mean": 0.0024735975490724235,
+     "se": 0.001271712442270785,
+     "n": 2803,
+     "clusters": 1368,
+     "discordant": 810,
+     "t": 1.9450918830797457
+    },
+    "signflip": {
+     "t_obs": {
+      "all_wallet": 1.6827206893575364,
+      "net_lam": 1.9450918830797457
+     },
+     "p_familywise": {
+      "all_wallet": 0.049,
+      "net_lam": 0.034
+     },
+     "draws": 1000,
+     "clusters": 1368
+    }
+   },
+   "clean period": {
+    "n": 938,
+    "clusters": 522,
+    "base_mean": 0.09782225772669242,
+    "fired_all": 336,
+    "fired_net": 356,
+    "fired_price_only": 41,
+    "arm_all_wallet": {
+     "mean": 0.002462212384688166,
+     "se": 0.0017929610129154188,
+     "n": 938,
+     "clusters": 522,
+     "discordant": 271,
+     "t": 1.3732659923734318
+    },
+    "arm_net_lam": {
+     "mean": 0.003386772495135927,
+     "se": 0.0019939162239913954,
+     "n": 938,
+     "clusters": 522,
+     "discordant": 287,
+     "t": 1.6985530557328685
+    },
+    "signflip": {
+     "t_obs": {
+      "all_wallet": 1.3732659923734318,
+      "net_lam": 1.6985530557328685
+     },
+     "p_familywise": {
+      "all_wallet": 0.133,
+      "net_lam": 0.073
+     },
+     "draws": 1000,
+     "clusters": 522
+    }
+   },
+   "pre-v1": {
+    "n": 1263,
+    "clusters": 677,
+    "base_mean": 0.09871453496308391,
+    "fired_all": 449,
+    "fired_net": 479,
+    "fired_price_only": 53,
+    "arm_all_wallet": {
+     "mean": 0.0016824324172110047,
+     "se": 0.0015040613225273374,
+     "n": 1263,
+     "clusters": 677,
+     "discordant": 364,
+     "t": 1.1185929669303263
+    },
+    "arm_net_lam": {
+     "mean": 0.0022439856066310366,
+     "se": 0.0016431324639468875,
+     "n": 1263,
+     "clusters": 677,
+     "discordant": 389,
+     "t": 1.3656754131927193
+    },
+    "signflip": {
+     "t_obs": {
+      "all_wallet": 1.1185929669303263,
+      "net_lam": 1.3656754131927193
+     },
+     "p_familywise": {
+      "all_wallet": 0.196,
+      "net_lam": 0.122
+     },
+     "draws": 1000,
+     "clusters": 677
+    }
+   },
+   "verdict": {
+    "arm_all_wallet": {
+     "derive_diff": 0.0012821139946428558,
+     "confirm_diff": 0.00256139677256522,
+     "confirm_se": 0.0017067258153801242,
+     "p_familywise": 0.087,
+     "discordant": 444,
+     "provisional": false,
+     "adopt": false
+    },
+    "arm_net_lam": {
+     "derive_diff": 0.0021283564424744886,
+     "confirm_diff": 0.0026893482232246404,
+     "confirm_se": 0.0017211182691396199,
+     "p_familywise": 0.081,
+     "discordant": 474,
+     "provisional": false,
+     "adopt": false
+    }
+   }
+  }
+ }
+}

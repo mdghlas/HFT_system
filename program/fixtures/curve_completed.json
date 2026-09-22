@@ -1,0 +1,52 @@
+{
+ "kind": "curve_completed",
+ "slot": 447836528,
+ "mint": "ExY678iDsPquXQ6mugQv7HK4LYLWov47pPN4dY97pump",
+ "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+ "curve_state": {
+  "virtual_token_reserves": 0,
+  "virtual_sol_reserves": 0,
+  "real_token_reserves": 0,
+  "real_sol_reserves": 0,
+  "token_total_supply": 1000000000000000,
+  "complete": true,
+  "creator": "J3WaY5ycXYocLA9Cpw5vBa8NmCUDzav1afVnqvHnF3Em",
+  "is_mayhem_mode": 0,
+  "is_cashback_coin": 0,
+  "quote_mint": "11111111111111111111111111111111"
+ },
+ "roles": {
+  "mint": "ExY678iDsPquXQ6mugQv7HK4LYLWov47pPN4dY97pump",
+  "bonding_curve": "sm1L48zqiJwsrwefE6MCm4NoxxJfzmBxx24xJNyvfMi",
+  "associated_bonding_curve": "4vYckaNExCsbsXz7xRBExmDLs2jkZFLC2BZTectjBnDJ"
+ },
+ "accounts": {
+  "mint": {
+   "pubkey": "ExY678iDsPquXQ6mugQv7HK4LYLWov47pPN4dY97pump",
+   "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "lamports": 2534920,
+   "data_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf61szih4AwAGAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARIAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9iBqCuZqwN+3esI2gR/X+MfmgrrOA6TS1UADwxlc7vEwCFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAz2IGoK5mrA37d6wjaBH9f4x+aCus4DpNLVQAPDGVzu8OAAAAUGlja2xlIEJpZXIgSnIDAAAAUEJKJAAAAGh0dHBzOi8vbS5yYXBpZGxhdW5jaC5pby9tLzU3aWFRZ0dMNgAAAAA=",
+   "executable": false,
+   "rent_epoch": 9223372036854775807,
+   "absent": false
+  },
+  "bonding_curve": {
+   "pubkey": "sm1L48zqiJwsrwefE6MCm4NoxxJfzmBxx24xJNyvfMi",
+   "owner": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+   "lamports": 1417320,
+   "data_base64": "F7f4N2DYrGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAxqR+jQMAAf07SJbE+SucsUpd4SllwDO4ydFnt2w50O7d19d4fHmmAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+   "executable": false,
+   "rent_epoch": 9223372036854775807,
+   "absent": false
+  },
+  "associated_bonding_curve": {
+   "pubkey": "4vYckaNExCsbsXz7xRBExmDLs2jkZFLC2BZTectjBnDJ",
+   "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "lamports": 1513840,
+   "data_base64": "z2IGoK5mrA37d6wjaBH9f4x+aCus4DpNLVQAPDGVzu8NAMw9uNGd+1brAcl9gdcpEKBNTAkG94XdOdNJ0ojAsQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgcAAAA=",
+   "executable": false,
+   "rent_epoch": 9223372036854775807,
+   "absent": false
+  }
+ }
+}

@@ -1,0 +1,36 @@
+[package]
+name = "pump_copy_executor"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89.0"
+description = "pump.fun copy-trading executor: guard, sell_keep, sell_keep_amm (SPEC_CORE.md)"
+publish = false
+
+# pinocchio 0.11.2 needs rustc 1.89 = platform-tools v1.52; cargo-build-sbf 3.0.15
+# defaults to v1.51 (rustc 1.84.1).  SPEC_CORE §10, facts/pinocchio.md §10.
+[package.metadata.solana]
+tools-version = "v1.52"
+
+[lib]
+# SPEC_CORE §10.  Measured on this crate 2026-09-17: adding "lib" here precludes LTO
+# and grows the ELF from 11,640 to 12,952 bytes (+11%) — and buys nothing, because
+# `cargo test --lib` runs the `#[cfg(test)]` unit tests with "cdylib" alone.
+crate-type = ["cdylib"]
+
+[dependencies]
+# default-features = false: no allocator, no `entrypoint!`, no heap CPI helpers.
+# "cpi" brings in solana-instruction-view (InstructionView / invoke_with_bounds).
+pinocchio = { version = "0.11.2", default-features = false, features = ["cpi"] }
+
+[lints.rust]
+# pinocchio's entrypoint macros expand to `cfg(target_os = "solana")`, which the HOST
+# toolchain does not know about; without this the host test build warns four times.
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+# cargo's release default is `false`; SPEC_CORE §2 makes checked arithmetic mandatory.
+overflow-checks = true
+panic = "abort"

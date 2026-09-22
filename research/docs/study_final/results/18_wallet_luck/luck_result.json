@@ -1,0 +1,550 @@
+{
+ "wallets_before": 36122,
+ "wallets_after": 33287,
+ "wallets_ge5_coins_before": 6172,
+ "persistence": {
+  "wallets": 3739,
+  "spearman": 0.7100441474561321,
+  "by_before_quintile": [
+   {
+    "quintile": 1,
+    "wallets": 747,
+    "before_edge_mean": -0.034114996595182474,
+    "after_edge_mean": -0.02115073078007613,
+    "after_se": 0.0008138708481882406,
+    "share_positive_after": 0.11512717536813923
+   },
+   {
+    "quintile": 2,
+    "wallets": 747,
+    "before_edge_mean": -0.019274147209261943,
+    "after_edge_mean": -0.015393829302945576,
+    "after_se": 0.0007975047869221956,
+    "share_positive_after": 0.1499330655957162
+   },
+   {
+    "quintile": 3,
+    "wallets": 747,
+    "before_edge_mean": -0.004036167882660914,
+    "after_edge_mean": 0.002957698378226582,
+    "after_se": 0.0011987573909182112,
+    "share_positive_after": 0.4444444444444444
+   },
+   {
+    "quintile": 4,
+    "wallets": 747,
+    "before_edge_mean": 0.025180251895296647,
+    "after_edge_mean": 0.02465516023209663,
+    "after_se": 0.0014740126002811672,
+    "share_positive_after": 0.7389558232931727
+   },
+   {
+    "quintile": 5,
+    "wallets": 751,
+    "before_edge_mean": 0.1323777192622171,
+    "after_edge_mean": 0.10062111500613803,
+    "after_se": 0.0039400535362120875,
+    "share_positive_after": 0.9214380825565912
+   }
+  ]
+ },
+ "reliability": {
+  "true_between_wallet_variance": 0.004492855827110545,
+  "observed_variance_before": 0.006163567804454588,
+  "within_wallet_coin_variance": 0.008645416803326644,
+  "true_sd": 0.0670287686527997,
+  "population_mean_before": 0.020146725729190677,
+  "reliability_at_n_coins": {
+   "5": 0.722098961677024,
+   "10": 0.8386265571797635,
+   "20": 0.9122315283709572,
+   "50": 0.9629410467354627,
+   "100": 0.9811206998161408
+  }
+ },
+ "gates": {
+  "G0 >=5 coins": {
+   "by_size": {
+    "flip2": {
+     "mean": 0.010305220672610116,
+     "se": 0.000704883831530068,
+     "n": 113290
+    },
+    "flip3": {
+     "mean": 0.00938858831317857,
+     "se": 0.0006793892866364144,
+     "n": 113290
+    },
+    "hold5_2": {
+     "mean": 0.010448131609144673,
+     "se": 0.0011113746330629747,
+     "n": 113290
+    },
+    "hold5_3": {
+     "mean": 0.009384699973519286,
+     "se": 0.0010738043557596822,
+     "n": 113290
+    }
+   },
+   "wallets_passing_before": 6172,
+   "wallets_trading_after": 4757,
+   "share_wallets_positive_after": 0.4284212739121295,
+   "triggers_after": 113290,
+   "triggers_per_day_after": 60548.521693496754,
+   "coins_after": 7221,
+   "flip_edge_after": 0.010613001235766617,
+   "flip_se": 0.000732438907656783,
+   "hold5_edge_after": 0.010922724953658753,
+   "hold5_se": 0.001151968508715414
+  },
+  "G0 >=5 coins | dev-side removed": {
+   "by_size": {
+    "flip2": {
+     "mean": 0.009511104053320077,
+     "se": 0.0007154177986139899,
+     "n": 108627
+    },
+    "flip3": {
+     "mean": 0.008622430703232162,
+     "se": 0.0006894826779404076,
+     "n": 108627
+    },
+    "hold5_2": {
+     "mean": 0.009875790733427233,
+     "se": 0.001117973879028275,
+     "n": 108627
+    },
+    "hold5_3": {
+     "mean": 0.008839048947315124,
+     "se": 0.0010799683096305488,
+     "n": 108627
+    }
+   },
+   "wallets_passing_before": 5649,
+   "wallets_trading_after": 4332,
+   "share_wallets_positive_after": 0.4159741458910434,
+   "triggers_after": 108627,
+   "triggers_per_day_after": 58056.35330567103,
+   "coins_after": 7086,
+   "flip_edge_after": 0.009789041674721754,
+   "flip_se": 0.0007434612949416119,
+   "hold5_edge_after": 0.010321509753560347,
+   "hold5_se": 0.0011590638827054629
+  },
+  "G0 >=5 coins | hot rows only": {
+   "by_size": {
+    "flip2": {
+     "mean": 0.12426979967948718,
+     "se": 0.00325637462902082,
+     "n": 8736
+    },
+    "flip3": {
+     "mean": 0.11925214858058607,
+     "se": 0.003119209097221855,
+     "n": 8736
+    },
+    "hold5_2": {
+     "mean": 0.11913827266483518,
+     "se": 0.00441143701242908,
+     "n": 8736
+    },
+    "hold5_3": {
+     "mean": 0.11414266140109891,
+     "se": 0.004256563532422249,
+     "n": 8736
+    }
+   },
+   "wallets_passing_before": 6172,
+   "wallets_trading_after": 676,
+   "share_wallets_positive_after": 0.8727810650887574,
+   "triggers_after": 8736,
+   "triggers_per_day_after": 4669.007728081804,
+   "coins_after": 2131,
+   "flip_edge_after": 0.1289916231684982,
+   "flip_se": 0.0034067073810665027,
+   "hold5_edge_after": 0.12384770718864468,
+   "hold5_se": 0.004579216338901754
+  },
+  "G1 consistency gate": {
+   "by_size": {
+    "flip2": {
+     "mean": 0.05063496011808453,
+     "se": 0.0012894141778242085,
+     "n": 35229
+    },
+    "flip3": {
+     "mean": 0.04828260864628573,
+     "se": 0.0012406158136735992,
+     "n": 35229
+    },
+    "hold5_2": {
+     "mean": 0.04527530727525618,
+     "se": 0.0020737234604965146,
+     "n": 35229
+    },
+    "hold5_3": {
+     "mean": 0.04291630531664254,
+     "se": 0.002004350560247615,
+     "n": 35229
+    }
+   },
+   "wallets_passing_before": 1651,
+   "wallets_trading_after": 1443,
+   "share_wallets_positive_after": 0.8371448371448371,
+   "triggers_after": 35229,
+   "triggers_per_day_after": 18828.35087598373,
+   "coins_after": 4872,
+   "flip_edge_after": 0.0524838763518692,
+   "flip_se": 0.0013424435870840754,
+   "hold5_edge_after": 0.04714637088762099,
+   "hold5_se": 0.002148410939885277
+  },
+  "G1 consistency gate | dev-side removed": {
+   "by_size": {
+    "flip2": {
+     "mean": 0.05013883016357754,
+     "se": 0.0013413084449829752,
+     "n": 33073
+    },
+    "flip3": {
+     "mean": 0.04780205968614882,
+     "se": 0.0012905740290303834,
+     "n": 33073
+    },
+    "hold5_2": {
+     "mean": 0.04450165119583951,
+     "se": 0.002100506545224982,
+     "n": 33073
+    },
+    "hold5_3": {
+     "mean": 0.04217503824872252,
+     "se": 0.0020300799614886775,
+     "n": 33073
+    }
+   },
+   "wallets_passing_before": 1456,
+   "wallets_trading_after": 1270,
+   "share_wallets_positive_after": 0.8401574803149606,
+   "triggers_after": 33073,
+   "triggers_per_day_after": 17676.063712322517,
+   "coins_after": 4751,
+   "flip_edge_after": 0.051971435007407855,
+   "flip_se": 0.0013964498430645677,
+   "hold5_edge_after": 0.046337951198863116,
+   "hold5_se": 0.002176360550339553
+  },
+  "G1 consistency gate | hot rows only": {
+   "by_size": {
+    "flip2": {
+     "mean": 0.13165427997489015,
+     "se": 0.0033841301488108768,
+     "n": 7965
+    },
+    "flip3": {
+     "mean": 0.12635856371625864,
+     "se": 0.003239370324029955,
+     "n": 7965
+    },
+    "hold5_2": {
+     "mean": 0.12661905838041432,
+     "se": 0.004567742532958925,
+     "n": 7965
+    },
+    "hold5_3": {
+     "mean": 0.12134979158819838,
+     "se": 0.004405613202936074,
+     "n": 7965
+    }
+   },
+   "wallets_passing_before": 1651,
+   "wallets_trading_after": 577,
+   "share_wallets_positive_after": 0.9150779896013865,
+   "triggers_after": 7965,
+   "triggers_per_day_after": 4256.94214218997,
+   "coins_after": 2001,
+   "flip_edge_after": 0.13667656120527305,
+   "flip_se": 0.003542996880321388,
+   "hold5_edge_after": 0.13162374011299435,
+   "hold5_se": 0.004743560321682472
+  },
+  "G2 lower bound > 0 (>=10 coins)": {
+   "by_size": {
+    "flip2": {
+     "mean": 0.06272823289427672,
+     "se": 0.0016885623199164907,
+     "n": 17158
+    },
+    "flip3": {
+     "mean": 0.05991597913509733,
+     "se": 0.0016228456225058623,
+     "n": 17158
+    },
+    "hold5_2": {
+     "mean": 0.05921836111434899,
+     "se": 0.0025282347536248607,
+     "n": 17158
+    },
+    "hold5_3": {
+     "mean": 0.05636411586431985,
+     "se": 0.0024431441636590862,
+     "n": 17158
+    }
+   },
+   "wallets_passing_before": 553,
+   "wallets_trading_after": 508,
+   "share_wallets_positive_after": 0.9173228346456693,
+   "triggers_after": 17158,
+   "triggers_per_day_after": 9170.196268135027,
+   "coins_after": 3527,
+   "flip_edge_after": 0.06507242219372887,
+   "flip_se": 0.00176007514740179,
+   "hold5_edge_after": 0.06162037183820958,
+   "hold5_se": 0.0026198634848317373
+  },
+  "G2 lower bound > 0 (>=10 coins) | dev-side removed": {
+   "by_size": {
+    "flip2": {
+     "mean": 0.06198968936897351,
+     "se": 0.0017445528548199903,
+     "n": 16386
+    },
+    "flip3": {
+     "mean": 0.05921123825216649,
+     "se": 0.0016768549648615157,
+     "n": 16386
+    },
+    "hold5_2": {
+     "mean": 0.058500738435249604,
+     "se": 0.0025931051811880178,
+     "n": 16386
+    },
+    "hold5_3": {
+     "mean": 0.05568265165385085,
+     "se": 0.002506139358032221,
+     "n": 16386
+    }
+   },
+   "wallets_passing_before": 505,
+   "wallets_trading_after": 460,
+   "share_wallets_positive_after": 0.9173913043478261,
+   "triggers_after": 16386,
+   "triggers_per_day_after": 8757.596226230362,
+   "coins_after": 3473,
+   "flip_edge_after": 0.06429730806786281,
+   "flip_se": 0.0018182157801333386,
+   "hold5_edge_after": 0.060863336384718664,
+   "hold5_se": 0.00268674480678983
+  },
+  "G2 lower bound > 0 (>=10 coins) | hot rows only": {
+   "by_size": {
+    "flip2": {
+     "mean": 0.13171312811660912,
+     "se": 0.0038224920102898274,
+     "n": 5214
+    },
+    "flip3": {
+     "mean": 0.12637873034138858,
+     "se": 0.003660453011549261,
+     "n": 5214
+    },
+    "hold5_2": {
+     "mean": 0.12452253164556963,
+     "se": 0.005071944135315117,
+     "n": 5214
+    },
+    "hold5_3": {
+     "mean": 0.1192732144227081,
+     "se": 0.004896345039112597,
+     "n": 5214
+    }
+   },
+   "wallets_passing_before": 553,
+   "wallets_trading_after": 269,
+   "share_wallets_positive_after": 0.9182156133828996,
+   "triggers_after": 5214,
+   "triggers_per_day_after": 2786.653650894978,
+   "coins_after": 1611,
+   "flip_edge_after": 0.1367764499424626,
+   "flip_se": 0.004000019403645913,
+   "hold5_edge_after": 0.12950458189489836,
+   "hold5_se": 0.00526166020453539
+  },
+  "G3 consistency AND lower bound": {
+   "by_size": {
+    "flip2": {
+     "mean": 0.06325769577866176,
+     "se": 0.0017114740860564462,
+     "n": 16843
+    },
+    "flip3": {
+     "mean": 0.06042751469453185,
+     "se": 0.001644821897406003,
+     "n": 16843
+    },
+    "hold5_2": {
+     "mean": 0.05955777474321677,
+     "se": 0.0025558046441444193,
+     "n": 16843
+    },
+    "hold5_3": {
+     "mean": 0.05669169625363653,
+     "se": 0.0024696137709729507,
+     "n": 16843
+    }
+   },
+   "wallets_passing_before": 540,
+   "wallets_trading_after": 496,
+   "share_wallets_positive_after": 0.9153225806451613,
+   "triggers_after": 16843,
+   "triggers_per_day_after": 9001.842624093615,
+   "coins_after": 3525,
+   "flip_edge_after": 0.0656211387520038,
+   "flip_se": 0.0017840134754278291,
+   "hold5_edge_after": 0.06197256664489699,
+   "hold5_se": 0.0026486215943151157
+  },
+  "G3 consistency AND lower bound | dev-side removed": {
+   "by_size": {
+    "flip2": {
+     "mean": 0.06252651962919181,
+     "se": 0.00177022846149315,
+     "n": 16073
+    },
+    "flip3": {
+     "mean": 0.059730070304236924,
+     "se": 0.0017015008424543546,
+     "n": 16073
+    },
+    "hold5_2": {
+     "mean": 0.058839304423567475,
+     "se": 0.0026233208006271993,
+     "n": 16073
+    },
+    "hold5_3": {
+     "mean": 0.0560096547004293,
+     "se": 0.0025351588206731666,
+     "n": 16073
+    }
+   },
+   "wallets_passing_before": 493,
+   "wallets_trading_after": 449,
+   "share_wallets_positive_after": 0.9153674832962138,
+   "triggers_after": 16073,
+   "triggers_per_day_after": 8590.311494214611,
+   "coins_after": 3471,
+   "flip_edge_after": 0.06485346108380514,
+   "flip_se": 0.0018450196636573954,
+   "hold5_edge_after": 0.06121438188266037,
+   "hold5_se": 0.002718251901237713
+  },
+  "G3 consistency AND lower bound | hot rows only": {
+   "by_size": {
+    "flip2": {
+     "mean": 0.13175506633339742,
+     "se": 0.0038287134455314395,
+     "n": 5201
+    },
+    "flip3": {
+     "mean": 0.1264212574504903,
+     "se": 0.003666360733547014,
+     "n": 5201
+    },
+    "hold5_2": {
+     "mean": 0.12461966352624496,
+     "se": 0.005080858767690144,
+     "n": 5201
+    },
+    "hold5_3": {
+     "mean": 0.11936820034608729,
+     "se": 0.004904964542553588,
+     "n": 5201
+    }
+   },
+   "wallets_passing_before": 540,
+   "wallets_trading_after": 267,
+   "share_wallets_positive_after": 0.9176029962546817,
+   "triggers_after": 5201,
+   "triggers_per_day_after": 2779.7057227281894,
+   "coins_after": 1607,
+   "flip_edge_after": 0.1368176293020573,
+   "flip_se": 0.0040065886648069805,
+   "hold5_edge_after": 0.12960393001345893,
+   "hold5_se": 0.005270895244348621
+  },
+  "NOT consistent": {
+   "by_size": {
+    "flip2": {
+     "mean": -0.007895627265856188,
+     "se": 0.000505645628292509,
+     "n": 78061
+    },
+    "flip3": {
+     "mean": -0.008164318289542793,
+     "se": 0.00048810862011710037,
+     "n": 78061
+    },
+    "hold5_2": {
+     "mean": -0.0052694043120124,
+     "se": 0.0008811132279297439,
+     "n": 78061
+    },
+    "hold5_3": {
+     "mean": -0.005748143887472617,
+     "se": 0.0008517886031023587,
+     "n": 78061
+    }
+   },
+   "wallets_passing_before": 4521,
+   "wallets_trading_after": 3314,
+   "share_wallets_positive_after": 0.2504526252263126,
+   "triggers_after": 78061,
+   "triggers_per_day_after": 41720.17081751302,
+   "coins_after": 6436,
+   "flip_edge_after": -0.008283362626663763,
+   "flip_se": 0.000524589518491527,
+   "hold5_edge_after": -0.005425039264165204,
+   "hold5_se": 0.0009129504072368876
+  },
+  "dev-side wallets (>=3 coins, >= half from one creator)": {
+   "by_size": {
+    "flip2": {
+     "mean": 0.028804578597469443,
+     "se": 0.003046417329919407,
+     "n": 4663
+    },
+    "flip3": {
+     "mean": 0.027236626635213382,
+     "se": 0.002933340082715735,
+     "n": 4663
+    },
+    "hold5_2": {
+     "mean": 0.023781108728286513,
+     "se": 0.0054634629333711274,
+     "n": 4663
+    },
+    "hold5_3": {
+     "mean": 0.02209592322539138,
+     "se": 0.005288951698323051,
+     "n": 4663
+    }
+   },
+   "wallets_passing_before": 523,
+   "wallets_trading_after": 425,
+   "share_wallets_positive_after": 0.5552941176470588,
+   "triggers_after": 4663,
+   "triggers_per_day_after": 2492.168387825716,
+   "coins_after": 1004,
+   "flip_edge_after": 0.029807565944670815,
+   "flip_se": 0.0031682047959595543,
+   "hold5_edge_after": 0.024928344413467723,
+   "hold5_se": 0.005650959557106429
+  }
+ },
+ "hot_rows_after_from_wallets_with_under_5_coins_before": {
+  "wallets": 3307,
+  "triggers": 8464,
+  "coins": 2216,
+  "flip_edge": 0.07653122282608696,
+  "se": 0.0036135199155302574
+ }
+}

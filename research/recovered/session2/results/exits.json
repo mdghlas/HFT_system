@@ -1,0 +1,758 @@
+{
+ "summary": "EXIT ENGINE (target 2CQgjcdNEo7WtbQLpJTAVcC3Ga61pNvRDTgP5grzctFG; 2,200 positions, 2,012 single-buy, 7,714 landed sells, 23,322 sell attempts). All scripts/intermediates are in /tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/ (consolidated: exit_engine_results.json; per-ladder schedule: schedule_table.json, timing_per_ladder.json; per-position/per-chunk token_ctx features: ctx_exit_features.json).\n\n1. CHUNK ARITHMETIC (proven, exact integers): unit = R // 100 (u64 floor); chunk_k = unit * P_k; keep_k = R - unit * cumP_k (= keep_{k-1} - unit*P_k); the final chunk sends keep = 0 and the program sells the whole account balance. R = raw balance of the seeded token account when the ladder starts (tokens received by that buy). 5,068/5,068 non-final sells match exactly; 2,433 finals have keep=0; sold == balance - keep in 7,502/7,714 (the 212 exceptions are multi-buy positions: each buy has its own seeded token account and its own ladder, e.g. gus23F52DW8G sells 30% of lot A = 10,897,133,345,760 and 30% of lot B = 10,849,923,234,510). Example zJQQ2zZ5\u2026: R=43,544,494,578,450, unit=435,444,945,784, chunks 30/17/17/17/17 -> sold 13,063,348,373,520 then 7,402,564,078,328 x4, keeps 30,481,146,204,930 \u2026 870,889,891,618, final keep 0. Earlier 'keep_fields ~ fraction of original' looked inexact only because floor(bal0*P/100) differs from (bal0//100)*P by up to P units. min_sol_out is 0 in 6,996/6,996 sells.\n\n2. LADDERS as % of original (positions / ladder instances incl. re-entries): 100 (590/633, -46.4 SOL, win 0.19); 30/17/17/17/17/rest2 (242/359); 35/rest65 (223/236); 40/rest60 (212/219, +53.3); 35/60/rest5 (105/116, +53.4, win 0.88); 40/30/rest30 (93/104); 60/rest40 (80/82); 35/30/30/rest5 (63/78, +41.3); 40/20/20/rest20 (58/69); 35/30/17/17/rest1 (26/44); 40/40/rest20 (32/38); 20x4/rest20 (22/25); 17x5/rest15 (17/24); 35/17/17/17/rest14 (15/21); 35/40/rest25 (15); 40/30/17/rest13 (9/13); 35/20/20/20/rest5 (9/12); 50/35/rest15 (8/10); 30/30/30/rest10 (6/9); 50/rest50 (7/8). 318 distinct ladders; the family is fixed by the first chunk but the continuation is ADAPTED to price/flow at the scheduled checkpoints (not fixed at entry) - see rules.\n\n3. TIMING IS A SLOT SCHEDULE, NOT PRICE TARGETS. Exit classes (single-buy positions): QUICK (758, 37.7%, +290.3 SOL, win 0.62): 35% (70%) or 40% (28%) sold at T+0 (479) / T+1 (214) / T+2 (65) via the durable-nonce path, landing in the SAME block as the buy 26..1,248 tx indices later (p50 167); price at the quick sell p10/p50/p90 = 1.00/1.11/1.32x the post-buy mark, sol_out = 0.39-0.48 of cost (no principal-recovery target). DUMP (590, 29%, -46.4 SOL): 100% at T+5/6 (434), T+3 (95), T+2 (28); price at exit p50 1.01x (p10 0.92) -> a follow-through timeout, not a price stop; gross pnl/cost p50 +0.005, the loss is the buy priority fee/tips. TWAP (261, +6.8): 30% at T+10 then 17% every 8 slots (gaps p25/p50/p75 = 8/8/9), rest at T+58 p50; chunk-0 price p50 1.03x (65% >= 1) -> pure time. LATE60 (87, +31.5, win 0.76): 60% at T+11, 40% at +5. 40LATE (129): 40/20/20/20 at T+7,+6,+5,+5.5. OTHER (187, +97.5): 20x5 at T+13 then +5; 17x5+15 at T+18 then +8; 50/35/15; 30/30/30/10. After a quick chunk: rest-all at T+5..7 (if price < ~0.95x) or T+10/11; or 60% at T+10/11 keeping a 5% moonbag sold 5 slots later (price-independent); or hold and sell 30/30/rest at T+19/29/39. Class is tied to the ENTRY strategy (token_ctx, 1,221 covered positions): quick/dump/late60 are slot-0 creation snipes (70/87/90% entered in the create slot, 1.2/1.8/3.0 SOL buys); TWAP = cut-ins on existing curves (1% slot-0, entered ~102 slots after create, 3.0/2.0/3.5/4.0 SOL buys, all AMM entries).\n\n4. DECISION FEATURES (inference with accuracies): quick vs no-quick (small buys): same-slot post-entry buy volume >= 2.73 SOL (acc 0.77 vs base 0.71) or max price >= 1.09x (0.76); joint (3+ SOL, >=1.2x) -> 34 quick vs 10 not, (0 SOL, 1.0x) -> 20 vs 95; 17+32 of 449 quick sells fired at <=1.0x so it is not a strict price gate. T+5 dump vs hold: T+4 price < 1.152x -> dump (acc 0.88 vs 0.81); net flow < 2.56 SOL (0.88). T+10 after quick: price < 1.074x -> sell everything (0.70 vs 0.53); price >= 1.54x or net inflow >= 8.7 SOL -> hold for 30/30/5 (0.79 vs 0.73). No sell-pressure/R_hold or completion-milestone triggers: only 46/1,782 chunks (2.6%) are off-schedule (gap <= 3) and they show LESS preceding sell volume (1.27 vs 2.81 SOL); final-chunk completion p10/p50/p90 = 2.0/13.6/42.1%.\n\n5. TIMEOUT: per ladder instance (2,393, all closed) hold p10/p50/p90/p99/max = 5/17/61/88/461 slots; no explicit timeout, the schedule ends itself (TWAP final max T+97). The 305,123/380,786-slot 'holds' are artifacts of merging re-entries on one mint (HmJDgky11u: 6 SOL curve buy, then a 50 SOL AMM buy 304k slots later; EPjFWdd5Au is the USDC mint mis-parsed from 0x1f USDC-quoted sells). 141 positions were re-entered once, 20 had mid-ladder adds. Winners hold p50 24.5 slots, losers 10.\n\n6. CLOSE POLICY: CloseAccount appended only on keep==0 sells (2,319/2,433 = 95.3%; 0/5,281 on keep>0); token program = owner of the seeded account (T22 2,286, legacy 33, 0 mismatches). Rent: 2,157,600 lamports (Token-2022, 182 B, 2,399 buys), 2,039,290 (legacy 165 B, 34 buys). The 114 no-close finals get a standalone CloseAccount multicast ~30-33 slots later (111/114; 4-5 copies, CU 50,000, tip 100,000 node1, net +2,052,600); the 365 IncorrectProgramId are the LOSING copies after the first closed the account (owner becomes System), not wrong-program guesses (corrects PHASE1). Failed sell copies: Custom(170) 10,153 (no close ix, balance already 0), ProgramFailedToComplete 5,359 (close ix present, account already closed).\n\n7. MECHANICS: multicast path (6,715 sells): [CU limit 160000 (+5-byte tail u32 position id + u8 copy idx) | CUSTOM 0x07/0x09 (GSAJ3 0x1f/0x09) | CloseAccount if keep==0 | tip]; no priority fee (fee 5,000); 3 copies (idx 0/1/2, +4th in 371) each tipping 1,000,000 to a distinct node1 account (node1CVx/EoL/L7X/VwH); 27% add a Jito tip-account copy (110,000); winner = first on-chain copy (7,699/7,714), node1 4,324 / Jito 2,715; losers land same slot (10,722) or +1 (2,246); copies of a sell all land within 1 slot in 95%; 2,265 sells show a re-send of the same copy index 0-2 slots later; on-chain copies per sell 3 (3,700) / 4 (2,254) / 2 (464) / 1 (957). Nonce path (999 landed / 1,002): [AdvanceNonce BqA2ay\u2026 | CU limit 100000 (0x07) | CU price | CUSTOM 0x07 | tip] = the quick T+0/1 chunk (871/999 are chunk 0; 93% of quick chunks), one copy on chain, one per slot, priority tiers 1.7M (61%) / 4.5M / 4.8M / 11M / 12M / 202.5k \u00b5lamports (fees 175k/455k/485k/1.1M/1.2M/25k), tips 1,000,000 node1 or 200,000 to 2q5pghRs/D2L6yPZ2/4vieeGHP/2nyhqdwK or astralane; 66 in bundle mode (no tip, CB|CB carrier at txi+1 paying p50 1,025,000). CU limit 100,000 <=> nonce path (970/970 0x07), 160,000 <=> multicast; consumed p50 58,345 (0x07), 84,905 (0x09), 96,698 (0x1f). Nonce cu_price tier is not explained by competitor p90 (ratio p50 0.07), size, buy tip or time. Decision-to-landing <= 1 slot (exact 8-slot gaps; same-slot quick sells).\n\n8. token_ctx: 1,388 files replayed -> 1,221 PUMP single-buy positions with per-slot flow/price arrays (ctx_exit_features.json, rel slots 0..80) and per-chunk R_hold/completion/sell-pressure features. Coverage is now 1,493 files; thresholds in item 4 should be re-run with full coverage (scripts are parameter-free re-runs).",
+ "findings": [
+  {
+   "id": "E1",
+   "claim": "Chunk sizes are computed with u64 integer arithmetic: unit = R // 100, chunk_k = unit * P_k, keep_k = R - unit * cumP_k; the final chunk sends keep = 0; R is the raw balance of the seeded token account when the ladder starts; the program sells account_balance - keep.",
+   "evidence": "test_formula.py: 5068/5068 non-final sells exact, 2433 finals keep=0; sold == bal_before - keep 7502/7714 (212 exceptions all in n_buys>1 positions with per-buy token accounts). Example zJQQ2zZ5ggJKXBpaNNxJdmB2JJodJJvudQUbyZQpump R=43544494578450 unit=435444945784 sold 13063348373520 / 7402564078328 x4 / 870889891618 keeps 30481146204930\u2026870889891618, 0. min_sol_out = 0 in 6996/6996.",
+   "confidence": "proven"
+  },
+  {
+   "id": "E2",
+   "claim": "Multi-buy positions run one ladder per buy (per seeded token account); the earlier 'adapted' fractions on those positions are lot-level chunks.",
+   "evidence": "keep_fit.py / test_formula.py: gus23F52DW8G chunks 10,897,133,345,760 and 10,849,923,234,510 = 30% of two lots summing to bal0 within 70 units; 141 re-entries (open/open) and 20 mid-ladder adds (decide2.py [e]).",
+   "confidence": "strong"
+  },
+  {
+   "id": "E3",
+   "claim": "The finite ladder set (percent of original, last = remainder): 100; 30/17/17/17/17/2; 35/65; 40/60; 35/60/5; 40/30/30; 60/40; 35/30/30/5; 40/20/20/20; 35/30/17/17/1; 40/40/20; 20x5; 17x5+15; 35/17/17/17/14; 35/40/25; 40/30/17/13; 35/20/20/20/5; 50/35/15; 30/30/30/10; 50/50.",
+   "evidence": "ladders.py / formula_ladders.json: instance counts 633, 359, 236, 219, 116, 104, 82, 78, 69, 44, 38, 25, 24, 21, 15, 13, 12, 10, 9, 8; 318 distinct ladders over 2,200 positions.",
+   "confidence": "proven"
+  },
+  {
+   "id": "E4",
+   "claim": "Chunk timing is a slot schedule: TWAP 30% at T+10 then 17% every 8 slots (gaps p25/p50/p75 = 8/8/9); 40/20/20/20 at T+7,+6,+5,+5.5; 20x5 at T+13 then +5; 17x5+15 at T+18 then +8; 60/40 at T+11 then +5; dumps at T+5/6; quick chunk at T+0/1. Prices at scheduled chunks are ~1.0x (TWAP chunk0 p50 1.03, 65% >= 1) so chunks are time-driven, not take-profit multiples.",
+   "evidence": "timing.py [A]/[E]: per-ladder slot_rel and dslots distributions (timing_per_ladder.json); inter-chunk gap hist peaks at 8 (861) and 5-6 (651); first-chunk delay hist peaks 0 (483), 10 (204), 7 (90).",
+   "confidence": "proven"
+  },
+  {
+   "id": "E5",
+   "claim": "The quick first chunk (35% or 40%) is sent through the durable-nonce path and lands in the same block as the buy, 26..1,248 tx indices later (p50 167); it is the only price/flow-conditional sell at entry and it is the profit engine (+290 SOL, win 0.62 on 758 positions).",
+   "evidence": "classes.py: quick chunks 758, slot_rel 0/1/2 = 479/214/65, nonce share 0.933; same-slot txi delta min 26 p10/50/90 58/167/539; nonce account BqA2ayyTY2VkjiSM6urtYETn6vtjRRnZiRJp3bMfyPfs on 1002/1002; example buy 5tWpbD6q\u2026 (slot 443283394 txi 611) -> sell Xoq8DYy3\u2026 (same slot, txi 840, CU 100000, cu_price 1.7M, fee 175000).",
+   "confidence": "proven"
+  },
+  {
+   "id": "E6",
+   "claim": "Single full sells (590, -46.4 SOL) are follow-through timeouts at T+5/6 (or T+3), not price stops: exit price p10/p50/p90 = 0.92/1.01/1.08x; the wallet loss is the buy priority fee/tips (gross pnl/cost p50 +0.5%). No price-based stop-loss exists anywhere (multi-chunk finals fire at price p10 0.70x on schedule).",
+   "evidence": "timing.py [C]: hold hist 3:95, 5:184, 6:250; frac price<0.9 = 0.07-0.11; decide.py: dump class T0 post-entry buy volume p50 0.15 SOL vs quick 2.6 SOL.",
+   "confidence": "proven"
+  },
+  {
+   "id": "E7",
+   "claim": "Exit class follows the entry strategy: quick/dump/late60 are slot-0 creation snipes (70/87/90% entered in the create slot; 1.2/1.8/3.0 SOL), the 30/17x4/2 TWAP is used for cut-ins on existing curves (1% slot-0, ~102 slots after creation, 2-4 SOL buys, all AMM entries).",
+   "evidence": "decide2.py [a] on 1,221 token_ctx-covered positions: slot0 share quick 0.70, dump 0.87, late60 0.90, twap 0.01, 40late 0.37; classes.py entry-class table.",
+   "confidence": "strong"
+  },
+  {
+   "id": "E8",
+   "claim": "Checkpoint rules (inferred): T+0/1 quick sell when post-entry same-slot buy flow >= ~2.7 SOL or price >= ~1.09x; T+5 sell 100% (or the remaining 60-65%) if price < ~1.15x (< ~0.95x after a quick chunk) or net flow < ~2.5 SOL; T+10 after a quick chunk: price < ~1.07x -> sell all, else sell 60% keeping a 5% moonbag (sold 5 slots later, price-independent), price >= ~1.5x or net inflow >= ~8.7 SOL -> hold and sell 30/30/rest at T+19/29/39.",
+   "evidence": "decide.py / decide2.py best-split accuracies: quick T0 buy_sol>=2.73 acc 0.773 (base 0.712); dump T4 last_px<1.152 acc 0.881 (base 0.812); rest-all after quick T4 px<0.955 acc 0.807 (0.742); T9 px<1.074 acc 0.700 (0.532); hold T9 px>=1.537 acc 0.786 (0.731); moonbag gap p10/p50 5/5, px/prev p50 1.02.",
+   "confidence": "plausible"
+  },
+  {
+   "id": "E9",
+   "claim": "No sell-pressure, R_hold or curve-completion triggers: only 2.6% of chunks are off-schedule and they show less preceding sell volume; final chunks land at completion 2-42%.",
+   "evidence": "decide.py [4]: 46/1782 chunks gap<=3, seg_sell p50 1.27 vs 2.81 SOL; ctx_replay: final keep0 completion p10/p50/p90 2.0/13.6/42.1%, seg_R p50 0.74.",
+   "confidence": "strong"
+  },
+  {
+   "id": "E10",
+   "claim": "No explicit hold timeout: per ladder instance hold p10/p50/p90/p99/max = 5/17/61/88/461 slots (2,393 instances, all closed); the 305,123 / 380,786-slot outliers are merged re-entries (HmJDgky11u: 6 SOL curve buy then 50 SOL AMM buy) and the USDC mint mis-parsed as a position (EPjFWdd5Au).",
+   "evidence": "classes2.py [2]: ladder_instances.json; outlier buy/sell listings.",
+   "confidence": "proven"
+  },
+  {
+   "id": "E11",
+   "claim": "CloseAccount is appended only on keep==0 sells (95.3%), using the token program that owns the seeded account (0 mismatches); rent 2,157,600 (T22/182B) or 2,039,290 (legacy/165B). The 114 no-close finals are swept ~30-33 slots later by a 4-5-copy standalone CloseAccount multicast; the 365 IncorrectProgramId failures are losing copies after the account was already closed, not wrong-program guesses.",
+   "evidence": "timing.py [F]: keep0 close 2319/2433, keep>0 close 0/5281, (T22,T22) 2286 (legacy,T) 33; classes2.py [3]: 111/114 followed by standalone close, per-account sequences (T22 ok, T22 fail x3) 69, (ok, fail x4) 34, all in one slot; mechanics2: standalone copies per (account,slot) 4:64 5:21, cu_limit 50000, tip 100000, ok sol_delta 2052600.",
+   "confidence": "proven"
+  },
+  {
+   "id": "E12",
+   "claim": "Sell multicast: 3 copies (idx 0/1/2, sometimes 4) to distinct node1 relay accounts at 1,000,000 lamports each, 27% with an extra Jito tip-account copy (110,000); no priority fee; CU limit 160,000; losers fail with Custom(170) (no close ix) or ProgramFailedToComplete (close ix) in the same slot (10,722) or +1 (2,246); winner is the first on-chain copy 7,699/7,714.",
+   "evidence": "mechanics.py / mechanics2.py: copies per sell 3:3700 4:2254 2:464 1:957; copy->tip account table; errors of copies after the winner; cu_limit by (nonce, opcode).",
+   "confidence": "proven"
+  },
+  {
+   "id": "E13",
+   "claim": "The nonce sell path differs from multicast in every knob: CU limit 100,000 (0x07), priority fee tiers 1.7M (61%)/4.5M/4.8M/11M/12M/202.5k micro-lamports, single copy, tips 1,000,000 node1 or 200,000 to 2q5pghRs/D2L6yPZ2/4vieeGHP/2nyhqdwK or astralane, 66 in bundle mode (carrier fee p50 1,025,000); the tier is not explained by competitor fees, size, buy tip or time.",
+   "evidence": "mechanics.py nonce section; decide.py [5]: sell cu_price / competitor p90 p50 0.07; classes2.py [4].",
+   "confidence": "strong"
+  },
+  {
+   "id": "E14",
+   "claim": "Decision-to-landing latency is <= 1 slot: all copies of a sell land within 1 slot in 95% of sells (same slot 78%), schedule gaps are exactly 8 in the IQR, and quick sells land in the buy's own block.",
+   "evidence": "mechanics.py slot-spread hist 0:6584 1:1432; timing.py gap IQR 8-9; classes.py same-slot txi deltas.",
+   "confidence": "strong"
+  },
+  {
+   "id": "E15",
+   "claim": "AMM (0x09) failed copies carry the pool, not the mint, in custom.mint_acct2, so the 718 'zero-landed' AMM clusters are keying artifacts; effectively every sell landed (<= 12 sells without a landed copy).",
+   "evidence": "classes.py zero-landed table: (9, twin opcode 9 ok within 3 slots, Custom(170)) 518 + 55 + 6; only 7-12 opcode-7 clusters without a twin.",
+   "confidence": "strong"
+  },
+  {
+   "id": "E16",
+   "claim": "The 35% vs 40% first-chunk choice is not explained by pre-entry SOL, price at fill, buy slippage, route, cb_tail bytes or time (all splits ~base rate); the buy's 2 extra cb_tail bytes are not a ladder/strategy id.",
+   "evidence": "decide2.py [d]: best splits 0.748-0.757 vs base 0.736; classes2.py [1]: byte2 09 vs 07 only shifts the class mix (07 more TWAP), byte1 spans the whole window.",
+   "confidence": "strong"
+  }
+ ],
+ "data": {
+  "chunk_formula": {
+   "unit": "R // 100 (u64)",
+   "chunk_k": "unit * P_k",
+   "keep_k": "R - unit * cumP_k",
+   "final": "keep = 0 -> sell whole account balance",
+   "R": "raw balance of the seeded token account at ladder start (per buy)",
+   "opcode_data": "0x07/0x1f: op | u64 keep | u64 min_sol_out(0); 0x09: op | u64 keep",
+   "verified": "5068/5068 non-final, 2433 final"
+  },
+  "ladders_pct_of_original": [
+   {
+    "P": [
+     100
+    ],
+    "positions": 590,
+    "instances": 633,
+    "pnl_sol": -46.37,
+    "win": 0.19
+   },
+   {
+    "P": [
+     30,
+     17,
+     17,
+     17,
+     17,
+     "rest"
+    ],
+    "positions": 242,
+    "instances": 359,
+    "pnl_sol": -2.16,
+    "win": 0.37
+   },
+   {
+    "P": [
+     35,
+     "rest"
+    ],
+    "positions": 223,
+    "instances": 236,
+    "pnl_sol": 0.06,
+    "win": 0.38
+   },
+   {
+    "P": [
+     40,
+     "rest"
+    ],
+    "positions": 212,
+    "instances": 219,
+    "pnl_sol": 53.28,
+    "win": 0.65
+   },
+   {
+    "P": [
+     35,
+     60,
+     "rest"
+    ],
+    "positions": 105,
+    "instances": 116,
+    "pnl_sol": 53.36,
+    "win": 0.88
+   },
+   {
+    "P": [
+     40,
+     30,
+     "rest"
+    ],
+    "positions": 93,
+    "instances": 104,
+    "pnl_sol": 39.05,
+    "win": 0.61
+   },
+   {
+    "P": [
+     60,
+     "rest"
+    ],
+    "positions": 80,
+    "instances": 82,
+    "pnl_sol": 23.03,
+    "win": 0.74
+   },
+   {
+    "P": [
+     35,
+     30,
+     30,
+     "rest"
+    ],
+    "positions": 63,
+    "instances": 78,
+    "pnl_sol": 41.34,
+    "win": 0.83
+   },
+   {
+    "P": [
+     40,
+     20,
+     20,
+     "rest"
+    ],
+    "positions": 58,
+    "instances": 69,
+    "pnl_sol": 4.67,
+    "win": 0.4
+   },
+   {
+    "P": [
+     35,
+     30,
+     17,
+     17,
+     "rest"
+    ],
+    "positions": 26,
+    "instances": 44
+   },
+   {
+    "P": [
+     40,
+     40,
+     "rest"
+    ],
+    "positions": 32,
+    "instances": 38
+   },
+   {
+    "P": [
+     20,
+     20,
+     20,
+     20,
+     "rest"
+    ],
+    "positions": 22,
+    "instances": 25,
+    "pnl_sol": 16.35
+   },
+   {
+    "P": [
+     17,
+     17,
+     17,
+     17,
+     17,
+     "rest"
+    ],
+    "positions": 17,
+    "instances": 24
+   },
+   {
+    "P": [
+     35,
+     17,
+     17,
+     17,
+     "rest"
+    ],
+    "positions": 15,
+    "instances": 21
+   },
+   {
+    "P": [
+     35,
+     40,
+     "rest"
+    ],
+    "positions": 15,
+    "instances": 15
+   },
+   {
+    "P": [
+     40,
+     30,
+     17,
+     "rest"
+    ],
+    "positions": 9,
+    "instances": 13
+   },
+   {
+    "P": [
+     35,
+     20,
+     20,
+     20,
+     "rest"
+    ],
+    "positions": 9,
+    "instances": 12
+   },
+   {
+    "P": [
+     50,
+     35,
+     "rest"
+    ],
+    "positions": 8,
+    "instances": 10
+   },
+   {
+    "P": [
+     30,
+     30,
+     30,
+     "rest"
+    ],
+    "positions": 6,
+    "instances": 9
+   },
+   {
+    "P": [
+     50,
+     "rest"
+    ],
+    "positions": 7,
+    "instances": 8
+   }
+  ],
+  "exit_classes": {
+   "quick": {
+    "n": 758,
+    "share": 0.377,
+    "pnl_sol": 290.27,
+    "win": 0.62,
+    "P0": {
+     "35": 0.7,
+     "40": 0.28
+    },
+    "slot_rel_hist": {
+     "0": 479,
+     "1": 214,
+     "2": 65
+    },
+    "nonce_path_share": 0.933,
+    "same_slot_txi_delta": {
+     "min": 26,
+     "p10": 58,
+     "p50": 167,
+     "p90": 539
+    },
+    "price_x_at_sell": {
+     "p10": 1,
+     "p50": 1.11,
+     "p90": 1.32
+    },
+    "sol_out_over_cost_p50": 0.39,
+    "slot0_share": 0.7
+   },
+   "dump": {
+    "n": 590,
+    "share": 0.293,
+    "pnl_sol": -46.37,
+    "win": 0.19,
+    "slot_rel_hist": {
+     "2": 28,
+     "3": 95,
+     "5": 184,
+     "6": 250,
+     "7": 18
+    },
+    "price_x_at_exit": {
+     "p10": 0.92,
+     "p50": 1.01,
+     "p90": 1.08
+    },
+    "gross_pnl_over_cost_p50": 0.005,
+    "slot0_share": 0.87
+   },
+   "twap": {
+    "n": 261,
+    "share": 0.13,
+    "pnl_sol": 6.78,
+    "win": 0.4,
+    "offsets_p50": [
+     10,
+     19,
+     28,
+     39,
+     49,
+     58
+    ],
+    "gap_p25_p50_p75": [
+     8,
+     8,
+     9
+    ],
+    "price_x_chunk0_p50": 1.03,
+    "slot0_share": 0.01,
+    "slots_after_create_p50": 102
+   },
+   "late60": {
+    "n": 87,
+    "pnl_sol": 31.53,
+    "win": 0.76,
+    "offsets_p50": [
+     11,
+     15.5
+    ],
+    "slot0_share": 0.9
+   },
+   "40late": {
+    "n": 129,
+    "pnl_sol": 36.25,
+    "win": 0.4,
+    "offsets_p50": [
+     7,
+     13,
+     18.5,
+     28
+    ]
+   },
+   "other": {
+    "n": 187,
+    "pnl_sol": 97.47,
+    "win": 0.65,
+    "20x5_offsets_p50": [
+     13,
+     20,
+     28.5,
+     35,
+     41.5
+    ],
+    "17x5_15_offsets_p50": [
+     18,
+     27,
+     35,
+     43,
+     51,
+     60
+    ]
+   }
+  },
+  "schedule_after_quick": {
+   "rest_all_early_slot_p10_p50_p90": [
+    5,
+    10,
+    15
+   ],
+   "sell60_keep5_slot_p10_p50_p90": [
+    10,
+    11,
+    17.6
+   ],
+   "moonbag_gap_slots_p10_p50_p90": [
+    5,
+    5,
+    13.8
+   ],
+   "hold_then_30_30_rest_offsets_p50": [
+    19,
+    29,
+    39
+   ],
+   "40_then_30_30_offsets_p50": [
+    14,
+    22
+   ]
+  },
+  "decision_thresholds_inferred": {
+   "quick_T0": {
+    "post_entry_same_slot_buy_sol_ge": 2.73,
+    "acc": 0.773,
+    "base": 0.712,
+    "alt_max_price_x_ge": 1.092,
+    "alt_acc": 0.764
+   },
+   "dump_T5_small_buys": {
+    "T4_price_x_lt": 1.152,
+    "acc": 0.881,
+    "base": 0.812,
+    "alt_T4_net_flow_sol_lt": 2.56,
+    "alt_acc": 0.884
+   },
+   "rest_all_T5_after_quick": {
+    "T4_price_x_lt": 0.955,
+    "acc": 0.807,
+    "base": 0.742
+   },
+   "T10_after_quick": {
+    "sell_all_if_price_x_lt": 1.074,
+    "acc": 0.7,
+    "base": 0.532,
+    "hold_if_price_x_ge": 1.537,
+    "hold_acc": 0.786,
+    "hold_base": 0.731,
+    "hold_alt_net_flow_sol_ge": 8.68
+   },
+   "off_schedule_chunks": {
+    "n": 46,
+    "of": 1782,
+    "seg_sell_sol_p50": 1.27,
+    "normal_seg_sell_sol_p50": 2.81
+   },
+   "completion_pct_at_final_chunk_p10_p50_p90": [
+    2,
+    13.6,
+    42.1
+   ],
+   "price_stop_loss": null
+  },
+  "timeout": {
+   "hold_slots_per_instance": {
+    "p10": 5,
+    "p50": 17,
+    "p90": 61,
+    "p99": 88,
+    "max": 461
+   },
+   "instances": 2393,
+   "explicit_timeout": null,
+   "final_chunk_p50_p90_max": {
+    "30/17/17/17/17/2": [
+     58,
+     69,
+     97
+    ],
+    "35/65": [
+     10,
+     15,
+     21
+    ],
+    "40/60": [
+     11,
+     16,
+     37
+    ],
+    "35/60/5": [
+     19,
+     30,
+     54
+    ],
+    "35/30/30/5": [
+     39,
+     55,
+     65
+    ],
+    "40/30/30": [
+     22,
+     31,
+     44
+    ],
+    "60/40": [
+     16,
+     21,
+     26
+    ],
+    "40/20/20/20": [
+     28,
+     36,
+     80
+    ],
+    "20/20/20/20/20": [
+     42,
+     52,
+     59
+    ],
+    "17/17/17/17/17/15": [
+     60,
+     69,
+     76
+    ]
+   },
+   "hold_p50_winners_losers": [
+    24.5,
+    10
+   ],
+   "re_entries": 141,
+   "mid_ladder_adds": 20
+  },
+  "close_policy": {
+   "append_close_when": "keep == 0",
+   "keep0_with_close": 2319,
+   "keep0_without_close": 114,
+   "keep_gt0_with_close": 0,
+   "token_program": "owner of seeded account (space 182 -> Token-2022, 165 -> Token)",
+   "rent_lamports": {
+    "token2022_182": 2157600,
+    "legacy_165": 2039290
+   },
+   "standalone_close_sweep": {
+    "delay_slots_p50": 32,
+    "copies": "4-5",
+    "cu_limit": 50000,
+    "tip_lamports": 100000,
+    "net_lamports": 2052600,
+    "ok": 133,
+    "IncorrectProgramId_losing_copies": 365
+   },
+   "failed_copy_errors": {
+    "Custom_170_no_close": 10153,
+    "ProgramFailedToComplete_with_close": 5359
+   }
+  },
+  "sell_mechanics": {
+   "attempts": 23322,
+   "landed": 7714,
+   "multicast": {
+    "sells": 6715,
+    "template": [
+     "SetComputeUnitLimit 160000 + tail(u32 position id, u8 copy idx)",
+     "CUSTOM 0x07|0x09 / GSAJ3 0x1f|0x09",
+     "CloseAccount if keep==0",
+     "SystemTransfer tip"
+    ],
+    "priority_fee": 0,
+    "fee_lamports": 5000,
+    "cu_limit": 160000,
+    "cu_consumed_p50": {
+     "0x07": 58345,
+     "0x09": 84905,
+     "0x1f": 96698
+    },
+    "copies_per_sell": {
+     "1": 957,
+     "2": 464,
+     "3": 3700,
+     "4": 2254,
+     "5+": 56
+    },
+    "copy_indices": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "node1_accounts": [
+     "node1CVxtFas2Pw5Vcf86Pq89Hqx4jveo1ntY7ARFMK",
+     "node1EoLojAvoUmyDytcvgdXs6GPtY3zpQXPCRVncEA",
+     "node1L7Xat2tSkRNNi6TSuUScMYfj64ovhr2aceJm9g",
+     "node1VwH169UqyJHr5MYCH3EBuwrdvn5KHXAkhEEfav"
+    ],
+    "node1_tip_lamports": 1000000,
+    "jito_tip_lamports": 110000,
+    "jito_share": 0.27,
+    "winner_first_copy": "7699/7714",
+    "loser_slot_offset": {
+     "0": 10722,
+     "1": 2246,
+     "2": 383,
+     "3": 243
+    },
+    "copies_within_1_slot_share": 0.95,
+    "resend_same_copy_idx_sells": 2265
+   },
+   "nonce_path": {
+    "sells": 999,
+    "attempts": 1002,
+    "nonce_account": "BqA2ayyTY2VkjiSM6urtYETn6vtjRRnZiRJp3bMfyPfs",
+    "template": [
+     "AdvanceNonceAccount",
+     "SetComputeUnitLimit 100000 (0x07) / 160000 (0x09)",
+     "SetComputeUnitPrice",
+     "CUSTOM 0x07",
+     "SystemTransfer tip (optional)"
+    ],
+    "cu_price_tiers": {
+     "202500": 74,
+     "1700000": 617,
+     "4500000": 91,
+     "4800000": 59,
+     "6875000": 19,
+     "11000000": 57,
+     "12000000": 24
+    },
+    "fee_lamports": [
+     175000,
+     455000,
+     25250,
+     485000,
+     1105000,
+     1205000
+    ],
+    "tips": {
+     "node1_1000000": 287,
+     "other_200000": 200,
+     "astralane": 54,
+     "none": 70
+    },
+    "bundle_mode_sells": 66,
+    "carrier_fee_p10_p50_p90": [
+     115000,
+     1025000,
+     1505000
+    ],
+    "copies_on_chain": 1,
+    "chunk0_share": 0.87
+   },
+   "latency_proxy": {
+    "same_slot_quick_sell": true,
+    "schedule_gap_iqr": [
+     8,
+     9
+    ],
+    "decision_to_landing_slots": "<=1"
+   }
+  },
+  "token_ctx_coverage": {
+   "files_replayed": 1388,
+   "positions_covered": 1221,
+   "files_now": 1493
+  }
+ },
+ "open_questions": [
+  "Exact quick-chunk trigger: block-level data gives only ~0.77 accuracy (post-entry same-slot buy volume >= ~2.7 SOL or price >= ~1.09x); 49/449 quick sells fired at <= 1.0x. Needs sub-slot ordering (which post-entry buys had executed before the sell was sent) and possibly the engine's own fill-vs-expected slippage.",
+  "What selects 35% vs 40% for the quick chunk (and 60/40 vs dump for non-quick snipes): no feature tested (pre-entry SOL, price, slippage, route, cb_tail bytes, hour) beats the base rate; may be a per-worker static parameter.",
+  "Big-buy dump vs TWAP selector (dump has 21% zero follow-up buys vs 3%, pre-entry SOL 5.7 vs 12.6) - weak; re-test with full token_ctx.",
+  "T+10 thresholds (sell-all < ~1.07x, hold >= ~1.5x / net inflow >= ~8.7 SOL) have accuracies 0.70-0.79; refine with full coverage and with the price relative to the quick-chunk fill.",
+  "Nonce-path priority fee tier (1.7M vs 4.5M/4.8M/11M/12M) is unexplained by competitor fees, size, tip or time.",
+  "AMM SellEvent/BuyEvent decoder omits the i128 virtual_quote_reserves, so AMM price multiples here use execution prices (quote_out/base_in) rather than exact reserves.",
+  "Whether the multicast sells are re-sent on a timer until observed (2,265 sells show a second copy with the same index 0-2 slots later) or all sent at once through different relays."
+ ],
+ "files_written": [
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/exit_engine_results.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/build_sells.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/sells_table.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/ladders.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/ladders_raw.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/keep_fit.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/test_formula.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/formula_ladders.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/timing.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/timing_per_ladder.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/timing_summary.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/stream_sells.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/sell_attempts.jsonl",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/fee_carriers.jsonl",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/standalone_close.jsonl",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/txindex.jsonl",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/mechanics.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/mechanics_summary.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/mechanics2.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/classes.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/classes2.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/ladder_instances.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/ctx_replay.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/ctx_exit_features.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/decide.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/decide2.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/schedule_table.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/decide_summary.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/ladders.out",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/keep_fit.out",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/test_formula.out",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/timing.out",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/mechanics.out",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/mechanics2.out",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/classes.out",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/classes2.out",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/ctx_replay.out",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/decide.out",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exit_engine/decide2.out"
+ ]
+}

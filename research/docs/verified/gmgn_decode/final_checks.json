@@ -1,0 +1,74 @@
+{
+ "archive_gmgn_triggers_by_venue_and_program": {
+  "pump_curve / GMgnVFR8": 272,
+  "launchlab / GMGNreQc": 20,
+  "pump_curve / GMGNreQc": 18,
+  "pump_curve_custom_quote / GMGNreQc": 10
+ },
+ "archive_gmgn_triggers_sampled": 320,
+ "gmgnreqc_size_at_offset_8": {
+  "_buy_routes": 106,
+  "u64@8 == first buy leg input": 39,
+  "_sell_routes": 55,
+  "u64@8 == sold base amount": 35,
+  "u64@8 >= sold base amount": 55,
+  "single leg": 54
+ },
+ "gmgnvfr8_versions_and_failures": {
+  "version_legacy": 447,
+  "failed_sell": 2,
+  "failed_buy": 13,
+  "version_0": 1,
+  "version_1": 2
+ },
+ "gmgnvfr8_failed_examples": [
+  {
+   "sig": "566xox18bT2P9AYqsDzttxDFxr1RdWJxm1gRDHRTQoj6SZxxeZPg2JgjZav3XAGACUVFhYmwL8Mck5GqFn6sbu4w",
+   "disc": "33e685a4017f83ad",
+   "a1": 446513559988,
+   "a2": 25164332
+  },
+  {
+   "sig": "2aHynoUYvrKwa1VMWGkgCVCoe9vH6qnNHCEpsVqSrEBtfBigH1LG4L1Kyfd72JXoXxTEugyGrUTCjY1VoWtiXnZR",
+   "disc": "66063d1201daebea",
+   "a1": 680000000,
+   "a2": 17728864522412
+  },
+  {
+   "sig": "2LdLUzcdwtp1fn1iCEiLLiuccbSp68LbGxRoHRMaX6HrmH9wJmRKh558eaHbHNXXcNGLHrkLFoUXhcP3FnaMpEb2",
+   "disc": "66063d1201daebea",
+   "a1": 680000000,
+   "a2": 17683601898470
+  },
+  {
+   "sig": "28AkKzDcHrQ3NES8fHKc1iCigo1xbYEYewkP2sm7ytsFb1XnGAG9tqj2T87pgkM6vCiMBYFuqAUQifjWJLjVhPBf",
+   "disc": "66063d1201daebea",
+   "a1": 5000000000,
+   "a2": 8375025091821
+  },
+  {
+   "sig": "5J9haYwCQdtrykacHw7EDmsYb9pbEGtGpBkdRwXutZn2cWeA5MFRpQeYTpNqsx1JW7FTGdmGr2ShyBMYuBXwxFuA",
+   "disc": "66063d1201daebea",
+   "a1": 10000000000,
+   "a2": 16753521894149
+  },
+  {
+   "sig": "2pgebg6eMhZQennivfwpj5rukzHj9v6fKw5PNzU5eCokejxe8c2tC3JbuMCU8QpxKyu3xCQG6QFQEcH9Eg8wsvtv",
+   "disc": "66063d1201daebea",
+   "a1": 680000000,
+   "a2": 14896384237160
+  },
+  {
+   "sig": "54BR1vH88bqyebinwyy25z24Nh3fufHtMULQ99Ncp4DvjfRRmfv6uyYMXa4jzpn1b1rqvB1729SiAv6cFUjMRQHd",
+   "disc": "66063d1201daebea",
+   "a1": 680000000,
+   "a2": 17730429299473
+  },
+  {
+   "sig": "YJDYhuvUa32o6DpQ82Do8PiTWjxBjQngqPPvMh4jVsrBAdbcYhv7dvGic5mFmVodJxbezezQxLxsJKZmyWnH22u",
+   "disc": "66063d1201daebea",
+   "a1": 680000000,
+   "a2": 17602409503604
+  }
+ ]
+}

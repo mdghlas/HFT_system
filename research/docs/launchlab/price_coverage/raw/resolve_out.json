@@ -1,0 +1,179 @@
+{
+ "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo": {
+  "calls": 28,
+  "wall_s": 5.5,
+  "decimals": 6,
+  "candidates": 13,
+  "priced": 13,
+  "jup_usd": 219.01285799513303,
+  "jup_liq": 147788.13517333634,
+  "best": [
+   {
+    "pool": "6PTm7MkUmtsLU7w6dWrMHJAt8PnzoCgcZdKyTKEhUAPL",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "sol_per_ui": 2.1163013690846157,
+    "usd_per_ui": 218.63086635828006,
+    "sol_side": 682.9261488376418
+   },
+   {
+    "pool": "25bztR81eg6CTvxVm5sJkDcXJavVUZeqHf6kSkbhawoM",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "sol_per_ui": 2.116948075381074,
+    "usd_per_ui": 218.69767629373607,
+    "sol_side": 35.91962722410416
+   },
+   {
+    "pool": "DAsbb9JY8Z9F9AU5csG55poz3kivtbR1u4qD7qKjJ1zM",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "sol_per_ui": 2.116136366167425,
+    "usd_per_ui": 218.6138202365584,
+    "sol_side": 32.23473588821285
+   },
+   {
+    "pool": "A5dkTQtdutX994R35icGt41ZEBbzudTtLyBB57WGW8QC",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "sol_per_ui": 2.1126143127285166,
+    "usd_per_ui": 218.2499639323678,
+    "sol_side": 6.041617938
+   },
+   {
+    "pool": "3frbrTuRz5ufjxMBz78bvqSoJgi6VakXhmS8w6xhmDDm",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "sol_per_ui": 2.10443947097974,
+    "usd_per_ui": 217.4054373635219,
+    "sol_side": 0.796474902
+   },
+   {
+    "pool": "JCnCPkWdgXeU9PsjTJVbMG7xTYysk7h8CzwSB1uVW3oZ",
+    "venue": "raydium_cpmm",
+    "vs": "SOL",
+    "sol_per_ui": 2.1296260555769266,
+    "usd_per_ui": 220.0074130988922,
+    "sol_side": 0.418174112
+   }
+  ]
+ },
+ "SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3": {
+  "calls": 28,
+  "wall_s": 5.2,
+  "decimals": 6,
+  "candidates": 92,
+  "priced": 92,
+  "jup_usd": 0.018461390364467253,
+  "jup_liq": 696810.0383539202,
+  "best": [
+   {
+    "pool": "VY1ZQXjqBwvuWgVfTfhqanJe96GGoQrX7xZZDrWPGiT",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "sol_per_ui": 0.00017788357738750572,
+    "usd_per_ui": 0.018376688482229495,
+    "sol_side": 3101.6013318220994
+   },
+   {
+    "pool": "CFC6n181TdaxSZWNxYH5MmoLsVAf2V94bzWSbdhu8TgH",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "sol_per_ui": 0.0001779461503561189,
+    "usd_per_ui": 0.018383152732434602,
+    "sol_side": 394.482360365
+   },
+   {
+    "pool": "3EFvYXRRchBUbc2c8cwFWzJLttvYRPYq1dUi9yjug6wB",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "sol_per_ui": 0.00017817761221900388,
+    "usd_per_ui": 0.018407064453866247,
+    "sol_side": 143.1483098589475
+   },
+   {
+    "pool": "65tPpgEhTNMDe6xwqbWqxxHx7zHRQnTTHTyTbWpQKJFD",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "sol_per_ui": 0.00017566916454337078,
+    "usd_per_ui": 0.018147923266208076,
+    "sol_side": 53.191300628
+   },
+   {
+    "pool": "9JivMChLZWRk7bKf89cFLXfnXeEMqsPrgdHHymfS7Vcm",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "sol_per_ui": 0.00017894051956274403,
+    "usd_per_ui": 0.018485878421983026,
+    "sol_side": 21.60348191
+   },
+   {
+    "pool": "BRWC5YyPw4L1gXWSvE5u4X3EeFFQ3PkHnr3wtLLQWkp2",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "sol_per_ui": 0.00017987385348173675,
+    "usd_per_ui": 0.018582298715138387,
+    "sol_side": 14.917354806
+   }
+  ]
+ },
+ "PrekqLJvJ3qVdXmBGDiexvwUTF4rLFDa6HWS4HJbw9S": {
+  "calls": 28,
+  "wall_s": 7.9,
+  "decimals": 9,
+  "candidates": 19,
+  "priced": 19,
+  "jup_usd": 379.25197924635296,
+  "jup_liq": 253890.10893281258,
+  "best": [
+   {
+    "pool": "GhznDwSWioFirbyAJY5GWpwcfN4NNR2KPY9Q9XPHT8Ry",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "sol_per_ui": 3.7408206983323744,
+    "usd_per_ui": 386.53760856489106,
+    "sol_side": 689.6744925948398
+   },
+   {
+    "pool": "EyyeCgFRX8GBvBU8PBupYKr2LRTewYo7m6YkTKCZHjWv",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "sol_per_ui": 3.7197288570008955,
+    "usd_per_ui": 384.3581964609818,
+    "sol_side": 85.40006480570996
+   },
+   {
+    "pool": "xGVU5VLCBMNJc7wr2ZWEctRaXe5vAHdXs7ANSJpewMS",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "sol_per_ui": 3.727711054658325,
+    "usd_per_ui": 385.18299396998043,
+    "sol_side": 55.558403894
+   },
+   {
+    "pool": "7x3ZPM5fH4SNTffTzVVQsJSz9jDNVBvFKRVc6bEu8nUg",
+    "venue": "meteora_damm_v2",
+    "vs": "SOL",
+    "sol_per_ui": 3.6898955170789196,
+    "usd_per_ui": 381.2755285656494,
+    "sol_side": 41.268214717
+   },
+   {
+    "pool": "AuFaeLHhUp2W83Ao5FzmxMcuCJyau8K6N7mCpi25vQ5e",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "sol_per_ui": 3.7574416947347498,
+    "usd_per_ui": 388.255049928548,
+    "sol_side": 21.942984671356363
+   },
+   {
+    "pool": "8huWY6nzEYHgDduF3ANNZH3zEygKzthjzEsnkp7jN2fj",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "sol_per_ui": 3.6902071994056502,
+    "usd_per_ui": 381.3077345843073,
+    "sol_side": 1.23028482070877
+   }
+  ]
+ }
+}

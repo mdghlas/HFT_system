@@ -1,0 +1,2708 @@
+{
+ "meta": {
+  "document": "R6 - scorer impact of Raydium LaunchLab and pump Custom Pairs",
+  "generated_utc": "2026-09-11T08:40:00Z",
+  "companion_markdown": "/home/mdghlas/hft_system_decoded/docs/launchlab/SCORER_IMPACT.md",
+  "crate_read_only": true,
+  "crate_path": "/home/mdghlas/pump_scorer/src",
+  "crate_snapshot_utc": "2026-09-11T08:00:00Z",
+  "file_line_counts": {
+   "decode.rs": 1403,
+   "curve.rs": 3091,
+   "engine.rs": 2451,
+   "score.rs": 4843,
+   "registry.rs": 3674,
+   "recorder.rs": 1981,
+   "ws.rs": 466,
+   "config.rs": 936,
+   "route.rs": 309
+  },
+  "nothing_edited": true,
+  "no_cargo_run": true,
+  "live_process_untouched": true
+ },
+ "headline_findings": [
+  {
+   "id": "F1",
+   "severity": "critical",
+   "claim": "LaunchLab's TradeEvent discriminator is byte-identical to pump.fun's, and both use the same Anchor event-CPI tag. decode.rs dispatches on the discriminator alone.",
+   "evidence": {
+    "sha256_event_TradeEvent_first8": "bddb7fd34ee661ee",
+    "pump_TRADE_EVENT_DISC_decode_rs_line": 39,
+    "anchor_event_tag": "e445a52e51cb9a1d (sha256('anchor:event')[..8]=1d9acb512ea545e4 little-endian)",
+    "signature": "2WoZdTwhysYt9NTfwfD9cMR1fJhL6Vv3rTJAwYU9PafbNWNfUfvvkarQHAD7tA4wRDbJrKGWHErqPjTG3eZshixo",
+    "slot": 445985156,
+    "inner_instruction_len_bytes": 155,
+    "event_body_len_bytes": 139,
+    "dispatch_site": "decode.rs:711-745",
+    "match_site": "decode.rs:723"
+   },
+   "why_nothing_breaks_today": "decode_trade (decode.rs:820-822) requires TRADE_PREFIX_LEN=250 (decode.rs:50); the 139-byte LaunchLab body fails the length test and increments tx.decode_failures (decode.rs:728). The guard is a coincidence of two struct sizes, not an identity check."
+  },
+  {
+   "id": "F2",
+   "severity": "high",
+   "claim": "The LaunchLab TradeEvent carries no mint, no user and no timestamp; the Helius notification carries no blockTime.",
+   "evidence": {
+    "event_fields": [
+     "pool_state",
+     "total_base_sell",
+     "virtual_base",
+     "virtual_quote",
+     "real_base_before",
+     "real_quote_before",
+     "real_base_after",
+     "real_quote_after",
+     "amount_in",
+     "amount_out",
+     "protocol_fee",
+     "platform_fee",
+     "creator_fee",
+     "share_fee",
+     "trade_direction",
+     "pool_status",
+     "exact_in"
+    ],
+    "mint_and_user_source": "instruction account list: payer=0, pool_state=4, base_token_mint=9, quote_token_mint=10",
+    "decode_rs_does_not_parse_instructions": "tx_prefix stops after the static keys, decode.rs:644-678",
+    "blockTime_measurement": "has_blockTime_field=0 over 3,599 notifications (combined classified run 08:26Z) and 8,242 (240 s run 08:31Z)"
+   }
+  },
+  {
+   "id": "F3",
+   "severity": "medium",
+   "claim": "Adding LaunchLab to accountInclude costs exactly the LaunchLab stream: the two streams are disjoint and Helius sends one frame per transaction.",
+   "evidence": {
+    "combined_240s": {
+     "notifications": 8242,
+     "unique_signatures": 8242,
+     "pump": 6154,
+     "launchlab": 2088,
+     "both": 0
+    },
+    "combined_100s": {
+     "notifications": 3599,
+     "unique_signatures": 3599,
+     "pump": 3108,
+     "launchlab": 491,
+     "both": 0
+    },
+    "block_census_25_slots": {
+     "slots": "446071410-446071434",
+     "successful_tx": 24976,
+     "mention_pump": 193,
+     "mention_launchlab": 125,
+     "mention_both": 0
+    }
+   }
+  },
+  {
+   "id": "F4",
+   "severity": "medium",
+   "claim": "curve.rs:84 FEE=0.0125 is accidentally correct on StonkFun LaunchLab pools and structurally wrong on LaunchLab in general.",
+   "evidence": {
+    "signature": "2WoZdTwhysYt9NTfwfD9cMR1fJhL6Vv3rTJAwYU9PafbNWNfUfvvkarQHAD7tA4wRDbJrKGWHErqPjTG3eZshixo",
+    "amount_in": 120286675,
+    "protocol_fee": 300717,
+    "platform_fee": 1202867,
+    "realised_total_rate": 0.0125,
+    "composition": "GlobalConfig.trade_fee_rate=2500 (offset 27) + PlatformConfig.fee_rate=10000 (offset 104) + creator_fee_rate=0 (offset 720) + share_fee_rate=0 (3rd u64 instruction argument), denominator 1e6"
+   }
+  },
+  {
+   "id": "F5",
+   "severity": "medium",
+   "claim": "Exactly one site in the engine unavoidably needs a quote->SOL price: Position::pnl.",
+   "evidence": {
+    "site": "curve.rs:1420-1422",
+    "expression": "sold_sol - (copy_sol + TIP_BUY + BASE_FEE + n_sells*(TIP_SELL + BASE_FEE))",
+    "reason": "sold_sol and copy_sol are in the pool's quote asset; TIP_BUY (curve.rs:86), TIP_SELL (curve.rs:88) and BASE_FEE (curve.rs:90) are real SOL paid to the relay and the validator.",
+    "second_site": "registry.rs:780-805 size_hint_sol - the size to send is our own capital, a SOL decision"
+   }
+  }
+ ],
+ "ingestion": {
+  "billing_rule": {
+   "source": "helius.dev/docs/enhanced-websockets, fetched 2026-09-11",
+   "quote": "WebSocket usage is metered at 2 credits per 0.1 MB of uncompressed streamed data. Opening a connection costs 1 credit.",
+   "crate_constants": {
+    "CREDITS_PER_MB": 20.0,
+    "file": "config.rs:21",
+    "CREDITS_PER_CONNECTION": 1.0,
+    "line": "config.rs:23"
+   },
+   "reconciliation": {
+    "checkpoint": "/home/mdghlas/pump_scorer/out/state.json",
+    "bytes_streamed": 87766369227,
+    "credits_used": 1755357.38454,
+    "check": "87766.369 MB x 20 = 1,755,327 credits; the remainder is connection credits",
+    "conclusion": "credits are bytes, not notifications"
+   }
+  },
+  "current_subscription": {
+   "file": "ws.rs:57-81",
+   "accountInclude": [
+    "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P"
+   ],
+   "accountExclude": "[] by default; [MAYHEM_PROGRAM] behind --exclude-mayhem-program",
+   "vote": false,
+   "failed": false,
+   "commitment": "processed",
+   "encoding": "base64",
+   "transactionDetails": "full",
+   "showRewards": false,
+   "maxSupportedTransactionVersion": 0,
+   "connections": 1,
+   "subscriptions": 1
+  },
+  "baseline_measured": {
+   "source": "/home/mdghlas/pump_scorer/logs/scorer.log.2026-09-11 status line 05:02:33Z",
+   "uptime": "8h33m20s",
+   "notif_per_s": 26.1,
+   "notif_per_slot": 8.2,
+   "MB_streamed": 11790.52,
+   "MB_per_h": 1378.0,
+   "credits_per_h": 27561.0,
+   "credits_lifetime": 1758233,
+   "credit_budget_default": 8500000,
+   "credit_budget_line": "config.rs:241",
+   "enforced_at": "watchdog.rs:141",
+   "hours_left_at_baseline": 245,
+   "credits_per_30d": 19800000
+  },
+  "helius_plans": {
+   "source": "helius.dev/pricing fetched 2026-09-11",
+   "free": {
+    "usd": 0,
+    "credits_per_month": 1000000,
+    "transactionSubscribe": false
+   },
+   "developer": {
+    "usd": 49,
+    "credits_per_month": 10000000,
+    "transactionSubscribe": true
+   },
+   "business": {
+    "usd": 499,
+    "credits_per_month": 100000000,
+    "transactionSubscribe": true
+   },
+   "professional": {
+    "usd": 999,
+    "credits_per_month": 200000000,
+    "transactionSubscribe": true
+   },
+   "note": "pump.fun alone already costs 19.8 M credits per 30 days, so Developer is already exceeded"
+  },
+  "measurements": [
+   {
+    "id": "M1",
+    "tag": "pump_only_live_scorer",
+    "method": "the running crate's own meters",
+    "window_s": 30800,
+    "notif_per_s": 26.1,
+    "notif_per_slot": 8.2,
+    "MB_per_h": 1378.0,
+    "credits_per_h": 27561.0
+   },
+   {
+    "id": "M2a",
+    "tag": "launchlab_only",
+    "method": "my own transactionSubscribe, same params as ws.rs:59-76",
+    "utc": "2026-09-11T08:07Z",
+    "window_s": 45.16,
+    "notifications": 483,
+    "unique_signatures": 483,
+    "slots": 128,
+    "bytes": 8643780,
+    "notif_per_s": 10.7,
+    "notif_per_slot": 3.77,
+    "bytes_per_notif": 17896,
+    "p50_bytes": 17442,
+    "max_bytes": 32405,
+    "MB_per_h": 689.1,
+    "credits_per_h": 13782.0
+   },
+   {
+    "id": "M2b",
+    "tag": "launchlab_only",
+    "utc": "2026-09-11T08:13Z",
+    "window_s": 60.11,
+    "notifications": 779,
+    "unique_signatures": 779,
+    "slots": 172,
+    "bytes": 13647584,
+    "notif_per_s": 12.96,
+    "notif_per_slot": 4.53,
+    "bytes_per_notif": 17519,
+    "MB_per_h": 817.3,
+    "credits_per_h": 16346.0
+   },
+   {
+    "id": "M3",
+    "tag": "pump_only_control",
+    "utc": "2026-09-11T08:12Z",
+    "window_s": 60.05,
+    "notifications": 1161,
+    "slots": 183,
+    "bytes": 12340971,
+    "notif_per_s": 19.34,
+    "notif_per_slot": 6.34,
+    "bytes_per_notif": 10630,
+    "MB_per_h": 739.9,
+    "credits_per_h": 14798.0
+   },
+   {
+    "id": "M4",
+    "tag": "combined_classified_240s_REFERENCE",
+    "accountInclude": [
+     "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+     "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+    ],
+    "utc": "2026-09-11T08:31Z",
+    "window_s": 240.0,
+    "slots": 760,
+    "notifications": 8242,
+    "unique_signatures": 8242,
+    "bytes": 99884797,
+    "by_class": {
+     "pump": 6154,
+     "launchlab": 2088,
+     "both": 0
+    },
+    "bytes_by_class": {
+     "pump": 64718709,
+     "launchlab": 35166088
+    },
+    "per_slot": {
+     "pump": 8.1,
+     "launchlab": 2.75
+    },
+    "bytes_per_notif": {
+     "pump": 10517,
+     "launchlab": 16842
+    },
+    "credits_per_h": {
+     "pump": 19416,
+     "launchlab": 10550,
+     "total": 29965
+    },
+    "validity_check": "its pump half, 8.10 notifications per slot, reproduces the live scorer's 8.2/slot over 8h33m"
+   },
+   {
+    "id": "M5",
+    "tag": "combined_classified_100s_quiet",
+    "utc": "2026-09-11T08:26Z",
+    "window_s": 100.16,
+    "slots": 319,
+    "notifications": 3599,
+    "unique_signatures": 3599,
+    "bytes": 39814831,
+    "by_class": {
+     "pump": 3108,
+     "launchlab": 491,
+     "both": 0
+    },
+    "bytes_by_class": {
+     "pump": 31377496,
+     "launchlab": 8437335
+    },
+    "credits_per_h": {
+     "pump": 22556,
+     "launchlab": 6065,
+     "total": 28621
+    }
+   },
+   {
+    "id": "M6",
+    "tag": "block_census",
+    "method": "getBlock, encoding json, transactionDetails full",
+    "slots": "446071410-446071434",
+    "n_slots": 25,
+    "transactions": 29263,
+    "successful": 24976,
+    "mention_pump": 193,
+    "mention_launchlab": 125,
+    "mention_both": 0,
+    "mean_tx_json_bytes": {
+     "pump": 11279,
+     "launchlab": 17522
+    },
+    "p90_launchlab": 20913
+   },
+   {
+    "id": "M7",
+    "tag": "failure_share",
+    "method": "getSignaturesForAddress",
+    "launchlab": {
+     "signatures": 4000,
+     "span_s": 67,
+     "successful": 1113,
+     "failed_share": 0.722,
+     "slots": "446071492-446071704",
+     "successful_per_s": 16.6
+    },
+    "pump": {
+     "signatures": 2000,
+     "span_s": 24,
+     "successful": 645,
+     "failed_share": 0.678,
+     "successful_per_s": 26.9
+    },
+    "note": "failed:false keeps every one of these off the socket"
+   },
+   {
+    "id": "M8",
+    "tag": "stonkfun_platform_config_filter",
+    "accountInclude": [
+     "4E876qZTE9FJMrBzgVtBrSrzz2TLivB5Y5QXPjB4gZL7"
+    ],
+    "utc": "2026-09-11T08:36Z",
+    "window_s": 128.3,
+    "slots": 32,
+    "notifications": 39,
+    "unique_signatures": 39,
+    "bytes": 611323,
+    "notif_per_s": 0.3,
+    "bytes_per_notif": 15675,
+    "MB_per_h": 17.2,
+    "credits_per_h": 343.0,
+    "all_notifications_were_launchlab": true,
+    "caveat": "39 notifications is a small sample; the order of magnitude is unambiguous, the rate is not precise"
+   },
+   {
+    "id": "M9",
+    "tag": "launchlab_excl_wsol",
+    "accountInclude": [
+     "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+    ],
+    "accountExclude": [
+     "So11111111111111111111111111111111111111112"
+    ],
+    "utc": "2026-09-11T08:44Z",
+    "window_s": 182.85,
+    "slots": 172,
+    "notifications": 233,
+    "unique_signatures": 233,
+    "bytes": 2769134,
+    "notif_per_s": 1.27,
+    "bytes_per_notif": 11885,
+    "p50_bytes": 10061,
+    "max_bytes": 29172,
+    "MB_per_h": 54.5,
+    "credits_per_h": 1090.0,
+    "all_notifications_were_launchlab": true,
+    "note": "bytes per notification falls from 16,842 to 11,885 - the excluded WSOL traffic is the router/aggregator path"
+   },
+   {
+    "id": "M8b",
+    "tag": "stonkfun_platform_config_longer",
+    "accountInclude": [
+     "4E876qZTE9FJMrBzgVtBrSrzz2TLivB5Y5QXPjB4gZL7"
+    ],
+    "utc": "2026-09-11T08:50Z",
+    "window_s": 301.16,
+    "slots": 92,
+    "notifications": 139,
+    "unique_signatures": 139,
+    "bytes": 2188275,
+    "notif_per_s": 0.46,
+    "bytes_per_notif": 15743,
+    "p50_bytes": 16827,
+    "max_bytes": 30899,
+    "MB_per_h": 26.2,
+    "credits_per_h": 523.0,
+    "all_notifications_were_launchlab": true,
+    "note": "agrees with M8 (343 credits/h over 128 s); the per-notification size is stable at 15.7 kB"
+   }
+  ],
+  "ratio_table": [
+   {
+    "basis": "combined classified 240 s, 760 slots (reference)",
+    "launchlab_bytes_over_pump_bytes": 0.543,
+    "added_credits_per_h": 15000
+   },
+   {
+    "basis": "combined classified 100 s, 319 slots (quiet)",
+    "launchlab_bytes_over_pump_bytes": 0.269,
+    "added_credits_per_h": 7400
+   },
+   {
+    "basis": "block census 25 slots (count x mean size)",
+    "launchlab_bytes_over_pump_bytes": 1.007,
+    "added_credits_per_h": 27700
+   },
+   {
+    "basis": "standalone A over same-minute pump control",
+    "launchlab_bytes_over_pump_bytes": 0.931,
+    "added_credits_per_h": 25700
+   },
+   {
+    "basis": "standalone B over same-minute pump control",
+    "launchlab_bytes_over_pump_bytes": 1.105,
+    "added_credits_per_h": 30500
+   }
+  ],
+  "planning_numbers": {
+   "added_credits_per_h_central": 15000,
+   "added_credits_per_h_ceiling": 30000,
+   "total_credits_per_h_central": 42500,
+   "total_credits_per_h_ceiling": 58000,
+   "credits_per_30d_central": 30600000,
+   "credits_per_30d_ceiling": 41800000,
+   "business_plan_utilisation": "31-42 %",
+   "credit_budget_action": "raise --credit-budget; at 42,500/h the 8,500,000 default is reached in 159 h instead of 245 h"
+  },
+  "options": [
+   {
+    "id": "OPT1",
+    "name": "one subscription, two programs in accountInclude",
+    "accountInclude": [
+     "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+     "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+    ],
+    "accountExclude": [],
+    "connections": 1,
+    "subscriptions": 1,
+    "added_credits_per_h": 15000,
+    "added_credits_per_h_ceiling": 30000,
+    "measured_by": "M4 / M5",
+    "code_change": "one array in ws.rs:64",
+    "defect": "the venue is not knowable from the transport, and the two programs share the event-CPI tag and the TradeEvent discriminator, so it is only safe after D1 ships",
+    "recommended": false
+   },
+   {
+    "id": "OPT2",
+    "name": "two subscriptions on one connection (RECOMMENDED)",
+    "connections": 1,
+    "subscriptions": 2,
+    "added_credits_per_h": 15000,
+    "added_credits_per_h_ceiling": 30000,
+    "measured_by": "M4 / M5 (same bytes)",
+    "code_change": [
+     "decode.rs:280-289 Params must keep params.subscription",
+     "Parsed::Notification must carry the subscription id",
+     "ws.rs:300-320 await_ack must accept two acknowledgements, not return on the first",
+     "ws.rs:415-425 the Frame::Gap marker becomes per-subscription"
+    ],
+    "estimated_lines": 60,
+    "why": "the venue becomes a property of the transport instead of a property of a payload whose discriminators collide; D1 stays as defence in depth",
+    "unverified": "whether Helius bills a second subscription on one connection identically - not measured, every measurement used one subscription per connection",
+    "recommended": true
+   },
+   {
+    "id": "OPT3",
+    "name": "a second connection and a second WsTask",
+    "connections": 2,
+    "subscriptions": 2,
+    "added_credits_per_h": 15000,
+    "added_credits_per_connection": 1,
+    "for": [
+     "a LaunchLab outage cannot stall the pump stream",
+     "different commitments per venue",
+     "the MAX_REJECTIONS_AFTER_SUBSCRIBED=20 process kill (ws.rs:180-205) stops being shared"
+    ],
+    "against": [
+     "Frame::Gap (ws.rs:50-53) becomes ambiguous - a LaunchLab gap currently voids pump triggers too, because the engine voids by slot window and not by venue",
+     "two watchdogs, two backoffs, two metric sets"
+    ],
+    "recommended": false,
+    "recommended_later_for": "venue isolation"
+   },
+   {
+    "id": "OPT4a",
+    "name": "narrow to StonkFun via the platform_config account",
+    "accountInclude": [
+     "4E876qZTE9FJMrBzgVtBrSrzz2TLivB5Y5QXPjB4gZL7"
+    ],
+    "added_credits_per_h": 500,
+    "measured_by": "M8 and M8b",
+    "reduction_vs_whole_launchlab": "about 20x (about 500 against 10,550 credits/h in the reference window)",
+    "share_of_current_bill": "1.8 %",
+    "justification": "platform_config is account index 3 of every buy_exact_in / sell_exact_in, re-verified on 2WoZ...; it is present in every StonkFun trade and in nothing else",
+    "caveat": "it sees only StonkFun; a LaunchLab pool launched by any other platform is invisible",
+    "recommended_as": "a flag, for the case where only the target's market matters"
+   },
+   {
+    "id": "OPT4b",
+    "name": "narrow by excluding wrapped SOL",
+    "accountInclude": [
+     "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+    ],
+    "accountExclude": [
+     "So11111111111111111111111111111111111111112"
+    ],
+    "justification": "the quote mint is account index 10 of the trade instruction (verified: XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W = SPYx on 2WoZ...), and 1,044,011 of 1,322,978 live LaunchLab pools are SOL-quoted",
+    "caveat": "it also drops any transaction that touches WSOL for another reason - which is exactly the SOL-funded aggregator path TARGET_CUSTOM_PAIRS.md describes",
+    "measured": "yes, 2026-09-11T08:44Z",
+    "recommended": false,
+    "added_credits_per_h": 1090,
+    "measured_by": "M9",
+    "reduction_vs_whole_launchlab": "about 10x (1,090 against 10,550 credits/h in the reference window)",
+    "share_of_current_bill": "4.0 %",
+    "recommended_as": "a flag, when every LaunchLab platform matters but the SOL-quoted majority does not"
+   },
+   {
+    "id": "OPT4c",
+    "name": "accountRequired to express the AND explicitly",
+    "accountInclude": [
+     "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+    ],
+    "accountRequired": [
+     "4E876qZTE9FJMrBzgVtBrSrzz2TLivB5Y5QXPjB4gZL7"
+    ],
+    "note": "accountRequired is accepted by transactionSubscribe; same set as OPT4a with the program id kept in the filter for clarity"
+   }
+  ],
+  "recommendation": {
+   "choose": "OPT2",
+   "with": "OPT4a available as a flag",
+   "preconditions": [
+    "D1 (program-gated event dispatch) ships first",
+    "--credit-budget is raised in the same change"
+   ],
+   "keep_unchanged": [
+    "commitment: processed",
+    "encoding: base64",
+    "transactionDetails: full",
+    "failed: false",
+    "vote: false"
+   ],
+   "why_full_details_is_not_optional": "the LaunchLab TradeEvent carries no mint and no buyer, so the instruction account list has to arrive with it (F2)",
+   "why_failed_false_matters": "it is already suppressing 72 % of LaunchLab's transactions (M7)"
+  }
+ },
+ "decoders": {
+  "what_breaks_today": {
+   "step1": {
+    "claim": "a LaunchLab trade reaches the parser only when the transaction also mentions the pump program",
+    "measured_overlap": {
+     "combined_240s": "0 of 8,242",
+     "combined_100s": "0 of 3,599",
+     "block_census": "0 of 318"
+    },
+    "note": "CUSTOM_PAIRS.md section 5 already names 'a foreign Anchor program reusing the TradeEvent discriminator inside a pump-mentioning transaction' as the leading cause of the unexplained decode_failures (50 in 8h33m live). This is that program."
+   },
+   "step2": {
+    "claim": "decode_events walks every inner instruction of every group and never asks which program emitted it",
+    "sites": [
+     "decode.rs:711-745 decode_events",
+     "decode.rs:453-458 InnerIx deserialises only `data`, not programIdIndex",
+     "decode.rs:723 the TRADE_EVENT_DISC match"
+    ],
+    "result": "the LaunchLab self-CPI passes the discriminator test"
+   },
+   "step3": {
+    "claim": "decode_trade rejects it on length alone",
+    "sites": [
+     "decode.rs:820-822",
+     "decode.rs:50 TRADE_PREFIX_LEN=250",
+     "decode.rs:728 decode_failures increment"
+    ],
+    "body_len": 139,
+    "outcome": "silent loss, no corruption"
+   },
+   "if_either_payload_changes_length": "decode_trade would read mint from the first 32 bytes of pool_state, sol_amount from total_base_sell (793,100,000,000,000 -> '793,100 SOL'), is_buy from a byte of virtual_quote, user from the rest of the reserves - and the outcome would enter the books"
+  },
+  "list": [
+   {
+    "id": "D1",
+    "group": "structural",
+    "priority": 1,
+    "file": "decode.rs",
+    "lines": "453-458, 711-745",
+    "problem": "dispatch is on the event discriminator alone; pump.fun and LaunchLab share both the Anchor event-CPI tag e445a52e51cb9a1d and the TradeEvent discriminator bddb7fd34ee661ee",
+    "change": "InnerIx gains programIdIndex; decode_events resolves it against the full key list and dispatches on (emitting program, event discriminator); each unmatched (program, discriminator) pair gets its own counter instead of the shared decode_failures"
+   },
+   {
+    "id": "D2",
+    "group": "structural",
+    "priority": 1,
+    "file": "decode.rs",
+    "lines": "498-499, 679-709",
+    "problem": "decode_events runs before attach_accounts, which is the only place the full key list (static keys ++ meta.loadedAddresses.writable ++ .readonly) is built",
+    "change": "build the key list first and pass it into decode_events, which now needs it for D1 and D7"
+   },
+   {
+    "id": "D3",
+    "group": "structural",
+    "priority": 1,
+    "file": "decode.rs",
+    "lines": "635-678 (tx_prefix)",
+    "problem": "the prefix parser stops after the static keys; the compiled instruction list is never parsed",
+    "change": "continue into the shortvec of compiled instructions: program_id_index u8, accounts shortvec<u8>, data shortvec<u8>; cap the walk the way MAX_STATIC_KEYS (decode.rs:533) caps the keys. Without this the LaunchLab mint and buyer are unreachable."
+   },
+   {
+    "id": "D4",
+    "group": "launchlab",
+    "file": "decode.rs",
+    "change": "program and event constants",
+    "constants": {
+     "LAUNCHLAB_PROGRAM": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj",
+     "LL_TRADE_EVENT_DISC": "bddb7fd34ee661ee (identical to pump's; must be program-scoped, never a global match arm)",
+     "LL_POOL_CREATE_EVENT_DISC": "97d7e20976a173ae",
+     "LL_CLAIM_VESTED_EVENT_DISC": "15c2725778d3e220",
+     "LL_CREATE_VESTING_EVENT_DISC": "96980bb334d2bf7d"
+    },
+    "verification": "each recomputed as sha256('event:<Name>')[..8]"
+   },
+   {
+    "id": "D5",
+    "group": "launchlab",
+    "change": "LaunchLabTradeEvent struct",
+    "body_len": 139,
+    "layout": [
+     {
+      "off": 0,
+      "field": "pool_state",
+      "type": "pubkey"
+     },
+     {
+      "off": 32,
+      "field": "total_base_sell",
+      "type": "u64"
+     },
+     {
+      "off": 40,
+      "field": "virtual_base",
+      "type": "u64"
+     },
+     {
+      "off": 48,
+      "field": "virtual_quote",
+      "type": "u64"
+     },
+     {
+      "off": 56,
+      "field": "real_base_before",
+      "type": "u64"
+     },
+     {
+      "off": 64,
+      "field": "real_quote_before",
+      "type": "u64"
+     },
+     {
+      "off": 72,
+      "field": "real_base_after",
+      "type": "u64"
+     },
+     {
+      "off": 80,
+      "field": "real_quote_after",
+      "type": "u64"
+     },
+     {
+      "off": 88,
+      "field": "amount_in",
+      "type": "u64"
+     },
+     {
+      "off": 96,
+      "field": "amount_out",
+      "type": "u64"
+     },
+     {
+      "off": 104,
+      "field": "protocol_fee",
+      "type": "u64"
+     },
+     {
+      "off": 112,
+      "field": "platform_fee",
+      "type": "u64"
+     },
+     {
+      "off": 120,
+      "field": "creator_fee",
+      "type": "u64"
+     },
+     {
+      "off": 128,
+      "field": "share_fee",
+      "type": "u64"
+     },
+     {
+      "off": 136,
+      "field": "trade_direction",
+      "type": "u8"
+     },
+     {
+      "off": 137,
+      "field": "pool_status",
+      "type": "u8"
+     },
+     {
+      "off": 138,
+      "field": "exact_in",
+      "type": "bool"
+     }
+    ],
+    "verified_on": "2WoZdTwhysYt9NTfwfD9cMR1fJhL6Vv3rTJAwYU9PafbNWNfUfvvkarQHAD7tA4wRDbJrKGWHErqPjTG3eZshixo",
+    "verified_values": {
+     "pool_state": "N6NY6G59y8P3Ltv2ZHwwiLLoaWtPwAUwZSga2pMcczT",
+     "u64s": [
+      793100000000000,
+      1073025605907025,
+      393240329,
+      222232475216698,
+      102716828,
+      386626848602453,
+      221499919,
+      120286675,
+      164394373385755,
+      300717,
+      1202867,
+      0,
+      0
+     ],
+     "trade_direction": 0,
+     "pool_status": 0,
+     "exact_in": 1
+    }
+   },
+   {
+    "id": "D6",
+    "group": "launchlab",
+    "change": "branch on body length, never best-effort",
+    "lengths": {
+     "139": "current",
+     "130": "legacy build - no creator_fee, no exact_in, and no `Program data:` log at all"
+    },
+    "legacy_observed_on": "t3GGVf6LMFkuX4ZAjZmLfVghq5tvLvc41yLrxZenrmvRTCAXZ1NhUbMbYSAarvUJMeifEAZznEek1UPKPZt8Gd4 (slot 359600900)",
+    "policy": "anything else: reject and count. This is the opposite policy to decode_trade_tail (decode.rs:859-890)."
+   },
+   {
+    "id": "D7",
+    "group": "launchlab",
+    "change": "mint, buyer and quote come from the instruction account list, not the event",
+    "accounts_buy_exact_in": {
+     "0": "payer (the buyer)",
+     "1": "vault_authority",
+     "2": "global_config",
+     "3": "platform_config",
+     "4": "pool_state",
+     "5": "user_base_token",
+     "6": "user_quote_token",
+     "7": "base_vault",
+     "8": "quote_vault",
+     "9": "base_token_mint",
+     "10": "quote_token_mint",
+     "11": "base_token_program",
+     "12": "quote_token_program",
+     "13": "event_authority",
+     "14": "program",
+     "15": "system_program",
+     "16": "platform_fee_vault",
+     "17": "creator_fee_vault"
+    },
+    "verified_on_2WoZ": {
+     "0": "2CQgjcdNEo7WtbQLpJTAVcC3Ga61pNvRDTgP5grzctFG",
+     "1": "WLHv2UAZm6z4KyaaELi5pjdbJh6RESMva1Rnn8pJVVh",
+     "3": "4E876qZTE9FJMrBzgVtBrSrzz2TLivB5Y5QXPjB4gZL7",
+     "4": "N6NY6G59y8P3Ltv2ZHwwiLLoaWtPwAUwZSga2pMcczT",
+     "9": "33YWY5A6cHd6tyS6NrjhAAZfVKYNtS9qgYXg4Gmxeptx",
+     "10": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+     "16": "F68CZpdXTVnQUMaRyuRFpfAddeVZgmtF3ickD7fBwW57",
+     "17": "DmhPYgLY3HnAkMsmyK6gbe5En8dcCtc6WuBoRHbMxCc5"
+    },
+    "binding": "bind the self-CPI in inner-instruction group i to the top-level instruction at index i - the group index is already used for route attribution at decode.rs:442-451"
+   },
+   {
+    "id": "D8",
+    "group": "launchlab",
+    "change": "direction",
+    "detail": "trade_direction (0 = quote in / base out = buy) replaces is_buy; amount_in and amount_out swap roles with the direction, unlike pump where sol_amount and token_amount have fixed roles; exact_in says which of the four instruction variants produced the event"
+   },
+   {
+    "id": "D9",
+    "group": "launchlab",
+    "change": "reserves map onto Trade.vs / Trade.vt / Trade.rs with no arithmetic change",
+    "formulas": {
+     "vs": "virtual_quote + real_quote_after",
+     "vt": "virtual_base - real_base_after",
+     "rs": "real_quote_after"
+    },
+    "basis": "base_reserve = virtual_base - real_base, quote_reserve = virtual_quote + real_quote; curve_type 0 (constant product with virtual reserves) on all 509 GlobalConfig accounts",
+    "target_fields": [
+     "curve.rs:177 Trade.vs",
+     "curve.rs:178 Trade.vt",
+     "curve.rs:179 Trade.rs"
+    ]
+   },
+   {
+    "id": "D10",
+    "group": "launchlab",
+    "change": "fill rounding differs by one raw unit",
+    "crate": "curve.rs:234-241 buy_tokens computes vt - floor(vs*vt/(vs+s)) - 1",
+    "launchlab": "floor(net_in * base_reserve / (quote_reserve + net_in))",
+    "evidence": "LAUNCHLAB_PROGRAM.md section 5 shows the first form gives one unit too high on the reference trade",
+    "required": "a venue branch, or a per-venue fill function"
+   },
+   {
+    "id": "D11",
+    "group": "launchlab",
+    "change": "four fee fields, not two",
+    "fields": {
+     "protocol_fee": "GlobalConfig.trade_fee_rate, offset 27, = 2500 on all 509 configs",
+     "platform_fee": "PlatformConfig.fee_rate, offset 104, = 10000 on StonkFun",
+     "creator_fee": "PlatformConfig.creator_fee_rate, offset 720, = 0 on StonkFun",
+     "share_fee": "the third u64 argument of the instruction, 0 on the target's trades"
+    },
+    "denominator": 1000000,
+    "order": "one total fee is taken first (ceil), then split with floor division; the protocol fee absorbs the dust",
+    "realised_on_2WoZ": 0.0125
+   },
+   {
+    "id": "D12",
+    "group": "launchlab",
+    "change": "PoolCreateEvent",
+    "fixed_offsets": {
+     "8": "pool_state pubkey",
+     "40": "creator pubkey",
+     "72": "config pubkey",
+     "104": "MintParams.decimals"
+    },
+    "variable_after": "MintParams.name/symbol/uri are borsh strings, so nothing after 104 has a fixed offset",
+    "missing": [
+     "base_mint",
+     "virtual_base",
+     "virtual_quote"
+    ],
+    "consequence": "engine.rs:768-789 pushes a synthetic create trade carrying c.virtual_sol_reserves / c.virtual_token_reserves so --dev-trigger-no-buy has a position-0 fill state. On LaunchLab there are no reserves to carry until the first real trade.",
+    "not_established": "the derivation of virtual_base / virtual_quote from CurveParams"
+   },
+   {
+    "id": "D13",
+    "group": "launchlab",
+    "change": "graduation has no CompleteEvent",
+    "detect_by": [
+     "pool_status (event body byte 137) leaving 0",
+     "migrate_to_amm cf52c091fecf91df",
+     "migrate_to_cpswap 885cc8671cda908c"
+    ],
+    "target": "engine.rs:313-315 MintState::completed / complete_slot"
+   },
+   {
+    "id": "D14",
+    "group": "launchlab",
+    "change": "keying",
+    "today": "engine keys on mint: HashMap<Pubkey, MintState>; WalletOutcome.mint is a 64-bit truncation (score.rs:379, Pubkey::hash64 decode.rs:87-91)",
+    "required": "(venue, pool). pool_state = PDA['pool', base_mint, quote_mint], so one base mint can carry several pools"
+   },
+   {
+    "id": "D15",
+    "group": "launchlab",
+    "change": "Token-2022 transfer fees",
+    "evidence": "3K68Sy4mojSABHy1ScJqVJBJ4tG864tEiUTYcmDmtv6GtVWEXXcB8SmjyMu9dNdngnEqX6viAvBawMHKECA96bhF: instruction amount_in 319,726,978,670 against TradeEvent.amount_in 316,529,708,883, a 1 % transfer fee",
+    "rule": "always take the curve inputs from the event, never from the instruction arguments"
+   },
+   {
+    "id": "D16",
+    "group": "launchlab",
+    "change": "timestamp",
+    "problem": "Trade.ts (curve.rs:184) feeds the 30-day UTC ring (config.rs:71 HISTORY_DAYS) and last_seen_utc. LaunchLab's event has no timestamp and the notification has no blockTime.",
+    "measured": "has_blockTime_field = 0 over 8,242 notifications",
+    "required": "estimate from the slot against a periodically re-anchored slot/time pair, and record which source the row carries"
+   },
+   {
+    "id": "D17",
+    "was": "CS1",
+    "group": "custom_pairs",
+    "file": "decode.rs",
+    "lines": "172-178, 210-216",
+    "problem": "is_sol_quote() returns true for None - an unparsed tail is classified as SOL",
+    "change": "replace the bool with { Sol, Mint(Pubkey), Unknown }; Unknown is not SOL",
+    "default": "fail closed"
+   },
+   {
+    "id": "D18",
+    "was": "CS2",
+    "group": "custom_pairs",
+    "file": "decode.rs",
+    "lines": "859-890",
+    "problem": "decode_trade_tail is best-effort with no record of where it stopped",
+    "change": "record the reader offset at each early return; expose bytes_unread; metric when non-zero"
+   },
+   {
+    "id": "D19",
+    "was": "CS3",
+    "group": "custom_pairs",
+    "file": "decode.rs",
+    "lines": "892-923",
+    "problem": "decode_create leaves 8 bytes unread on every create since 2026-09-09",
+    "change": "read the trailing u64; alert only if non-zero"
+   },
+   {
+    "id": "D20",
+    "was": "CS6",
+    "group": "custom_pairs",
+    "file": "decode.rs",
+    "lines": "925-932",
+    "problem": "decode_complete reads 104 of a 136-byte body and cannot tell a custom-pair graduation",
+    "change": "read the trailing quote_mint"
+   },
+   {
+    "id": "D21",
+    "was": "CS7",
+    "group": "custom_pairs",
+    "file": "decode.rs",
+    "lines": "44-48, 172, 210",
+    "problem": "the SOL test is q == ZERO || q == WSOL; all 93 allowlisted quote assets collapse into one bucket",
+    "change": "embed the allowlist with decimals and token program from docs/custom_pairs/custom_pairs.json",
+    "note": "decimals measured 6, 8 and 9 across the live set (PRICING.md 4.1) - never assume 9"
+   },
+   {
+    "id": "D22",
+    "was": "CS4",
+    "group": "custom_pairs",
+    "file": "engine.rs",
+    "lines": "824-826",
+    "change": "keep the skip; also set m.skip; break skipped_quote out per quote mint"
+   },
+   {
+    "id": "D23",
+    "was": "CS5",
+    "group": "custom_pairs",
+    "file": "engine.rs",
+    "lines": "763-765",
+    "change": "split the skip reason into Mayhem | NonSolQuote | Unknown on MintState (engine.rs:319 is one bool today)"
+   },
+   {
+    "id": "D24",
+    "was": "CS8",
+    "group": "custom_pairs",
+    "priority": "blocker",
+    "files": [
+     "engine.rs:1103-1104",
+     "engine.rs:818-821",
+     "recorder.rs:289-293"
+    ],
+    "problem": "facts.skip and detail.broken gate only RecorderRow::admissible(), i.e. the study rows. record_wallet / record_creator run unconditionally, so the wallets/creators books take every evaluated trigger.",
+    "live_evidence": {
+     "evaluated_wallet": 514611,
+     "evaluated_dev": 32211,
+     "book_entries": 546822,
+     "recorder_rows": 184148,
+     "source": "/home/mdghlas/pump_scorer/out/state.json saved_at 2026-09-11T04:53:07Z"
+    },
+    "change": "gate the books on both tests, and retract pending triggers when m.skip is set retroactively, the way vetoed_dust already does at engine.rs:919-929"
+   }
+  ]
+ },
+ "unit_dependencies": {
+  "verdict_key": {
+   "per_quote_asset": "the same integer, a different unit and a different 10^decimals scale",
+   "converted_at_a_price": "a quote->SOL price is required",
+   "re_derive": "not convertible at any price; re-derive, best as a fraction of the curve",
+   "dimensionless_unchanged": "dimensionless, unchanged",
+   "loses_meaning_needs_new_input": "the input itself stops meaning what it meant"
+  },
+  "general_result": "the engine's returns are already dimensionless and survive untouched; its thresholds are not. Every t1*, flow*, exit_*, edge*, sharpe, win, capture and every sim cell is profit per unit of position - a ratio of two quantities in one currency - so they pool across venues with no conversion. What does not survive is (a) the absolute flow thresholds, (b) the 1e9 scale factor, (c) the fee constant, and (d) the SOL costs inside the P&L.",
+  "curve_rs": [
+   {
+    "file": "curve.rs",
+    "lines": "84",
+    "item": "FEE: f64 = 0.0125",
+    "today": "pump's per-side fee",
+    "verdict": "re_derive",
+    "note": "per-pool: (trade_fee_rate + platform_fee_rate + creator_fee_rate + share_fee_rate)/1e6; realised 1.250000 % on the reference LaunchLab trade - accidentally equal today, structurally different"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "86",
+    "item": "TIP_BUY = 0.0011",
+    "today": "SOL relay tip",
+    "verdict": "converted_at_a_price",
+    "note": "the target paid a 0.0011 SOL node1 tip on the SPYx trade"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "88",
+    "item": "TIP_SELL = 0.001",
+    "today": "SOL",
+    "verdict": "converted_at_a_price"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "90",
+    "item": "BASE_FEE = 0.000005",
+    "today": "SOL signature fee",
+    "verdict": "converted_at_a_price"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "91",
+    "item": "LAMPORTS: f64 = 1e9",
+    "today": "raw -> display divisor",
+    "verdict": "per_quote_asset",
+    "note": "10^decimals; measured 6 / 8 / 9 across the sixteen live quote assets"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "93",
+    "item": "COPY_SOL = 1.0",
+    "today": "our position size",
+    "verdict": "converted_at_a_price",
+    "note": "price for the cap; the resulting edges must be re-measured because depth, fees and the trader population all differ"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "102-104",
+    "item": "BALANCE_TWIN_REL 0.01, BALANCE_TWIN_ABS_LAMPORTS 10_000_000",
+    "today": "affiliation pre-balance twin",
+    "verdict": "loses_meaning_needs_new_input",
+    "note": "the input is meta.preBalances, the wallet's SOL balance. On a quote-asset curve the buyer spends token inventory and its SOL barely moves. The rule stays valid and becomes powerless; it needs a second leg reading meta.preTokenBalances / postTokenBalances, which decode.rs does not parse at all."
+   },
+   {
+    "file": "curve.rs",
+    "lines": "112",
+    "item": "FLOWX_LEAD_SELL_LAMPORTS = 500_000_000",
+    "today": "'the lead dumped 0.5 SOL'",
+    "verdict": "re_derive",
+    "note": "it means 'about a sixtieth of the curve'. StonkFun's median virtual_quote is 27.4-33.3 SOL-equivalent for 15 of 16 assets (PRICING.md 4.3), so converting lands within +/-10 % - but the exact test is lead_sell_q_k / (virtual_quote + real_quote) and needs no price"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "115",
+    "item": "ONE_SOL_LAMPORTS = 1_000_000_000",
+    "today": "floor of the quick-chunk gate G >= max(S/2, 1 SOL)",
+    "verdict": "re_derive",
+    "note": "half the gate is already size-relative and free; the floor is the SOL half"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "124",
+    "item": "LADDER_T5_F5_LAMPORTS = 2 SOL",
+    "today": "s+5 survival checkpoint",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "135",
+    "item": "LADDER_CREATOR_SELL_LAMPORTS",
+    "today": "= line 112",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "96-98",
+    "item": "FLOW_MAX_K, FLOW_DRAWDOWN 0.90",
+    "today": "",
+    "verdict": "dimensionless_unchanged"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "117-140",
+    "item": "LADDER_QUICK_BIG/SMALL, LADDER_T5_PX 1.13, LADDER_T5_REST_PX 0.955, LADDER_T10_PX 1.10, LADDER_T10_SHARE, LADDER_MOONBAG_K, LADDER_DRAWDOWN 0.85, LADDER_STAGNATION_*, TRAIL_DRAWDOWN 0.90",
+    "today": "price ratios",
+    "verdict": "dimensionless_unchanged",
+    "note": "provably safe: they compare the pool price to itself over at most 20 slots (~8 s), while the quote asset's own FX drift is 35 bp/hour = 0.08 bp over the window (PRICING.md 5). The stops are 450-1,500 bp wide; FX cannot fire them."
+   },
+   {
+    "file": "curve.rs",
+    "lines": "141",
+    "item": "SIZE_TWIN_REL 0.05",
+    "today": "two buy sizes within 5 %",
+    "verdict": "dimensionless_unchanged",
+    "note": "both candidates are on the same pool, so the unit cancels"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "162",
+    "item": "PEAK_STOP 0.85",
+    "today": "",
+    "verdict": "dimensionless_unchanged"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "175",
+    "item": "Trade.sol",
+    "today": "integer lamports",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "177",
+    "item": "Trade.vs",
+    "today": "virtual SOL reserves, lamports",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "179",
+    "item": "Trade.rs",
+    "today": "real SOL reserves, lamports",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "184",
+    "item": "Trade.ts",
+    "today": "event timestamp",
+    "verdict": "loses_meaning_needs_new_input",
+    "note": "LaunchLab has none and the notification has no blockTime; estimate from the slot and tag the source"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "188",
+    "item": "Trade.pre_lamports",
+    "today": "the user's SOL before the transaction",
+    "verdict": "loses_meaning_needs_new_input",
+    "note": "see 102-104"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "213-215",
+    "item": "Trade::sol_f()",
+    "today": "/ LAMPORTS",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "219-225",
+    "item": "price(vs, vt)",
+    "today": "lamports per raw token unit",
+    "verdict": "per_quote_asset",
+    "note": "ratios of it are safe; its absolute value is not comparable across pools"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "228-231",
+    "item": "copy_net_lamports",
+    "today": "(copy_sol * 1e9) / (1 + FEE)",
+    "verdict": "per_quote_asset",
+    "note": "both constants are wrong at once - also re_derive on the fee"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "234-241",
+    "item": "buy_tokens",
+    "today": "integer constant product",
+    "verdict": "dimensionless_unchanged",
+    "note": "arithmetic unchanged, but the rounding differs by one raw unit on LaunchLab (D10)"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "244-250",
+    "item": "sell_sol",
+    "today": "integer constant product",
+    "verdict": "dimensionless_unchanged"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "304",
+    "item": "Candidate.sol: f64",
+    "today": "SOL",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "302",
+    "item": "Candidate.pre_lamports",
+    "today": "",
+    "verdict": "loses_meaning_needs_new_input"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "334-337",
+    "item": "balance_twin",
+    "today": "",
+    "verdict": "loses_meaning_needs_new_input"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "340-343",
+    "item": "size_twin",
+    "today": "",
+    "verdict": "dimensionless_unchanged"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "421-431",
+    "item": "Outcome.buys, .sells, .csells, .lsells",
+    "today": "f64 SOL vectors",
+    "verdict": "per_quote_asset",
+    "note": "display only"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "430,452,494",
+    "item": "Outcome.cum, .cum_others, .cum_reach",
+    "today": "f64 SOL",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "444",
+    "item": "Outcome.creator_sold_sol",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "488",
+    "item": "Outcome.affiliated_sol: f32",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "434",
+    "item": "Outcome.st_end (vs, vt, rs)",
+    "today": "",
+    "verdict": "per_quote_asset",
+    "note": "elements 0 and 2"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "420,432,442",
+    "item": "Outcome.p0, .pend, .maxx",
+    "today": "prices",
+    "verdict": "per_quote_asset",
+    "note": "absolute; dimensionless as ratios"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "516-542",
+    "item": "Outcome.buys_lam, .sells_lam, .net_lam, .cum_reach_lam, .buys_all_lam, .sells_all_lam, .lead_sell_lam, .creator_sell_lam",
+    "today": "integer lamports - the re-simulation invariant",
+    "verdict": "per_quote_asset",
+    "note": "rename to *_q; same integers, different unit. MATH_ENGINE_V3 section 4's 'all flow tests read integer lamports' survives verbatim."
+   },
+   {
+    "file": "curve.rs",
+    "lines": "562",
+    "item": "AfterBuy.sol_lam",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "590,592",
+    "item": "OutcomeDetail.lead_sell_first_lam, .lead_sell_rug_lam",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "601",
+    "item": "OutcomeDetail.g_prefix",
+    "today": "integer lamports per fill position",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "617",
+    "item": "OutcomeDetail.side_sol_lam",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "694-695",
+    "item": "PreFeatures.sol_5, .sol_20",
+    "today": "integer lamports",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "1242-1272",
+    "item": "g(), f(), g_others(), f_others(), g_reach(), f_reach()",
+    "today": "divide by LAMPORTS",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "1273-1290",
+    "item": "g_reach_lam(), f_reach_lam()",
+    "today": "integer",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "1291-1298",
+    "item": "px(k)",
+    "today": "ratio",
+    "verdict": "dimensionless_unchanged"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "1300-1302",
+    "item": "reach_sol(k)",
+    "today": "st_end.2 / LAMPORTS",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "1313",
+    "item": "fill_at_position",
+    "today": "",
+    "verdict": "dimensionless_unchanged"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "1339",
+    "item": "Position.entry_px",
+    "today": "lamports per raw token unit",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "1343",
+    "item": "Position.sold_sol",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "1402-1403",
+    "item": "Position::sell_frac: gross * (1 - FEE) / LAMPORTS",
+    "today": "",
+    "verdict": "per_quote_asset",
+    "note": "also re_derive on the fee"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "1420-1422",
+    "item": "Position::pnl = sold_sol - (copy_sol + TIP_BUY + BASE_FEE + n_sells*(TIP_SELL + BASE_FEE))",
+    "today": "",
+    "verdict": "converted_at_a_price",
+    "note": "THE one mandatory price in the whole engine: sold_sol and copy_sol are quote, the three cost constants are SOL. On a same-asset round trip the gross return needs no price; only netting the relay tip out of it does."
+   },
+   {
+    "file": "curve.rs",
+    "lines": "1449-1710",
+    "item": "the thirteen simulate_* functions, all copy_sol: f64",
+    "today": "",
+    "verdict": "per_quote_asset",
+    "note": "and converted_at_a_price through Position"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "1505-1507",
+    "item": "simulate_ladder: s_lam = copy_sol * LAMPORTS, quick_big_lam = max(s_lam/2, ONE_SOL_LAMPORTS), quick_small_lam = s_lam/4",
+    "today": "",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "1526",
+    "item": "simulate_ladder: creator_sell_lam[k] >= LADDER_CREATOR_SELL_LAMPORTS",
+    "today": "",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "1545",
+    "item": "simulate_ladder: f5_lam < LADDER_T5_F5_LAMPORTS",
+    "today": "",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "curve.rs",
+    "lines": "1614",
+    "item": "simulate_hold_lead: lead_sell_lam[j] >= FLOWX_LEAD_SELL_LAMPORTS",
+    "today": "",
+    "verdict": "re_derive"
+   }
+  ],
+  "engine_rs": [
+   {
+    "file": "engine.rs",
+    "lines": "93",
+    "item": "DEFAULT_SIZES: [f64; 3] = [COPY_SOL, 2.0, 3.0]",
+    "today": "",
+    "verdict": "converted_at_a_price",
+    "note": "price for the cap, re_derive for the edges"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "103",
+    "item": "per_sol(pnl, size)",
+    "today": "",
+    "verdict": "dimensionless_unchanged",
+    "note": "provided both are one unit"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "191",
+    "item": "Params.min_trigger_sol (default 0.5, config.rs:259)",
+    "today": "the lane-W scoring pool floor",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "192",
+    "item": "Params.min_dev_buy_sol (0.0, config.rs:282)",
+    "today": "",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "193",
+    "item": "Params.max_curve_sol (60.0, config.rs:319)",
+    "today": "",
+    "verdict": "re_derive",
+    "note": "'a curve holding at most 60 SOL' is 'at most twice the launch size' on a ~30-SOL-equivalent StonkFun curve"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "212",
+    "item": "veto_dust_dev_buy (0.001 SOL, config.rs:284)",
+    "today": "",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "288",
+    "item": "CreateInfo.dev_buy_sol",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "392",
+    "item": "Launch.dev_buy_sol",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "763-765",
+    "item": "create skip on !c.is_sol_quote()",
+    "today": "",
+    "verdict": "loses_meaning_needs_new_input",
+    "note": "must become a venue/quote decision, not a skip"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "768-789",
+    "item": "the synthetic create trade: sol: 0, vs: c.virtual_sol_reserves, vt: c.virtual_token_reserves, rs: 0",
+    "today": "",
+    "verdict": "loses_meaning_needs_new_input",
+    "note": "LaunchLab's PoolCreateEvent has no virtual reserves (D12), so lane C has no position-0 state until the first trade"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "818-821",
+    "item": "retroactive m.skip = true on a mayhem trade",
+    "today": "",
+    "verdict": "loses_meaning_needs_new_input",
+    "note": "see D24"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "824-826",
+    "item": "trade skip on !t.is_sol_quote(), stats.skipped_quote",
+    "today": "",
+    "verdict": "loses_meaning_needs_new_input"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "847-855",
+    "item": "the Trade build: sol: t.sol_amount, vs: t.virtual_sol_reserves, rs: t.real_sol_reserves, ts: t.timestamp, pre_lamports: t.user_pre_lamports",
+    "today": "",
+    "verdict": "per_quote_asset",
+    "note": "plus loses_meaning on ts and pre_lamports"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "875",
+    "item": "let sol = trade.sol_f();",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "885",
+    "item": "c.dev_buy_sol = sol",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "893",
+    "item": "sol > 0.0 && sol < p.veto_dust_dev_buy",
+    "today": "",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "895",
+    "item": "sol >= p.min_dev_buy_sol",
+    "today": "",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "908",
+    "item": "curve_before = (trade.rs - trade.sol) as f64 / LAMPORTS",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "909",
+    "item": "sol >= p.min_trigger_sol && curve_before <= p.max_curve_sol",
+    "today": "the whole lane-W admission test",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "1172-1173",
+    "item": "curve_sol, size_sol onto the outcome",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "1184",
+    "item": "affiliated_sol (wallet outcome)",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "1283",
+    "item": "affiliated_sol (creator outcome)",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "1258",
+    "item": "dev_buy_sol: trigger.sol_f()",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "1267",
+    "item": "dev_buy_sol: dev.dev_buy_sol as f32",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "1271",
+    "item": "reach_sol: o.reach_sol(10)",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "1273",
+    "item": "creator_sold_sol",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "1293",
+    "item": "dev_bucket(dev.dev_buy_sol)",
+    "today": "",
+    "verdict": "re_derive",
+    "note": "the bucket edges are SOL"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "1149,1153,1237,1245,1247-1248",
+    "item": "the per_sol wrappers around simulate_t1 / simulate_flow",
+    "today": "",
+    "verdict": "dimensionless_unchanged"
+   },
+   {
+    "file": "engine.rs",
+    "lines": "-",
+    "item": "self.mints: HashMap<Pubkey, MintState>",
+    "today": "keyed on the mint",
+    "verdict": "loses_meaning_needs_new_input",
+    "note": "key must become (venue, pool); see D14"
+   }
+  ],
+  "score_rs": [
+   {
+    "file": "score.rs",
+    "lines": "82",
+    "item": "CONF_MIN_F5_OTHERS: f64 = 1.0",
+    "today": "a confidence gate in SOL",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "score.rs",
+    "lines": "95",
+    "item": "DEFAULT_WALLET_TRIGGER_MIN_SOL = 2.0",
+    "today": "the headline gate",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "score.rs",
+    "lines": "76,78,80-83",
+    "item": "SHARPE_STD_FLOOR, HIT_PX 1.10, CONF_MIN_N, CONF_MIN_T, CONF_MIN_FOLLOWERS",
+    "today": "",
+    "verdict": "dimensionless_unchanged"
+   },
+   {
+    "file": "score.rs",
+    "lines": "379-380",
+    "item": "WalletOutcome.f5, .g",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "score.rs",
+    "lines": "381-384",
+    "item": "WalletOutcome.px5, .t1, .flow",
+    "today": "",
+    "verdict": "dimensionless_unchanged"
+   },
+   {
+    "file": "score.rs",
+    "lines": "385-386",
+    "item": "WalletOutcome.curve_sol, .size_sol",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "score.rs",
+    "lines": "396-397",
+    "item": "WalletOutcome.g_others, .f5_others",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "score.rs",
+    "lines": "417",
+    "item": "WalletOutcome.affiliated_sol",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "score.rs",
+    "lines": "420-424",
+    "item": "WalletOutcome.g_reach, .f5_reach",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "score.rs",
+    "lines": "428-435",
+    "item": "WalletOutcome.t1_reach, .flow_reach, .t1_reach_s2/s3, .t1_s2/s3",
+    "today": "",
+    "verdict": "dimensionless_unchanged"
+   },
+   {
+    "file": "score.rs",
+    "lines": "688-698",
+    "item": "dev_bucket edges 0.001 / 0.5 / 2.0 / 10.0 SOL",
+    "today": "",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "score.rs",
+    "lines": "722",
+    "item": "CreatorOutcome.dev_buy_sol",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "score.rs",
+    "lines": "725-727",
+    "item": "CreatorOutcome.f5, .g, .px5",
+    "today": "",
+    "verdict": "per_quote_asset",
+    "note": "px5 is dimensionless"
+   },
+   {
+    "file": "score.rs",
+    "lines": "726",
+    "item": "CreatorOutcome.reach_sol",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "score.rs",
+    "lines": "728",
+    "item": "CreatorOutcome.creator_sold_sol",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "score.rs",
+    "lines": "737,740",
+    "item": "CreatorOutcome.f5_others, .g_others",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "score.rs",
+    "lines": "755",
+    "item": "CreatorOutcome.affiliated_sol",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "score.rs",
+    "lines": "1246-1251",
+    "item": "if s.g >= 1.0 -> n_g_ge1; s.f5_others >= 1.0 -> n_f5_others_ge1",
+    "today": "all-time counters keyed on a SOL threshold",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "score.rs",
+    "lines": "1264-1268",
+    "item": "s.g_reach >= 1.0 -> n_g_reach_ge1; s.f5_reach >= 1.0 -> n_f5_reach_ge1",
+    "today": "",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "score.rs",
+    "lines": "1400-1418",
+    "item": "the same comparisons in the eviction path",
+    "today": "",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "score.rs",
+    "lines": "2256",
+    "item": "MOTION_MIN_G_OTHERS = 0.5",
+    "today": "",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "score.rs",
+    "lines": "2257-2258",
+    "item": "MOTION_MIN_FOLLOWERS = 2.0, MOTION_MIN_P_F5_OTHERS = 0.5",
+    "today": "",
+    "verdict": "dimensionless_unchanged"
+   },
+   {
+    "file": "score.rs",
+    "lines": "2282-2284",
+    "item": "motion()",
+    "today": "",
+    "verdict": "re_derive",
+    "note": "through g_reach_median"
+   },
+   {
+    "file": "score.rs",
+    "lines": "2290-2297",
+    "item": "follow_score()",
+    "today": "",
+    "verdict": "dimensionless_unchanged",
+    "note": "the only unit inside is p_g_reach_ge1_all, which is itself re_derive"
+   },
+   {
+    "file": "score.rs",
+    "lines": "2739-2754",
+    "item": "class_default_policy(..., size_median) with size_median >= 3.0",
+    "today": "",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "score.rs",
+    "lines": "3285-3293",
+    "item": "wallet class: f5_median >= 1.5 -> strict, >= 1.0 -> hot, < 0.5 -> cold",
+    "today": "",
+    "verdict": "re_derive",
+    "note": "re-fit, not converted: calibrated on pump SOL curves, and StonkFun's launch cost fell 0.29 -> 0.03 SOL on 2026-09-05/06, which changes the creator population outright"
+   },
+   {
+    "file": "score.rs",
+    "lines": "3300",
+    "item": "size_median",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "score.rs",
+    "lines": "3311",
+    "item": "headline: size_sol >= p.wallet_trigger_min_sol",
+    "today": "",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "score.rs",
+    "lines": "3379-3381,3391",
+    "item": "curve_sol, size_sol, creator_sold, curve_p90",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "score.rs",
+    "lines": "3436-3443",
+    "item": "creator class: f5_median >= 1.0 -> good/strong, < 0.5 -> bad, p_g_ge1 >= 0.8",
+    "today": "",
+    "verdict": "re_derive",
+    "note": "re-fit"
+   },
+   {
+    "file": "score.rs",
+    "lines": "3450",
+    "item": "dev_buy_median",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "score.rs",
+    "lines": "3499-3503",
+    "item": "reach_sol, dev_buy_sol, creator_sold_sol",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "score.rs",
+    "lines": "3253",
+    "item": "side_sol_p50 over run_n > 0 rows",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "score.rs",
+    "lines": "2127",
+    "item": "recency() half-life",
+    "today": "",
+    "verdict": "dimensionless_unchanged"
+   }
+  ],
+  "registry_rs": [
+   {
+    "file": "registry.rs",
+    "lines": "80",
+    "item": "SIZE_HINT_BIG: f64 = 3.0",
+    "today": "",
+    "verdict": "converted_at_a_price"
+   },
+   {
+    "file": "registry.rs",
+    "lines": "68",
+    "item": "imports IMPACT_CAP_SOL (config.rs:80 = 1.0) and MAX_SIZE_SOL (config.rs:126 = 10.0)",
+    "today": "",
+    "verdict": "converted_at_a_price"
+   },
+   {
+    "file": "registry.rs",
+    "lines": "259-263",
+    "item": "mirrored curve_sol, size_sol, size_median, curve_p90, creator_sold",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "registry.rs",
+    "lines": "285-287",
+    "item": "mirrored reach_sol, dev_buy_sol, dev_buy_median",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "registry.rs",
+    "lines": "747-749",
+    "item": "edge_by_size()",
+    "today": "per-SOL returns",
+    "verdict": "dimensionless_unchanged"
+   },
+   {
+    "file": "registry.rs",
+    "lines": "780-805",
+    "item": "size_hint_sol(): SIZE_HINT_BIG vs IMPACT_CAP_SOL, clamped by w.size_median and MAX_SIZE_SOL",
+    "today": "",
+    "verdict": "converted_at_a_price",
+    "note": "the second unavoidable price: the size to send is our own capital, a SOL decision even when the market is quoted in SPYx"
+   },
+   {
+    "file": "registry.rs",
+    "lines": "826",
+    "item": "the guard string 'lamports(...) < its balance before the pending buy (the target's 0x1c guard)'",
+    "today": "",
+    "verdict": "loses_meaning_needs_new_input",
+    "note": "TARGET_CUSTOM_PAIRS.md records that the target spends quote-asset inventory and never SOL on these markets"
+   },
+   {
+    "file": "registry.rs",
+    "lines": "835",
+    "item": "expected_g_sol_p50",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "registry.rs",
+    "lines": "837",
+    "item": "side_sol_p50",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "registry.rs",
+    "lines": "842",
+    "item": "size_hint_sol",
+    "today": "",
+    "verdict": "converted_at_a_price"
+   },
+   {
+    "file": "registry.rs",
+    "lines": "1502",
+    "item": "QUICK_CHUNK_RULE prose ('>= max(0.5 x size, 1 SOL)')",
+    "today": "",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "registry.rs",
+    "lines": "1520",
+    "item": "LEAD_RULE prose ('sells at least 0.5 SOL')",
+    "today": "",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "registry.rs",
+    "lines": "1596,1604,1622",
+    "item": "BotHints.expected_g_sol_p50, .side_sol_p50, .size_hint_sol",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "registry.rs",
+    "lines": "1923",
+    "item": "the units: documentation string",
+    "today": "",
+    "verdict": "loses_meaning_needs_new_input",
+    "note": "must name the quote asset per entry"
+   },
+   {
+    "file": "registry.rs",
+    "lines": "2078,2085",
+    "item": "CSV headers curve_sol,size_sol,size_median,curve_p90 and reach_sol,dev_buy_sol,dev_buy_median",
+    "today": "",
+    "verdict": "per_quote_asset",
+    "note": "a CSV column whose unit varies per row is a trap; add a quote column beside them"
+   },
+   {
+    "file": "registry.rs",
+    "lines": "2226",
+    "item": "EXIT_HEADER side_sol_p50",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "registry.rs",
+    "lines": "99",
+    "item": "BOT_HINTS_DEF prose",
+    "today": "",
+    "verdict": "loses_meaning_needs_new_input"
+   }
+  ],
+  "recorder_rs": [
+   {
+    "file": "recorder.rs",
+    "lines": "80",
+    "item": "SIZE_EDGES = [2.0, 3.0, 5.0] (lane-W size buckets)",
+    "today": "",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "recorder.rs",
+    "lines": "81",
+    "item": "DEV_BUCKETS",
+    "today": "",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "recorder.rs",
+    "lines": "707-710",
+    "item": "sol6(lam) = round6(lam / LAMPORTS)",
+    "today": "one function; every SOL field in the row goes through it",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "recorder.rs",
+    "lines": "792",
+    "item": "side_sol",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "recorder.rs",
+    "lines": "820-821",
+    "item": "buys_k, sells_k",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "recorder.rs",
+    "lines": "822-824",
+    "item": "buys_lam_k, sells_lam_k, net_lam_k",
+    "today": "the integer twins - the re-simulation contract",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "recorder.rs",
+    "lines": "825-828",
+    "item": "buys_all_k, sells_all_k, lead_sell_k, creator_sell_k",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "recorder.rs",
+    "lines": "829-830",
+    "item": "lead_sell_lam_k, creator_sell_lam_k",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "recorder.rs",
+    "lines": "831-833",
+    "item": "price_end_k, vs_end_k, vt_end_k",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "recorder.rs",
+    "lines": "839",
+    "item": "F5_all",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "recorder.rs",
+    "lines": "866",
+    "item": "dev_buy_sol",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "recorder.rs",
+    "lines": "882-883",
+    "item": "rug_sol, rug_sol_30",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "recorder.rs",
+    "lines": "885-887",
+    "item": "F5_class, G0, G0_lam",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "recorder.rs",
+    "lines": "897",
+    "item": "q (the trigger size)",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "recorder.rs",
+    "lines": "899",
+    "item": "size_bucket",
+    "today": "",
+    "verdict": "re_derive"
+   },
+   {
+    "file": "recorder.rs",
+    "lines": "900",
+    "item": "curve_sol",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "recorder.rs",
+    "lines": "908-909",
+    "item": "pre_sol_5, pre_sol_20",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "recorder.rs",
+    "lines": "918-920",
+    "item": "u_share = trigger SOL / the buyer's pre-balance",
+    "today": "",
+    "verdict": "loses_meaning_needs_new_input",
+    "note": "numerator is quote, denominator is SOL lamports - the ratio is meaningless on a quote-asset curve unless the denominator becomes the buyer's quote-token balance"
+   },
+   {
+    "file": "recorder.rs",
+    "lines": "955-962",
+    "item": "positions[*] G, F5, G_lam, F5_lam",
+    "today": "",
+    "verdict": "per_quote_asset"
+   },
+   {
+    "file": "config.rs",
+    "lines": "155",
+    "item": "RECORD_SCHEMA_VERSION = 3",
+    "today": "",
+    "verdict": "loses_meaning_needs_new_input",
+    "note": "must go to 4"
+   }
+  ],
+  "memory_caps_that_bind": [
+   {
+    "file": "config.rs",
+    "lines": "51",
+    "item": "MAX_OUTCOMES = 50",
+    "note": "outcomes retained per wallet and per creator"
+   },
+   {
+    "file": "config.rs",
+    "lines": "59-68",
+    "item": "MAX_WALLET_OUTCOMES_TOTAL = 2,000,000 and MAX_CREATOR_OUTCOMES_TOTAL = 1,000,000",
+    "note": "184 B and 200 B per row; the documented budget is 568 MB of rows and about 690 MB of accumulators"
+   },
+   {
+    "file": "config.rs",
+    "lines": "463,466",
+    "item": "max_wallets 300,000 / max_creators 100,000",
+    "note": "least-recently-seen eviction"
+   },
+   {
+    "file": "config.rs",
+    "lines": "71",
+    "item": "HISTORY_DAYS = 30",
+    "note": "the per-accumulator daily ring, 20 B per active day"
+   },
+   {
+    "file": "config.rs",
+    "lines": "157",
+    "item": "MINT_RING = 8",
+    "note": "the launch ring the history-captive rule reads"
+   }
+  ]
+ },
+ "data_model": {
+  "question": "how should a wallet's or creator's score treat a mix of venues and quote assets",
+  "candidates": [
+   {
+    "id": "A",
+    "name": "separate accumulators per (venue x quote asset)",
+    "verdict": "rejected",
+    "sample_size": {
+     "live_wallets": 60800,
+     "live_creators": 11890,
+     "MAX_OUTCOMES": 50,
+     "evaluated_wallet_in_8h33m": 514611,
+     "outcomes_per_wallet_lifetime": 8.5,
+     "buckets": 48,
+     "outcomes_per_bucket": 0.2,
+     "gates_that_would_never_be_met": {
+      "min_samples": 3,
+      "CONF_MIN_N": 5,
+      "DEFAULT_EXIT_MIN_ROWS": 30
+     }
+    },
+    "memory": {
+     "per_entry_fixed_bytes": "88 (RouteHist) + 120 (all-time history) + up to 600 (30-day ring)",
+     "x48": "about 39 kB per wallet",
+     "at_300k_wallets": "about 11.7 GB",
+     "machine_ram_gb": 3.7,
+     "verdict": "impossible"
+    },
+    "comparability": "perfect inside a bucket, none across"
+   },
+   {
+    "id": "B",
+    "name": "one book, everything normalised into SOL at the row's price",
+    "verdict": "rejected",
+    "for": [
+     "best sample size",
+     "best comparability",
+     "unchanged memory"
+    ],
+    "against": [
+     {
+      "objection": "conversion error",
+      "measured": "3-30 bp between the two deepest venues per asset (SPYx 7.7, NVDAx 9.0, WBTC 12.7, worst SPCXx 58.0, PRICING.md 3)",
+      "against_smallest_actionable_edge": "200 bp",
+      "cost": "1.5-15 % of the marginal edge",
+      "severity": "tolerable"
+     },
+     {
+      "objection": "it pretends two populations are one",
+      "detail": "PRICING.md 4.3: the good/bad and hot/cold gates were fitted on pump SOL curves; StonkFun has a different deployment cost (0.03 SOL since 2026-09-05/06, down from 0.29) and a different creator population. Normalising makes f5_median >= 1.0 comparable in units while remaining incomparable in meaning.",
+      "severity": "fatal"
+     }
+    ]
+   },
+   {
+    "id": "C",
+    "name": "one book per (role, address); dimensionless accumulators stay single; the unit-bearing gates move onto a curve fraction; venue and quote ride on the row as two bytes",
+    "verdict": "RECOMMENDED"
+   }
+  ],
+  "recommendation": {
+   "id": "C",
+   "elements": [
+    {
+     "n": 1,
+     "rule": "returns pool with no conversion at all",
+     "fields": [
+      "t1",
+      "t1_reach",
+      "flow",
+      "flow_reach",
+      "the twelve ext exit means",
+      "t1_s2/s3",
+      "t1_reach_s2/s3"
+     ],
+     "drives": [
+      "edge_reach",
+      "std_reach",
+      "sharpe",
+      "t_stat",
+      "win_reach",
+      "conf",
+      "capture",
+      "exit_advice",
+      "follow_score"
+     ],
+     "why": "each is profit per unit of position - a ratio of two quantities in one currency",
+     "change": "none; the sample size is preserved in full. This is why model C works."
+    },
+    {
+     "n": 2,
+     "rule": "the unit-bearing figures get two representations on the outcome row",
+     "rep1": "the exact integer in the pool's own quote raw units (the re-simulation contract)",
+     "rep2": "a curve fraction x / (virtual_quote + real_quote) - dimensionless, exact and free: both terms are in the PoolState the decoder already reads (offsets 45 and 61) and in the TradeEvent itself",
+     "gates_that_move": [
+      "score.rs:1246-1268",
+      "score.rs:3285-3293",
+      "score.rs:3436-3443",
+      "score.rs:2256",
+      "engine.rs:909",
+      "curve.rs:112",
+      "curve.rs:115",
+      "curve.rs:124",
+      "curve.rs:135"
+     ],
+     "price_needed": false
+    },
+    {
+     "n": 3,
+     "rule": "venue and quote become one byte each on the outcome row",
+     "venue": "u8 over {pump_curve, pump_curve_custom_quote, launchlab}",
+     "quote": "u8 indexing the asset table of docs/custom_pairs/custom_pairs.json (93 entries) plus the LaunchLab set",
+     "why": "enough to re-score a subset without a second accumulator; score_wallet already filters its own ring twice (live_rows(os,&w,2) at score.rs:3304 and the age split at score.rs:3302-3308)"
+    },
+    {
+     "n": 4,
+     "rule": "venue mix is reported with the bounded histogram the crate already has",
+     "reuse": "route::RouteHist (route.rs:100-140) - a fixed array of known labels plus one Boyer-Moore 'other' bucket, 88 bytes, constant memory, mergeable across checkpoints",
+     "new": "a parallel VenueHist with 4 labels, 4*4 + 4 + 32 + 4 = 56 B (or 72 B at 8 labels)"
+    },
+    {
+     "n": 5,
+     "rule": "the price is stored on the row and used for exactly three things",
+     "uses": [
+      "netting the SOL tips out of Position::pnl (curve.rs:1420-1422)",
+      "size_hint_sol (registry.rs:780-805)",
+      "cross-asset reporting"
+     ],
+     "storage": "the exact rational (num, den) plus price_pool, price_slot, price_conf_bp per PRICING.md 4.1, never an f64, so a row re-prices itself"
+    },
+    {
+     "n": 6,
+     "rule": "the classes are re-fitted per venue, not converted",
+     "keep": "WalletClass / CreatorClass shape (score.rs:2305-2367)",
+     "change": "the numbers 1.5 / 1.0 / 0.5 (score.rs:3285-3293) and 1.0 / 0.5 / 0.8 (score.rs:3436-3443) become a per-venue table seeded from the pump values and re-measured from the study week",
+     "until_then": "a venue without enough rows yields Neutral - which is already how the crate treats n < 2"
+    }
+   ],
+   "tradeoffs": {
+    "sample_size": {
+     "A": "about 0.2 outcomes per bucket - nothing is ever confirmed",
+     "B": "full",
+     "C": "full for every return figure; the fraction-based gates also pool"
+    },
+    "comparability": {
+     "A": "none across buckets",
+     "B": "apparent, but the gates mean different things per venue",
+     "C": "returns comparable everywhere; gates comparable within a venue and explicitly re-fitted across"
+    },
+    "memory": {
+     "A": "about 39 kB per entry, 11.7 GB at cap - impossible",
+     "B": "unchanged",
+     "C": "+2 B (venue, quote) + 2 x f32 (two curve fractions) per row, plus a 56-72 B VenueHist per entry"
+    },
+    "price_dependence": {
+     "A": "none",
+     "B": "every figure",
+     "C": "three call sites"
+    },
+    "offline_re_derivation": {
+     "A": "yes",
+     "B": "no - a normalised row cannot be un-normalised",
+     "C": "yes: the raw integers and the rational price are both on the row"
+    }
+   },
+   "memory_accounting": {
+    "wallet_row_bytes_today": 184,
+    "creator_row_bytes_today": 200,
+    "documented_budget_MB": 568,
+    "added_bytes_per_row": 10,
+    "wallet_growth_pct": 5.4,
+    "creator_growth_pct": 5.0,
+    "added_MB": 30,
+    "precedent": "config.rs:64-68 - when checkpoint version 8 took the wallet row from 136 B to 184 B the wallet cap was cut from 3,000,000 to 2,000,000 'to hold the documented 568 MB total constant rather than let the budget grow by 184 MB behind the reader's back'",
+    "action": "cut MAX_WALLET_OUTCOMES_TOTAL to 1,900,000 and MAX_CREATOR_OUTCOMES_TOTAL to 950,000; the budget is unchanged",
+    "cost": "the tail before global eviction falls from 40,000 to 38,000 fully loaded wallets - far from binding at today's 60,800 wallets averaging 8.5 outcomes each"
+   }
+  }
+ },
+ "schema_additions": {
+  "target": "docs/study_v3/SPEC.md rows_v3; RECORD_SCHEMA_VERSION 3 -> 4 (config.rs:155)",
+  "compatibility_rule": "add keys, never rename. study_v3.py::compact_rows (study_v3.py:1013-1045) reads a fixed list of keys by name and ignores every other key, so adding is free for the 30 MB of rows already recorded and the 184,148 rows on the live process; renaming is not.",
+  "keys_compact_rows_reads": {
+   "all": [
+    "sim (size -> position -> policy)",
+    "positions[key]['G']",
+    "s",
+    "w",
+    "txi_bucket",
+    "side_n",
+    "side_n_hind",
+    "n_buys0",
+    "last_aff",
+    "last_aff_hind"
+   ],
+   "lane_C": [
+    "creator_class",
+    "creator",
+    "dev_bucket",
+    "dev_buy_sol",
+    "has_dev_buy",
+    "prior_launches",
+    "F5_class",
+    "rug_slot",
+    "creator_sold_5",
+    "complete_20",
+    "rug_sol_30"
+   ],
+   "lane_W": [
+    "q",
+    "size_bucket",
+    "quiet",
+    "activity",
+    "hot",
+    "curve_sol",
+    "age",
+    "age_bucket",
+    "pre_uniq_5",
+    "pre_uniq_20",
+    "last_trade_gap",
+    "trigger_route",
+    "trigger_sold_k"
+   ]
+  },
+  "add": [
+   {
+    "n": 1,
+    "field": "venue",
+    "type": "string enum {pump_curve, pump_curve_custom_quote, launchlab}",
+    "backfillable": false,
+    "why": "a row already on disk has no way to say where it came from; back-filling would mean assuming pump_curve, which is right today and wrong the first minute the scorer listens to two venues"
+   },
+   {
+    "n": 2,
+    "field": "pool",
+    "type": "base58",
+    "backfillable": false,
+    "why": "the market's identity; m (base mint) stops being unique once a mint can have several pools (D14)"
+   },
+   {
+    "n": 3,
+    "field": "quote_mint / quote_decimals / quote_is_sol",
+    "type": "base58 or null / u8 / bool",
+    "backfillable": "only if pool exists (#2)",
+    "why": "the unit of every *_q_* field on the row"
+   },
+   {
+    "n": 4,
+    "field": "quote_price_num / quote_price_den / quote_price_pool / quote_price_slot / quote_price_conf_bp",
+    "type": "u128 / u128 / base58 / u64 / u16",
+    "backfillable": false,
+    "why": "THE most important addition. It is a point-in-time observation of a moving pool. A week of rows without it can never be re-priced: SPYx/SOL moves 35 bp per hour and 146 bp overnight (PRICING.md 5), so a price fetched a week later is not the price that applied. Store the exact rational per PRICING.md 4.1."
+   },
+   {
+    "n": 5,
+    "field": "fee_rate_bps",
+    "type": "u32",
+    "backfillable": false,
+    "why": "study_v3.py:33 FEE = 0.0125 is a module constant. On LaunchLab the realised rate is trade_fee_rate + platform_fee_rate + creator_fee_rate + share_fee_rate, read from two accounts and one instruction argument, all movable by update_config / update_platform_config."
+   },
+   {
+    "n": 6,
+    "field": "curve_quote_total",
+    "type": "u64",
+    "backfillable": "in principle, if pool and slot exist",
+    "why": "virtual_quote + real_quote at the trigger. With it every SOL threshold in the study can be re-expressed offline as a curve fraction with no price at all. One u64 retires four hard-coded constants."
+   },
+   {
+    "n": 7,
+    "field": "buys_q_k, sells_q_k, net_q_k, lead_sell_q_k, creator_sell_q_k, G_q, F5_q, side_sol_q",
+    "type": "integer arrays / u64",
+    "backfillable": false,
+    "why": "the quote-raw-unit twins of the existing *_lam_* fields. For a SOL row they are identical integers; keep both names so exit_variants.py and the existing rows keep working."
+   },
+   {
+    "n": 8,
+    "field": "ts + ts_source",
+    "type": "i64 + string {chain_event, slot_estimate}",
+    "backfillable": false,
+    "why": "LaunchLab's TradeEvent has no timestamp and the notification has no blockTime (measured has_blockTime_field = 0 over 8,242 frames). A row must say which it carries."
+   },
+   {
+    "n": 9,
+    "field": "base_token_program, quote_token_program, base_transfer_fee_bps, quote_transfer_fee_bps",
+    "type": "base58 x2, u16 x2",
+    "backfillable": "partly; the fee schedule can change",
+    "why": "Token-2022 transfer fees change what reached the curve - verified 1 % on 3K68Sy...; without them the row's own sim cannot be reproduced from the instruction side"
+   },
+   {
+    "n": 10,
+    "field": "scaled_ui_multiplier, scaled_ui_effective_ts",
+    "type": "f64, i64",
+    "backfillable": false,
+    "why": "ScaledUiAmountConfig (Token-2022 extension type 25) on SPYx is 1.005714560286254 and ratchets on a schedule (PRICING.md 4.1). The scorer must never apply it, but a human reconciling a row against an equity quote needs it, and it is only knowable at the time."
+   }
+  ],
+  "impossible_to_add_later": [
+   1,
+   4,
+   5,
+   10
+  ],
+  "backfillable_from_chain_at_leisure": [
+   "the base mint's decimals",
+   "the pool's creator",
+   "the platform config",
+   "the curve params"
+  ],
+  "study_script_changes": {
+   "existing_tables_on_existing_rows": "none - compact_rows ignores unknown keys and the sim block is already dimensionless",
+   "for_new_rows": [
+    {
+     "site": "study_v3.py:33 FEE = 0.0125; :37-39 TIP_BUY / TIP_SELL / BASE",
+     "change": "read fee_rate_bps off the row; divide the three SOL costs by the row's price before netting them at :352 and :399"
+    },
+    {
+     "site": "study_v3.py:34-36 LAM / LAM_I / HALF_LAM, used as absolute thresholds inside simulate at :452, :469, :487, :491, :510, :513, :528, :540",
+     "change": "scale by the row's quote_decimals, or better compare against curve_quote_total fractions"
+    },
+    {
+     "site": "study_v3.py:75 LANE_W_MIN = 1.0; :586-587 SIZE_LABELS / SIZE_EDGES = (2, 3, 5)",
+     "change": "per-venue, or curve-fraction cuts"
+    },
+    {
+     "site": "study_v3.py:751 cls = 'good' if f5_med >= 1.0 else ('bad' if f5_med < 0.5 ...); :791 hot",
+     "change": "per-venue tables"
+    },
+    {
+     "site": "study_v3.py:1029-1031 compact_rows base dict",
+     "change": "add venue so every table can be cut by venue; without it a mixed rows file silently averages two populations into each cell - exactly the failure SPEC.md [A5] was written to prevent",
+     "structural": true
+    }
+   ]
+  },
+  "ordering_constraint": "the venue tag and the price block must exist on the row before the first LaunchLab or custom-pair notification is admitted. If the stream is switched on first, that week's rows are unusable for anything except pump, and the books are permanently mixed with no way to separate them."
+ },
+ "continuity": {
+  "checkpoint_today": {
+   "file": "/home/mdghlas/pump_scorer/out/state.json",
+   "version": 8,
+   "saved_at": "2026-09-11T04:53:07Z",
+   "last_slot": 446070696,
+   "rows": {
+    "WalletRow": "score.rs:365-374, 33 positional elements",
+    "CreatorRow": "score.rs:705-720, 33 positional elements"
+   },
+   "tolerant_deserialiser": {
+    "wallet": "score.rs:620-660 accepts 16-, 25-, 26- or 33-element rows and defaults the rest",
+    "creator": "score.rs:870-905 the same",
+    "migration": "import::migrate lands a pre-reach row at --dev-bundle-floor + 1 with t1_reach taken from its own t1 ladder"
+   }
+  },
+  "migration": {
+   "shape": "append the new elements (venue: u8, quote: u8, g_reach_frac: f32, f5_reach_frac: f32) AFTER the existing 33, exactly as version 8 appended the context and per-size columns after the nested extension block (score.rs:712-719)",
+   "reading_a_v8_file_with_a_v9_binary": {
+    "venue": "pump_curve",
+    "quote": "SOL",
+    "fractions": 0.0,
+    "correctness": "correct for every row in the book today - every one of them is a pump SOL curve",
+    "books_lost": "none",
+    "entries_rescored": "none",
+    "follow_list_moves": "none"
+   },
+   "generation_gate": {
+    "existing_mechanism": "WalletOutcome.ext.policy_gen (score.rs:360), used by live_rows(os, &w, 2) at score.rs:3304 to exclude rows written before the per-size sweep existed",
+    "action": "bump it to 3, or add a parallel unit_gen, so a fraction-based gate reads 0 only on rows that genuinely have none"
+   },
+   "unaffected": [
+    "registry_archive.jsonl - append-only, keyed by address, last line wins (registry.rs:88)"
+   ],
+   "must_not_forget": "EngineStats::add (engine.rs:435-...) sums every counter field by field and is pinned by stats_add_covers_every_field; the new counters (skipped_quote_by_mint, the per-(program, discriminator) decode counters of D1) must be added there in the same commit or the test fails - which is the intended behaviour"
+  },
+  "ship_order": [
+   {
+    "step": 1,
+    "ships": [
+     "D1",
+     "D2",
+     "D3"
+    ],
+    "name": "program-gated event dispatch, InnerIx.programIdIndex, the instruction-list parser",
+    "checkpoint": "unchanged (v8)",
+    "books": "unchanged",
+    "why_safe_alone": "no new subscription, no schema change. It closes the discriminator collision (F1) and turns the 50 unexplained decode_failures into named per-(program, discriminator) counters.",
+    "urgency": "ship first, on its own, today"
+   },
+   {
+    "step": 2,
+    "ships": [
+     "D17",
+     "D18",
+     "D19",
+     "D20",
+     "D21"
+    ],
+    "name": "fail-closed quote classification, bytes_unread metrics, the 93-asset table",
+    "checkpoint": "unchanged",
+    "books": "unchanged",
+    "why_safe_alone": "pure decoding hygiene; it changes which trades are admitted only in the case that is currently failing open"
+   },
+   {
+    "step": 3,
+    "ships": [
+     "D22",
+     "D23",
+     "D24"
+    ],
+    "name": "per-quote-mint attribution, split skip reasons, and gating the books",
+    "checkpoint": "unchanged",
+    "books": "CHANGES",
+    "precaution": "snapshot out/registry.json, out/state.json and the latest creators_*.json before it lands, and record the change in the report's definitions - the numbers will move and a reader must be told why",
+    "why": "CS8 stops a live leak: the books hold 546,822 entries against 184,148 rows"
+   },
+   {
+    "step": 4,
+    "ships": [
+     "rows_v3 schema v4",
+     "checkpoint v9"
+    ],
+    "name": "schema and checkpoint",
+    "checkpoint": "v8 -> v9, back-compatible",
+    "books": "unchanged",
+    "deadline": "must land BEFORE the study week - items 1, 4, 5 and 10 of the schema additions cannot be back-filled"
+   },
+   {
+    "step": 5,
+    "ships": [
+     "the LaunchLab subscription",
+     "D4-D16"
+    ],
+    "name": "ingestion and LaunchLab decoding, behind --venue launchlab defaulting off",
+    "checkpoint": "v9",
+    "books": "unchanged until the flag is set",
+    "note": "with the flag off not one byte of the books changes; with it on, every new outcome carries venue = launchlab and is separable forever. Raise --credit-budget in the same change."
+   },
+   {
+    "step": 6,
+    "ships": [
+     "curve fractions replacing the lamport thresholds",
+     "per-venue class tables"
+    ],
+    "name": "the unit re-derivation",
+    "checkpoint": "v9",
+    "books": "CHANGES",
+    "precaution": "run it in shadow first - compute both the lamport gate and the fraction gate on the same row and report the disagreement rate before either is made load-bearing",
+    "why_last": "it moves every gate"
+   }
+  ],
+  "irreversible": [
+   {
+    "what": "admitting a non-pump outcome into the books before the venue tag exists",
+    "why": "there is no after-the-fact way to tell a LaunchLab outcome from a pump one inside an accumulator: the ring holds WalletOutcomes and mint is already a 64-bit truncation (Pubkey::hash64, decode.rs:87-91)",
+    "constraint": "step 4 must precede step 5"
+   },
+   {
+    "what": "recording a study week without the price block",
+    "why": "no archival query recovers the price that applied at a given slot cheaply, and the quote asset moves 35 bp per hour"
+   }
+  ],
+  "can_any_of_this_ship_without_losing_the_current_books": "yes - steps 1, 2, 4 and 5 are all book-neutral, and step 4's checkpoint migration is the same append-and-default the crate has already performed three times. Only steps 3 and 6 move the numbers, and both do so deliberately: step 3 because the books are currently taking triggers the study rows reject, step 6 because the gates themselves are being re-derived."
+ },
+ "not_established": [
+  "the derivation of virtual_base / virtual_quote from the CurveParams in PoolCreateEvent, so a LaunchLab launch has no position-0 fill state before its first trade (D12); whether initialize* can be read for it instead",
+  "whether Helius bills a second transactionSubscribe on one connection separately from the first - the metering rule is per-byte on the connection and the two-subscription option streams the same bytes, but this was not measured: every measurement here used one subscription per connection",
+  "whether the pump Custom Pairs aggregator path ever puts the pump program and LaunchLab in one transaction - measured 0 of 8,242 notifications and 0 of 318 block-census transactions, which is evidence of rarity, not of impossibility",
+  "the share of LaunchLab volume that is StonkFun rather than the 1,044,011 SOL-quoted and 251,364 USD1-quoted pools - the platform_config filter was measured twice (39 notifications over 128 s, 139 over 301 s) and both agree, but neither covers a full trading session",
+  "the notification rate of accountInclude:[LaunchLab] + accountExclude:[WSOL] over a long window - measured once over 182.85 s",
+  "whether a second WebSocket connection can be opened reliably alongside the live scorer's: two of my handshakes were refused with HTTP 429 while the scorer held its own connection, which bears on OPT3"
+ ],
+ "sources": {
+  "code_read": [
+   "/home/mdghlas/pump_scorer/src/{decode,curve,engine,score,registry,recorder,ws,config,route,metrics}.rs"
+  ],
+  "live_state_read": [
+   "/home/mdghlas/pump_scorer/out/state.json",
+   "/home/mdghlas/pump_scorer/logs/scorer.log.2026-09-11",
+   "/home/mdghlas/pump_scorer/logs/run_forever.log"
+  ],
+  "prior_decodings": [
+   "docs/launchlab/LAUNCHLAB_PROGRAM.md",
+   "docs/launchlab/PRICING.md",
+   "docs/custom_pairs/CUSTOM_PAIRS.md",
+   "docs/custom_pairs/TARGET_CUSTOM_PAIRS.md",
+   "docs/study_v3/SPEC.md",
+   "docs/study_v3/study_v3.py"
+  ],
+  "mainnet_signatures_re_verified_for_this_document": [
+   {
+    "sig": "2WoZdTwhysYt9NTfwfD9cMR1fJhL6Vv3rTJAwYU9PafbNWNfUfvvkarQHAD7tA4wRDbJrKGWHErqPjTG3eZshixo",
+    "slot": 445985156,
+    "blockTime": 1789075325,
+    "checked": [
+     "top-level instruction 5 program = LanMV9..., discriminator faea0d7bd59c13ec",
+     "args amount_in=120286675, minimum_amount_out=128258386015722, share_fee_rate=0",
+     "18 accounts, index by index",
+     "inner self-CPI 155 bytes, tag e445a52e51cb9a1d, event discriminator bddb7fd34ee661ee, body 139 bytes",
+     "all thirteen u64 event fields and the three u8s"
+    ]
+   }
+  ],
+  "discriminators_recomputed": {
+   "sha256('global:buy_exact_in')[..8]": "faea0d7bd59c13ec",
+   "sha256('global:sell_exact_in')[..8]": "9527de9bd37c981a",
+   "sha256('global:buy_exact_out')[..8]": "18d3742869039938",
+   "sha256('global:sell_exact_out')[..8]": "5fc8472208090ba6",
+   "sha256('global:migrate_to_amm')[..8]": "cf52c091fecf91df",
+   "sha256('global:migrate_to_cpswap')[..8]": "885cc8671cda908c",
+   "sha256('event:TradeEvent')[..8]": "bddb7fd34ee661ee",
+   "sha256('event:PoolCreateEvent')[..8]": "97d7e20976a173ae",
+   "sha256('event:ClaimVestedEvent')[..8]": "15c2725778d3e220",
+   "sha256('event:CreateVestingEvent')[..8]": "96980bb334d2bf7d",
+   "sha256('account:PoolState')[..8]": "f7ede3f5d7c3de46",
+   "sha256('anchor:event')[..8]": "1d9acb512ea545e4 (byte-reversed e445a52e51cb9a1d)",
+   "pump_decode_rs_TRADE_EVENT_DISC": "bddb7fd34ee661ee (decode.rs:39) - IDENTICAL to LaunchLab's",
+   "pump_decode_rs_CREATE_EVENT_DISC": "1b72a94ddeeb6376 (decode.rs:41) = sha256('event:CreateEvent')[..8] - no collision",
+   "pump_decode_rs_COMPLETE_EVENT_DISC": "5f72619cd42e9808 (decode.rs:43) = sha256('event:CompleteEvent')[..8] - no collision"
+  },
+  "scratch": "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/launchlab/"
+ },
+ "revision_2_2026_09_11": {
+  "what_changed": "corrections from the verification pass, each re-derived from mainnet by the pass that applied them",
+  "affects_the_decoders": [
+   "D10b NEW - the terminal clamp branch of buy_exact_in, PROVEN EXACT on 7EeVJHfCCggzWnHAAkJSvrPYWGfxchMLfCNVXVfuuqjpynMcSVAweAgyhdtYsyGKvbSd3MbE4bdu73sBfC3V2za. The unclamped formula overstates amount_out by 1,182,018 units on that trade. It is also the graduation detector (pool_status 0->1 in the event body, one byte, no account read).",
+   "D11 - total_fee_rate is NOT universally 12500: platform_config FpKUW9vDSRPTByNu4MerR2SU4YPkJU9pLWQTnChGAW3h carries creator_fee_rate 5000 giving 17500, and the graduating trade runs on it. It is also recoverable from the event as protocol+platform+creator+share.",
+   "D15 - the arg/event gap is the MAJORITY case: 510 of 902 window-R legs (56.5%). On buy_exact_out the argument is the post-transfer-fee amount the user receives while the curve consumes the vault-side gross - feeding the argument on 211SWR2Lr... gives amount_in 2815 against the chain's 2902, 3.0% low.",
+   "D16b NEW - the pre-confirmation bytes-only decoder with three guards: q = the LOWEST LanMV9s index; Jupiter route_v2's side rule fires only when ta[3]!=ta[4] and the size rule only on a rule-derived side; a decoded size of 0 is 'unavailable'. Router-declared sell sizes are UPPER BOUNDS collapsed by min(declared, cached signer base balance) - 4/4 on every clamped case found."
+  ],
+  "affects_the_numbers": [
+   "the top-level share is 7.7%-29.3% across four independent windows and 4.6%-30.7% minute to minute inside one; the pooled 15.56% is withdrawn",
+   "buy-size recoverability is 5%-37%, not 15.0%; the 20 embedded-CPI buys in the old figure are withdrawn (0 sentinel)",
+   "sell addressability is 98-100%, not 100%",
+   "bytes-only window-R measurement: identity 875/902 correct 26 unavailable 1 wrong; side 753/902 correct 149 unavailable 0 wrong; size 463/902 exact 436 unavailable 3 wrong",
+   "wSOL is 1-2% of LaunchLab quote legs (0.7% original census, 2.3% window R); xStocks are 54.7% of window R"
+  ],
+  "affects_the_schema": "four decode-honesty counters are now required and irreversible if missed: alt_unknown_table/alt_stale/alt_index_out_of_range separate from not_launchlab; decode_refused{reason,route}; size_bracketed vs size_exact and side_unknown; trigger_route + trigger_stack_height on every row. See SCORER_V4_PLAN.md section 9.1 W7-W10.",
+  "first_shippable_unchanged": "P0 (D1,D2,D3). Re-verified against the crate source read-only on 2026-09-11: decode.rs:50 TRADE_PREFIX_LEN = 250; decode_events dispatches on bytes[8..16] == TRADE_EVENT_DISC with no emitting-program check; decode_trade returns None when the body is shorter than 250, so a 139-byte LaunchLab body silently increments decode_failures. The collision is real and the mitigation is an accident of struct sizes."
+ }
+}

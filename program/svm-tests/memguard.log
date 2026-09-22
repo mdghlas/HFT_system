@@ -1,0 +1,5 @@
+09:45:19 memguard_procs: killing pid 683596 rss 1232MB > 900MB: python3 -c  import json d=json.load(open('study_archive/state/state.json')) def walk(o,p='
+09:51:06 memguard_procs: killing pid 685554 rss 1113MB > 900MB: python3 -
+10:01:48 memguard_procs: killing pid 690452 rss 1093MB > 900MB: python3 -
+10:37:08 memguard_procs: killing pid 704309 rss 904MB > 900MB: python3 extract.py padre_raw.jsonl
+10:38:43 memguard_procs: killing pid 704876 rss 1019MB > 900MB: python3 extract.py padre_raw.jsonl

@@ -1,0 +1,83 @@
+{
+ "refuted": [
+  {
+   "id": "E7",
+   "why": "Three of the numbers do not reproduce on full token_ctx coverage (2,012 single-buy positions, all covered now; the agent had 1,221). (a) TWAP entries are NOT '~102 slots after creation': entry_slot - create_slot p10/p50/p90 = 22/333/2,790,466 slots (v3_out.json / v4_out.json f_twap_create; first_tx.create is False for 241/242 TWAP tokens, i.e. the create tx is older than the fetched window, so many are old tokens). (b) 'all AMM entries' use the TWAP ladder is false: of 67 AMM entries, 33 are TWAP, 26 'other' (17x5+15, 35/30/30/5 ...), 4 40/20/20/20, 4 quick. (c) the 40late slot-0 share depends on the definition: 0.037 for the strict 40/20/20/20 ladder (n=54) or 0.49 for 'first chunk 40% after T+2' (n=155) - the agent's 0.37 (n=73) is neither. The other shares reproduce: quick 0.684, dump 0.878, late60 0.887, twap 0.033.",
+   "corrected_claim": "Exit class follows entry type: quick/dump/late60 are creation-slot snipes (slot-0 share 0.68/0.88/0.89, buy sizes 1.2/1.8/3.0 SOL) while the 30/17x4/2 TWAP is used almost only on existing curves (slot-0 share 0.03, entry p50 333 slots after creation, sizes 2-4 SOL) and covers about half (33/67) of the AMM entries; 40%-first ladders fired after T+2 are mixed (slot-0 share 0.49)."
+  },
+  {
+   "id": "E8",
+   "why": "Recomputed the single-feature rules on full coverage (v3_out.json). Lifts over the majority base rate are small and one rule fails: quick T0 buy_sol>=2.73 acc 0.733 vs base 0.648 (best split 2.46 -> 0.737); T0 max px>=1.092 acc 0.729; T5 dump px<1.152 acc 0.746 vs base 0.632 (best 1.114 -> 0.759), net flow<2.56 acc 0.764 (best 1.91 -> 0.777); rest-all-after-quick px<0.955 acc 0.801 is BELOW the base rate 0.861 and no threshold beats base; T10 sell-all px<1.074 acc 0.687 vs base 0.609; T10 hold px>=1.537 acc 0.654 vs base 0.573 with best threshold 1.175 (0.692). The reported 0.77-0.88 accuracies came from a 1,221-position subset; the thresholds are not stable and the rest-all rule is refuted.",
+   "corrected_claim": "The checkpoints (T+0/1 quick chunk, T+5/6 full or remainder sell, T+10/11 sell-all vs 60%+5% moonbag vs hold) are real slot-schedule decision points, but block-level features explain them only weakly: same-slot post-entry buy flow >= ~2.5 SOL or max price >= ~1.09x predicts a quick chunk with acc 0.73 (base 0.65); T4 price < ~1.11-1.15x or net flow < ~1.9-2.6 SOL predicts the T+5 dump with acc 0.75-0.78 (base 0.63); T9 price < ~1.07x predicts sell-all at T+10 with acc 0.69 (base 0.61); T9 price >= ~1.17x predicts holding past T+13 with acc 0.69 (base 0.57). No T4 price threshold explains 'sell the remaining 60-65% at T+5' (base 0.86). The 5% moonbag is sold 5 slots later (gap p25/p50/p75 = 5/5/10)."
+  },
+  {
+   "id": "E13",
+   "why": "The tip amounts on the nonce path are misreported. Exact recount of the 1,002 nonce sell attempts (v4_out.json a_nonce_tips, v5_out.json nonce_tips_by_amount): 1,500,000 lamports x292 (node1 83, Jito 23, 2q5pghRs 22, 3KCKozbA 18, wyvPkWjV 10 ...), 110,000 x291 (node1 186, astra* 29, Jito 10, b1oom 9), 200,000 x275 (2q5pghRs 39, D2L6yPZ2 37, 4vieeGHP 37, 2nyhqdwK 29, 4TQLFNWK 25, 5VY91ws6 25, wyvPkWjV 24, 3KCKozbA 21, 9bnz4RSh 21), 1,000,000 only x47 (node1 12), 1,020,000 x26, no tip 71. The agent's '287 node1 at 1,000,000' counted destinations, not amounts (mechanics.out line 15 itself shows 1,500,000 x302 and 200,000 x275). Everything else reproduces exactly: CU limit 100,000 (0x07, 970) / 160,000 (0x09, 30) / 150,000 (0x1f, 2); cu_price tiers 1.7M 617, 4.5M 91, 202.5k 74, 4.8M 59, 11M 57, 12M 24, 6.875M 19 (+57M 18, 17M 18); fees 175000/455000/1105000/25250/485000/1205000; 66 bundle-mode sells with carrier fee p10/p50/p90 115000/1025000/1505000; one copy on chain 1002/1002; nonce account BqA2ayyTY2Vk on 1002/1002. The 'tier is not explained by ...' sub-claim was only checked against hour of day (1.7M dominates every hour).",
+   "corrected_claim": "Nonce sell path: [AdvanceNonce BqA2ayyTY2Vk | CU limit 100,000 (0x07) / 160,000 (0x09) / 150,000 (0x1f) | CU price tier 1.7M (62%), 4.5M, 4.8M, 11M, 12M, 6.875M, 202.5k micro-lamports | CUSTOM | optional tip]; single copy; tips are 1,500,000 (29%), 110,000 (29%) or 200,000 (27%) lamports to a rotating set of node1 / Jito / astra / b1oom / 2q5pghRs / D2L6yPZ2 / 4vieeGHP / 2nyhqdwK / 4TQLFNWK / 5VY91ws6 / wyvPkWjV / 3KCKozbA / 9bnz4RSh accounts, 1,000,000 in 5%, none in 7% (66 of those are bundle mode, carrier fee p50 1,025,000). Tip amount is not tied to the cu_price tier (1.7M tier carries 200k x211, 110k x207, 1.5M x160)."
+  },
+  {
+   "id": "E15",
+   "why": "The mechanism is misidentified: custom.mint_acct2 of opcode-0x09 calls is ADyA8hdefvWN2dbGGWFotbzWxrAvLW83WG6QCVXvJKqw, which is account index 2 of every AMM router call = the PumpSwap global_config constant, not the pool (the pool is account index 0, e.g. GCg7VGVMq38g7T8vxZ7qMzVkTPeWiKpwTPWvTz9L8tck; v5.out [1], re_samples.json). Every failed 0x09 copy therefore shares one key and is split from its mint-keyed winner, which is why the 'zero-landed' clusters appear. Re-keying by the u32 intent id (v5_out.json zero_landed_by_intent): of 718 zero-landed clusters, 586 (op 9) + 19 (op 0x1f) have an OK sell with the same intent id AND same keep within 10 slots, 12 (op 7) + 7 (op 9) have an OK sell with the same intent but a changed keep (re-issued sell), and only 2 (op 7) + 2 (op 9) have no OK sell with that intent at all. The conclusion (essentially every sell landed) holds; '<= 12' should read 4 strict / 23 including re-issued sells.",
+   "corrected_claim": "Failed 0x09 copies abort before the CPI, so norm's mint is null and mint_acct2 = the PumpSwap global_config constant ADyA8hdefv... (router account #2; the pool is account #0). Keyed by intent id instead, 605 of the 718 'zero-landed' clusters are losing copies of a landed sell with the same keep, 19 are sells re-issued with a changed keep, and only 4 sells never landed."
+  },
+  {
+   "id": "E16",
+   "why": "Two features do separate 35% from 40% and were not reported (v4_out.json e_35_40, n=731 quick positions with P0 in {35,40}, base 0.617): the sell path - every multicast (non-nonce) quick chunk is 40% (48/48) while nonce-path quick chunks are 66% 35% (451 vs 232), acc 0.683; and the landing slot - quick chunks landing at T+2 are 83% 40% (49 vs 10), acc 0.670. Entry size (0.628), 6-hour block (0.636) and route (0.617) are at base, confirming those parts. The cb_tail-bytes sub-claim was not re-checked.",
+   "corrected_claim": "The 35% vs 40% first chunk is not explained by pre-entry SOL, buy size, route or time, but it is correlated with the sell path: multicast-path quick chunks are always 40% (48/48) and T+2 quick chunks are 83% 40%, whereas nonce-path same-slot quick chunks are 2:1 in favour of 35%; within the nonce path the remaining split is unexplained."
+  }
+ ],
+ "confirmed": [
+  "E1",
+  "E2",
+  "E3",
+  "E4",
+  "E5",
+  "E6",
+  "E9",
+  "E10",
+  "E11",
+  "E12",
+  "E14"
+ ],
+ "unverifiable": [
+  "E13 sub-claim 'the cu_price tier is not explained by competitor fees, size, buy tip or time' - only the hour-of-day dimension was re-checked (1.7M dominates every hour); the competitor-fee comparison (decide.py [5]) was not recomputed.",
+  "E16 sub-claim 'the buy's 2 extra cb_tail bytes are not a ladder/strategy id' - not recomputed.",
+  "E7 'cut-in' semantics (that TWAP entries are volume-impulse cut-ins) - only the slot-0 / slots-after-create facts were checked, not the pre-entry volume trigger.",
+  "E5 'it is the only price/flow-conditional sell at entry' - the exclusivity part cannot be tested with block-level data; the same-slot landing, nonce path and profitability were confirmed."
+ ],
+ "additional_findings": [
+  {
+   "claim": "E5 quick-chunk composition on full coverage: n=766 (P0 35: 451 = 59%, 40: 280 = 37%, 33: 19, 50: 8, 30: 8), slot_rel 0/1/2 = 483/217/66, nonce share 0.933 (715/715 nonce sells use BqA2ayyTY2Vk), same-slot txi delta min/p10/p50/p90/max = 26/59/167/538/1095, PnL +294.4 SOL, win 0.624, price at sell p10/p50/p90 = 1.00/1.13/1.37x, sol_out/cost p50 0.43. The agent's 0.70/0.28 P0 split came from a 449-position partial-coverage subset (decide2.out lines 8-9).",
+   "evidence": "v1_out.json classes.quick; example buy 5tWpbD6qQD5o (slot 443283394 txi 611) -> sell Xoq8DYy3zBF8 (txi 840, CU 100000, cu_price 1.7M, fee 175000) reproduced."
+  },
+  {
+   "claim": "The u32 in the ComputeBudget tail is a position/session id, not a per-sell id: one intent id carries up to 580 landed sells (hist: 1 sell 67 ids, 2: 82, 3: 59, ..., 580: 1). Keying sell clusters by (mint, intent, keep) is still valid because keep is unique per chunk.",
+   "evidence": "v5.out [2] 'ok sells per intent id hist'."
+  },
+  {
+   "claim": "Standalone CloseAccount sweep, exact: 483 txs of shape CB|TOK:CloseAccount|SYS:Transfer on 110 seeded accounts: 114 ok, 365 IncorrectProgramId, 4 InvalidAccountData; 0 accounts with both Token-2022 and legacy attempts and 0 accounts where a failure precedes the first ok, so the failures are duplicate copies after the close (per-account sequence (ok, fail x3) 69, (ok, fail x4) 34); 111/114 no-close finals are swept 30-33 slots later (p10/p50/p90 = 30/32/33); CU limit 50,000, tip 100,000 (node1 444, Jito 39), net +2,052,600 = 2,157,600 rent - 100,000 tip - 5,000 fee. The agent's '133 ok' included 19 WSOL-unwrap closes (CreateAccountWithSeed|InitializeAccount|Transfer|CloseAccount OKX conversions).",
+   "evidence": "v2_out.json E11_standalone; classes2.out line 48 shows the extra (('T', True),) x19 singletons."
+  },
+  {
+   "claim": "Jito copy share depends on the denominator: 36.0% of multicast sell clusters (2,677/7,430), 39.9% of landed multicast sells, 32.2% of all intent clusters; the agent's 27% is over all 8,432 clusters including nonce-path and zero-landed artefacts. Jito copies are usually copy index 1 or 2 (1079/1005) and pay 110,000 (2,667) or rarely 1,500,000 (10). 3 node1 copies go to 2-3 distinct node1 accounts (2: 3,655 sells, 3: 2,268).",
+   "evidence": "v4_out.json b_jito; v2.out E12 section."
+  },
+  {
+   "claim": "Completion at the final keep=0 chunk is definition-dependent: the agent's 2.0/13.6/42.1% matches real_sol_reserves/85 SOL on multi-chunk finals (recount 1.8/13.1/44.0, n=1,498); token-based (tokens sold of 793.1M) gives 6.6/36.7/75.1%; over all PUMP finals incl. dumps 1.2/9.5/38.7 (SOL) or 4.3/28.8/70.9 (token). The 10%-bin histogram is monotone-decreasing with no milestone spikes, so the 'no completion milestone' conclusion holds under either definition.",
+   "evidence": "v4_out.json d_completion, v5_out.json completion_multi."
+  },
+  {
+   "claim": "Hold-time recount: 2,433 closed ladder instances (not 2,393) + 31 open instances truncated by a mid-ladder add; hold p10/p25/p50/p75/p90/p99/max = 5/6/17/47/61/87/461 slots; first-instance hold p50 winners 21 vs losers 6; 188 positions have >1 instance (re-entries), including HmJDgky11u whose two instances hold 240 and 461 slots.",
+   "evidence": "v1_out.json E10."
+  },
+  {
+   "claim": "Multi-buy lots: in the 188 multi-buy positions, 1,493 of 1,505 non-final chunks equal lot//100 * P for exactly one buy's tok_delta; the 12 misfits are all on EPjFWdd5Au (the USDC mint mis-parsed as a position). gus23F52DW8G: lots 36,323,777,819,215 / 36,166,410,781,755 -> 30% chunks 10,897,133,345,760 / 10,849,923,234,510 exact.",
+   "evidence": "v1_out.json E2."
+  },
+  {
+   "claim": "Standalone-close tip and multicast tip constants for a blueprint: multicast sells pay no priority fee (cu_price None on 22,320/22,320, fee 5,000), CU limit 160,000 on all three opcodes, node1 tip 1,000,000 x19,643, Jito 110,000 x2,667; CU consumed p50 0x07 58,345 / 0x09 84,872 / 0x1f 95,958; 2,274 sells re-send the same copy index; winner is the first on-chain copy 7,699/7,714; losing copies land in the winner's slot 10,716 times, +1 slot 2,246, +2 383, +3 243; all copies within 1 slot in 95.1% (same slot 78.1%).",
+   "evidence": "v2_out.json E12 / group_with_intent."
+  }
+ ],
+ "notes": "Method: all numbers recomputed from primary files only (positions.json, norm_slim.jsonl streamed once, token_ctx/*.json streamed one file at a time, re_samples.json) with scripts in /tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/exits_verify_recount/ (v1_positions_recount.py -> v1_out.json/v1.out; v2_mechanics_recount.py -> v2_out.json/v2.out; v3_ctx_recount.py -> v3_out.json/v3.out; v4_followups.py -> v4_out.json; v5_loose_ends.py -> v5_out.json; VERDICTS.json summarises). No RPC calls were used. Population: fee_payer == 2CQgjcdNEo7WtbQLpJTAVcC3Ga61pNvRDTgP5grzctFG; 2,200 positions, 7,714 landed sells, 23,322 sell attempts, 38,128 target-paid txs; token_ctx now covers all 2,012 single-buy positions (the agent had 1,221), which is the source of most E7/E8 discrepancies. Confirmed items reproduce to the digit: E1 (5068/5068 exact non-final chunks, 2433 finals keep=0, 7502/7714 sold==bal-keep with the 212 exceptions all in multi-buy positions, 6996/6996 min_sol_out=0, zJQQ example exact), E3 (instance counts 633/359/236/219/116/104/82/78/69/44/38/25/24/21/15/13/12/10/9/8 exact; per-ladder PnL/win exact for pure positions; only the '318 distinct ladders' figure is a rounding artefact - 255 instance-level / 273 position-level), E4 (all offsets and gap IQRs match; 17x5+15 chunk 5 offset 52 vs 51), E6 (590 / -46.37 SOL / win 0.188 / hold 3:95 5:184 6:250 / price 0.92/1.005/1.077 / frac<0.9 0.088 / gross pnl 0.5%), E9 (off-schedule 86/3,442 = 2.5%, segment sell volume p50 0.60 vs 2.65 SOL, completion reproduced under the SOL-based definition), E10 (percentiles 5/17/61/87/461), E11 (2319/114/0; T22->T22 and T->T with 0 mismatches; rent 2,157,600 / 2,039,290), E12 and E14 (see additional findings). Data-proven vs inference: the chunk formula, ladders, schedule offsets, close policy, multicast/nonce mechanics and landing spreads are proven by exact counts; the decision thresholds (E8) and the class-to-strategy mapping (E7) remain inference with weak block-level accuracy, and a copycat builder should treat E8 thresholds as starting points, not constants. Blueprint-relevant corrections: nonce-path tips are 1.5M / 110k / 200k (not 1M); Jito share of multicast sells is 36%; standalone-close sweep 114 ok; 0x09 router account #2 is the PumpSwap global_config ADyA8hdefvWN2dbGGWFotbzWxrAvLW83WG6QCVXvJKqw; multicast quick chunks are always 40%."
+}

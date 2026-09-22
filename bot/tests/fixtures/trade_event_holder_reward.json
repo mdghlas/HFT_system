@@ -1,0 +1,21 @@
+{
+ "what": "one real landed pump.fun TradeEvent from a holder-reward coin, the event payload only (the 16-byte event-CPI tag + TradeEvent discriminator stripped: what wire::events::decode_trade takes)",
+ "source": "~/target_wallet_live/target_bodies/bodies.jsonl (the same primary as bot/out/analysis/hr_rows.json); identity measured on all 6,316 rows in bot/facts/holder_rewards.md \u00a73",
+ "signature": "5GEu3RtzEUTnCp1viLb88CPvqysy3WavaF2JjoUMb2wEVTzReGpwhUHjqWXjnd8ZV6TT9C864RdGkeseWeYLqcQT",
+ "slot": 447010671,
+ "mint": "9ZSXQ58obdfqAyfqpz9eUqKD8eC3DsdK654QSv46XBto",
+ "is_buy": false,
+ "expect": {
+  "creator": "3cjSA6XiaKnidEZWjSic5KJqh6TyXMcKrUS9c9NFjJNS",
+  "creator_fee_bps": 30,
+  "creator_fee": 1856632,
+  "holder_rewards_bps": 30,
+  "holder_rewards": 1856632,
+  "fee_bps": 95,
+  "fee": 5879333,
+  "sol_amount": 618877084,
+  "token_amount": 20207176980993,
+  "quote_mint": "11111111111111111111111111111111"
+ },
+ "event_base64": "fyzxBarIdtv8YX3AbG2xqvOhifnSYl80St3MfLTh0MScUOMkAAAAAAEam9lgEgAAABHH20xQ5OZD05zq8YcqgiItNR/kO6OUp1vxBqMKpHLPaxKoagAAAAAjwyU9BwAAAIUqj1+nrQMAIxcCQQAAAACFknwTFq8CAOAEyHzrmPpc5H+AOAb9LHlF0pUklZrsAN7ZeBTzj3hGXwAAAAAAAAAltlkAAAAAACberqF0JMpXh3vj+mWEqy0WKIXt2tYL/48fcqSs+TNPHgAAAAAAAAB4VBwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAABzZWxsAAAAAAAAAAAAAAAAAAAAAACIEwAAAAAAABLbLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAnFDjJAAAAAAjwyU9BwAAACMXAkEAAAAAHgAAAAAAAAB4VBwAAAAAAA=="
+}

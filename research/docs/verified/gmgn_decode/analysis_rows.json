@@ -1,0 +1,53 @@
+{
+ "GMgnVFR8/66063d1201daebea/len24": {
+  "n": 272,
+  "failed": 0,
+  "naccts": {
+   "18": 272
+  },
+  "inner_names": {
+   "6EF8rr.buy": 272
+  },
+  "events": {
+   "TradeEvent": 272
+  }
+ },
+ "GMGNreQc/f8c69e91e17587c8/len72": {
+  "n": 44,
+  "failed": 0,
+  "naccts": {
+   "35": 18,
+   "43": 9,
+   "50": 5,
+   "44": 3,
+   "34": 3,
+   "53": 2,
+   "52": 2,
+   "41": 2
+  },
+  "inner_names": {
+   "6EF8rr.buy_exact_sol_in": 18,
+   "-": 16,
+   "6EF8rr.buy_exact_quote_in_v2": 10
+  },
+  "events": {
+   "TradeEvent": 28,
+   "-": 16
+  }
+ },
+ "GMGNreQc/f8c69e91e17587c8/len82": {
+  "n": 4,
+  "failed": 0,
+  "naccts": {
+   "52": 2,
+   "60": 1,
+   "59": 1
+  },
+  "inner_names": {
+   "-": 4
+  },
+  "events": {
+   "-": 4
+  }
+ }
+}

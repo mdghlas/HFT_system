@@ -1,0 +1,145 @@
+{
+ "his_costs_sol": {
+  "landed_buy_fee_mean": 0.04840632183908046,
+  "landed_buy_tip_mean": 0.0452852969348659,
+  "failed_buy_fees_per_landed_buy": 0.028006082375478927,
+  "landed_sell_fee_mean": 6.607545952918413e-05,
+  "landed_sell_tip_mean": 0.0007106739761367301,
+  "failed_sell_fees_per_landed_sell": 7.1267333118348925e-06,
+  "landed_buy_fee_median": 0.003805,
+  "landed_buy_tip_median": 0.0011,
+  "failed_buy_fee_median": 0.00021211,
+  "failed_buys_per_landed_buy": 2.4334291187739465,
+  "landed_sell_fee_median": 5e-06,
+  "landed_sell_tip_median": 0.001,
+  "mean_buy_size_sol": 2.7411494252873565,
+  "all_in_share_of_entry": 0.04524600246002459
+ },
+ "scenarios_sol_per_position": {
+  "A study minimum (his constant tips, one buy + one sell)": 0.0021100000000000003,
+  "B his typical buy (medians) + one sell": 0.006426154650383141,
+  "C his AVERAGE all-in (priority fee + tip + failed copies) + one sell": 0.12248157731840303
+ },
+ "rows": [
+  {
+   "strategy": "gated wallets, hot buys \u2014 sell at the end of the next slot",
+   "size": 1,
+   "gross": 0.16761660072945705,
+   "after_pump_fees": 0.13878656120527305,
+   "se": 0.003542996880321388,
+   "A study minimum (his constant tips, one buy + one sell)": 0.13667656120527305,
+   "B his typical buy (medians) + one sell": 0.1323604065548899,
+   "C his AVERAGE all-in (priority fee + tip + failed copies) + one sell": 0.016304983886870017
+  },
+  {
+   "strategy": "gated wallets, hot buys \u2014 sell at the end of the next slot",
+   "size": 2,
+   "gross": 0.1613854642780519,
+   "after_pump_fees": 0.13270927997489015,
+   "se": 0.0033841301488108768,
+   "A study minimum (his constant tips, one buy + one sell)": 0.13165427997489015,
+   "B his typical buy (medians) + one sell": 0.12949620264969858,
+   "C his AVERAGE all-in (priority fee + tip + failed copies) + one sell": 0.07146849131568864
+  },
+  {
+   "strategy": "gated wallets, hot buys \u2014 sell at the end of the next slot",
+   "size": 3,
+   "gross": 0.15559510963312584,
+   "after_pump_fees": 0.12706189704959198,
+   "se": 0.003239370324029955,
+   "A study minimum (his constant tips, one buy + one sell)": 0.12635856371625864,
+   "B his typical buy (medians) + one sell": 0.12491984549946426,
+   "C his AVERAGE all-in (priority fee + tip + failed copies) + one sell": 0.08623470461012431
+  },
+  {
+   "strategy": "gated wallets, hot buys \u2014 hold 5 slots",
+   "size": 1,
+   "gross": 0.16243586011585487,
+   "after_pump_fees": 0.13373374011299435,
+   "se": 0.004743560321682472,
+   "A study minimum (his constant tips, one buy + one sell)": 0.13162374011299435,
+   "B his typical buy (medians) + one sell": 0.1273075854626112,
+   "C his AVERAGE all-in (priority fee + tip + failed copies) + one sell": 0.01125216279459132
+  },
+  {
+   "strategy": "gated wallets, hot buys \u2014 hold 5 slots",
+   "size": 2,
+   "gross": 0.15622276871915886,
+   "after_pump_fees": 0.12767405838041432,
+   "se": 0.004567742532958925,
+   "A study minimum (his constant tips, one buy + one sell)": 0.12661905838041432,
+   "B his typical buy (medians) + one sell": 0.12446098105522274,
+   "C his AVERAGE all-in (priority fee + tip + failed copies) + one sell": 0.0664332697212128
+  },
+  {
+   "strategy": "gated wallets, hot buys \u2014 hold 5 slots",
+   "size": 3,
+   "gross": 0.15045953314739324,
+   "after_pump_fees": 0.12205312492153171,
+   "se": 0.004405613202936074,
+   "A study minimum (his constant tips, one buy + one sell)": 0.12134979158819838,
+   "B his typical buy (medians) + one sell": 0.119911073371404,
+   "C his AVERAGE all-in (priority fee + tip + failed copies) + one sell": 0.08122593248206403
+  },
+  {
+   "strategy": "good creators \u2014 hold 5 slots",
+   "size": 1,
+   "gross": 0.13001151898734165,
+   "after_pump_fees": 0.10211,
+   "se": 0.014,
+   "A study minimum (his constant tips, one buy + one sell)": 0.1,
+   "B his typical buy (medians) + one sell": 0.09568384534961687,
+   "C his AVERAGE all-in (priority fee + tip + failed copies) + one sell": -0.020371577318403028
+  },
+  {
+   "strategy": "good creators \u2014 hold 5 slots",
+   "size": 3,
+   "gross": 0.12364772151898706,
+   "after_pump_fees": 0.09590333333333334,
+   "se": 0.014,
+   "A study minimum (his constant tips, one buy + one sell)": 0.0952,
+   "B his typical buy (medians) + one sell": 0.09376128178320563,
+   "C his AVERAGE all-in (priority fee + tip + failed copies) + one sell": 0.055076140893865665
+  },
+  {
+   "strategy": "age-0 copies \u2014 hold 6 slots (exploratory)",
+   "size": 1,
+   "gross": 0.12478240506329108,
+   "after_pump_fees": 0.09701,
+   "se": 0.0116,
+   "A study minimum (his constant tips, one buy + one sell)": 0.0949,
+   "B his typical buy (medians) + one sell": 0.09058384534961686,
+   "C his AVERAGE all-in (priority fee + tip + failed copies) + one sell": -0.025471577318403035
+  },
+  {
+   "strategy": "age-0 copies \u2014 hold 6 slots (exploratory)",
+   "size": 3,
+   "gross": 0.11390721518987346,
+   "after_pump_fees": 0.08640333333333333,
+   "se": 0.0107,
+   "A study minimum (his constant tips, one buy + one sell)": 0.0857,
+   "B his typical buy (medians) + one sell": 0.08426128178320562,
+   "C his AVERAGE all-in (priority fee + tip + failed copies) + one sell": 0.045576140893865656
+  },
+  {
+   "strategy": "gated wallets, ALL their buys \u2014 next-slot sale",
+   "size": 1,
+   "gross": 0.08129245550001762,
+   "after_pump_fees": 0.0545938763518692,
+   "se": 0.0013424435870840754,
+   "A study minimum (his constant tips, one buy + one sell)": 0.0524838763518692,
+   "B his typical buy (medians) + one sell": 0.04816772170148606,
+   "C his AVERAGE all-in (priority fee + tip + failed copies) + one sell": -0.06788770096653383
+  },
+  {
+   "strategy": "gated wallets, ALL their buys \u2014 next-slot sale",
+   "size": 3,
+   "gross": 0.07554254810568528,
+   "after_pump_fees": 0.048985941979619065,
+   "se": 0.0012406158136735992,
+   "A study minimum (his constant tips, one buy + one sell)": 0.04828260864628573,
+   "B his typical buy (medians) + one sell": 0.04684389042949135,
+   "C his AVERAGE all-in (priority fee + tip + failed copies) + one sell": 0.008158749540151389
+  }
+ ]
+}

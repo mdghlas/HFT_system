@@ -1,0 +1,10 @@
+   Compiling solana-poseidon v4.0.0
+   Compiling solana-syscalls v4.2.2
+   Compiling solana-bpf-loader-program v4.2.2
+   Compiling mollusk-svm v0.15.1
+   Compiling solana-builtins v4.2.2
+   Compiling mollusk-svm-programs-token-2022 v0.15.1
+   Compiling litesvm v0.16.0
+   Compiling mollusk-svm-programs-token v0.15.1
+   Compiling svm-tests v0.1.0 (/home/mdghlas/HFT_system/program/svm-tests)
+    Finished `dev` profile [unoptimized] target(s) in 3m 43s

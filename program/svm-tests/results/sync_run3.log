@@ -1,0 +1,13 @@
+failures:
+    sync_bot_intents
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+error: test failed, to rerun pass `--test sync`
+Command exited with non-zero status 101
+	User time (seconds): 1.09
+	System time (seconds): 0.50
+	Percent of CPU this job got: 102%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:01.56
+	Maximum resident set size (kbytes): 251060
+	Exit status: 101

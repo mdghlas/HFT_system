@@ -1,0 +1,2361 @@
+{
+ "_meta": {
+  "subject": "pump.fun \"Custom Pairs\" — bonding curves quoted in a non-SOL, non-USDC asset",
+  "announced_utc": "2026-09-09",
+  "compiled_utc": "2026-09-10",
+  "author": "hft_system_decoded recon (A public record, B chain, C our system), merged",
+  "baseline_diffed_against": [
+   "docs/verified/target_system.json",
+   "math_engine_blueprint.json",
+   "docs/idls/ (state as of 2026-09-06)"
+  ],
+  "method": "mainnet only, Helius RPC. Every byte/offset claim carries a signature or account address fetched and decoded. Claims that could not be pinned to bytes are in `unverified`.",
+  "companion_doc": "docs/custom_pairs/CUSTOM_PAIRS.md",
+  "supporting": [
+   "docs/custom_pairs/onchain.md",
+   "docs/custom_pairs/sources.md",
+   "docs/custom_pairs/quote_mints_onchain.json",
+   "docs/custom_pairs/quote_control_entries_raw.txt"
+  ],
+  "revision": 2,
+  "revision_utc": "2026-09-11",
+  "revision_note": "revision 2 applies an independent verification pass. Corrected and re-derived from mainnet: (1) create_v2 accounts_old is 16|19, not 16 - the 19-account form predates Custom Pairs by 92 days and only [19] quote_control is new; (2) graduation is decoded, not unmodelled - 99 of 6484 custom-pair curves complete, 59 verified migrations, Pool is 301 bytes; (3) the QuoteControl walk was un-paginated - 6484 creates across 92 of 93 assets, not 759 across 66; (4) MintState.skip gates only the study rows, not the wallets/creators books (new CS8); (5) the stated fail-open trigger was wrong - an insertion immediately before quote_mint fails CLOSED, an insertion early in the tail fails OPEN; (6) J7pour is a first-party wrapper, not a SOL->quote router, and proVF4/term9 have no signature; plus 20 allowlist batches from 19:40:16Z (not 22 from 20:19:24Z), 14 distinct census quote mints (not 15), 16 slots = 5 seconds before the deploy (not 16 seconds), a signature for the CompleteEvent body, and BondingCurve is 124 OR 151 bytes today."
+ },
+ "programs": {
+  "bonding_curve": {
+   "program_id": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+   "program_data": "B5MvUwXdiW1NMM6QFFD3ssPKBujD4zMohncbM73Z2BQu",
+   "last_upgrade_slot": 445691021,
+   "last_upgrade_utc": "2026-09-09T19:30:47Z",
+   "last_upgrade_signature": "5bD2JZEjvh8BhrJWbQy6QwhSSDRVJvqkeJNxajCdK84o35bnKL8G7KDkAJo7ahFGSdzrpUvdFFUdzhPZeL9fnjZv",
+   "previous_upgrade_slot": 439294082,
+   "previous_upgrade_utc": "2026-08-14T20:20:53Z",
+   "upgrade_authority": "7gZufwwAo17y5kg8FMyJy2phgpvv9RSdzWtdXiWHjFr8"
+  },
+  "amm": {
+   "program_id": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+   "program_data": "6naEzKeUuFh1Jeeu51NXQgr5qkXgXtc9WKNct4xynVJc",
+   "last_upgrade_slot": 445691085,
+   "last_upgrade_utc": "2026-09-09T19:31:07Z",
+   "last_upgrade_signature": "3zGwvTyWTd84A8zhy8vkxFFkoCQnR9PZK5wwV7XDSDUarSE7Jnyv7D2fE9vzq6ir4CVJ9MV5Jmf3J7xL82vuuNpi",
+   "previous_upgrade_slot": 439294082,
+   "previous_upgrade_utc": "2026-08-14T20:20:53Z",
+   "upgrade_authority": "7gZufwwAo17y5kg8FMyJy2phgpvv9RSdzWtdXiWHjFr8"
+  },
+  "fee": {
+   "program_id": "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+   "program_data": "75Uu23mqWBb8LM8vDppqC1mQAnCcBuLXhVaDezVMQLRw",
+   "last_upgrade_slot": 445690911,
+   "last_upgrade_utc": "2026-09-09T19:30:12Z",
+   "last_upgrade_signature": "5eEZKX51E8q1P47X2XNP2gBRXJ2ngHeU9uP2UqrFWgoaRnLXLk2MexZFYPVCGxrXrYQbpuTosKWBo9nyNbjPwWq8",
+   "previous_upgrade_slot": 439029536,
+   "previous_upgrade_utc": "2026-08-13T13:47:01Z",
+   "upgrade_authority": "7gZufwwAo17y5kg8FMyJy2phgpvv9RSdzWtdXiWHjFr8"
+  },
+  "activation_transaction": {
+   "signature": "3ULbKDUPuEVADdBEnmmY8owHD1SzjrsDnULe2Qk6nmfLmeDBq8gYrCw9n68TTpRRdTkGBpoFGAoYTPQzsCfJgqH3",
+   "slot": 445691266,
+   "utc": "2026-09-09T19:32:05Z",
+   "signer": "Squads multisig; sets QuoteControl admin HJD3cco5sWLatZ67RgqUk9r1CXsoNgKxgASr69mTUMLz"
+  },
+  "on_chain_idls_stale": {
+   "usable": false,
+   "reason": "the three Anchor IDL accounts were last written 2026-05-14 and are OLDER than docs/idls/; the whole diff was recovered from transaction bytes",
+   "accounts": {
+    "bonding_curve": "AYgC53tU5BbP2NAnv5nConJxAdpQZctvmZK88pu69xRs",
+    "amm": "5fLnXNNoZcZt9Qku6HARM3un3Ttm2cGsR7gN9Zp1R7h3",
+    "fee": "6hgWp61YgGzJ9QmvxyFtLnGfA8MYgx93Hby6fdq8gG31"
+   }
+  }
+ },
+ "quote_assets": {
+  "total_quote_assets": 95,
+  "custom_allowlist_count": 93,
+  "always_available": [
+   {
+    "symbol": "SOL",
+    "mint": "11111111111111111111111111111111",
+    "note": "Pubkey::default() in BondingCurve.quote_mint; wSOL So111...112 is passed as the account"
+   },
+   {
+    "symbol": "USDC",
+    "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "note": "still the sole entry of Global.whitelisted_quote_mints at offset 1013; NOT in QuoteControl"
+   }
+  ],
+  "source_of_truth": {
+   "account": "6z6GDdfb2AjR9ZhJmAUQ5cipJCVxQvLJhB2H8mCwTFBP",
+   "type": "QuoteControl",
+   "discriminator": "38f423eec1d5a2c9",
+   "pda": "find_program_address([b\"quote-control\"], 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P), bump 253",
+   "size_bytes": 3828,
+   "verified_by_me_utc": "2026-09-10",
+   "note": "pump published NO machine-readable list; every guessed frontend endpoint 404s. This account is the only authoritative allowlist.",
+   "note_batches": "93 entries written by 20 AddQuoteControlMint transactions from HJD3cco5sWLatZ67RgqUk9r1CXsoNgKxgASr69mTUMLz between 2026-09-09T19:40:16Z and 20:34:08Z, in batches of 1, 2, 4 and 7 (12x4 + 6x7 + 1x2 + 1x1 = 93). The admin has exactly 22 signatures, ALL successful; the other two are MultisigCreateV2 and its setup at 14:22:56Z / 14:32:04Z. first=5MmYwGc5KG2u67EQrMZfmbfDjtbUfa23Hrgai9AEpMc8Z4qPAmZrUSmywuRx8VugTXuZpF38dp68dYgTR8n2KMit, last=4uXxjGWxiwxH29VhA812mNp46jJxJMaBXS5XhZ7SekpdG3FvNBzBKaRvZzXbMchhi3NYKx673pNchjwP9RnecQNh. CORRECTED in revision 2 (revision 1 said 22 batches between 20:19:24Z and 20:34:08Z, counting signatures not batches)."
+  },
+  "composition": {
+   "xstock_backed_finance": 35,
+   "backpack_securities_sunrise": 35,
+   "crypto_and_other": 23
+  },
+  "assets": [
+   {
+    "index": 0,
+    "mint": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
+    "symbol": "WBTC",
+    "name": "Wrapped BTC (Wormhole)",
+    "decimals": 8,
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "token_program_kind": "spl",
+    "initial_virtual_quote_reserves": 5466741,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 1,
+    "mint": "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
+    "symbol": "WETH",
+    "name": "Wrapped Ether (Wormhole)",
+    "decimals": 8,
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "token_program_kind": "spl",
+    "initial_virtual_quote_reserves": 172477152,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 2,
+    "mint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+    "symbol": "MU",
+    "name": "Micron Technology - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 4290425,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 3,
+    "mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+    "symbol": "SPYx",
+    "name": "SP500 xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 557158400,
+    "class": "xstock"
+   },
+   {
+    "index": 4,
+    "mint": "XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1",
+    "symbol": "CRCLx",
+    "name": "Circle xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 4462466195,
+    "class": "xstock"
+   },
+   {
+    "index": 5,
+    "mint": "SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3",
+    "symbol": "SKHY",
+    "name": "SK Hynix - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 23445859,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 6,
+    "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+    "symbol": "TSLAx",
+    "name": "Tesla xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 1165797468,
+    "class": "xstock"
+   },
+   {
+    "index": 7,
+    "mint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ",
+    "symbol": "QQQx",
+    "name": "Nasdaq xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 595848345,
+    "class": "xstock"
+   },
+   {
+    "index": 8,
+    "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+    "symbol": "NVDAx",
+    "name": "NVIDIA xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 1899642776,
+    "class": "xstock"
+   },
+   {
+    "index": 9,
+    "mint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+    "symbol": "SPCX",
+    "name": "SpaceX - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 28120616,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 10,
+    "mint": "XsP7xzNPvEHS1m6qfanPUGjNmdnmsLKEoNAnHjdxxyZ",
+    "symbol": "MSTRx",
+    "name": "MicroStrategy xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 3143861607,
+    "class": "xstock"
+   },
+   {
+    "index": 11,
+    "mint": "Xs7ZdzSHLU9ftNJsii5fCeJhoRWSC32SQGzGQtePxNu",
+    "symbol": "COINx",
+    "name": "Coinbase xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 2398569320,
+    "class": "xstock"
+   },
+   {
+    "index": 12,
+    "mint": "Xsv9hRk1z5ystj9MhnA7Lq4vjSsLwzL2nxrwmwtD3re",
+    "symbol": "GLDx",
+    "name": "Gold xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 1073751623,
+    "class": "xstock"
+   },
+   {
+    "index": 13,
+    "mint": "XsvNBAYkrDRNhA7wPHQfX3ZUXZyZLdnCQDfHZ56bzpg",
+    "symbol": "HOODx",
+    "name": "Robinhood xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 3657746833,
+    "class": "xstock"
+   },
+   {
+    "index": 14,
+    "mint": "XsfCC9VL4DamVGNgdJpfLXB3sBVa158Gbx8sh7NzmTk",
+    "symbol": "VIDAx",
+    "name": "Vida Global xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 182037253149,
+    "class": "xstock"
+   },
+   {
+    "index": 15,
+    "mint": "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp",
+    "symbol": "AAPLx",
+    "name": "Apple xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 1352860398,
+    "class": "xstock"
+   },
+   {
+    "index": 16,
+    "mint": "XsqE9cRRpzxcGKDXj1BJ7Xmg4GRhZoyY1KpmGSxAWT2",
+    "symbol": "MCDx",
+    "name": "McDonald's xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 1643007228,
+    "class": "xstock"
+   },
+   {
+    "index": 17,
+    "mint": "NKEda5nHhNGgjrE9nDdMvaEmkmJ96qqxzBVZEcKmjSg",
+    "symbol": "NKE",
+    "name": "NIKE - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 112650923,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 18,
+    "mint": "DRAMjSWR7HRfJKjRkvQWYL2bcaejaVhuxEcjf4pAY4Cw",
+    "symbol": "DRAM",
+    "name": "Roundhill Memory ETF - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 70245501,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 19,
+    "mint": "XsoBhf2ufR8fTyNSjqfU71DYGaE6Z3SUGAidpzriAA4",
+    "symbol": "PLTRx",
+    "name": "Palantir xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 2520258322,
+    "class": "xstock"
+   },
+   {
+    "index": 20,
+    "mint": "XspzcW1PRtgf6Wj92HCiZdjzKCyFekVD8P5Ueh3dRMX",
+    "symbol": "MSFTx",
+    "name": "Microsoft xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 863814738,
+    "class": "xstock"
+   },
+   {
+    "index": 21,
+    "mint": "BoTx8y9ynfdxf5ZjWtCoBVkff52qKA82ysaLU8ZM6d8T",
+    "symbol": "BOT",
+    "name": "RoboStrategy - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 157560691,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 22,
+    "mint": "XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN",
+    "symbol": "GOOGLx",
+    "name": "Alphabet xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 1265463499,
+    "class": "xstock"
+   },
+   {
+    "index": 23,
+    "mint": "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo",
+    "symbol": "TTWO",
+    "name": "Take-Two Interactive Software - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 20122838,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 24,
+    "mint": "GPRR2u6NS5yBQHWGauoJ9HXgjrTH8dDsrBfTV5zAYvDH",
+    "symbol": "GPRO",
+    "name": "GoPro - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 2949828092,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 25,
+    "mint": "Xsa62P5mvPszXL1krVUnU5ar38bBSVcWAB6fmPCo5Zu",
+    "symbol": "METAx",
+    "name": "Meta xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 698011302,
+    "class": "xstock"
+   },
+   {
+    "index": 26,
+    "mint": "Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg",
+    "symbol": "AMZNx",
+    "name": "Amazon.com xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 1670233872,
+    "class": "xstock"
+   },
+   {
+    "index": 27,
+    "mint": "XsaBXg8dU5cPM6ehmVctMkVqoiRG2ZjMo1cyBJ3AykQ",
+    "symbol": "KOx",
+    "name": "Coca-Cola xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 4769958624,
+    "class": "xstock"
+   },
+   {
+    "index": 28,
+    "mint": "Xsf9mBktVB9BSU5kf4nHxPq5hCBJ2j2ui3ecFGxPRGc",
+    "symbol": "GMEx",
+    "name": "Gamestop xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 22601028286,
+    "class": "xstock"
+   },
+   {
+    "index": 29,
+    "mint": "Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x",
+    "symbol": "BRK.Bx",
+    "name": "Berkshire Hathaway xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 848506438,
+    "class": "xstock"
+   },
+   {
+    "index": 30,
+    "mint": "SNDKbwMUQvZhnLnxLduradgLHG5KrPuKwpnrkkGRhfH",
+    "symbol": "SNDK",
+    "name": "Sandisk - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 2469519,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 31,
+    "mint": "AMC1qwR9KhiyrQBRPrxnfo4JfMeMZqEBvt5tgTytNNoc",
+    "symbol": "AMC",
+    "name": "AMC Entertainment - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 1676562537,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 32,
+    "mint": "MRNAzXzhNcaEXJPibHEn8cd4vyekCDiivTyEwswLUCT",
+    "symbol": "MRNA",
+    "name": "Moderna - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 30585049,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 33,
+    "mint": "XsgSaSvNSqLTtFuyWPBhK9196Xb9Bbdyjj4fH3cPJGo",
+    "symbol": "AVGOx",
+    "name": "Broadcom xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 1158872309,
+    "class": "xstock"
+   },
+   {
+    "index": 34,
+    "mint": "LLYuwZ33keFihgwoxXsBawy31AiRFLFSva32TYq5TvD",
+    "symbol": "LLY",
+    "name": "Eli Lilly and Company - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 3818811,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 35,
+    "mint": "iNTCy1qTsUEZQe3DSocLz1ZXXai34Gdw8THQh5rxFaF",
+    "symbol": "INTC",
+    "name": "Intel - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 41083564,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 36,
+    "mint": "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+    "symbol": "HYPE",
+    "name": "HYPE",
+    "decimals": 9,
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "token_program_kind": "spl",
+    "initial_virtual_quote_reserves": 51161672197,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 37,
+    "mint": "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+    "symbol": "ZEC",
+    "name": "Zcash",
+    "decimals": 8,
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "token_program_kind": "spl",
+    "initial_virtual_quote_reserves": 364822570,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 38,
+    "mint": "3ZLekZYq2qkZiSpnSvabjit34tUkjSwD1JFuW9as9wBG",
+    "symbol": "NEAR",
+    "name": "NEAR",
+    "decimals": 9,
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "token_program_kind": "spl",
+    "initial_virtual_quote_reserves": 1828599694758,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 39,
+    "mint": "6UpQcMAb5xMzxc7ZfPaVMgx3KqsvKZdT5U718BzD5We2",
+    "symbol": "wXRP",
+    "name": "Wrapped XRP",
+    "decimals": 6,
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "token_program_kind": "spl",
+    "initial_virtual_quote_reserves": 3006905833,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 40,
+    "mint": "WXMRyRZhsa19ety5erZhHg4N3xj3EVN92u94422teJp",
+    "symbol": "XMR",
+    "name": "Monero",
+    "decimals": 12,
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "token_program_kind": "spl",
+    "initial_virtual_quote_reserves": 8554356151079,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 41,
+    "mint": "NBiSF3UaVUFtRzHwAfxyHsBCAZWGEKnMpewAE4oh7BG",
+    "symbol": "NBIS",
+    "name": "Nebius Group N.V. - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 17598819,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 42,
+    "mint": "MRVLSjkR2ceUBukujaD3xCyHP1H3B2SzpsNTZF546jo",
+    "symbol": "MRVL",
+    "name": "Marvell Technology - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 19040859,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 43,
+    "mint": "XsjFwUPiLofddX5cWFHW35GCbXcSu1BCUGfxoQAQjeL",
+    "symbol": "ORCLx",
+    "name": "Oracle xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 2616522294,
+    "class": "xstock"
+   },
+   {
+    "index": 44,
+    "mint": "XsaHND8sHyfMfsWPj6kSdd5VwvCayZvjYgKmmcNL5qh",
+    "symbol": "XOMx",
+    "name": "Exxon Mobil xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 2625148832,
+    "class": "xstock"
+   },
+   {
+    "index": 45,
+    "mint": "XszvaiXGPwvk2nwb3o9C1CX4K6zH8sez11E6uyup6fe",
+    "symbol": "UNHx",
+    "name": "UnitedHealth xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 1046712630,
+    "class": "xstock"
+   },
+   {
+    "index": 46,
+    "mint": "XsEH7wWfJJu2ZT3UCFeVfALnVA6CP5ur7Ee11KmzVpL",
+    "symbol": "NFLXx",
+    "name": "Netflix xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 559072579,
+    "class": "xstock"
+   },
+   {
+    "index": 47,
+    "mint": "XsfAzPzYrYjd4Dpa9BU3cusBsvWfVB9gBcyGC87S57n",
+    "symbol": "NVOx",
+    "name": "Novo Nordisk xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 9164399053,
+    "class": "xstock"
+   },
+   {
+    "index": 48,
+    "mint": "XsXcJ6GZ9kVnjqGsjBnktRcuwMBmvKWh8S93RefZ1rF",
+    "symbol": "AMDx",
+    "name": "AMD xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 848657429,
+    "class": "xstock"
+   },
+   {
+    "index": 49,
+    "mint": "XsqgsbXwWogGJsNcVZ3TyVouy2MbTkfCFhCGGGcQZ2p",
+    "symbol": "Vx",
+    "name": "Visa xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 1156565178,
+    "class": "xstock"
+   },
+   {
+    "index": 50,
+    "mint": "XsMAqkcKsUewDrzVkait4e5u4y8REgtyS7jWgCpLV2C",
+    "symbol": "JPMx",
+    "name": "JPMorgan Chase xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 1197445050,
+    "class": "xstock"
+   },
+   {
+    "index": 51,
+    "mint": "Xs151QeqTCiuKtinzfRATnUESM2xTU6V9Wy8Vy538ci",
+    "symbol": "WMTx",
+    "name": "Walmart xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 4018276141,
+    "class": "xstock"
+   },
+   {
+    "index": 52,
+    "mint": "XsafvsGtzFqqHgTnA3aPC83EAMkacU5mcGtcSayhpVV",
+    "symbol": "TSMx",
+    "name": "TSMC xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 973718372,
+    "class": "xstock"
+   },
+   {
+    "index": 53,
+    "mint": "XsApJFV9MAktqnAc6jqzsHVujxkGm9xcSUffaBoYLKC",
+    "symbol": "MAx",
+    "name": "Mastercard xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 748275205,
+    "class": "xstock"
+   },
+   {
+    "index": 54,
+    "mint": "XsgaUyp4jd1fNBCxgtTKkW64xnnhQcvgaxzsbAq5ZD1",
+    "symbol": "GSx",
+    "name": "Goldman Sachs xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 407650520,
+    "class": "xstock"
+   },
+   {
+    "index": 55,
+    "mint": "XsAsZLF4MmsvS1sDxRMrUz7REjHfwbC9UAMXSRBqgEB",
+    "symbol": "UBERx",
+    "name": "Uber xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 5869000631,
+    "class": "xstock"
+   },
+   {
+    "index": 56,
+    "mint": "Xs7xXqkcK7K8urEqGg52SECi79dRp2cEKKuYjUePYDw",
+    "symbol": "CRWDx",
+    "name": "CrowdStrike xStock",
+    "decimals": 8,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 510903713,
+    "class": "xstock"
+   },
+   {
+    "index": 57,
+    "mint": "BArimz1PcKZr8PcPh3tcZ2dg4S7FJLk3cw6R5F8GsHKg",
+    "symbol": "BA",
+    "name": "The Boeing Company - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 20367295,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 58,
+    "mint": "DJTu7vi8norVzdVAffgvb39VP7wjKeTsgaMBJrzfxvoF",
+    "symbol": "DJT",
+    "name": "Trump Media & Technology Group Corp. Common Stock - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 465005440,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 59,
+    "mint": "HiMSSzzwkZkrXJ4PGVJRdtfLaANeAztjjcgk5Dxe7Lwx",
+    "symbol": "HIMS",
+    "name": "Hims & Hers Health - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 152360667,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 60,
+    "mint": "BMKdM4yUxX12moFqVk195k7coMbaybd4RUKCUdm7D1Sk",
+    "symbol": "IBM",
+    "name": "International Business Machines - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 18492826,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 61,
+    "mint": "JNJg1znKdF712Phe7L7z52AATAvEjEytBdN2w8Lnh1Y",
+    "symbol": "JNJ",
+    "name": "Johnson & Johnson - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 15948276,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 62,
+    "mint": "LMT3i1BHgixFqPUgcyteJhnEz2dpy9i3cYy4pi9BoeV",
+    "symbol": "LMT",
+    "name": "Lockheed Martin - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 8005222,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 63,
+    "mint": "LULUmT9VMttkfAJE236LXJcYJ2tTP7nunrSWR5G1BdS",
+    "symbol": "LULU",
+    "name": "lululemon athletica inc. - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 41593177,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 64,
+    "mint": "MGMuubtUEirmkhfEQdmGUh4pr7HuUdMWcZXFtpPbVJD",
+    "symbol": "MGM",
+    "name": "MGM Resorts International - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 105351002,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 65,
+    "mint": "PFER6ENqP8r8NF3CqVt4mFowxsin3V5MLidBNQFCC3x",
+    "symbol": "PFE",
+    "name": "Pfizer - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 154444040,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 66,
+    "mint": "QUBTAD8C9bMU9LvmMNgKPhrmBGbHvxpu6vfWQtThxxw",
+    "symbol": "QUBT",
+    "name": "Quantum Computing - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 522141102,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 67,
+    "mint": "RBLXDGRD64AtRamHMFVcjqne3Ar7NLWtFtYNtsrf1cE",
+    "symbol": "RBLX",
+    "name": "Roblox - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 95760822,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 68,
+    "mint": "RDDTGbhHwVXfyCvQMXzzowKjf5qrYBZAnehoXW83ooh",
+    "symbol": "RDDT",
+    "name": "Reddit - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 28732092,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 69,
+    "mint": "RcZmt84VMJv9bDhKqmw1uWDahYrUT468VwAChTnfD8p",
+    "symbol": "RIVN",
+    "name": "Rivian Automotive - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 265429807,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 70,
+    "mint": "SH55hfaipFAbwT42nQYhRoM5o5t61QpkmJ6p62vXB3m",
+    "symbol": "SHOP",
+    "name": "Shopify - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 32005964,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 71,
+    "mint": "SNAPcESrvnH8yUdgeMF6xm1hym9b6hW6s8YeqeHdZFz",
+    "symbol": "SNAP",
+    "name": "Snap - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 790423598,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 72,
+    "mint": "UPSqUeMHcWbkdg784XuBUEF9DtySSnW9ur5LAVdcuB9",
+    "symbol": "UPS",
+    "name": "United Parcel Service - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 42714967,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 73,
+    "mint": "BPxxfRCXkUVhig4HS1Lh7kZqV6SPJhzfEk4x6fVBjPCy",
+    "symbol": "BP",
+    "name": "Backpack",
+    "decimals": 9,
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "token_program_kind": "spl",
+    "initial_virtual_quote_reserves": 8260097798019,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 74,
+    "mint": "EicWvteVi2fWepEzS3FYWsnuPoP6caZfjnKqNvydLjCH",
+    "symbol": "LIT",
+    "name": "Lighter",
+    "decimals": 8,
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "token_program_kind": "spl",
+    "initial_virtual_quote_reserves": 89592320045,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 75,
+    "mint": "SiLVFMgD3eD2rgK628NbTBq9MnuJF5FW2CRaVyTB35L",
+    "symbol": "SILV",
+    "name": "Dominion Silver",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 65193257,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 76,
+    "mint": "taoC6xyv2v8tDLcev4uaGUgV4vdQsWJrGft2kcBRrBY",
+    "symbol": "TAO",
+    "name": "Bittensor",
+    "decimals": 9,
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "token_program_kind": "spl",
+    "initial_virtual_quote_reserves": 16426929480,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 77,
+    "mint": "DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R",
+    "symbol": "DOGE",
+    "name": "Dogecoin",
+    "decimals": 8,
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "token_program_kind": "spl",
+    "initial_virtual_quote_reserves": 4766121398172,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 78,
+    "mint": "Morpho2VPeTr2E1Jx6monxCzF7mqwUnjz74RdwLXYyP",
+    "symbol": "MORPHO",
+    "name": "Morpho",
+    "decimals": 8,
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "token_program_kind": "spl",
+    "initial_virtual_quote_reserves": 178034088415,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 79,
+    "mint": "SV151D5pjygAKA8aJJcKzm4wFnRX5G92Fye94jQJk7g",
+    "symbol": "SV151",
+    "name": "Scarlet & Violet 151",
+    "decimals": 6,
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "token_program_kind": "spl",
+    "initial_virtual_quote_reserves": 8672161191,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 80,
+    "mint": "PEAQjk7SRS6rXHVFFmpRr7zrC4g5ZuEebpwTxvaLr3b",
+    "symbol": "PEAQ",
+    "name": "peaq",
+    "decimals": 9,
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "token_program_kind": "spl",
+    "initial_virtual_quote_reserves": 132004752093066,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 81,
+    "mint": "5eyib4qghYGHNh7VvxSFGYLFJSanjq9hug9fR52kksnm",
+    "symbol": "PSG",
+    "name": "Paris Saint-Germain",
+    "decimals": 9,
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "token_program_kind": "spl",
+    "initial_virtual_quote_reserves": 8929595151269,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 82,
+    "mint": "poNSfquKq512ApeYjVghwViSun4x1MhCqHVH2Paq4jN",
+    "symbol": "PONS",
+    "name": "Pons",
+    "decimals": 8,
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "token_program_kind": "spl",
+    "initial_virtual_quote_reserves": 529045571888,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 83,
+    "mint": "ARBzQTYDCW2KnVEjs1Mc81LekB1ibVFZKbSVmorkoT9d",
+    "symbol": "ARB",
+    "name": "Arbitrum",
+    "decimals": 8,
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "token_program_kind": "spl",
+    "initial_virtual_quote_reserves": 2556684834889,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 84,
+    "mint": "SLXdx4BUt2v9uJQNzWqSfzTJ9UKLUDsvxHFMEEdrfgq",
+    "symbol": "SLX",
+    "name": "Solstice",
+    "decimals": 6,
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "token_program_kind": "spl",
+    "initial_virtual_quote_reserves": 62422232810,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 85,
+    "mint": "chipCAT7vi5CZtbZsn9z7iMPXvFwyAnKz3QFu8XVuHm",
+    "symbol": "CHIP",
+    "name": "USD.AI",
+    "decimals": 9,
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "token_program_kind": "spl",
+    "initial_virtual_quote_reserves": 80244094725105,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 86,
+    "mint": "Bi11Je4MH3PpyCNiuTAepRbsA5U6DK3DJy79ZFthddX",
+    "symbol": "BILL",
+    "name": "Billions Network Token",
+    "decimals": 8,
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "token_program_kind": "spl",
+    "initial_virtual_quote_reserves": 29382546300377,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 87,
+    "mint": "CashcatZMRn4Jv8sPQZUSsbTLi2PcPe1ssqbHcnaJqSS",
+    "symbol": "CASHCAT",
+    "name": "Cash Cat",
+    "decimals": 8,
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "token_program_kind": "spl",
+    "initial_virtual_quote_reserves": 2283414792345,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 88,
+    "mint": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+    "symbol": "PUMP",
+    "name": "Pump",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 998139534884,
+    "class": "crypto_or_other"
+   },
+   {
+    "index": 89,
+    "mint": "BABANGA4JE7Kkam4nTrALAwAVgsNJUuFJnnkF7S16BZp",
+    "symbol": "BABA",
+    "name": "Alibaba Group Holding - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 38096928,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 90,
+    "mint": "BULL151gUXcFV5wXEUqu9Am2L7Qt4bTJRLRuAUjkcspC",
+    "symbol": "BULL",
+    "name": "Webull Corporation Class A Ordinary Shares - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 448484863,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 91,
+    "mint": "CZEB3WNZuF2Yz1z2H81RcCk8T7fsw82KB33zqamASVsg",
+    "symbol": "COST",
+    "name": "Costco Wholesale - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 4715551,
+    "class": "backpack_securities"
+   },
+   {
+    "index": 92,
+    "mint": "DELL2aRKQz7DMq5DrKLtkn47ZCnbxXPZXrSGbkmd13wy",
+    "symbol": "DELL",
+    "name": "Dell Technologies - Backpack Securities",
+    "decimals": 6,
+    "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "token_program_kind": "token2022",
+    "initial_virtual_quote_reserves": 8039260,
+    "class": "backpack_securities"
+   }
+  ]
+ },
+ "instructions": {
+  "new": [
+   {
+    "program": "bonding_curve",
+    "name": "InitializeQuoteControl",
+    "discriminator": "ef49f5add1b15442",
+    "ix_data_len": 8,
+    "args": [],
+    "accounts": [
+     "quote_control",
+     "authority(signer)",
+     "system_program"
+    ],
+    "evidence_signature": "3ULbKDUPuEVADdBEnmmY8owHD1SzjrsDnULe2Qk6nmfLmeDBq8gYrCw9n68TTpRRdTkGBpoFGAoYTPQzsCfJgqH3",
+    "evidence_locator": "inner[3][0]"
+   },
+   {
+    "program": "bonding_curve",
+    "name": "SetQuoteControlAdmin",
+    "discriminator": "3e4fa1d3a5aad6d2",
+    "ix_data_len": 40,
+    "args": [
+     {
+      "name": "admin",
+      "type": "pubkey",
+      "observed": "HJD3cco5sWLatZ67RgqUk9r1CXsoNgKxgASr69mTUMLz"
+     }
+    ],
+    "accounts": [
+     "global",
+     "authority(signer)",
+     "quote_control",
+     "event_authority",
+     "program"
+    ],
+    "evidence_signature": "3ULbKDUPuEVADdBEnmmY8owHD1SzjrsDnULe2Qk6nmfLmeDBq8gYrCw9n68TTpRRdTkGBpoFGAoYTPQzsCfJgqH3",
+    "evidence_locator": "inner[3][2]"
+   },
+   {
+    "program": "bonding_curve",
+    "name": "AddQuoteControlMint",
+    "discriminator": "020e3d8aaa8e0e5f",
+    "ix_data_len": 48,
+    "args": [
+     {
+      "name": "quote_mint",
+      "type": "pubkey"
+     },
+     {
+      "name": "initial_virtual_quote_reserves",
+      "type": "u64"
+     }
+    ],
+    "accounts": [
+     "admin(signer)",
+     "global",
+     "quote_control",
+     "system_program",
+     "event_authority",
+     "program"
+    ],
+    "evidence_signature": "4uXxjGWxiwxH29VhA812mNp46jJxJMaBXS5XhZ7SekpdG3FvNBzBKaRvZzXbMchhi3NYKx673pNchjwP9RnecQNh",
+    "note": "93 entries written by 20 AddQuoteControlMint transactions from HJD3cco5sWLatZ67RgqUk9r1CXsoNgKxgASr69mTUMLz between 2026-09-09T19:40:16Z and 20:34:08Z, in batches of 1, 2, 4 and 7 (12x4 + 6x7 + 1x2 + 1x1 = 93). CORRECTED in revision 2: revision 1 said 22 batches between 20:19:24Z and 20:34:08Z, which counted the admin's 22 signatures (all successful; the other two are MultisigCreateV2 and its setup at 14:22:56Z / 14:32:04Z). first=5MmYwGc5KG2u67EQrMZfmbfDjtbUfa23Hrgai9AEpMc8Z4qPAmZrUSmywuRx8VugTXuZpF38dp68dYgTR8n2KMit, last=4uXxjGWxiwxH29VhA812mNp46jJxJMaBXS5XhZ7SekpdG3FvNBzBKaRvZzXbMchhi3NYKx673pNchjwP9RnecQNh"
+   },
+   {
+    "program": "bonding_curve",
+    "name": "UpdateCreatorFeeConfig",
+    "discriminator": "3dafa0f9424288af",
+    "ix_data_len": 17,
+    "args": [
+     {
+      "type": "bool",
+      "observed": true
+     },
+     {
+      "type": "u64",
+      "observed": 100
+     }
+    ],
+    "accounts": [
+     "global",
+     "authority(signer)",
+     "event_authority",
+     "program"
+    ],
+    "evidence_signature": "3ULbKDUPuEVADdBEnmmY8owHD1SzjrsDnULe2Qk6nmfLmeDBq8gYrCw9n68TTpRRdTkGBpoFGAoYTPQzsCfJgqH3",
+    "evidence_locator": "inner[3][8]",
+    "raw": "3dafa0f9424288af016400000000000000",
+    "relevance_to_custom_pairs": "unproven — shipped in the same transaction"
+   },
+   {
+    "program": "amm",
+    "name": "UpdateCreatorFeeConfig",
+    "discriminator": "3dafa0f9424288af",
+    "ix_data_len": 17,
+    "args": [
+     {
+      "type": "bool",
+      "observed": true
+     },
+     {
+      "type": "u64",
+      "observed": 100
+     }
+    ],
+    "accounts": [
+     "authority(signer)",
+     "global_config ADyA8hdefvWN2dbGGWFotbzWxrAvLW83WG6QCVXvJKqw",
+     "system_program",
+     "event_authority GS4CU59F31iL7aR2Q8zVS8DRrcRnXX1yjQ66TqNVQnaR",
+     "program"
+    ],
+    "evidence_signature": "3ULbKDUPuEVADdBEnmmY8owHD1SzjrsDnULe2Qk6nmfLmeDBq8gYrCw9n68TTpRRdTkGBpoFGAoYTPQzsCfJgqH3",
+    "evidence_locator": "inner[3][10]"
+   },
+   {
+    "program": "fee",
+    "name": "SetExoticFlatFees",
+    "discriminator": "1eea958afce62749",
+    "ix_data_len": 32,
+    "args": [
+     {
+      "name": "lp_fee_bps",
+      "type": "u64"
+     },
+     {
+      "name": "protocol_fee_bps",
+      "type": "u64"
+     },
+     {
+      "name": "creator_fee_bps",
+      "type": "u64"
+     }
+    ],
+    "observed": {
+     "pump_fee_config_8Wf5Ti": [
+      0,
+      95,
+      30
+     ],
+     "amm_fee_config_5PHirr8": [
+      20,
+      5,
+      5
+     ]
+    },
+    "accounts": [
+     "fee_config",
+     "authority(signer)",
+     "target_program",
+     "system_program",
+     "event_authority D6QxXDt6hhcCpto4HiZKkN2YQ2iZRF5R7S3caCHpUsML",
+     "fee_program"
+    ],
+    "evidence_signature": "3ULbKDUPuEVADdBEnmmY8owHD1SzjrsDnULe2Qk6nmfLmeDBq8gYrCw9n68TTpRRdTkGBpoFGAoYTPQzsCfJgqH3",
+    "evidence_locator": "inner[3][4] and inner[3][6]"
+   },
+   {
+    "program": "fee",
+    "name": "GetFeesWithQuoteMint",
+    "discriminator": "9aed8a5ca202a2bb",
+    "ix_data_len": 57,
+    "args": [
+     {
+      "name": "is_pump_pool",
+      "type": "bool"
+     },
+     {
+      "name": "market_cap_quote",
+      "type": "u128",
+      "caveat": "bytes 17..25 were zero in all 8 samples; a (u64 market_cap, u64 trade_size=0) split is not formally excluded"
+     },
+     {
+      "name": "quote_mint",
+      "type": "pubkey"
+     }
+    ],
+    "accounts": [
+     "fee_config",
+     "calling_program"
+    ],
+    "replaces_for_quote_trades": {
+     "name": "get_fees",
+     "discriminator": "e7257e55cf5b3f34",
+     "ix_data_len": 34
+    },
+    "evidence_signature": "4j5CVtQ6SR8mQBFhgAhEhSXg8pw1RFKFtLmMi5izNnjKR86odsjDZeQB5TGWDG2AMtLqb1xJxhuZAS7x7wVmCLgN",
+    "evidence_locator": "inner[7][10]"
+   }
+  ],
+  "changed": [
+   {
+    "program": "bonding_curve",
+    "name": "create_v2",
+    "discriminator_old": "d6904cec5f8b31b4",
+    "discriminator_new": "d6904cec5f8b31b4",
+    "args": "UNCHANGED (name, symbol, uri, creator: pubkey, is_mayhem_mode: bool, is_cashback_enabled: OptionBool)",
+    "accounts_old": "16 | 19",
+    "accounts_new": "16 | 19 | 20 (optional trailing accounts)",
+    "appended_accounts": [
+     {
+      "index": 16,
+      "name": "quote_mint",
+      "new_on_2026_09_09": false,
+      "note": "pre-existing since the USDC pair, May 2026"
+     },
+     {
+      "index": 17,
+      "name": "associated_quote_bonding_curve",
+      "new_on_2026_09_09": false,
+      "note": "pre-existing since the USDC pair, May 2026"
+     },
+     {
+      "index": 18,
+      "name": "quote_token_program",
+      "new_on_2026_09_09": false,
+      "note": "pre-existing since the USDC pair, May 2026"
+     },
+     {
+      "index": 19,
+      "name": "quote_control",
+      "new_on_2026_09_09": true,
+      "note": "THE ONLY genuinely new account; present only for an allowlisted custom pair"
+     }
+    ],
+    "evidence": {
+     "pre_upgrade_16": "NrNcPpLbfGaaVMvbFYLj55DzQyJgBUm4wcXoZQACxshwszgtMoMJm28u62KSRdaBsk5rGVgvSBXyxQjKFcFhf1h (slot 445691005, blockTime 2026-09-09T19:30:42Z = 16 SLOTS and 5 SECONDS before the deploy slot 445691021 at 19:30:47Z; CreateEvent 358/358, 0 leftover)",
+     "pre_upgrade_19_a": "5ZYYarxPm5ZxXtHZEK1jSLx1qFCGcT7KRWcBSrMAjCHcwzyj3bkwGccYXAdk9b5kCmkwD6HJDTbWYiC59gu61R1J (slot 425413816, 2026-06-09T21:58:17Z, curve 192AfY4K4opnEbCNmmad66y4cdzEXcWwphYnkL3TQd4, [16]=USDC EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v, [17]=8fJEhus34usxJDoGXEMyEisp8RRjoZLKxcopTFE8MZtY, [18]=TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA, CreateEvent 344/344, 0 leftover)",
+     "pre_upgrade_19_b": "4YkurS72J3355HkPZk3hWp71hjfd2PvrpWrmAUkxkxEAmsqhnw6taRqxfoGVw2qNxfmGVnjqVYKQ4N1j4rBsiwXV (slot 441083800, 2026-08-23T04:58:50Z, curve 14JKuhvtRWChMjPAaBWBq3PaktYPFibrmCf3nvd3926)",
+     "post_20": "37cfGCj3P4SwSq7PTtP27QM4P3Vd38fgkYJStUuUcQ2yLz6HqhZ8Dx1addk76NVAngeqF1qjZ1Fj6iSkfQkuzr72"
+    },
+    "note": "the quote asset is chosen purely by ACCOUNTS; nothing quote-related is in the instruction data",
+    "what_is_actually_new_on_2026_09_09": "ONE account: [19] quote_control. The [16] quote_mint / [17] associated_quote_bonding_curve / [18] quote_token_program triple shipped with USDC pairs in May 2026.",
+    "classification_rule": "19 accounts = a USDC launch, NOT a Custom Pairs artefact. 20 accounts = custom pair."
+   }
+  ],
+  "unchanged": [
+   {
+    "name": "pump buy",
+    "discriminator": "66063d1201daebea"
+   },
+   {
+    "name": "pump sell",
+    "discriminator": "33e685a4017f83ad"
+   },
+   {
+    "name": "pump buy_exact_sol_in",
+    "discriminator": "38fc74089edfcd5f"
+   },
+   {
+    "name": "pump buy_exact_quote_in_v2",
+    "discriminator": "c2ab1c46684d5b2f",
+    "args": "spendable_quote_in: u64, min_tokens_out: u64 (24 B)",
+    "accounts": 27,
+    "evidence": "4j5CVtQ6SR8mQBFhgAhEhSXg8pw1RFKFtLmMi5izNnjKR86odsjDZeQB5TGWDG2AMtLqb1xJxhuZAS7x7wVmCLgN — the instruction a SOL buyer's router actually calls on a stock-quoted curve"
+   },
+   {
+    "name": "pump buy_v2",
+    "discriminator": "b817ee6167c5d33d",
+    "accounts": "27 (28 with the optional track_volume byte)",
+    "evidence": "3uRUaACSLzJKNUoqh6qXB1gXc8Y2g5QpST3LBAaDnGAW7wf77P4AXvoPv5Uiqgm85jtdz5KVeqNhYDVouaj7JdLg (BABA-quoted curve)"
+   },
+   {
+    "name": "pump sell_v2",
+    "discriminator": "5df6823ce7e940b2",
+    "evidence": "NgB35dF62MHwRc2wiwdVgXodEgXHoVe5kCtDE2YbEptLysD7RXMRbfQ7tJ3h91pfNBSXeiF36Ekoo7oR98fREWZ (WBTC-quoted)"
+   },
+   {
+    "name": "pump create",
+    "discriminator": "181ec828051c0777"
+   },
+   {
+    "name": "amm buy",
+    "discriminator": "66063d1201daebea"
+   },
+   {
+    "name": "amm sell",
+    "discriminator": "33e685a4017f83ad"
+   },
+   {
+    "name": "amm buy_exact_quote_in",
+    "discriminator": "c62e1552b4d9e870"
+   },
+   {
+    "name": "add_quote_mint",
+    "discriminator": "6f79153828185ed1",
+    "note": "still exists; NOT used for the 93 assets"
+   },
+   {
+    "name": "remove_quote_mint",
+    "discriminator": "b141df2658d19e9b",
+    "note": "still exists; NOT used for the 93 assets"
+   }
+  ],
+  "unchanged_note": "discriminators carried over verbatim from docs/verified/target_system.json (the 2026-09-06 baseline) and re-confirmed on chain wherever an `evidence` field is present; AMM buy/sell/buy_exact_quote_in argument layouts and account counts were checked unchanged but no per-instruction signature was captured in this pass"
+ },
+ "events": {
+  "self_cpi_wrapper": {
+   "discriminator": "e445a52e51cb9a1d",
+   "status": "unchanged"
+  },
+  "new": [
+   {
+    "name": "SetQuoteControlAdminEvent",
+    "discriminator": "4af88d45ca511ef7",
+    "body_bytes": 136,
+    "fields": [
+     "quote_control: pubkey",
+     "authority: pubkey",
+     "old_admin: pubkey (zero)",
+     "new_admin: pubkey",
+     "timestamp: i64"
+    ],
+    "evidence_signature": "3ULbKDUPuEVADdBEnmmY8owHD1SzjrsDnULe2Qk6nmfLmeDBq8gYrCw9n68TTpRRdTkGBpoFGAoYTPQzsCfJgqH3"
+   },
+   {
+    "name": "AddQuoteControlMintEvent",
+    "discriminator": "a4af574a582d213e",
+    "body_bytes": 112,
+    "fields": [
+     "quote_control: pubkey",
+     "admin: pubkey",
+     "quote_mint: pubkey",
+     "initial_virtual_quote_reserves: u64",
+     "timestamp: i64"
+    ],
+    "evidence_signature": "4uXxjGWxiwxH29VhA812mNp46jJxJMaBXS5XhZ7SekpdG3FvNBzBKaRvZzXbMchhi3NYKx673pNchjwP9RnecQNh"
+   },
+   {
+    "name": "UpdateCreatorFeeConfigEvent",
+    "discriminator": "98c67c7c6af67fbf",
+    "body_bytes": 49,
+    "fields": [
+     "timestamp: i64",
+     "authority: pubkey",
+     "bool",
+     "u64"
+    ],
+    "emitted_by": [
+     "bonding_curve",
+     "amm"
+    ],
+    "evidence_signature": "3ULbKDUPuEVADdBEnmmY8owHD1SzjrsDnULe2Qk6nmfLmeDBq8gYrCw9n68TTpRRdTkGBpoFGAoYTPQzsCfJgqH3"
+   },
+   {
+    "name": "SetExoticFlatFeesEvent",
+    "discriminator": "c38a6c0f084d4409",
+    "body_bytes": 96,
+    "fields": [
+     "timestamp: i64",
+     "authority: pubkey",
+     "fee_config: pubkey",
+     "lp_fee_bps: u64",
+     "protocol_fee_bps: u64",
+     "creator_fee_bps: u64"
+    ],
+    "evidence_signature": "3ULbKDUPuEVADdBEnmmY8owHD1SzjrsDnULe2Qk6nmfLmeDBq8gYrCw9n68TTpRRdTkGBpoFGAoYTPQzsCfJgqH3"
+   }
+  ],
+  "changed": [
+   {
+    "name": "CreateEvent",
+    "discriminator": "1b72a94ddeeb6376",
+    "discriminator_changed": false,
+    "change": "8 bytes appended AFTER virtual_quote_reserves",
+    "value_observed": "0000000000000000 in 25/25 post-upgrade samples (SOL, USDC and custom-pair creates alike) — the field is unconditional",
+    "identity": "NOT ESTABLISHED (a real_quote_reserves: u64, zero at create, fits)",
+    "pre_upgrade_evidence": "NrNcPpLbfGaaVMvbFYLj55DzQyJgBUm4wcXoZQACxshwszgtMoMJm28u62KSRdaBsk5rGVgvSBXyxQjKFcFhf1h — 358/358 bytes, 0 leftover, slot 445691005",
+    "post_upgrade_evidence": "37cfGCj3P4SwSq7PTtP27QM4P3Vd38fgkYJStUuUcQ2yLz6HqhZ8Dx1addk76NVAngeqF1qjZ1Fj6iSkfQkuzr72 — body 348 B, 340 consumed, 8 leftover",
+    "trap": "for a custom pair CreateEvent.virtual_sol_reserves carries the QUOTE-denominated number, identical to virtual_quote_reserves (RBLX 95760822 = the QuoteControl entry for RBLX exactly)"
+   },
+   {
+    "name": "TradeEvent",
+    "discriminator": "bddb7fd34ee661ee",
+    "discriminator_changed": false,
+    "change": "NONE — three custom-pair TradeEvents parsed to exactly 0 leftover bytes against the documented 32-field list (399/399, 365/365, 399/399); 1874 TradeEvents decoded by hand left 0 unread",
+    "trap": "on a custom pair sol_amount = 0, virtual_sol_reserves = 0, real_sol_reserves = 0; the real numbers are quote_amount / virtual_quote_reserves / real_quote_reserves"
+   },
+   {
+    "name": "CompleteEvent",
+    "discriminator": "5f72619cd42e9808",
+    "discriminator_changed": false,
+    "body_bytes": 136,
+    "note": "104 base + a 32-byte quote_mint that was already in the 2026-09-05 IDL; our decode_complete reads 104 and ignores the rest (no misread, but it cannot tell a custom-pair graduation)"
+   }
+  ]
+ },
+ "accounts": {
+  "QuoteControl": {
+   "status": "NEW",
+   "discriminator": "38f423eec1d5a2c9",
+   "address": "6z6GDdfb2AjR9ZhJmAUQ5cipJCVxQvLJhB2H8mCwTFBP",
+   "owner": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+   "pda": "find_program_address([b\"quote-control\"], 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P) bump 253 — derived and matched",
+   "size_at_init": 2108,
+   "size_now": 3828,
+   "layout": [
+    {
+     "offset": 0,
+     "len": 8,
+     "field": "discriminator",
+     "value": "38f423eec1d5a2c9"
+    },
+    {
+     "offset": 8,
+     "len": 32,
+     "field": "admin",
+     "value": "HJD3cco5sWLatZ67RgqUk9r1CXsoNgKxgASr69mTUMLz",
+     "note": "Squads multisig"
+    },
+    {
+     "offset": 40,
+     "len": 64,
+     "field": "unknown, all zero",
+     "note": "purpose NOT ESTABLISHED; re-verified all-zero by me 2026-09-10"
+    },
+    {
+     "offset": 104,
+     "len": 4,
+     "field": "vec length (u32)",
+     "value": 93
+    },
+    {
+     "offset": 108,
+     "len": 3720,
+     "field": "entries: 93 x { quote_mint: pubkey(32), initial_virtual_quote_reserves: u64(8) }",
+     "quote_denominated": [
+      "initial_virtual_quote_reserves"
+     ]
+    }
+   ],
+   "verified_independently_utc": "2026-09-10"
+  },
+  "BondingCurve": {
+   "status": "UNCHANGED",
+   "discriminator": "17b7f83760d8ac60",
+   "size_bytes": "124 or 151 (both current)",
+   "verified_on": [
+    "RaddZTy1gsfzTqwD3C3FhqXEYWLAZ9kfZs82eSP9FbS (RBLX-quoted, re-verified by me 2026-09-10)",
+    "3qbnHqQkNp97m4jLeK9zEhrkktZFUV5qEqS8BdHYFpeK (UPS)",
+    "E4FK8kBhgputbvG3nAf71KAmmsg4mhF7NKi4pwngBdoG (BABA)",
+    "11134iSgWxi8QLbVgrAe48yzbzcgBrd7ZDJjmSC67Wv (SOL control)"
+   ],
+   "layout": [
+    {
+     "offset": 0,
+     "len": 8,
+     "field": "discriminator",
+     "holds": true
+    },
+    {
+     "offset": 8,
+     "len": 8,
+     "field": "virtual_token_reserves",
+     "holds": true,
+     "quote_denominated": false
+    },
+    {
+     "offset": 16,
+     "len": 8,
+     "field": "virtual_quote_reserves (a.k.a. virtual_sol_reserves)",
+     "holds": true,
+     "quote_denominated": true
+    },
+    {
+     "offset": 24,
+     "len": 8,
+     "field": "real_token_reserves",
+     "holds": true,
+     "quote_denominated": false
+    },
+    {
+     "offset": 32,
+     "len": 8,
+     "field": "real_quote_reserves (a.k.a. real_sol_reserves)",
+     "holds": true,
+     "quote_denominated": true
+    },
+    {
+     "offset": 40,
+     "len": 8,
+     "field": "token_total_supply",
+     "holds": true,
+     "quote_denominated": false
+    },
+    {
+     "offset": 48,
+     "len": 1,
+     "field": "complete",
+     "holds": true
+    },
+    {
+     "offset": 49,
+     "len": 32,
+     "field": "creator",
+     "holds": true
+    },
+    {
+     "offset": 81,
+     "len": 1,
+     "field": "is_mayhem_mode",
+     "holds": true
+    },
+    {
+     "offset": 82,
+     "len": 1,
+     "field": "is_cashback_coin",
+     "holds": true
+    },
+    {
+     "offset": 83,
+     "len": 32,
+     "field": "quote_mint",
+     "holds": true,
+     "note": "reads RBLXDGRD64AtRamHMFVcjqne3Ar7NLWtFtYNtsrf1cE on RaddZTy1... — verified by me"
+    },
+    {
+     "offset": 115,
+     "len": 36,
+     "field": "reserved, all zero on every account sampled (SOL and custom-pair alike)"
+    }
+   ],
+   "note": "no new account type and no new field for custom pairs; the documented layout holds identically at 124 and at 151 bytes. CORRECTED in revision 2: revision 1 said \"151 bytes for both SOL and custom-pair curves, older generations at 124 and 150\" - 124 is a CURRENT size, 2580 of 6484 custom-pair curves. 150-byte accounts also still exist.",
+   "size_distribution_2026_09_11": {
+    "151": 3904,
+    "124": 2580,
+    "population": "all 6484 custom-pair curves recovered from the QuoteControl walk",
+    "note_124_is_current": "2514 of the 2580 have real_quote_reserves > 0 and 16 have complete = 1, so 124 bytes is not a legacy generation",
+    "example_124": "DDwyhRZmzgr5q6u9pCYofmrpuMYQ1qLLggoTAtUua7iL (quote_mint at 83 = XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB, 115..124 zero)",
+    "example_151": "9Ky171Bex9tXsHfWMhFHzyT7mSvwNgs2ZxsQLdEdbA66 (quote_mint at 83 = A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS, 115..151 zero)",
+    "practical": "a getProgramAccounts dataSize filter of 151 alone misses ~40% of live custom-pair curves"
+   }
+  },
+  "Global": {
+   "status": "GREW",
+   "address": "4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf",
+   "discriminator": "a7e8e8b1c86c727f",
+   "size_old": 1045,
+   "size_new": 1054,
+   "new_fields": [
+    {
+     "offset": 1045,
+     "type": "bool",
+     "value": 1,
+     "name": "NOT ESTABLISHED"
+    },
+    {
+     "offset": 1046,
+     "type": "u64",
+     "value": 100,
+     "name": "NOT ESTABLISHED"
+    }
+   ],
+   "written_by": "UpdateCreatorFeeConfig(true, 100)",
+   "raw_tail": "016400000000000000",
+   "critical": "whitelisted_quote_mints at offset 1013 is STILL [pubkey; 1] holding only USDC EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v — the 93 assets are NOT in Global",
+   "verified_independently_utc": "2026-09-10"
+  },
+  "AmmGlobalConfig": {
+   "status": "GREW",
+   "address": "ADyA8hdefvWN2dbGGWFotbzWxrAvLW83WG6QCVXvJKqw",
+   "discriminator": "95089ccaa0fcb0d9",
+   "size_old": 940,
+   "size_new": 949,
+   "new_fields": [
+    {
+     "offset": 940,
+     "type": "bool",
+     "value": 1
+    },
+    {
+     "offset": 941,
+     "type": "u64",
+     "value": 100
+    }
+   ]
+  },
+  "FeeConfig": {
+   "status": "GREW",
+   "discriminator": "8f3492bbdb7b4c9b",
+   "change": "one new 24-byte Fees { lp_fee_bps: u64, protocol_fee_bps: u64, creator_fee_bps: u64 } appended after stable_fee_tiers — the 'exotic' (non-SOL, non-USDC quote) flat fee table",
+   "instances": [
+    {
+     "role": "bonding curve",
+     "address": "8Wf5TiAheLUqBrKXeYg2JtAFFMWtKdG2BSFgqUcPVwTt",
+     "offset": 153,
+     "lp_fee_bps": 0,
+     "protocol_fee_bps": 95,
+     "creator_fee_bps": 30,
+     "verified_independently_utc": "2026-09-10"
+    },
+    {
+     "role": "AMM",
+     "address": "5PHirr8joyTMp9JMm6nW7hNDVyEYdkzDqazxPD7RaTjx",
+     "offset": 2073,
+     "lp_fee_bps": 20,
+     "protocol_fee_bps": 5,
+     "creator_fee_bps": 5
+    }
+   ],
+   "consequence": "the bonding-curve exotic fee is identical to a normal SOL launch (95 bps protocol / 30 bps creator) — 'same protocol fee structure' is literally true, and the fee is charged in the QUOTE asset"
+  },
+  "AmmPool": {
+   "status": "DECODED IN REVISION 2 (revision 1 listed this as unverified)",
+   "discriminator": "f19a6d0411b16dbc",
+   "owner": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+   "size_bytes": 301,
+   "size_is_custom_pair_specific": false,
+   "size_census": "194 pools actually traded in slots 445963300-445963319: 192 at 301 bytes, 2 at 300; 126 SOL-quoted, 15 USDC, 51 other quote. 301 is simply the current generation.",
+   "decoded_from": "Ggm23r4STqiKz9nSeFNCAA8ZBnJ7UAB7cZST1Qj5PUdJ",
+   "layout": [
+    {
+     "offset": 0,
+     "field": "discriminator",
+     "bytes": 8,
+     "value": "f19a6d0411b16dbc"
+    },
+    {
+     "offset": 8,
+     "field": "pool_bump",
+     "type": "u8",
+     "value": 254
+    },
+    {
+     "offset": 9,
+     "field": "index",
+     "type": "u16",
+     "value": 0
+    },
+    {
+     "offset": 11,
+     "field": "creator",
+     "type": "pubkey",
+     "value": "FQDeyxLrZfVubQx8bLHAVD4FsBtRzwUTBocGJNBzJCBJ"
+    },
+    {
+     "offset": 43,
+     "field": "base_mint",
+     "type": "pubkey",
+     "value": "9Z37Lmo5zDAFcPeLMGHXckeNqrzfVf276ZycUr62pump"
+    },
+    {
+     "offset": 75,
+     "field": "quote_mint",
+     "type": "pubkey",
+     "value": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+     "note": "the stock/asset leg on a custom pair"
+    },
+    {
+     "offset": 107,
+     "field": "lp_mint",
+     "type": "pubkey",
+     "value": "BViSApTDuLXGzfsQrcTYiGf2CyWYM4tmpz8qzbLW9NfX"
+    },
+    {
+     "offset": 139,
+     "field": "pool_base_token_account",
+     "type": "pubkey",
+     "value": "FCFP28Lu87mtNLvxDSgUK2Fu8ApSq7d5KnDZmu7Fd1Bk"
+    },
+    {
+     "offset": 171,
+     "field": "pool_quote_token_account",
+     "type": "pubkey",
+     "value": "4A8dZY1pY5pxg2CUCKkQwDJN1oMkut5PL9tmjb1xnoAg"
+    },
+    {
+     "offset": 203,
+     "field": "lp_supply",
+     "type": "u64",
+     "value": 24190141005910
+    },
+    {
+     "offset": 211,
+     "field": "coin_creator",
+     "type": "pubkey",
+     "value": "6Wbun18Ecc4WbFRnQTAR4oMXnegePaUzBFc2PBJzKroL"
+    },
+    {
+     "offset": 243,
+     "field": "is_mayhem_mode",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "offset": 244,
+     "field": "is_cashback_coin",
+     "type": "bool",
+     "value": false
+    },
+    {
+     "offset": 245,
+     "field": "virtual_quote_reserves",
+     "type": "i128",
+     "value": 585162921885,
+     "note": "non-zero: the pool is boosted by InitBoost"
+    },
+    {
+     "offset": 261,
+     "field": "NOT ESTABLISHED",
+     "type": "u64",
+     "value": 100,
+     "note": "0 in 55 of 59 custom-pair pools, 10 in 1, 100 in 3"
+    },
+    {
+     "offset": 269,
+     "field": "NOT ESTABLISHED",
+     "bytes": 32,
+     "value": "all zero in all 59 custom-pair pools"
+    }
+   ],
+   "idl_coverage": "docs/idls/pumpfunammprogram_idl Pool accounts for bytes 0..261 exactly; the last 40 bytes are new and unnamed",
+   "other_custom_pair_pools_decoded": [
+    "DseFememet9HaaQgTS8tzLt3MgCzEvSNAeeDQ9qSqEkJ",
+    "8mAxWMczXkHdRPCiEy8b5kQF4poYzbVPGRUsRbYx7ctN",
+    "G8qVzGcBNqstsRieFVY7LZ36NQWY9dhtQYgW4vGizKRR",
+    "EmwVkceTW1iYbT16zvVa2xZcEzc3NC23w37YqFRA1bfF",
+    "A2fopDMD25oszec5B32DALdNkDR6cGq8CfCM3bFUUKZL"
+   ]
+  }
+ },
+ "worked_example_sol_buyer": {
+  "signature": "4j5CVtQ6SR8mQBFhgAhEhSXg8pw1RFKFtLmMi5izNnjKR86odsjDZeQB5TGWDG2AMtLqb1xJxhuZAS7x7wVmCLgN",
+  "slot": 445944518,
+  "payer": "2JXegfEH3DkLQUuNbMn8U5uHHk4U9XQqtz6eQC5dvVbL",
+  "coin_mint": "CWUMuhcri3mm76T6bhERLaxM4UBZmE9BaxrFR33ipump",
+  "bonding_curve": "RaddZTy1gsfzTqwD3C3FhqXEYWLAZ9kfZs82eSP9FbS",
+  "quote_mint": "RBLXDGRD64AtRamHMFVcjqne3Ar7NLWtFtYNtsrf1cE",
+  "quote_decimals": 6,
+  "steps": [
+   "ComputeBudget x2",
+   "create wSOL ATA 62HpbjKbaAf9WvXq88fgyjQyfsfZ1TASePuo4XNhiDTY",
+   "System transfer 123794626 lamports into the wSOL ATA",
+   "SyncNative",
+   "create RBLX ATA CL8ZM9VwdSdxCrr35KFRhdotExieEv9sK4K95JEdSE8U",
+   "create pump-coin ATA CuQjteBW5WcGke34N72s5DCJaj6LiWnFmMDtZz8o39XS",
+   "Jupiter JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 disc bb64facc31c4af14, in_amount 123794626",
+   "CloseAccount on the wSOL ATA"
+  ],
+  "hops_inside_jupiter": [
+   {
+    "hop": 1,
+    "venue": "Raydium CLMM CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK",
+    "discriminator": "2b04ed0b1ac91e62",
+    "pool": "J8u7HvA1g1p2CdhBFdsnTxDzGkekRpdw4GrL9MKU2D3U",
+    "in_lamports": 123670832,
+    "out_quote_units": 271686
+   },
+   {
+    "hop": 2,
+    "venue": "pump buy_exact_quote_in_v2",
+    "discriminator": "c2ab1c46684d5b2f",
+    "spendable_quote_in": 271686,
+    "min_tokens_out": 1
+   }
+  ],
+  "settlement_legs_all_in_quote_asset": [
+   {
+    "leg": "to curve quote ATA DjAG3f7nf1GFUJX6hvsv5xke4X6Aa7PJJ9ETNmHGPSV7",
+    "units": 268331
+   },
+   {
+    "leg": "creator fee 30 bps -> AoghwXhSYEVDsVBPbGhZNErTDpUbUZ6FJ3r3haUw9xXU",
+    "units": 805
+   },
+   {
+    "leg": "protocol fee 95 bps -> 7TSxRVFemjxrCY5CmygZ8987XKjkh5EcDLWem6GzmTD1",
+    "units": 1275
+   },
+   {
+    "leg": "buyback -> 86mbH7eab2VXCp1MX9LA1uXf3G8D9R3HDNn9pRNifgd",
+    "units": 1275
+   },
+   {
+    "leg": "TOTAL",
+    "units": 271686,
+    "note": "= spendable_quote_in exactly"
+   }
+  ],
+  "base_tokens_out": 2998236056631,
+  "cost_stack": {
+   "jupiter_platform_fee_lamports": 123794,
+   "jupiter_platform_fee_bps": 10,
+   "jupiter_fee_recipient": "GyY4VgEpJQhiKZRAJJmoM4hv5Q2xC4pvX68MGrGidxyG",
+   "raydium_clmm_pool_fee": "NOT MEASURED separately — folded into the 123670832 -> 271686 quote",
+   "pump_fees_bps": {
+    "protocol": 95,
+    "creator": 30,
+    "lp": 0
+   },
+   "extra_accounts_vs_sol_buy": "3 ATA creations (wSOL, quote, coin) + SyncNative + CloseAccount"
+  },
+  "conclusion": "pump never sees SOL. The SOL->quote conversion happens in an aggregator hop in the SAME transaction, outside the pump program. CORRECTED in revision 2: revision 1 listed proVF4/term9 with no signature and merged pump own first-party router J7pour into the aggregator list.",
+  "router_census_slots_445963300_445963359": {
+   "non_sol_transactions": 61,
+   "FLASHX8DrLbgeR8FcfNV1F5krxYcYMUdBkrP1EPBtxB9": {
+    "txs": 25,
+    "buy_sig": "3CH3QTAf1n82hBEh9t8MPHsrvfvJpUNtqbCpHcD2CnUiDWusNaNKJbRDWoA5ZeXnFw3YNeCfTrVccZm7RCvPn2xj",
+    "sell_sig": "4ZuqX429e1CYKV86oCQvM8rDdrZaZwRC6itGu1NVEhVLxwrqP7SguHqLAuk7kH5AGbrAke9LnM1pqiovaY2gwb7e"
+   },
+   "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4": {
+    "txs": 7,
+    "buy_sig": "3NNbVy9rCaCuKSbXfjdKgDX9bWVNJ7gSLZv16XHrt32Jo5rv91FTkSey8zYj5gSSFew45L3h2XsRcdyuCDx85rUT",
+    "sell_sig": "AWQCUK8HwAq7yuJcGWBS4k77VZMZ7pxwcefnjBR4aMiaTXjmNsspjcThvLCjJs1883k4vs2ZmDdpKodEwcU7jtS",
+    "also": "the worked example 4j5CVt... above"
+   },
+   "DF1ow4tspfHX9JwWJsAb9epbkA8hmpSEAtxXy1V27QBH": {
+    "txs": 2,
+    "buy_sig": "2sVdJfFiupVeSkPuu6Pd33fRYijREgErszRAZZiwXbzipRDv3guJzujGNJv2efFA9swEhGgaZXYAhEJFBBw2L2jN",
+    "sell_sig": "2C7XGjjUnLMWXq6YCJ915qS91pctEzf58Wqksgo4Lq4KnQo89M5W9VPdTfb3Y8cGaduXS4iDDv8KF81eQW8KRtJA"
+   },
+   "proVF4pMXVaYqmy4NjniPh4pqKNfMmsihgd4wdkCX3u": {
+    "txs": 0,
+    "status": "NOT ESTABLISHED - no signature, absent from all 61"
+   },
+   "term9YPb9mzAsABaqN71A4xdbxHmpBNZavpBiQKZzN3": {
+    "txs": 0,
+    "status": "NOT ESTABLISHED - no signature, absent from all 61"
+   },
+   "no_router_and_no_swap_venue": 27,
+   "buys_that_wrapped_sol_syncnative": "14 of 23 buys",
+   "swap_venues_seen": {
+    "RaydiumCLMM": 26,
+    "RaydiumV4": 25,
+    "MeteoraDLMM": 18,
+    "Orca": 12
+   }
+  },
+  "first_party_router_J7pour": {
+   "program": "J7pourVwqP1VtRNBiFNqbdGxwkx7ta2LHAURURRRJqmd",
+   "instruction": "BuyPumpDelta",
+   "discriminator": "7a1c5e93b42df061",
+   "ix_data_len": 28,
+   "wraps": "BuyExactQuoteInV2 (c2ab1c46684d5b2f)",
+   "evidence_signature": "2VYzLMuXG6B8ac9GKcd93yW81VyM6NzXYNYyMULw5RvMxBwQCqkW93zcn6thKTPcFJJ6Ps3ZCrWsPUNEorvptRBY",
+   "slot": 445962743,
+   "performs_sol_to_quote_conversion": false,
+   "program_set_in_that_transaction": [
+    "11111111111111111111111111111111",
+    "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+    "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+    "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+    "J7pourVwqP1VtRNBiFNqbdGxwkx7ta2LHAURURRRJqmd"
+   ],
+   "detail": "CreateV2 + BuyPumpDelta in one transaction; no AMM, no aggregator, no wSOL, no SyncNative. The buyer spent 74381716 units of GLDx (Xsv9hRk1z5ystj9MhnA7Lq4vjSsLwzL2nxrwmwtD3re) already held; sol_amount = 0; TradeEvent body 365 B, 0 leftover",
+   "verdict": "a first-party wrapper of BuyExactQuoteInV2, NOT a SOL->quote router"
+  }
+ },
+ "our_system": {
+  "scorer_untouched": true,
+  "contamination_verdict": "STUDY ROWS CLEAN TODAY. BOOKS NOT PROTECTED, AND ALREADY LEAKING. FRAGILE BY CONSTRUCTION. (Revision 1 said \"CLEAN TODAY, FRAGILE BY CONSTRUCTION\" - it had measured the study rows only.)",
+  "why_clean": "every custom-pair TradeEvent and CreateEvent decoded by hand read quote_mint at the correct offset; 1874 TradeEvents in revision 1 and all 1277 in the re-run census left 0 bytes unread; engine.rs:824 skips a non-SOL trade before any state is written and engine.rs:763 marks a non-SOL create mint skip=true - but see skip_does_not_gate_the_books",
+  "why_fragile": "decode_trade_tail (decode.rs:859) and decode_create (decode.rs:892) are best-effort: a field that stops fitting leaves quote_mint = None, and is_sol_quote() (decode.rs:172, decode.rs:210) returns TRUE for None. CORRECTED in revision 2: revision 1 said \"one field appended BEFORE quote_mint silently reclassifies every custom-pair curve as SOL\" - that is not what happens. See fail_open_mechanism.",
+  "already_happened": "pump appended 8 bytes to CreateEvent on 2026-09-09 and nothing in our system noticed; the field landed AFTER quote_mint so it was harmless. Re-confirmed at scale in revision 2: 6483 of 6484 custom-pair CreateEvents leave exactly 8 unread bytes.",
+  "measured_counters": {
+   "skipped_quote_series": [
+    {
+     "saved_at": "2026-09-08T05:15:19Z",
+     "file": "state.json.v1.bak",
+     "trades": 3637,
+     "skipped_quote": 6,
+     "skipped_mayhem": 728
+    },
+    {
+     "saved_at": "2026-09-08T11:05:51Z",
+     "file": "state.json.v3.bak",
+     "trades": 95205,
+     "skipped_quote": 119,
+     "skipped_mayhem": 40999
+    },
+    {
+     "saved_at": "2026-09-08T17:34:46Z",
+     "file": "state.json.v4.bak",
+     "trades": 459203,
+     "skipped_quote": 588,
+     "skipped_mayhem": 162614
+    },
+    {
+     "saved_at": "2026-09-10T01:31:13Z",
+     "file": "state.json.v7.bak",
+     "trades": 3312443,
+     "skipped_quote": 201911,
+     "skipped_mayhem": 1454802
+    },
+    {
+     "saved_at": "2026-09-10T19:36:21Z",
+     "file": "state.json (live)",
+     "trades": 4375372,
+     "skipped_quote": 317313,
+     "skipped_mayhem": 2137207
+    },
+    {
+     "saved_at": "2026-09-10T23:49Z",
+     "file": "state.json (live, revision 2)",
+     "trades": 4482264,
+     "skipped_quote": 330088,
+     "skipped_mayhem": 2207646
+    }
+   ],
+   "pre_launch_share_of_decided_trades": "~0.13% (pre-existing USDC coins)",
+   "post_launch_share_of_decided_trades": "~9.8% over 2026-09-10T01:31Z->19:36Z; 25.97% in the 18:57Z->19:12Z report window",
+   "on_chain_share_of_all_pump_trade_events": "4.78% non-SOL (61/1277) in slots 445963300-445963359, of which 48 hit the skipped_quote path and 13 were mayhem; 14 distinct quote mints (CORRECTED from 15 in revision 1 - an off-by-one; the 14 counts sum to exactly 61: GLDx 18, USDC 13, ZEC 7, SPCX 6, SPYx 4, AAPLx 4, DOGE 2, and 7 mints with 1 each). All 1277 TradeEvents parsed with 0 leftover bytes.",
+   "discrepancy_note": "the counter share (~10-26%) is larger than the on-chain share (~4.8%) because skipped_quote's denominator is smaller: engine.rs tests mayhem at :818 and quote at :824 BEFORE skipped_completed at :837 and stats.trades at :840, so mayhem and completed-curve trades are removed from `trades` but a non-SOL trade is counted whatever its curve state. Both numbers are believed; they answer different questions",
+   "decode_failures": {
+    "2026-09-08": "32 increments (~3.3/h)",
+    "2026-09-09": "141 (~6.0/h, monotone, no step at the 19:30Z upgrade)",
+    "2026-09-10 to 19:35Z": "239 (~15/h)",
+    "verdict": "<0.03% of ~1M trades/day and NOT custom-pair events; every pump-emitted body decoded by hand parsed cleanly. Cause NOT ESTABLISHED"
+   },
+   "books_vs_rows": {
+    "evaluated_wallet": 456801,
+    "evaluated_dev": 27197,
+    "book_entries": 483998,
+    "recorder_rows": 125034,
+    "note": "the books are ~3.9x the population the clean-parse evidence was gathered on, and they are not gated by facts.skip"
+   }
+  },
+  "code_changes": [
+   {
+    "id": "CS1",
+    "file": "/home/mdghlas/pump_scorer/src/decode.rs",
+    "lines": "172-178 (TradeEvent::is_sol_quote) and 210-216 (CreateEvent::is_sol_quote)",
+    "problem": "`None => true` — an unparsed tail is classified as SOL",
+    "change": "make the quote unknown-safe: return an enum { Sol, Quote(Pubkey), Unknown } (or keep the bool and add `fn quote_known(&self) -> bool`), and treat Unknown as NOT-SOL for admission",
+    "recommended_default": "fail CLOSED: skip the trade and mark the mint skip when the quote is unknown - AND gate the books via CS8, because marking skip alone does not stop the outcome reaching record_wallet/record_creator",
+    "risk_if_skipped": "a future appended field silently feeds quote-denominated reserves into SOL-denominated math"
+   },
+   {
+    "id": "CS2",
+    "file": "/home/mdghlas/pump_scorer/src/decode.rs",
+    "lines": "859-890 (decode_trade_tail)",
+    "problem": "best-effort tail with no record of WHERE it stopped and no leftover-byte check",
+    "change": "record the reader offset at each early return into a new `TradeTail::stopped_at` and expose `bytes_unread`; bump a metric when bytes_unread != 0",
+    "recommended_default": "metric on, admission unchanged for a clean parse"
+   },
+   {
+    "id": "CS3",
+    "file": "/home/mdghlas/pump_scorer/src/decode.rs",
+    "lines": "892-923 (decode_create)",
+    "problem": "leaves 8 trailing bytes unread on EVERY create since 2026-09-09 and says nothing",
+    "change": "read the trailing u64 into a new `CreateEvent::unknown_tail_u64: Option<u64>` (candidate real_quote_reserves) and alert if it is ever non-zero; add a `bytes_unread` metric as in CS2",
+    "recommended_default": "parse and ignore the value; alert only on non-zero"
+   },
+   {
+    "id": "CS4",
+    "file": "/home/mdghlas/pump_scorer/src/engine.rs",
+    "lines": "824-826 (on_trade non-SOL skip)",
+    "problem": "the skip is correct but silent and unattributed — one counter for 93 assets, and the mint is NOT marked skip so a later create/complete for that mint can still enter state",
+    "change": "keep the skip; also set `m.skip = true` for a known mint, and break skipped_quote out per quote mint (a small HashMap<Pubkey, u64>) so the lane can be sized",
+    "recommended_default": "skip stays ON (do not trade the lane); add per-quote-mint attribution. NOTE: marking m.skip does not protect the books - CS8 is required with it"
+   },
+   {
+    "id": "CS5",
+    "file": "/home/mdghlas/pump_scorer/src/engine.rs",
+    "lines": "763-765 (on_create skip)",
+    "problem": "non-SOL create marks skip, which is right, but the reason is fused with mayhem so the two cannot be told apart downstream",
+    "change": "split the skip reason into an enum (Mayhem | NonSolQuote | Unknown) stored on MintState",
+    "recommended_default": "skip stays ON - again only effective together with CS8"
+   },
+   {
+    "id": "CS6",
+    "file": "/home/mdghlas/pump_scorer/src/decode.rs",
+    "lines": "925-932 (decode_complete)",
+    "problem": "reads 104 of the 136-byte body; cannot tell a custom-pair graduation",
+    "change": "read the trailing 32-byte quote_mint (already in the 2026-09-05 IDL) and carry it on CompleteEvent",
+    "recommended_default": "parse it; use it to confirm the skip at graduation"
+   },
+   {
+    "id": "CS7",
+    "file": "/home/mdghlas/pump_scorer/src/decode.rs",
+    "lines": "128-131, 199-203 (WSOL constant and quote handling)",
+    "problem": "the SOL test is `q == Pubkey::ZERO || q == WSOL`; USDC and the 93 allowlisted mints are all lumped into one non-SOL bucket",
+    "change": "embed the 93-mint allowlist (docs/custom_pairs/custom_pairs.json) with decimals so a quote asset can be named and, later, priced",
+    "recommended_default": "data only, no behaviour change yet"
+   },
+   {
+    "id": "CS8",
+    "severity": "BLOCKER - new in revision 2",
+    "file": "/home/mdghlas/pump_scorer/src/engine.rs",
+    "lines": "1103-1104 (record_wallet / record_creator in Engine::evaluate) and 818-821 (retroactive m.skip)",
+    "problem": "facts.skip and o.detail.broken gate only RecorderRow::admissible() (recorder.rs:289-293), i.e. the study rows in out/rows/. The wallets/creators books - registry.csv, creators_latest.json, follow_list.json, the sniper's actual inputs - take every evaluated trigger regardless. 483998 book entries against 125034 rows on the live state",
+    "change": "(i) return before record_wallet/record_creator when facts.skip is set OR the lead trade is decoder-broken. Note broken is computed unconditionally at curve.rs:886 but only surfaced onto o.detail when params.detail (= want_row, engine.rs:1035/1048), so it must be promoted out of the detail box or recomputed. (ii) retract pending triggers for a mint at the moment m.skip is set at engine.rs:820, exactly the way vetoed_dust already does at engine.rs:919-929",
+    "recommended_default": "gate the books on BOTH tests, and retract on retroactive skip",
+    "risk_if_skipped": "a mayhem or non-SOL or decoder-broken outcome enters the wallets/creators books today and would enter them again under the fail-open path; the study rows look clean while the sniper's inputs are not"
+   }
+  ],
+  "recommended_default_overall": "close CS8 FIRST - it is a hole, not instrumentation. Then keep skipping non-SOL curves, make the skip fail-CLOSED (CS1) and observable (CS2/CS3/CS4). Do not add quote-asset trading until a per-quote-mint volume series exists.",
+  "skip_does_not_gate_the_books": {
+   "severity": "BLOCKER",
+   "finding": "MintFacts.skip and Outcome.detail.broken are consumed ONLY by RecorderRow::admissible() (recorder.rs:289-293), which filters the JSONL study rows in out/rows/. Engine::evaluate calls record_wallet / record_creator (engine.rs:1103-1104) unconditionally - no facts.skip test and no o.detail.broken test - and those build the wallets/creators Books behind registry.csv, creators_latest.json and follow_list.json, i.e. the sniper's inputs.",
+   "live_leak_today": "m.skip is set RETROACTIVELY at engine.rs:820 when a mayhem trade lands on a mint that already has a trigger scheduled; that trigger still reaches record_wallet/record_creator while its row is silently dropped",
+   "measured_on_live_state_2026_09_10T23_49Z": {
+    "trades": 4482264,
+    "skipped_mayhem": 2207646,
+    "skipped_quote": 330088,
+    "evaluated_wallet": 456801,
+    "evaluated_dev": 27197,
+    "book_entries": 483998,
+    "recorder_rows": 125034,
+    "books_over_rows": 3.87
+   },
+   "consequence": "marking a mint skip neither retracts a pending trigger nor gates the books, so CS1/CS4/CS5's 'mark the mint skip' does NOT close the hole they identify",
+   "fix": "CS8"
+  },
+  "fail_open_mechanism": {
+   "method": "an 8-byte insertion simulated at each tail boundary of three REAL post-upgrade bodies, through the exact reader logic of decode_trade_tail / decode_create",
+   "bodies": {
+    "custom_pair_trade": "4ZuqX429e1CYKV86oCQvM8rDdrZaZwRC6itGu1NVEhVLxwrqP7SguHqLAuk7kH5AGbrAke9LnM1pqiovaY2gwb7e (351 B)",
+    "sol_trade": "5YjFX2bLPYhMhnNFnqvVpinHhLKmRw6o61dsSmpVK3JGHu3M25h5vbeS85CtxrxFxyjnUNWZPMRH4PT6YLxjyJae (350 B)",
+    "custom_pair_create": "3VVuAEy4ak3WpEy1q5ja42gpt1qcZq7ccbTzBTRhavirx54VnUJy6QUDgJG7FXdZj4vAkwDf5V9sVAE5qhTbME45 (361 B)"
+   },
+   "results": [
+    {
+     "insertion": "TradeEvent: immediately before quote_mint",
+     "reads": "8 zero bytes + 24 bytes of the real mint -> a non-zero garbage pubkey",
+     "classified": "NOT SOL",
+     "effect": "still skipped - FAILS CLOSED"
+    },
+    {
+     "insertion": "TradeEvent: before the shareholders u32",
+     "reads": "garbage non-zero pubkey",
+     "classified": "NOT SOL",
+     "effect": "still skipped - FAILS CLOSED"
+    },
+    {
+     "insertion": "TradeEvent: after ix_name, before mayhem_mode",
+     "reads": "the shareholders u32 desynchronises, take(n_sh*34) fails, decode_trade_tail returns early",
+     "classified": "quote_mint = None -> SOL",
+     "effect": "ADMITTED - THIS is the fail-open path, and mayhem_mode is misread as false in the same stroke"
+    },
+    {
+     "insertion": "CreateEvent: before is_mayhem_mode or before quote_mint",
+     "reads": "garbage non-zero pubkey",
+     "classified": "NOT SOL",
+     "effect": "mint still marked skip - FAILS CLOSED"
+    }
+   ],
+   "asymmetry": "on a SOL curve the surrounding bytes are zeros, so all three insertions still classify SOL correctly; the damage is one-sided",
+   "downstream": "once admitted, the engine reads virtual_sol_reserves (0 in a custom-pair TradeEvent, the QUOTE-denominated number in its CreateEvent) as lamports; an RBLX curve presents as a 0.0957-SOL launch - and per skip_does_not_gate_the_books that outcome reaches the books whether or not the mint is marked skip"
+  }
+ },
+ "trading_verdict": {
+  "lane": "custom-pair (non-SOL, non-USDC quoted) pump.fun bonding curves",
+  "verdict": "DO NOT TRADE YET - instrument first (verdict unchanged in revision 2, but two of its four legs did not survive verification)",
+  "entry_logic": "unchanged in shape: the same create_v2 / buy_exact_quote_in_v2 discriminators, the same BondingCurve layout, the same constant-product math. Only the unit changes",
+  "math_portability": "the curve math is unit-agnostic: virtual_quote_reserves and real_quote_reserves at offsets 16 and 32 are the same fields, denominated in the quote asset's own units (RBLX 6 dp, xStocks 8 dp, XMR 12 dp). Every SOL-denominated threshold in math_engine_v2.json (dust vetoes, minimum trade size, per-SOL edge) is INVALID until multiplied by a live quote/SOL price",
+  "per_sol_edge": "a per-SOL edge is undefined on a stock-quoted pool. Edge is earned in the quote asset and must be converted through the same aggregator hop that got you in; the SOL P&L therefore carries the quote asset's own price risk (a stock that gaps at the US open moves your position with no pump.fun trade at all), plus the aggregator's spread twice",
+  "landing_logic": "changed materially: a SOL entry needs 3 ATA creations + SyncNative + CloseAccount + an aggregator hop before the pump CPI, in one transaction. That is more accounts, more CU and a second failure mode (the aggregator route can fail or move) than a direct pump buy. Latency-sensitive first-block entry is strictly harder",
+  "exit_logic": "symmetric and worse: sell_v2 pays out the quote asset, which must then be swapped back (observed: NgB35dF62MHwRc2wiwdVgXodEgXHoVe5kCtDE2YbEptLysD7RXMRbfQ7tJ3h91pfNBSXeiF36Ekoo7oR98fREWZ, pump SellV2 -> Orca; 3wqgL4HuEx94GkyD7WiX5NQWSuU2wriHMc2A2MFd43XdALA4wPjnXftf3LcaQBRDjTYmQUrJLuPJx5XSFKRHWAfY, DFlow -> Raydium CLMM). Exit depth is bounded by the quote asset's own SOL liquidity, not by the curve. Graduation is now decoded (see the top-level `graduation` block and accounts.AmmPool): 99 of 6484 custom-pair curves complete, 59 verified MigrateV2 -> CreatePool -> InitBoost migrations, resulting Pool 301 bytes. An exit through the pool is an exit into the QUOTE asset, not into SOL.",
+  "flow_behind_the_fill_signal": "SURVIVES in principle — TradeEvent is byte-identical and the ordering, the buyer identity and the reserve path are all still there — but it must be re-derived on quote units, because sol_amount, virtual_sol_reserves and real_sol_reserves are all 0 on a custom pair. Any threshold expressed in lamports silently reads as zero",
+  "volume_evidence": {
+   "share_of_pump_trade_events": "4.78% (61/1277) in slots 445963300-445963359 - the binding number, unaffected by revision 2's corrections",
+   "distinct_quote_mints_seen_in_that_sample": 14,
+   "distinct_quote_mints_correction": "revision 1 said 15; the 14 counts sum to exactly 61",
+   "creates": "6484 custom-pair creates across 2026-09-09T18:07:54Z -> 2026-09-10T20:40:26Z, walked from the QuoteControl signature history with PAGINATION (6929 signatures, 6675 successful, 254 failed); 92 of the 93 assets have at least one launch",
+   "creates_correction": "revision 1 said 759 creates from 962 signatures and 66 of 93 assets - 962 is one un-paginated getSignaturesForAddress page, an 8x undercount",
+   "creates_is_a_floor": "the walk can only see creates that pass quote_control at account index 19, and 13 successful signatures could not be fetched",
+   "busiest_assets": {
+    "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn (PUMP)": 1332,
+    "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W (SPYx)": 467,
+    "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh (NVDAx)": 338,
+    "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb (SPCX)": 313,
+    "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh (WBTC)": 288,
+    "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp (AAPLx)": 238,
+    "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ (QQQx)": 231,
+    "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB (TSLAx)": 209
+   },
+   "busiest_correction": "revision 1 said PUMP 210 and MGM 25; MGM is not in the top 15",
+   "createevent_tail_confirmed_at_scale": "6483 of 6484 leave exactly 8 unread bytes; the one exception is the single pre-deploy USDC create at 18:07:54Z (sig xHCSEK1oPs7c5UaCYMThHR1juqZyAvLqEAfjsFsmfL1XJnx7jURJ124Arf9ugaCihFzrbUtDpkQZJ6xxctqcJmJ) with 0 leftover",
+   "graduation_rate": "99 of 6484 curves complete = 1.53%; 59 verified migrations; first one 11 min 37 s after the deploy",
+   "frontend": "of the newest 1050 coins on frontend-api-v3.pump.fun/coins: 870 SOL, 51 USDC, 26 null, ~103 across 28 distinct custom quote mints (~9.8% of new launches)",
+   "press_liquidity": "reported (not verified by us): wETH ~$3.07M, NVDAx ~$1.13M, TSLAx ~$836,210"
+  },
+  "why_not_yet": [
+   "DEAD LEG (revision 1): 'graduation is unverified' - it is verified; see the `graduation` block",
+   "DEAD LEG (revision 1): 'flow is thin' on the CREATE side - 6484 launches in ~26 hours across 92 of 93 assets, ~9.8% of the frontend's newest coins, is not thin. Revision 1's own frontend sample already contradicted it",
+   "STANDING: flow is thin where it counts, on the TRADE side - 4.78% of pump TradeEvents, split 14 ways in the census and 92 ways across the feature. A high launch count with a low trade share is worse than a low launch count: most of these curves never get flow",
+   "STANDING: a tokenized equity stops trading outside US market hours while the pump curve does not - the hedge leg is not continuously available",
+   "STANDING: two extra swap legs per round trip eat the edge our SOL-lane study measured (10 bps aggregator fee plus an unseparated pool spread, each way)",
+   "STANDING (new): the sniper's own inputs are not protected by the non-SOL skip - see our_system.skip_does_not_gate_the_books / CS8"
+  ],
+  "what_would_change_the_verdict": [
+   "a single quote asset holding a sustained double-digit share of pump TRADE flow (not launch count)",
+   "a measured quote<->SOL round-trip cost below the measured per-trade edge",
+   "a per-quote-asset volume series long enough to re-derive the flow-behind-the-fill thresholds in quote units"
+  ]
+ },
+ "unverified": [
+  {
+   "claim": "identity of the new 8-byte CreateEvent tail field",
+   "status": "NOT ESTABLISHED",
+   "note": "always 0x0000000000000000 so far; real_quote_reserves: u64 fits"
+  },
+  {
+   "claim": "names and semantics of the new Global (offset 1045/1046) and AMM GlobalConfig (940/941) fields, and whether they relate to Custom Pairs at all",
+   "status": "NOT ESTABLISHED"
+  },
+  {
+   "claim": "GetFeesWithQuoteMint middle 16 bytes are one u128 market_cap_quote",
+   "status": "LIKELY, NOT FORMALLY EXCLUDED",
+   "alternative": "(u64 market_cap, u64 trade_size = 0)"
+  },
+  {
+   "claim": "purpose of the 64 zero bytes at QuoteControl offsets 40..104",
+   "status": "NOT ESTABLISHED"
+  },
+  {
+   "claim": "AMM Pool layout for a stock-quoted pool",
+   "status": "RESOLVED IN REVISION 2 - see accounts.AmmPool and the `graduation` block. The revision 1 claim ('no custom-pair curve has completed in any sampled window') was false when written: custom-pair curves were migrating from 2026-09-09T19:42:24Z"
+  },
+  {
+   "claim": "identity of the u64 at AMM Pool offset 261 (observed 0 in 55 of 59 pools, 10 in 1, 100 in 3) and the 32 bytes at 269..301 (zero in all 59)",
+   "status": "NOT ESTABLISHED"
+  },
+  {
+   "claim": "whether add_quote_mint / remove_quote_mint still function",
+   "status": "NOT ESTABLISHED — not exercised on 2026-09-09"
+  },
+  {
+   "claim": "the wording of the pump.fun announcement post",
+   "status": "REPORTED, NOT FETCHED — x.com returned HTTP 402; text taken from a search index"
+  },
+  {
+   "claim": "cause of the rise in scorer decode_failures (3.3/h -> 15/h)",
+   "status": "NOT ESTABLISHED — not custom-pair events; most likely a foreign Anchor program reusing the TradeEvent discriminator"
+  },
+  {
+   "claim": "any change to sell / sell_v2 argument layout on a custom-pair curve",
+   "status": "PARTIALLY VERIFIED — two custom-pair sells were observed executing, but no sell TradeEvent tail was byte-diffed in this pass"
+  },
+  {
+   "claim": "proVF4pMXVaYqmy4NjniPh4pqKNfMmsihgd4wdkCX3u and term9YPb9mzAsABaqN71A4xdbxHmpBNZavpBiQKZzN3 as custom-pair routers",
+   "status": "NOT ESTABLISHED - named in revision 1 with no signature, and absent from all 61 non-SOL trade transactions in the census window"
+  }
+ ],
+ "disagreements_between_recon_reports": [
+  {
+   "topic": "share of pump flow that is custom-pair",
+   "recon_c_counters": "~10% of decided trades, up to 25.97% in one 15-minute window",
+   "recon_c_block_census": "4.78% of all pump TradeEvents",
+   "believed": "both, for different denominators",
+   "reason": "engine.rs removes mayhem (:818) and completed-curve (:837) trades from `trades` but counts a non-SOL trade (:824) regardless, so the counter ratio must exceed the on-chain share; the census is also a 24-second window"
+  },
+  {
+   "topic": "when the CreateEvent tail grew",
+   "recon_c": "bracketed to 2026-09-09 between 18:00:53Z and 21:01:51Z",
+   "recon_b": "pinned between slot 445691005 (0 leftover) and the deploy at slot 445691021 = 19:30:47Z",
+   "believed": "Recon B — it is the tighter bracket and rests on a signature either side of the deploy"
+  },
+  {
+   "topic": "how many tokenized equities Sunrise added",
+   "press": "20 stocks",
+   "on_chain": "35 '- Backpack Securities' mints in QuoteControl (plus 35 xStocks and 23 crypto/other)",
+   "believed": "on-chain — the press number counts a Sunrise launch announcement, not pump's allowlist"
+  },
+  {
+   "topic": "create_v2 account count",
+   "note": "RESOLVED IN REVISION 2: 16 | 19 | 20 are all real, but 19 is PRE-Custom-Pairs (USDC, since May 2026, proven at slot 425413816 on 2026-06-09). Only [19] quote_control is new on 2026-09-09. Revision 1's summary said 'grew from 16 to 20, four accounts appended', contradicting its own sources.md entry for pump-public-docs COIN_CREATION.md"
+  },
+  {
+   "topic": "launch census size",
+   "revision_1": "759 creates from 962 signatures, 66 of 93 assets",
+   "revision_2": "6484 creates from 6929 signatures (6675 successful), 92 of 93 assets",
+   "believed": "revision 2 - revision 1 used a single un-paginated getSignaturesForAddress page"
+  },
+  {
+   "topic": "BondingCurve account size",
+   "revision_1": "151 bytes for both SOL and custom-pair curves; 124 and 150 are older generations",
+   "revision_2": "3904 at 151 and 2580 at 124 among the 6484 custom-pair curves; 124 is a CURRENT size (2514 of them have real_quote_reserves > 0, 16 have complete = 1)",
+   "believed": "revision 2"
+  }
+ ],
+ "graduation": {
+  "status": "VERIFIED IN REVISION 2 - revision 1's 'no custom-pair curve has completed in any sampled window' was false when written",
+  "custom_pair_curves_examined": 6484,
+  "curves_complete_flag_set": 99,
+  "complete_rate_pct": 1.53,
+  "verified_migrations": 59,
+  "earliest_migration": {
+   "signature": "RmcYK2xSe1gNfTB8fLWhWXfmsbhqDj2oJDEXg34VC73zwrrZnRvkBDr6Mx6o6XWJGkdN8Riz2MNXFNBGsQWE7Xf",
+   "utc": "2026-09-09T19:42:24Z",
+   "after_deploy": "11 min 37 s",
+   "curve": "6SoivfareVZN7KDzaoK8zBJECtR4xADJhvCyUgMGboj3",
+   "pool": "ZLe9BUo6kmxnZEgHa8rSyMQ7DoWouauJHnK1dgZzG7A"
+  },
+  "worked_example": {
+   "signature": "5NE3PwPFqTfnfU8jcUSD1fydWM1rApCMPZwiU1LgeHPj7GykFBGTtWPpNSXemHZG8yrVyWXsDnmuaPooHwM5pWFw",
+   "slot": 445954557,
+   "utc": "2026-09-10T18:40:56Z",
+   "curve": "7c1EcRn2G9CtGWjjE6xoDyK66HKR89nCFhGNCWKn3kT",
+   "curve_bytes": 151,
+   "complete_byte_offset_48": 1,
+   "quote_mint": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+   "pool": "Ggm23r4STqiKz9nSeFNCAA8ZBnJ7UAB7cZST1Qj5PUdJ"
+  },
+  "instruction_chain": [
+   {
+    "program": "bonding_curve",
+    "name": "MigrateV2",
+    "discriminator": "bbcb121fceedfe29",
+    "accounts": 29
+   },
+   {
+    "program": "amm",
+    "name": "CreatePool",
+    "discriminator": "e992d18ecf6840bc",
+    "accounts": 18
+   },
+   {
+    "program": "amm",
+    "name": "InitBoost",
+    "discriminator": "8ce9215e845ac28f",
+    "accounts": 14
+   }
+  ],
+  "chain_note": "identical in all 59 sampled migrations, InitBoost included",
+  "resulting_pool": "see accounts.AmmPool",
+  "complete_event_evidence": {
+   "signature": "3nDtYgVpdqY3UyQh7dP3w8e37XdErssYstQFXiczVKMzBeQQ1CgNikKfTrf3n3mgQKJi5ECdDbCbhVz1okMd7Faf",
+   "slot": 445973775,
+   "utc": "2026-09-10T20:22:02Z",
+   "body_bytes": 136,
+   "leftover": 0,
+   "fields": {
+    "user": "FxxXboddiX8VsLhnEb9novYHosY6dqmJpzCkLFjxG7av",
+    "mint": "8Fh63ZMCFHBYtFRXLuUej4MfffYUqBLwrJfPUzFtpump",
+    "bonding_curve": "5tAZHCWSH7Ae7FXUTHc8hjiyCNFgqGzXbFXSdaZbrXsZ",
+    "timestamp": 1789071722,
+    "quote_mint": "11111111111111111111111111111111"
+   },
+   "note": "revision 1 asserted the 136-byte body with NO signature, in breach of its own evidence rule"
+  }
+ }
+}

@@ -1,0 +1,118 @@
+{
+  "_comment": "REPLAY config for the 2026-09-20/21 recordings on the VPS: identical to config.json except the engine is the ORIGINAL (14 keys missing), so the replay differs from the recorded run ONLY by the code fixes (ALT parse, launcher, mint check). Not for live use.",
+  "mode": {
+    "shadow": true
+  },
+  "paths": {
+    "follow_list": "scorer/out_v1/follow_list.json",
+    "engine_json": "research/docs/study_final/results/FINAL_MATH_ENGINE.json",
+    "out_dir": "bot/out",
+    "log_dir": "bot/logs",
+    "recorder_dir": "bot/out/frames"
+  },
+  "streams": {
+    "ws": {
+      "enabled": true,
+      "url": "wss://mainnet.helius-rpc.com",
+      "programs": [
+        "pump"
+      ]
+    },
+    "preconf": {
+      "enabled": false,
+      "url": "wss://beta.helius-rpc.com",
+      "regions": [],
+      "include_bam": false
+    },
+    "laserstream": {
+      "enabled": false,
+      "url": "https://laserstream-mainnet-fra.helius-rpc.com"
+    },
+    "backfill": {
+      "enabled": true,
+      "url": "https://mainnet.helius-rpc.com"
+    },
+    "max_supported_transaction_version": 1,
+    "channel_capacity": 65536,
+    "silence_warn_s": 20,
+    "silence_reconnect_s": 60,
+    "credit_budget": 1600000,
+    "record_keep": 48
+  },
+  "risk": {
+    "max_open_positions": 4,
+    "max_sol_per_position": 0.01,
+    "max_sol_per_hour": 0.4,
+    "failed_copy_fees_sol_per_hour": 0.05,
+    "credits_per_day": 1500000
+  },
+  "keys": {
+    "hot_keypair_path": "",
+    "nonce_pool": [],
+    "shadow_seed": "REPLACE_WITH_64_HEX_CHARS_GENERATED_ONCE_PER_INSTALL",
+    "executor_program_id": "GCkWCknJ46pyPNHC9DPjTxedvjLHYJUVioxe7X5o6xa4"
+  },
+  "relays": {
+    "helius_sender_fra": {
+      "tip_accounts": []
+    },
+    "jito_fra": {
+      "tip_accounts": []
+    },
+    "helius_rpc": {
+      "endpoint": "https://mainnet.helius-rpc.com",
+      "protocol": "http_jsonrpc",
+      "tip_accounts": [],
+      "min_tip_lamports": 0,
+      "rate_limit_tps": 10,
+      "_source": "the SERVICE lane (2026-09-21): plain sendTransaction for tipless RECLAIM / SWEEP; the Helius key is appended at run time, never written here"
+    }
+  },
+  "landing": {
+    "shadow_tip_placeholder": "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+    "cu_limit_sweep": 50000,
+    "nonce_pool_size": 4,
+    "v1_record_every": 50,
+    "service_relay": "helius_rpc",
+    "sell_verdict_slots": 12,
+    "reclaim_grace_slots": 2
+  },
+  "list": {
+    "max_age_s": 7200
+  },
+  "ops": {
+    "status_interval_s": 60,
+    "metrics_ring": 8192,
+    "hot_core": -1,
+    "require_pinning": false,
+    "orphan_sweep_interval_s": 60,
+    "reclaim_wait_slots": 8,
+    "book_checkpoint_interval_s": 10
+  },
+  "alt": {
+    "enabled": true,
+    "refresh_s": 30,
+    "batch": 100
+  },
+  "drift": {
+    "enabled": true,
+    "baselines": {
+      "axiom/non_wsol_quote": 0.6114457831325302,
+      "axiom/unknown": 0.03012048192771084,
+      "padre/unknown": 0.21635883905013192,
+      "pump-mobile/unknown": 0.25,
+      "gmgn/unknown": 0.0,
+      "direct/unknown": 0.0
+    },
+    "watched": [
+      "unknown",
+      "non_wsol_quote"
+    ],
+    "z": 3.0,
+    "min_n": 50,
+    "no_pump_ix_baseline_per_hour": 18.0,
+    "max_kits": 32,
+    "max_kit_tx": 50,
+    "max_kit_bytes": 1048576
+  }
+}

@@ -1,0 +1,18 @@
+   Compiling svm-tests v0.1.0 (/home/mdghlas/HFT_system/program/svm-tests)
+error[E0308]: mismatched types
+   --> tests/sync.rs:279:32
+    |
+279 |     let nonce_hash: [u8; 32] = *tx.message.recent_blockhash().as_ref();
+    |                     --------   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `[u8; 32]`, found `[u8]`
+    |                     |
+    |                     expected due to this
+
+For more information about this error, try `rustc --explain E0308`.
+error: could not compile `svm-tests` (test "sync") due to 1 previous error
+Command exited with non-zero status 101
+	User time (seconds): 1.27
+	System time (seconds): 0.99
+	Percent of CPU this job got: 56%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:03.98
+	Maximum resident set size (kbytes): 237672
+	Exit status: 101

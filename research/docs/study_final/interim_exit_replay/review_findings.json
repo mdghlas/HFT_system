@@ -1,0 +1,86 @@
+[
+ {
+  "claim": "The completion rule (no sale at k >= complete_slot - s) is not the reference's convention and biases the skip arm downward on the strongest trades; it can flip the sign of a cell's mean difference.",
+  "evidence": "exit_replay.py:343-345 refuses every sale at or after k_complete (set at :457-459 from the tail's complete_slot) and books the tokens as worthless; RESULT.md:34 and :425 say this 'extends' the reference's rule. The reference has no completion check: curve.rs:1644-1663 (Position::live/sell) and study_v3.py:376-395 refuse a sale only when vs_live <= 0 or vt_live == 0, and the tails carry non-zero reserves 'held at the final state once the curve completed or migrated' (tail.rs:23-24, :233-242, definitions at :326-330), so the reference would sell into the completion-price reserves. Scenario: hold5 base on a coin that completes at k = 8 - base sells at k = 5 for +2.0 SOL on a 1 SOL entry; the skip arm defers at 5, 6, 7 (buying is exactly what drives completion) and lands at k = 8 >= kc, do_sell returns False, pnl = -(1 + 0.0011 + 0.000005) = -1.0011, diff = -3.0 on one trade. Under the reference convention the deferred sale prices at the frozen final reserves (a completion is ~+4x from launch) and the diff would be large and positive. One such trade shifts a 100-trade cell's mean diff by -0.03 per SOL, larger than any tie set in RESULT.md; the histogram floor HIST_LO = -1.5 (:159) clips it visually but the mean and clustered SE do not. Same rule also makes base != the row's own sim on any complete_20 row (recorder.rs:1301-1304), which the refcheck cannot see because it runs with completion=False (:537, :541). Bounded subset had 0 affected rows (measure.json counts carry no joined_rows_with_complete_slot key; unpr_b = unpr_s = 0 in every |all|1 cell), so the full pass is where this bites; the frequency of follow-list coins completing within 90 slots is not established. Fix: follow the reference (drop the kc gate, sell on the held reserves) or report both conventions side by side, and state the direction of the bias beside n_unpriced.",
+  "severity": "major",
+  "lens": "arithmetic-fidelity"
+ },
+ {
+  "claim": "The refcheck's 'reference match' is real but establishes agreement only at the row's 5-decimal resolution and only for single-sale policies; lamport-level identity and multi-sale carry rest on inspection plus my independent check, not on the builder's gate.",
+  "evidence": "exit_replay.py:538, :542, :544 compare r5(pnl/size) with sim[size][P][pol] where the recorder stores r5(x / size) (recorder.rs:1487-1540, r5 at :1150-1152: 1e-5 SOL per SOL = 10,000 lamports per SOL of resolution). refcheck.json per_policy shows flip/hold5/hold10/oracle only, each of which books at most one sale, so out_gross carried into a second sale (:332, :352) is never exercised against a stored figure even though the row's sim stores the multi-sale 'ladder' (study_v3.py:509-552, curve.rs:1777-1848). My check (review_carry_check.py, same directory; run on triggers_20260913T145920Z.jsonl.gz, 400 rows, max RSS 27 MB): (a) the study's ladder decisions executed through a verbatim copy of replay()'s live()/do_sell() equal the stored sim.ladder on 3,600/3,600 comparisons, 513 with >= 2 sales, max |diff| 0.0 after r5; (b) unrounded exit_replay.replay vs study_v3.simulate on an o-dict built from the row: flip+hold5 7,200/7,200 bit-exact, ladder 3,600/3,600 bit-exact. So the claim holds - but the builder's own evidence did not show it, and the spec's 'to the lamport' bar cannot be met from the sim block alone.",
+  "severity": "minor",
+  "lens": "arithmetic-fidelity"
+ },
+ {
+  "claim": "The primary (all-wallet) flow arm decides skips on a micro-SOL grid, so its sign test can differ from the lamport-exact sign when net flow is within ~1e-6 SOL of zero; the secondary net_lam_k arm is exact.",
+  "evidence": "exit_replay.py:207-211 micro() and :293-294 build pre_all from buys_all_k - sells_all_k; the rows and tails carry buys_all_k/sells_all_k only as sol6 (recorder.rs:1156-1158, :1291-1292; the row key list at recorder.rs:1883 has no buys_all_lam_k, and tail.rs:275-301 writes the same names). r6 rounds each side per slot independently, so exact net +50 lamports (buys 123,456,400 -> 0.123456; sells 123,456,350 -> 0.123456) rounds to 0 and the chunk fires where the exact rule would skip, and the reverse case exists. Cases are rare (flows are either zero or far above 1e-6 SOL) and the grid is what the spec prescribed ('in SOL via the row's sol6 grid'); the net_lam_k arm (:295, :299) reads integer lamports (recorder.rs:1290, tail.rs:243) and is exact. Worth one sentence in RESULT.md's biases.",
+  "severity": "minor",
+  "lens": "arithmetic-fidelity"
+ },
+ {
+  "claim": "The skip's price test is the only float comparison on a decision boundary; an exact integer form exists and no reference defines the float one.",
+  "evidence": "exit_replay.py:376 tests pend[k] >= 1.10 * ref, where pend is the recorder's f64 vs/vt (curve.rs:260-264, :1432; tail.rs:242) round-tripped through JSON. The equivalent exact test on the stored integer reserves is 10*vs_k*vt_ref >= 11*vs_ref*vt_k (the reserves are u64 at recorder.rs:1298-1299, tail.rs:298-299). The blueprint states the threshold as '~1.1' (exit_engine.momentum_hold_skip_rule), so there is no reference arithmetic to drift from; the flip can only occur when the ratio sits within a few ulp of 1.10 - a measure-zero event in practice. Not a fidelity defect; noted because the lens asked for every float on a chunk boundary.",
+  "severity": "minor",
+  "lens": "arithmetic-fidelity"
+ },
+ {
+  "claim": "Chunk sizing is the blueprint's, not the reference simulator's, by design; the difference cannot decide anything, and the 'keep' opcode is implemented as 'chunk', which is equivalent under the script's failure model.",
+  "evidence": "exit_replay.py:325 unit = t_us // 100, :406 do_sell(k, unit * P), :402-404 final chunk sells remaining - matching math_engine_blueprint.json exit_engine.chunk_arithmetic (unit R // 100, chunk_k unit*P_k, keep_k R - unit*cumP_k, final keep 0) with R = t_us. The reference's sell_frac is int(t_us * frac) (curve.rs:1688-1690, study_v3.py:511-514); for t_us = 100q + r the two differ by at most int(0.35*99) = 34 raw units, i.e. < 1e-3 lamport at pump.fun prices. The blueprint opcode sells down to keep_k, so a missed chunk would be caught up by the next tx; the script instead sells unit*P_{k+1} after a failed chunk (:406) - observationally identical because the only failure mode (:343-349) persists for every later slot. RESULT.md:424 already states the choice.",
+  "severity": "minor",
+  "lens": "arithmetic-fidelity"
+ },
+ {
+  "claim": "The 'protected' variant ignores lead/creator sells in the fill slot, while the engine's Protect applies in the fill slot after our fill; the citation given does not establish 'from slot 1'.",
+  "evidence": "exit_replay.py:301-303 sets k_protect only for k >= 1. exit_engine.rs:300-302 documents Protect.lead_sell_lam as 'in the fill slot: after our fill'; lines 300-318 are the struct definition only, so 'from slot 1' is not established from that citation. The row's lead_sell_lam_k[0] covers the whole trigger slot, and at position 1 a lead sell between the trigger and the last affiliated buy would be ahead of our fill, so skipping slot 0 is a defensible approximation - but it is a choice, and this variant is 'ours, not his', so the stakes are low. Not curve arithmetic; flagged because RESULT.md:11 presents the variant as the engine's rule.",
+  "severity": "minor",
+  "lens": "arithmetic-fidelity"
+ },
+ {
+  "claim": "The skip overlay applied to the dump checkpoint makes the skip arm sell EARLIER than the base, violating the spec's \"the overlay only ever delays a sale\" and the invariant the repo engine tests for; the two dump families' diff/discordant/skip-rate figures therefore mix 'delay' with 'verdict flipped'.",
+  "evidence": "exit_replay.py:374-391 applies the skip to every chunk, the `check` tag included; the verdict is then re-evaluated at the deferred slot (395-400) with the live price at that slot and a fixed `f5_lam`. Scenario: F5 >= 2 SOL, price 1.20x entry at T+5 with positive flow (base passes and ladders from T+10), price 1.05x at T+6 (skip's deferred check dumps 100% at 6). Synthetic run (review_synth_check.py in the same directory): base sales ((10, 9.56e12), (19, ...), ..., (58, ...)) vs skip cap1 sales ((6, 3.19e13),) \u2014 skip sold through more than base at slots 6..57; cap2 same at 7. Randomized 86,400 replays: violations only in dump_twap and dump_h30 (24 arm combinations), none in the other 16 families. exit_engine.rs:1474 asserts `sold_through(skip) <= sold_through(base)` for its bases; this script's dump families break it. Also `n_sched`/`n_skipped` count the check as a chunk (369-386), inflating the dump families' skip rate. Fix: decide the dump-or-hold verdict at T+5 unconditionally and let the overlay defer only the resulting 100% sale (or exclude the check from the overlay); note the deferred check's F5 is stale by construction.",
+  "severity": "major",
+  "lens": "schedule-and-stats"
+ },
+ {
+  "claim": "The uncapped primary arm \u2014 the one the report calls \"the user's version\" \u2014 measures hold-to-90 minus the ladder on most ladder trades, because the cumulative since-landed flow window and the held price anchor sign-lock; the plain-language summary presents it as \"postpone as long as buying continues\" without saying this, and no arm implements the engine's per-slot window that actually expresses \"until the buying fades\".",
+  "evidence": "RESULT_TABLES.md deployed-W faithful/all-wallet/uncapped/1 SOL: cens 81/96 (twap), 81/96 (17x5_15), 73/96 (20x5), 64/96 (40late), 45/96 (quick40_t1); split-W 27/40 (twap), 30/40 (17x5_15). The window is `pre[k] - pre[landed]` (exit_replay.py:375), never reset on a deferral; in the synthetic check +2.5 SOL over slots 1-5 followed by -0.0001 SOL/slot deferred the check to slot 90. The repo engine defines `FlowWindow::Slot` (\"the slot being decided. Pre-registered for H2\") beside `SinceLastChunk` (\"the target's own form, an exploratory arm\") at exit_engine.rs:236-244; the script has no Slot-window arm (FLOWS at 134 are only the two wallet sets). The summary text at 1092-1093 (\"postpone as long as buying continues (up to slot 90 \u2014 the user's version)\") does not carry the caveat that lives in the bias bullet at 1138 and the facts bullet at 1271. The cap-1/cap-2 arms with the cumulative window are the same first-check decision, so no arm isolates 'buying has faded this slot'. Fix: add a `flow_window` axis (Slot: `wf = pre[k] - pre[k-1]`, one line) as the labelled 'buying fades' arm, and state in the summary that the uncapped since-landed arm is hold-to-90 on cens/n of trades.",
+  "severity": "major",
+  "lens": "schedule-and-stats"
+ },
+ {
+  "claim": "Standard errors are clustered on mint only, while the tracked wallet is the other obvious cluster and is far more concentrated than the mint; the separation flags and tie sets in lane W rest on an SE that treats one wallet's many trades as independent clusters.",
+  "evidence": "measure.json addrs_by_universe_lane: split_W 40 rows / 27 mints / 6 wallets; deployed_W 96 / 51 / 39; deployed_C 25 / 25 / 14. DAY5_EXECUTION_PLAN.md:96 (the document the spec points the builder to) prescribes \"SEs are clustered two-way on wallet and mint, which will widen them\". Scenario: one split-W wallet with 15 rows on 15 mints contributes 15 clusters to `G` (exit_replay.py:825-833, 995-1000); if its buys are systematically followed by momentum, `se_d` is understated and a flag like the split-W `40late` \"sep0-\" (-0.0394 +/- 0.0358, RESULT_TABLES.md) can be one wallet. The task spec said \"mint-clustered\", so the script is spec-compliant; but the scan already indexes addresses (`addr_ids`, 609-644) and the fold machinery is generic, so a per-(universe, lane, addr) partial and a reported max(SE_mint, SE_wallet) (or two-way CR) is a small addition. Tier cuts by class/group with few wallets are the most exposed.",
+  "severity": "major",
+  "lens": "schedule-and-stats"
+ },
+ {
+  "claim": "The circular and split universes are compared on different row sets: split scores second-half rows only, deployed scores both halves, so the side-by-side conflates universe selection with time period.",
+  "evidence": "exit_replay.py:896-904 adds a row to `deployed` unconditionally and to `split` only when `r['s'] > median`; RESULT.md 'Data actually used' states the median but not that the deployed column spans both halves. A like-for-like 'deployed, second-half rows only' cell (one extra universe gated by the same `> median` test) would isolate circularity; DAY5_EXECUTION_PLAN.md:68-69 fixes the derive/score split for the confirmatory tests on exactly this basis.",
+  "severity": "minor",
+  "lens": "schedule-and-stats"
+ },
+ {
+  "claim": "A passed dump checkpoint is treated as a LANDED chunk: the following T+10 chunk anchors on price_end_5 and nets flow from slot 6, whereas under the spec's \"first chunk -> price_end_{k-1}\" reading it is the first chunk (anchor price_end_9, flow 1..10). Undocumented interpretation, affects only dump_twap/dump_h30.",
+  "evidence": "exit_replay.py:395-401 falls through to line 407 (`ref, landed = pend[k], k`) after a no-sale check; RESULT.md 'Definitions used' and the facts bullet at 1275 describe the check's re-check tick but not that it re-anchors the next chunk. State the choice, or anchor the first selling chunk per the spec.",
+  "severity": "minor",
+  "lens": "schedule-and-stats"
+ },
+ {
+  "claim": "Blueprint p50 half-slot offsets are rounded inconsistently, and one schedule's final offset disagrees between the two cited sources without the report saying so.",
+  "evidence": "late60 15.5 -> 16 (exit_replay.py:111) but 40late 18.5 -> 18 (106) and 20x5 28.5 -> 28, 41.5 -> 41 (107). 40late's final chunk: blueprint `exit_classes.40late.offsets_p50` = 28 (used) vs ANALYSIS_REPORT.md:205 \"40/20/20/20 at T+7,+6,+5,+5\" (= 23). The spec says use the blueprint's p50, so 28 is compliant; the facts bullet at 1274 should name the 23-vs-28 discrepancy and one rounding rule.",
+  "severity": "minor",
+  "lens": "schedule-and-stats"
+ },
+ {
+  "claim": "The refcheck gate validates only single-sale paths; the multi-sale carry (`out_gross` through `live()`), which every ladder and every discordant comparison depends on, is not cross-checked against the row's reference ladder policy that exists in the sim block.",
+  "evidence": "phase_refcheck compares flip/hold5/hold10/oracle only (exit_replay.py:536-547; refcheck.json per_policy). One streamed row from triggers_20260913T145920Z.jsonl.gz carries sim policies including `ladder`, `harvest_a25/50/75`, `flowx_harvest_*` (multi-sale). The reference ladder uses `int(t_us x frac)` (curve.rs:1689 per the builder) rather than `unit x P`, so an exact match is not expected, but a tolerance check (< 100 raw units per chunk, per the builder's own note at 1276) would gate the carry path. Not established that the carry is wrong \u2014 it is unverified.",
+  "severity": "minor",
+  "lens": "schedule-and-stats"
+ },
+ {
+  "claim": "Report cosmetics against the pinned 'tie sets, not argmaxes' rule and the spec's tier fields: the base-level tie-set lines name a 'leader', `conf` is not carried as a tier, and the diff distribution beyond p10/p50/p90 (sd_d, share_positive) is computed but not printed.",
+  "evidence": "exit_replay.py:1264-1265 prints \"leader `{lb}`\" (RESULT.md:413-414 shows `hold6`, `17x5_15`, `flip` as leaders); tiers at 898-903 carry group/class/stable but not `conf` (spec: \"class / group / stable / conf\"); `sd_d` (1009) and `share_positive` (1041) are never rendered. All three are one-line changes.",
+  "severity": "minor",
+  "lens": "schedule-and-stats"
+ }
+]

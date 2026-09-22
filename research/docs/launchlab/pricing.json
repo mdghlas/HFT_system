@@ -1,0 +1,3580 @@
+{
+ "_meta": {
+  "subject": "Pricing the non-SOL quote assets of Raydium LaunchLab / StonkFun and pump.fun Custom Pairs in SOL",
+  "question": "Must live prices for SPYx, NVDAx, WBTC and the rest be fed to the scorer, or can they be derived from the transactions it already streams?",
+  "compiled_utc": "2026-09-11T04:42:21Z",
+  "author": "R4",
+  "companion_doc": "docs/launchlab/PRICING.md",
+  "price_snapshot_slot": 446062833,
+  "sol_usdc_reference_at_snapshot": 99.34088292016776,
+  "note_market_state": "every live measurement in this file was taken 2026-09-11 between 04:00 and 05:40 UTC, i.e. with the US equity market CLOSED (Friday pre-open). Spreads and depths on the xStock pools are therefore the closed-market values.",
+  "method": "every pool account was fetched with getMultipleAccounts at a single context slot and decoded from its own bytes; every oracle account was fetched and decoded from its own bytes; LaunchLab pool populations come from getProgramAccounts over LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj with dataSize 429 + PoolState discriminator."
+ },
+ "reverified_from_chain": {
+  "launchlab_program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj",
+  "buy_exact_in": {
+   "discriminator": "faea0d7bd59c13ec",
+   "check": "sha256('global:buy_exact_in')[..8]",
+   "result": "MATCHES the value recorded in docs/custom_pairs/D3_ROUTER_LAUNCHLAB_INVENTORY.md",
+   "args": "u64 amount_in, u64 minimum_amount_out, u64 share_fee_rate"
+  },
+  "sell_exact_in": {
+   "discriminator": "9527de9bd37c981a",
+   "check": "sha256('global:sell_exact_in')[..8]",
+   "result": "MATCHES"
+  },
+  "PoolState": {
+   "discriminator": "f7ede3f5d7c3de46",
+   "check": "sha256('account:PoolState')[..8]",
+   "result": "MATCHES",
+   "size": 429,
+   "offsets_used_here": {
+    "virtual_quote": 45,
+    "real_quote": 61,
+    "quote_mint": 237
+   },
+   "population": {
+    "total_pools": 1322978,
+    "by_quote_mint_top": [
+     [
+      "So11111111111111111111111111111111111111112",
+      1044011
+     ],
+     [
+      "USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB",
+      251364
+     ],
+     [
+      "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+      1839
+     ],
+     [
+      "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+      1345
+     ],
+     [
+      "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+      1168
+     ],
+     [
+      "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+      1102
+     ],
+     [
+      "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
+      918
+     ],
+     [
+      "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+      904
+     ],
+     [
+      "PreweJYECqtQwBtpxHL171nL2K6umo692gTm7Q3rpgF",
+      896
+     ],
+     [
+      "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp",
+      693
+     ]
+    ]
+   }
+  }
+ },
+ "headline_answer": {
+  "must_we_be_fed_prices": "No external price feed is required, and none of the tokenized equities HAS an on-chain oracle anyway. The price must be read from the AMM pools ourselves.",
+  "but_not_from_our_own_stream": "The price cannot be reliably derived from the transactions the scorer already streams: of 169 LaunchLab transactions in a 72 s window that touched a non-SOL quote asset, only 34% carried an extractable SOL<->quote leg, and of the TARGET wallet's own last 150 transactions (52 min) 78 touched a quote asset and exactly 1 touched any AMM or aggregator.",
+  "recommended": "Design B - poll a fixed 34-account getMultipleAccounts at 1 s (or accountSubscribe only the 4 hottest accounts). 2.6 M credits/month, ~$13/month at Helius' $5/M overage, 229 ms round trip from an uncolocated host.",
+  "and_the_cheaper_truth": "For a same-quote round trip the quote price CANCELS out of the edge entirely. It is needed only for sizing, for cross-asset comparison and for reporting - all of which tolerate 30 bp of error. Size gating should be re-expressed as a fraction of the pool's own virtual_quote and then needs no price at all."
+ },
+ "assets": {
+  "SPYx": {
+   "mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+   "decimals": 8,
+   "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "token_2022": true,
+   "scaled_ui_amount_extension": {
+    "multiplier_now": 1.005714560286254,
+    "previous_multiplier": 1.003909240011759,
+    "new_multiplier_effective_unix": 1781755200,
+    "consequence": "UI amount = raw / 10^decimals * multiplier; the multiplier is NOT 1 and it changes on a schedule, so any conversion between raw units and a per-share USD quote decays. All AMM and bonding-curve arithmetic is in RAW units and is unaffected."
+   },
+   "launchlab_pools": 1173,
+   "launchlab_cumulative_quote_raised_ui": 178.02325511,
+   "launchlab_cumulative_quote_raised_usd": 135886.9308580141,
+   "launchlab_median_virtual_quote": {
+    "n": 1174,
+    "virtual_quote_median_raw": 402543141.0,
+    "virtual_quote_median_ui": 4.02543141,
+    "virtual_quote_median_sol": 30.930700505089675,
+    "virtual_quote_median_usd": 3072.6830975148873,
+    "modal": [
+     [
+      5647219,
+      9
+     ],
+     [
+      282360968,
+      8
+     ],
+     [
+      401203335,
+      6
+     ]
+    ]
+   },
+   "routes": [
+    {
+     "pool": "6truu3rZuiB9rKQg4VYC3Dt3QwV7DgwGqXrYUcrvnDDE",
+     "venue": "raydium_clmm",
+     "against": "USDC",
+     "fee_bps": 10.0,
+     "bin_step_bps": null,
+     "tick_spacing": 10,
+     "liquidity_raw": 35141171845296,
+     "tvl_usd": 2212269.12,
+     "vol24h_usd": 6808857.76,
+     "sol_per_unit": 7.683822516079009,
+     "usd_per_unit": 763.3177129491537
+    },
+    {
+     "pool": "4pCZCVEiYyT4efNdXUdL2tJF8VGMgiMXrZWq6FiNXhRw",
+     "venue": "raydium_clmm",
+     "against": "USDC",
+     "fee_bps": 1.0,
+     "bin_step_bps": null,
+     "tick_spacing": 1,
+     "liquidity_raw": 3412920903708,
+     "tvl_usd": 273253.66,
+     "vol24h_usd": 3221699.71,
+     "sol_per_unit": 7.682765085567691,
+     "usd_per_unit": 763.2126668685327
+    },
+    {
+     "pool": "BS9uyGV6XmNnPkM4f3xgxCdQEaFv7RSKs6fwrpvYHxfL",
+     "venue": "raydium_clmm",
+     "against": "SOL",
+     "fee_bps": 25.0,
+     "bin_step_bps": null,
+     "tick_spacing": 60,
+     "liquidity_raw": 2909886266941,
+     "tvl_usd": 227128.47,
+     "vol24h_usd": 708376.48,
+     "sol_per_unit": 7.674635089325969,
+     "usd_per_unit": 762.4050258637424
+    },
+    {
+     "pool": "Fae5dWVntUt6zbWu2voXxioDpMii7SqQwtsxBmoVCsHR",
+     "venue": "orca_whirlpool",
+     "against": "USDC",
+     "fee_bps": 2.0,
+     "bin_step_bps": null,
+     "tick_spacing": 2,
+     "liquidity_raw": 962074096887,
+     "tvl_usd": 188915.54,
+     "vol24h_usd": 232549.38,
+     "sol_per_unit": 7.683451301525345,
+     "usd_per_unit": 763.2808361676399
+    },
+    {
+     "pool": "gef4pD5g6GJSjX7hfXKUfhCVpE89BzX9TXnXJNW6kSt",
+     "venue": "orca_whirlpool",
+     "against": "USDC",
+     "fee_bps": 1.0,
+     "bin_step_bps": null,
+     "tick_spacing": 1,
+     "liquidity_raw": 3185028245873,
+     "tvl_usd": 175549.53,
+     "vol24h_usd": 1984445.39,
+     "sol_per_unit": 7.682377223419131,
+     "usd_per_unit": 763.1741363002434
+    },
+    {
+     "pool": "7sHMnvE7WqP7vQFWJGEnMT4vZg6Za9K7PpddDoXJCqME",
+     "venue": "raydium_clmm",
+     "against": "USDC",
+     "fee_bps": 25.0,
+     "bin_step_bps": null,
+     "tick_spacing": 60,
+     "liquidity_raw": 256682435372,
+     "tvl_usd": 95330.6,
+     "vol24h_usd": 2429.4,
+     "sol_per_unit": 7.683439213863667,
+     "usd_per_unit": 763.2796353686564
+    }
+   ],
+   "same_slot_disagreement_bp": {
+    "n_slots": 72,
+    "n_pools": 5,
+    "all_pool_max_minus_min_bp": {
+     "median": 24.0,
+     "p90": 31.5,
+     "max": 32.6
+    },
+    "deepest_two": {
+     "pools": [
+      "6truu3rZuiB9rKQg4VYC3Dt3QwV7DgwGqXrYUcrvnDDE",
+      "4pCZCVEiYyT4efNdXUdL2tJF8VGMgiMXrZWq6FiNXhRw"
+     ],
+     "liqUsd": [
+      2212269.12,
+      273253.66
+     ],
+     "disagreement_bp": {
+      "median": 7.7,
+      "p90": 9.3,
+      "max": 9.8
+     }
+    }
+   },
+   "oracle": "none"
+  },
+  "NVDAx": {
+   "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+   "decimals": 8,
+   "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "token_2022": true,
+   "scaled_ui_amount_extension": {
+    "multiplier_now": 1.001701196801074,
+    "previous_multiplier": 1.0009180758490996,
+    "new_multiplier_effective_unix": 1789000200,
+    "consequence": "UI amount = raw / 10^decimals * multiplier; the multiplier is NOT 1 and it changes on a schedule, so any conversion between raw units and a per-share USD quote decays. All AMM and bonding-curve arithmetic is in RAW units and is unaffected."
+   },
+   "launchlab_pools": 1347,
+   "launchlab_cumulative_quote_raised_ui": 981.45497738,
+   "launchlab_cumulative_quote_raised_usd": 214418.4689082086,
+   "launchlab_median_virtual_quote": {
+    "n": 1347,
+    "virtual_quote_median_raw": 1367056920,
+    "virtual_quote_median_ui": 13.6705692,
+    "virtual_quote_median_sol": 30.065601964067596,
+    "virtual_quote_median_usd": 2986.7434446368047,
+    "modal": [
+     [
+      1367718983,
+      11
+     ],
+     [
+      1375044919,
+      7
+     ],
+     [
+      1376015778,
+      7
+     ]
+    ]
+   },
+   "routes": [
+    {
+     "pool": "49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6",
+     "venue": "raydium_clmm",
+     "against": "USDC",
+     "fee_bps": 10.0,
+     "bin_step_bps": null,
+     "tick_spacing": 10,
+     "liquidity_raw": 3519960768732,
+     "tvl_usd": 2093285.86,
+     "vol24h_usd": 4031436.33,
+     "sol_per_unit": 2.1992940838240735,
+     "usd_per_unit": 218.4798160881849
+    },
+    {
+     "pool": "4KqQN6u1pFKroFE2jVEhoepAMRKPcuAzWVDCgm9zRBYN",
+     "venue": "raydium_clmm",
+     "against": "USDC",
+     "fee_bps": 25.0,
+     "bin_step_bps": null,
+     "tick_spacing": 60,
+     "liquidity_raw": 711904262846,
+     "tvl_usd": 146725.22,
+     "vol24h_usd": 27076.49,
+     "sol_per_unit": 2.2016112690856513,
+     "usd_per_unit": 218.71000731795965
+    },
+    {
+     "pool": "6R4r93V5fcMzc13CL2enEepDSYcr4Qx3ptZBDwudTXCo",
+     "venue": "orca_whirlpool",
+     "against": "USDC",
+     "fee_bps": 2.0,
+     "bin_step_bps": null,
+     "tick_spacing": 2,
+     "liquidity_raw": 682050839070,
+     "tvl_usd": 132918.66,
+     "vol24h_usd": 539348.87,
+     "sol_per_unit": 2.199327088627203,
+     "usd_per_unit": 218.48309481446842
+    },
+    {
+     "pool": "38rXq2BuwdNcfnwydw6S2srpNK9N4gVzf39f69suPMsF",
+     "venue": "raydium_clmm",
+     "against": "SOL",
+     "fee_bps": 25.0,
+     "bin_step_bps": null,
+     "tick_spacing": 60,
+     "liquidity_raw": 942075385574,
+     "tvl_usd": 43311.1,
+     "vol24h_usd": 231037.44,
+     "sol_per_unit": 2.2015423015073057,
+     "usd_per_unit": 218.70315601783392
+    }
+   ],
+   "same_slot_disagreement_bp": {
+    "n_slots": 72,
+    "n_pools": 4,
+    "all_pool_max_minus_min_bp": {
+     "median": 26.4,
+     "p90": 31.7,
+     "max": 35.3
+    },
+    "deepest_two": {
+     "pools": [
+      "49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6",
+      "4KqQN6u1pFKroFE2jVEhoepAMRKPcuAzWVDCgm9zRBYN"
+     ],
+     "liqUsd": [
+      2093285.86,
+      146725.22
+     ],
+     "disagreement_bp": {
+      "median": 9.0,
+      "p90": 11.9,
+      "max": 12.8
+     }
+    }
+   },
+   "oracle": "none"
+  },
+  "QQQx": {
+   "mint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ",
+   "decimals": 8,
+   "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "token_2022": true,
+   "scaled_ui_amount_extension": {
+    "multiplier_now": 1.0027250296551051,
+    "previous_multiplier": 1.0019546533977475,
+    "new_multiplier_effective_unix": 1782086100,
+    "consequence": "UI amount = raw / 10^decimals * multiplier; the multiplier is NOT 1 and it changes on a schedule, so any conversion between raw units and a per-share USD quote decays. All AMM and bonding-curve arithmetic is in RAW units and is unaffected."
+   },
+   "launchlab_pools": 386,
+   "launchlab_cumulative_quote_raised_ui": 57.59822503,
+   "launchlab_cumulative_quote_raised_usd": 40855.572978279604,
+   "launchlab_median_virtual_quote": {
+    "n": 387,
+    "virtual_quote_median_raw": 431450315,
+    "virtual_quote_median_ui": 4.31450315,
+    "virtual_quote_median_sol": 30.80698542012858,
+    "virtual_quote_median_usd": 3060.3931317443084,
+    "modal": [
+     [
+      421740577,
+      5
+     ],
+     [
+      431955580,
+      3
+     ],
+     [
+      442104374,
+      3
+     ]
+    ]
+   },
+   "routes": [
+    {
+     "pool": "GMjGLWzvK75LPetrgAmdeXnvxc4fUuQPwJxeQqTDU1aG",
+     "venue": "raydium_clmm",
+     "against": "USDC",
+     "fee_bps": 10.0,
+     "bin_step_bps": null,
+     "tick_spacing": 10,
+     "liquidity_raw": 3210350137637,
+     "tvl_usd": 2169219.56,
+     "vol24h_usd": 1030145.8,
+     "sol_per_unit": 7.140332119152255,
+     "usd_per_unit": 709.3268970598175
+    },
+    {
+     "pool": "B6FEtQdwsq8Wuw4G52pW9WEWEA7ALGfyUgXDRKigDSHH",
+     "venue": "raydium_clmm",
+     "against": "SOL",
+     "fee_bps": 25.0,
+     "bin_step_bps": null,
+     "tick_spacing": 60,
+     "liquidity_raw": 640747482255,
+     "tvl_usd": 129825.96,
+     "vol24h_usd": 129811.92,
+     "sol_per_unit": 7.152620693992583,
+     "usd_per_unit": 710.5476549342862
+    },
+    {
+     "pool": "FknDV1F5n6QaA7rLmjquDjuU6wcPMNm5RYq7zWbqhpZw",
+     "venue": "raydium_clmm",
+     "against": "USDC",
+     "fee_bps": 25.0,
+     "bin_step_bps": null,
+     "tick_spacing": 60,
+     "liquidity_raw": 189902853636,
+     "tvl_usd": 57113.98,
+     "vol24h_usd": 7255.11,
+     "sol_per_unit": 7.146336821294549,
+     "usd_per_unit": 709.9234094723056
+    },
+    {
+     "pool": "3GVB4bXtcrP3MM376mrcJDwfTNThvyorLmVgSTf6kxFt",
+     "venue": "orca_whirlpool",
+     "against": "USDC",
+     "fee_bps": 16.0,
+     "bin_step_bps": null,
+     "tick_spacing": 16,
+     "liquidity_raw": 478079574149,
+     "tvl_usd": 34354.23,
+     "vol24h_usd": 12575.1,
+     "sol_per_unit": 7.147416023841197,
+     "usd_per_unit": 710.0306184061393
+    }
+   ],
+   "same_slot_disagreement_bp": {
+    "n_slots": 72,
+    "n_pools": 4,
+    "all_pool_max_minus_min_bp": {
+     "median": 30.7,
+     "p90": 33.0,
+     "max": 34.5
+    },
+    "deepest_two": {
+     "pools": [
+      "GMjGLWzvK75LPetrgAmdeXnvxc4fUuQPwJxeQqTDU1aG",
+      "B6FEtQdwsq8Wuw4G52pW9WEWEA7ALGfyUgXDRKigDSHH"
+     ],
+     "liqUsd": [
+      2169219.56,
+      129825.96
+     ],
+     "disagreement_bp": {
+      "median": 28.8,
+      "p90": 31.9,
+      "max": 32.9
+     }
+    }
+   },
+   "oracle": "none"
+  },
+  "TSLAx": {
+   "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+   "decimals": 8,
+   "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "token_2022": true,
+   "scaled_ui_amount_extension": {
+    "multiplier_now": 1.0,
+    "previous_multiplier": 1.0,
+    "new_multiplier_effective_unix": 0,
+    "consequence": "UI amount = raw / 10^decimals * multiplier; the multiplier is NOT 1 and it changes on a schedule, so any conversion between raw units and a per-share USD quote decays. All AMM and bonding-curve arithmetic is in RAW units and is unaffected."
+   },
+   "launchlab_pools": 356,
+   "launchlab_cumulative_quote_raised_ui": 112.97996044,
+   "launchlab_cumulative_quote_raised_usd": 40923.6012705768,
+   "launchlab_median_virtual_quote": {
+    "n": 356,
+    "virtual_quote_median_raw": 867740555.5,
+    "virtual_quote_median_ui": 8.677405555,
+    "virtual_quote_median_sol": 31.641643998495635,
+    "virtual_quote_median_usd": 3143.3088518561835,
+    "modal": [
+     [
+      885837865,
+      5
+     ],
+     [
+      875729559,
+      5
+     ],
+     [
+      876427026,
+      4
+     ]
+    ]
+   },
+   "routes": [
+    {
+     "pool": "8aDaBQkTrS6HVMjyc6EZebgdiaXhLYGriDWKWWp1NpFF",
+     "venue": "raydium_clmm",
+     "against": "USDC",
+     "fee_bps": 10.0,
+     "bin_step_bps": null,
+     "tick_spacing": 10,
+     "liquidity_raw": 3475279335384,
+     "tvl_usd": 2102791.89,
+     "vol24h_usd": 1107251.26,
+     "sol_per_unit": 3.646440609228346,
+     "usd_per_unit": 362.2406296366983
+    },
+    {
+     "pool": "HHQUnUbmWLrYzkscDY1C3deEFbGtiGBGoHjpANogmvum",
+     "venue": "raydium_clmm",
+     "against": "USDC",
+     "fee_bps": 25.0,
+     "bin_step_bps": null,
+     "tick_spacing": 60,
+     "liquidity_raw": 685955872986,
+     "tvl_usd": 495366.87,
+     "vol24h_usd": 65195.86,
+     "sol_per_unit": 3.651818243027442,
+     "usd_per_unit": 362.7748485263219
+    },
+    {
+     "pool": "9p7abUFv31ycgu9kckvnoqMMvBy67dqTDM2m6HP9xokN",
+     "venue": "orca_whirlpool",
+     "against": "USDC",
+     "fee_bps": 2.0,
+     "bin_step_bps": null,
+     "tick_spacing": 2,
+     "liquidity_raw": 145788955500,
+     "tvl_usd": 98468.59,
+     "vol24h_usd": 144455.96,
+     "sol_per_unit": 3.644742502650702,
+     "usd_per_unit": 362.0719382299826
+    },
+    {
+     "pool": "CKmjDiqBCRqR8xk5FjnFiQXuCFsGchiLv9YwYVnE5RJ8",
+     "venue": "raydium_clmm",
+     "against": "SOL",
+     "fee_bps": 25.0,
+     "bin_step_bps": null,
+     "tick_spacing": 60,
+     "liquidity_raw": 550280194103,
+     "tvl_usd": 81948.06,
+     "vol24h_usd": 65383.84,
+     "sol_per_unit": 3.6512142857745453,
+     "usd_per_unit": 362.714850879573
+    }
+   ],
+   "same_slot_disagreement_bp": {
+    "n_slots": 72,
+    "n_pools": 4,
+    "all_pool_max_minus_min_bp": {
+     "median": 18.9,
+     "p90": 28.6,
+     "max": 30.6
+    },
+    "deepest_two": {
+     "pools": [
+      "8aDaBQkTrS6HVMjyc6EZebgdiaXhLYGriDWKWWp1NpFF",
+      "HHQUnUbmWLrYzkscDY1C3deEFbGtiGBGoHjpANogmvum"
+     ],
+     "liqUsd": [
+      2102791.89,
+      495366.87
+     ],
+     "disagreement_bp": {
+      "median": 8.9,
+      "p90": 16.8,
+      "max": 16.8
+     }
+    }
+   },
+   "oracle": "none"
+  },
+  "AAPLx": {
+   "mint": "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp",
+   "decimals": 8,
+   "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "token_2022": true,
+   "scaled_ui_amount_extension": {
+    "multiplier_now": 1.0032690125398187,
+    "previous_multiplier": 1.0026642075893797,
+    "new_multiplier_effective_unix": 1786149000,
+    "consequence": "UI amount = raw / 10^decimals * multiplier; the multiplier is NOT 1 and it changes on a schedule, so any conversion between raw units and a per-share USD quote decays. All AMM and bonding-curve arithmetic is in RAW units and is unaffected."
+   },
+   "launchlab_pools": 694,
+   "launchlab_cumulative_quote_raised_ui": 291.28276938,
+   "launchlab_cumulative_quote_raised_usd": 95179.55772260879,
+   "launchlab_median_virtual_quote": {
+    "n": 694,
+    "virtual_quote_median_raw": 977501748.5,
+    "virtual_quote_median_ui": 9.775017485,
+    "virtual_quote_median_sol": 32.151552609052295,
+    "virtual_quote_median_usd": 3193.9636234374784,
+    "modal": [
+     [
+      992161097,
+      18
+     ],
+     [
+      986631688,
+      16
+     ],
+     [
+      990538670,
+      9
+     ]
+    ]
+   },
+   "routes": [
+    {
+     "pool": "CKwJZwm7oj3nu4653N1EpDrqXbXAYXoPFiPeEnLouF8y",
+     "venue": "raydium_clmm",
+     "against": "USDC",
+     "fee_bps": 25.0,
+     "bin_step_bps": null,
+     "tick_spacing": 60,
+     "liquidity_raw": 7037465668739,
+     "tvl_usd": 326768.13,
+     "vol24h_usd": 2226974.5,
+     "sol_per_unit": 3.289155508764013,
+     "usd_per_unit": 326.74761230235066
+    },
+    {
+     "pool": "CNsYTuhHBkLQmoWtdoQxqkNxtyhXYvWvQJqzmG2evNEa",
+     "venue": "orca_whirlpool",
+     "against": "USDC",
+     "fee_bps": 16.0,
+     "bin_step_bps": null,
+     "tick_spacing": 16,
+     "liquidity_raw": 811997793409,
+     "tvl_usd": 75168.24,
+     "vol24h_usd": 883795.33,
+     "sol_per_unit": 3.2885101469398035,
+     "usd_per_unit": 326.6835014889307
+    },
+    {
+     "pool": "5VgwxAPD37EHPqtW6v6gWq2bznPDqvpaGDuJoyGm6aJG",
+     "venue": "orca_whirlpool",
+     "against": "SOL",
+     "fee_bps": 65.0,
+     "bin_step_bps": null,
+     "tick_spacing": 96,
+     "liquidity_raw": 1921874857719,
+     "tvl_usd": 56960.96,
+     "vol24h_usd": 127894.74,
+     "sol_per_unit": 3.2966896457977697,
+     "usd_per_unit": 327.49606012732556
+    },
+    {
+     "pool": "DkqhYNvZfsvAbSiQnbY3qhMk6drdXouNiuANMyGWLGdr",
+     "venue": "meteora_dlmm",
+     "against": "SOL",
+     "fee_bps": null,
+     "bin_step_bps": 80.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 28039.54,
+     "vol24h_usd": 14933.69,
+     "sol_per_unit": 3.3050162265684406,
+     "usd_per_unit": 328.3232300127901
+    }
+   ],
+   "same_slot_disagreement_bp": {
+    "n_slots": 72,
+    "n_pools": 4,
+    "all_pool_max_minus_min_bp": {
+     "median": 71.9,
+     "p90": 103.8,
+     "max": 109.1
+    },
+    "deepest_two": {
+     "pools": [
+      "CKwJZwm7oj3nu4653N1EpDrqXbXAYXoPFiPeEnLouF8y",
+      "CNsYTuhHBkLQmoWtdoQxqkNxtyhXYvWvQJqzmG2evNEa"
+     ],
+     "liqUsd": [
+      326768.13,
+      75168.24
+     ],
+     "disagreement_bp": {
+      "median": 2.7,
+      "p90": 8.1,
+      "max": 8.6
+     }
+    }
+   },
+   "oracle": "none"
+  },
+  "SPCXx": {
+   "mint": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
+   "decimals": 8,
+   "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "token_2022": true,
+   "scaled_ui_amount_extension": {
+    "multiplier_now": 1.0,
+    "previous_multiplier": 1.0,
+    "new_multiplier_effective_unix": 0,
+    "consequence": "UI amount = raw / 10^decimals * multiplier; the multiplier is NOT 1 and it changes on a schedule, so any conversion between raw units and a per-share USD quote decays. All AMM and bonding-curve arithmetic is in RAW units and is unaffected."
+   },
+   "launchlab_pools": 921,
+   "launchlab_cumulative_quote_raised_ui": 774.53932955,
+   "launchlab_cumulative_quote_raised_usd": 114383.96818794402,
+   "launchlab_median_virtual_quote": {
+    "n": 927,
+    "virtual_quote_median_raw": 2074868345,
+    "virtual_quote_median_ui": 20.74868345,
+    "virtual_quote_median_sol": 30.846136858825925,
+    "virtual_quote_median_usd": 3064.2824702320977,
+    "modal": [
+     [
+      2108142274,
+      11
+     ],
+     [
+      2135935185,
+      9
+     ],
+     [
+      1978623246,
+      8
+     ]
+    ]
+   },
+   "routes": [
+    {
+     "pool": "AHNN6JmvaGG6XUoSg7sEr38gRYDB2jTbUvqXVuqaRHpq",
+     "venue": "raydium_clmm",
+     "against": "USDC",
+     "fee_bps": 80.0,
+     "bin_step_bps": null,
+     "tick_spacing": 60,
+     "liquidity_raw": 10971678821497,
+     "tvl_usd": 662415.19,
+     "vol24h_usd": 1126369.94,
+     "sol_per_unit": 1.486655138055322,
+     "usd_per_unit": 147.68563401221957
+    },
+    {
+     "pool": "CN32jwmQBFHM4NYrgkxefihRK8boR8M9n4RUBvgLe816",
+     "venue": "orca_whirlpool",
+     "against": "SOL",
+     "fee_bps": 16.0,
+     "bin_step_bps": null,
+     "tick_spacing": 16,
+     "liquidity_raw": 676471290693,
+     "tvl_usd": 25624.55,
+     "vol24h_usd": 139862.15,
+     "sol_per_unit": 1.490860187134429,
+     "usd_per_unit": 148.1033673004607
+    }
+   ],
+   "same_slot_disagreement_bp": {
+    "n_slots": 72,
+    "n_pools": 2,
+    "all_pool_max_minus_min_bp": {
+     "median": 58.0,
+     "p90": 64.6,
+     "max": 66.9
+    },
+    "deepest_two": {
+     "pools": [
+      "AHNN6JmvaGG6XUoSg7sEr38gRYDB2jTbUvqXVuqaRHpq",
+      "CN32jwmQBFHM4NYrgkxefihRK8boR8M9n4RUBvgLe816"
+     ],
+     "liqUsd": [
+      662415.19,
+      25624.55
+     ],
+     "disagreement_bp": {
+      "median": 58.0,
+      "p90": 64.6,
+      "max": 66.9
+     }
+    }
+   },
+   "oracle": "none"
+  },
+  "WBTC": {
+   "mint": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
+   "decimals": 8,
+   "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+   "token_2022": false,
+   "scaled_ui_amount_extension": null,
+   "launchlab_pools": 444,
+   "launchlab_cumulative_quote_raised_ui": 3.96698777,
+   "launchlab_cumulative_quote_raised_usd": 304029.7046735338,
+   "launchlab_median_virtual_quote": {
+    "n": 447,
+    "virtual_quote_median_raw": 3941702,
+    "virtual_quote_median_ui": 0.03941702,
+    "virtual_quote_median_sol": 30.492382741083652,
+    "virtual_quote_median_usd": 3029.140223838935,
+    "modal": [
+     [
+      3990575,
+      6
+     ],
+     [
+      3994861,
+      5
+     ],
+     [
+      3983821,
+      4
+     ]
+    ]
+   },
+   "routes": [
+    {
+     "pool": "B5EwJVDuAauzUEEdwvbuXzbFFgEYnUqqS37TUM1c4PQA",
+     "venue": "orca_whirlpool",
+     "against": "SOL",
+     "fee_bps": 5.0,
+     "bin_step_bps": null,
+     "tick_spacing": 8,
+     "liquidity_raw": 1699403442966,
+     "tvl_usd": 1151990.95,
+     "vol24h_usd": 7539351.52,
+     "sol_per_unit": 773.5841710277351,
+     "usd_per_unit": 76848.53456296127
+    },
+    {
+     "pool": "3sehQcVywWcFJZ1ri3NmJ7MRkrXbViJMRNN5b6kz8Mqn",
+     "venue": "meteora_dlmm",
+     "against": "USDC",
+     "fee_bps": null,
+     "bin_step_bps": 50.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 145637.29,
+     "vol24h_usd": 200354.25,
+     "sol_per_unit": 776.6624453473371,
+     "usd_per_unit": 77154.333051741
+    },
+    {
+     "pool": "55BrDTCLWayM16GwrMEQU57o4PTm6ceF9wavSdNZcEiy",
+     "venue": "orca_whirlpool",
+     "against": "USDC",
+     "fee_bps": 5.0,
+     "bin_step_bps": null,
+     "tick_spacing": 8,
+     "liquidity_raw": 13453688269,
+     "tvl_usd": 122018.23,
+     "vol24h_usd": 244672.77,
+     "sol_per_unit": 773.6248765354766,
+     "usd_per_unit": 76852.57828404002
+    }
+   ],
+   "same_slot_disagreement_bp": {
+    "n_slots": 72,
+    "n_pools": 3,
+    "all_pool_max_minus_min_bp": {
+     "median": 12.8,
+     "p90": 30.8,
+     "max": 33.5
+    },
+    "deepest_two": {
+     "pools": [
+      "B5EwJVDuAauzUEEdwvbuXzbFFgEYnUqqS37TUM1c4PQA",
+      "3sehQcVywWcFJZ1ri3NmJ7MRkrXbViJMRNN5b6kz8Mqn"
+     ],
+     "liqUsd": [
+      1151990.95,
+      145637.29
+     ],
+     "disagreement_bp": {
+      "median": 12.7,
+      "p90": 29.2,
+      "max": 33.5
+     }
+    }
+   },
+   "oracle": "Chainlink WBTC/USD 6ZQGhGCYPySaET2ktqJ893KA8J5SmgYVUYCvR9aCdoMg (180 s cadence) - the only quote asset in the whole set with an on-chain oracle"
+  },
+  "ZEC": {
+   "mint": "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+   "decimals": 8,
+   "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+   "token_2022": false,
+   "scaled_ui_amount_extension": null,
+   "launchlab_pools": 1841,
+   "launchlab_cumulative_quote_raised_ui": 468.27143518,
+   "launchlab_cumulative_quote_raised_usd": 502548.90423517604,
+   "launchlab_median_virtual_quote": {
+    "n": 1841,
+    "virtual_quote_median_raw": 265485697,
+    "virtual_quote_median_ui": 2.65485697,
+    "virtual_quote_median_sol": 28.620966750406684,
+    "virtual_quote_median_usd": 2843.2321070141647,
+    "modal": [
+     [
+      269499618,
+      23
+     ],
+     [
+      266587177,
+      21
+     ],
+     [
+      248848445,
+      19
+     ]
+    ]
+   },
+   "routes": [
+    {
+     "pool": "GTHKH8s82ZR8GTSFZ1dUu6wfdxhy59wpMShxzG5zjiPm",
+     "venue": "orca_whirlpool",
+     "against": "USDC",
+     "fee_bps": 16.0,
+     "bin_step_bps": null,
+     "tick_spacing": 16,
+     "liquidity_raw": 4294650273843,
+     "tvl_usd": 1954547.1,
+     "vol24h_usd": 9833045.28,
+     "sol_per_unit": 10.78060591354821,
+     "usd_per_unit": 1070.954909866261
+    },
+    {
+     "pool": "8eybKAvjKJryVweQLg8SRgwUfdP7wHYJ5yyqgfE82DQA",
+     "venue": "meteora_dlmm",
+     "against": "SOL",
+     "fee_bps": null,
+     "bin_step_bps": 20.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 994052.43,
+     "vol24h_usd": 4566019.04,
+     "sol_per_unit": 10.791244875035156,
+     "usd_per_unit": 1072.011793693728
+    },
+    {
+     "pool": "2TAgfogn8JRwwTnsGKUa6WUT5Xdv1iMEzfEDMor68X9C",
+     "venue": "orca_whirlpool",
+     "against": "SOL",
+     "fee_bps": 16.0,
+     "bin_step_bps": null,
+     "tick_spacing": 16,
+     "liquidity_raw": 1447507389169,
+     "tvl_usd": 345838.48,
+     "vol24h_usd": 1807311.71,
+     "sol_per_unit": 10.78466244433881,
+     "usd_per_unit": 1071.357889216592
+    },
+    {
+     "pool": "9ToMYnmEeYKc1AWYAFo8yjPKM1bt3vPhgw1U6qh9RxBd",
+     "venue": "meteora_dlmm",
+     "against": "USDC",
+     "fee_bps": null,
+     "bin_step_bps": 20.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 317724.52,
+     "vol24h_usd": 893358.34,
+     "sol_per_unit": 10.78592613950139,
+     "usd_per_unit": 1071.4834258097846
+    },
+    {
+     "pool": "GPxw5YstKrcJDe9GtD3u9myrsKAyLNy8tedsoyVDyN2b",
+     "venue": "raydium_clmm",
+     "against": "SOL",
+     "fee_bps": 100.0,
+     "bin_step_bps": null,
+     "tick_spacing": 120,
+     "liquidity_raw": 974742322010,
+     "tvl_usd": 176848.66,
+     "vol24h_usd": 164649.24,
+     "sol_per_unit": 10.767282350048205,
+     "usd_per_unit": 1069.6313353045275
+    },
+    {
+     "pool": "H7FjuWx44xCCw1FBWm4s42qjUtu7Q78yRxEoGY4Ssdjg",
+     "venue": "raydium_clmm",
+     "against": "SOL",
+     "fee_bps": 200.0,
+     "bin_step_bps": null,
+     "tick_spacing": 120,
+     "liquidity_raw": 58051128430,
+     "tvl_usd": 117864.94,
+     "vol24h_usd": 5252.89,
+     "sol_per_unit": 10.881047730833359,
+     "usd_per_unit": 1080.9328886774738
+    }
+   ],
+   "same_slot_disagreement_bp": {
+    "n_slots": 72,
+    "n_pools": 7,
+    "all_pool_max_minus_min_bp": {
+     "median": 103.0,
+     "p90": 109.5,
+     "max": 126.3
+    },
+    "deepest_two": {
+     "pools": [
+      "GTHKH8s82ZR8GTSFZ1dUu6wfdxhy59wpMShxzG5zjiPm",
+      "8eybKAvjKJryVweQLg8SRgwUfdP7wHYJ5yyqgfE82DQA"
+     ],
+     "liqUsd": [
+      1954547.1,
+      994052.43
+     ],
+     "disagreement_bp": {
+      "median": 10.4,
+      "p90": 17.7,
+      "max": 25.9
+     }
+    }
+   },
+   "oracle": "none"
+  },
+  "STONK": {
+   "mint": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+   "decimals": 9,
+   "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+   "token_2022": false,
+   "scaled_ui_amount_extension": null,
+   "launchlab_pools": 921,
+   "launchlab_cumulative_quote_raised_ui": 2151266.454203727,
+   "launchlab_cumulative_quote_raised_usd": 583638.5890254711,
+   "launchlab_median_virtual_quote": {
+    "n": 927,
+    "virtual_quote_median_raw": 15776955507003,
+    "virtual_quote_median_ui": 15776.955507003,
+    "virtual_quote_median_sol": 42.445536300557606,
+    "virtual_quote_median_usd": 4216.577052117424,
+    "modal": [
+     [
+      17346224508828,
+      12
+     ],
+     [
+      10505808824509,
+      7
+     ],
+     [
+      14596049437604,
+      7
+     ]
+    ]
+   },
+   "routes": [
+    {
+     "pool": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+     "venue": "meteora_dlmm",
+     "against": "SOL",
+     "fee_bps": null,
+     "bin_step_bps": 20.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 4420576.76,
+     "vol24h_usd": 52870824.7,
+     "sol_per_unit": 0.0026903502568488,
+     "usd_per_unit": 0.2672617698798599
+    },
+    {
+     "pool": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+     "venue": "orca_whirlpool",
+     "against": "SOL",
+     "fee_bps": 65.0,
+     "bin_step_bps": null,
+     "tick_spacing": 96,
+     "liquidity_raw": 634274555601724,
+     "tvl_usd": 2261408,
+     "vol24h_usd": 10032764.97,
+     "sol_per_unit": 0.002689116135048745,
+     "usd_per_unit": 0.26713917113061136
+    },
+    {
+     "pool": "48M3tRdbVYmEbf5rCTFVAgqCCaZdChVmeg3VPBrmgT8m",
+     "venue": "meteora_dlmm",
+     "against": "SOL",
+     "fee_bps": null,
+     "bin_step_bps": 50.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 1792692.32,
+     "vol24h_usd": 2995717.93,
+     "sol_per_unit": 0.0026846315826456447,
+     "usd_per_unit": 0.26669367173538566
+    },
+    {
+     "pool": "6ash7NazTfoeszf7UkKufy8JLTZyaJJtCdkWvsjwpb1d",
+     "venue": "orca_whirlpool",
+     "against": "SOL",
+     "fee_bps": 16.0,
+     "bin_step_bps": null,
+     "tick_spacing": 16,
+     "liquidity_raw": 90296087026986,
+     "tvl_usd": 477318.07,
+     "vol24h_usd": 1098411.22,
+     "sol_per_unit": 0.0026893644237981056,
+     "usd_per_unit": 0.26716383635419205
+    },
+    {
+     "pool": "G4G5SzkbLFMhoSgHiQNeyJFt75sSDsL1rD8LVyT5xZbU",
+     "venue": "raydium_clmm",
+     "against": "USDC",
+     "fee_bps": 18.0,
+     "bin_step_bps": null,
+     "tick_spacing": 10,
+     "liquidity_raw": 24580931842101,
+     "tvl_usd": 331521.52,
+     "vol24h_usd": 3725865.79,
+     "sol_per_unit": 0.002689952492518285,
+     "usd_per_unit": 0.2672222556200724
+    },
+    {
+     "pool": "JQ5WBE7qT5AYYCPn4gjtUjBdB8v9KXxQdJEXcSNf4mV",
+     "venue": "meteora_dlmm",
+     "against": "USDC",
+     "fee_bps": null,
+     "bin_step_bps": 200.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 258728.69,
+     "vol24h_usd": 787911.85,
+     "sol_per_unit": 0.0026619539086125666,
+     "usd_per_unit": 0.2644408515743639
+    }
+   ],
+   "same_slot_disagreement_bp": {
+    "n_slots": 72,
+    "n_pools": 7,
+    "all_pool_max_minus_min_bp": {
+     "median": 73.2,
+     "p90": 128.0,
+     "max": 257.0
+    },
+    "deepest_two": {
+     "pools": [
+      "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+      "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg"
+     ],
+     "liqUsd": [
+      4420576.76,
+      2261408
+     ],
+     "disagreement_bp": {
+      "median": 29.8,
+      "p90": 52.6,
+      "max": 80.3
+     }
+    }
+   },
+   "oracle": "none"
+  },
+  "PUMP": {
+   "mint": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+   "decimals": 6,
+   "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "token_2022": true,
+   "scaled_ui_amount_extension": null,
+   "launchlab_pools": 318,
+   "launchlab_cumulative_quote_raised_ui": 11912272.117326,
+   "launchlab_cumulative_quote_raised_usd": 43849.073663877,
+   "launchlab_median_virtual_quote": {
+    "n": 318,
+    "virtual_quote_median_raw": 736243990721.0,
+    "virtual_quote_median_ui": 736243.990721,
+    "virtual_quote_median_sol": 27.39615461962998,
+    "virtual_quote_median_usd": 2721.5581885314746,
+    "modal": [
+     [
+      736243990721,
+      7
+     ],
+     [
+      778774491747,
+      5
+     ],
+     [
+      715676424048,
+      4
+     ]
+    ]
+   },
+   "routes": [
+    {
+     "pool": "2uF4Xh61rDwxnG9woyxsVQP7zuA6kLFpb3NvnRQeoiSd",
+     "venue": "pumpswap",
+     "against": "USDC",
+     "fee_bps": null,
+     "bin_step_bps": null,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 20654900.07,
+     "vol24h_usd": 11776879.31,
+     "sol_per_unit": 3.721070048096564e-05,
+     "usd_per_unit": 0.003696543839857038
+    },
+    {
+     "pool": "9SMp4yLKGtW9TnLimfVPkDARsyNSfJw43WMke4r7KoZj",
+     "venue": "meteora_dlmm",
+     "against": "USDC",
+     "fee_bps": null,
+     "bin_step_bps": 20.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 2113313.47,
+     "vol24h_usd": 2181409.31,
+     "sol_per_unit": 3.6986681522879765e-05,
+     "usd_per_unit": 0.0036742895987699306
+    },
+    {
+     "pool": "BofA2ViUSudPBTUms2KRuG6AHNeMawjNfwqTJDgx5BKW",
+     "venue": "orca_whirlpool",
+     "against": "SOL",
+     "fee_bps": 16.0,
+     "bin_step_bps": null,
+     "tick_spacing": 16,
+     "liquidity_raw": 158311898434448,
+     "tvl_usd": 1958315.9,
+     "vol24h_usd": 4458947.78,
+     "sol_per_unit": 3.7019927961156564e-05,
+     "usd_per_unit": 0.003677592329302299
+    },
+    {
+     "pool": "HbjYfcWZBjCBYTJpZkLGxqArVmZVu3mQcRudb6Wg1sVh",
+     "venue": "meteora_dlmm",
+     "against": "SOL",
+     "fee_bps": null,
+     "bin_step_bps": 20.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 1396818.3,
+     "vol24h_usd": 1298746.48,
+     "sol_per_unit": 3.700492032544038e-05,
+     "usd_per_unit": 0.003676101457519709
+    },
+    {
+     "pool": "4AFAkCSkSNmra64irggEFd8ZtF4WCtFe51qVaFFNBL2D",
+     "venue": "orca_whirlpool",
+     "against": "USDC",
+     "fee_bps": 16.0,
+     "bin_step_bps": null,
+     "tick_spacing": 16,
+     "liquidity_raw": 2112702775863,
+     "tvl_usd": 842832.34,
+     "vol24h_usd": 406790.9,
+     "sol_per_unit": 3.7058911541493935e-05,
+     "usd_per_unit": 0.0036814649925924025
+    },
+    {
+     "pool": "45ssPkUQs1ssbeDqxD2mZrMdJYAXF7GyQyhS5xDXuWC5",
+     "venue": "raydium_clmm",
+     "against": "SOL",
+     "fee_bps": 10.0,
+     "bin_step_bps": null,
+     "tick_spacing": 10,
+     "liquidity_raw": 122513047478301,
+     "tvl_usd": 687933.98,
+     "vol24h_usd": 4069679.4,
+     "sol_per_unit": 3.704919875068892e-05,
+     "usd_per_unit": 0.0036805001153782132
+    }
+   ],
+   "same_slot_disagreement_bp": {
+    "n_slots": 72,
+    "n_pools": 8,
+    "all_pool_max_minus_min_bp": {
+     "median": 23.1,
+     "p90": 29.1,
+     "max": 39.5
+    },
+    "deepest_two": {
+     "pools": [
+      "2uF4Xh61rDwxnG9woyxsVQP7zuA6kLFpb3NvnRQeoiSd",
+      "9SMp4yLKGtW9TnLimfVPkDARsyNSfJw43WMke4r7KoZj"
+     ],
+     "liqUsd": [
+      20654900.07,
+      2113313.47
+     ],
+     "disagreement_bp": {
+      "median": 7.2,
+      "p90": 15.2,
+      "max": 36.4
+     }
+    }
+   },
+   "oracle": "none"
+  },
+  "HYPE": {
+   "mint": "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+   "decimals": 9,
+   "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+   "token_2022": false,
+   "scaled_ui_amount_extension": null,
+   "launchlab_pools": 297,
+   "launchlab_cumulative_quote_raised_ui": 927.499091267,
+   "launchlab_cumulative_quote_raised_usd": 73334.57064920789,
+   "launchlab_median_virtual_quote": {
+    "n": 297,
+    "virtual_quote_median_raw": 36593119138,
+    "virtual_quote_median_ui": 36.593119138,
+    "virtual_quote_median_sol": 29.06680839652599,
+    "virtual_quote_median_usd": 2887.5224097822374,
+    "modal": [
+     [
+      36041934133,
+      5
+     ],
+     [
+      34970996538,
+      4
+     ],
+     [
+      36695786110,
+      3
+     ]
+    ]
+   },
+   "routes": [
+    {
+     "pool": "ANCx141SujgVdbKz9NTEH8F38qWsnyyXsVju64aU3qLB",
+     "venue": "meteora_dlmm",
+     "against": "USDC",
+     "fee_bps": null,
+     "bin_step_bps": 20.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 4452659.04,
+     "vol24h_usd": 1544584.97,
+     "sol_per_unit": 0.7943244271391356,
+     "usd_per_unit": 78.9088899170582
+    },
+    {
+     "pool": "31KrYUDzgEQhEgr1JSNVfHAknWACcF97CtUaU8enKQsy",
+     "venue": "orca_whirlpool",
+     "against": "SOL",
+     "fee_bps": 30.0,
+     "bin_step_bps": null,
+     "tick_spacing": 64,
+     "liquidity_raw": 276694339695798,
+     "tvl_usd": 2387382.69,
+     "vol24h_usd": 1914188.15,
+     "sol_per_unit": 0.7923472906414442,
+     "usd_per_unit": 78.71247943172384
+    },
+    {
+     "pool": "81GpCm4d13y8TozYtThabuSCLQN2o3bbrvDogXFPn8sA",
+     "venue": "meteora_dlmm",
+     "against": "SOL",
+     "fee_bps": null,
+     "bin_step_bps": 20.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 2063836,
+     "vol24h_usd": 1590498.3,
+     "sol_per_unit": 0.7931298631745893,
+     "usd_per_unit": 78.79022087811555
+    },
+    {
+     "pool": "6F4rVnmVc1A2QDqpHn5cpQZfXugapFbGZTXEyaakpvVQ",
+     "venue": "meteora_dlmm",
+     "against": "USDC",
+     "fee_bps": null,
+     "bin_step_bps": 10.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 504085.1,
+     "vol24h_usd": 785936.7,
+     "sol_per_unit": 0.7933174952003393,
+     "usd_per_unit": 78.80886040921766
+    },
+    {
+     "pool": "5azLWnTEGdETPwjiXb55x6MUuqpK9QQAazNqihCxtcgq",
+     "venue": "orca_whirlpool",
+     "against": "USDC",
+     "fee_bps": 16.0,
+     "bin_step_bps": null,
+     "tick_spacing": 16,
+     "liquidity_raw": 10561929798354,
+     "tvl_usd": 434889.3,
+     "vol24h_usd": 712470.77,
+     "sol_per_unit": 0.793850060423879,
+     "usd_per_unit": 78.86176590873666
+    },
+    {
+     "pool": "6oQ9wVex4mKZti2GsGCfD8FWTMMC9PLQkztRU5cd6MK8",
+     "venue": "meteora_dlmm",
+     "against": "SOL",
+     "fee_bps": null,
+     "bin_step_bps": 4.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 330430.88,
+     "vol24h_usd": 3352204.58,
+     "sol_per_unit": 0.7936174202544362,
+     "usd_per_unit": 78.83865522890152
+    }
+   ],
+   "same_slot_disagreement_bp": {
+    "n_slots": 72,
+    "n_pools": 8,
+    "all_pool_max_minus_min_bp": {
+     "median": 39.7,
+     "p90": 87.1,
+     "max": 103.9
+    },
+    "deepest_two": {
+     "pools": [
+      "ANCx141SujgVdbKz9NTEH8F38qWsnyyXsVju64aU3qLB",
+      "31KrYUDzgEQhEgr1JSNVfHAknWACcF97CtUaU8enKQsy"
+     ],
+     "liqUsd": [
+      4452659.04,
+      2387382.69
+     ],
+     "disagreement_bp": {
+      "median": 16.5,
+      "p90": 21.0,
+      "max": 26.1
+     }
+    }
+   },
+   "oracle": "none"
+  },
+  "OPENAI": {
+   "mint": "PreweJYECqtQwBtpxHL171nL2K6umo692gTm7Q3rpgF",
+   "decimals": 9,
+   "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "token_2022": true,
+   "scaled_ui_amount_extension": {
+    "multiplier_now": 1.4861347,
+    "previous_multiplier": 1.0,
+    "new_multiplier_effective_unix": 1784305800,
+    "consequence": "UI amount = raw / 10^decimals * multiplier; the multiplier is NOT 1 and it changes on a schedule, so any conversion between raw units and a per-share USD quote decays. All AMM and bonding-curve arithmetic is in RAW units and is unaffected."
+   },
+   "launchlab_pools": 897,
+   "launchlab_cumulative_quote_raised_ui": 192.276252598,
+   "launchlab_cumulative_quote_raised_usd": 335320.1707182821,
+   "launchlab_median_virtual_quote": {
+    "n": 897,
+    "virtual_quote_median_raw": 1903895758,
+    "virtual_quote_median_ui": 1.903895758,
+    "virtual_quote_median_sol": 33.17278575536604,
+    "virtual_quote_median_usd": 3295.4138258596267,
+    "modal": [
+     [
+      2100222532,
+      13
+     ],
+     [
+      1868391493,
+      11
+     ],
+     [
+      2083115957,
+      10
+     ]
+    ]
+   },
+   "routes": [
+    {
+     "pool": "4HTy7aTjPm5PTSEws2yWRDPX6gjWM6sC2dV5mv9u8JsH",
+     "venue": "meteora_dlmm",
+     "against": "USDC",
+     "fee_bps": null,
+     "bin_step_bps": 50.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 238549.99,
+     "vol24h_usd": 1660141.41,
+     "sol_per_unit": 17.42363551994743,
+     "usd_per_unit": 1730.879336230774
+    },
+    {
+     "pool": "CoqYNCGKpiGgLJJ6DntdbcvKmqTZBrxdvQDrxDCfb9GH",
+     "venue": "meteora_dlmm",
+     "against": "SOL",
+     "fee_bps": null,
+     "bin_step_bps": 80.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 42800.8,
+     "vol24h_usd": 1085094.61,
+     "sol_per_unit": 17.471533582309977,
+     "usd_per_unit": 1735.6375720360345
+    },
+    {
+     "pool": "Y6wSJPjwcnfY8sHM2b3gTht3gGCGdf838gRkQJpfNYe",
+     "venue": "meteora_dlmm",
+     "against": "USDC",
+     "fee_bps": null,
+     "bin_step_bps": 80.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 23647.36,
+     "vol24h_usd": 52407.97,
+     "sol_per_unit": 17.4441053148666,
+     "usd_per_unit": 1732.912823731239
+    }
+   ],
+   "same_slot_disagreement_bp": null,
+   "oracle": "none"
+  },
+  "ANTHROPIC": {
+   "mint": "Pren1FvFX6J3E4kXhJuCiAD5aDmGEb7qJRncwA8Lkhw",
+   "decimals": 9,
+   "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "token_2022": true,
+   "scaled_ui_amount_extension": {
+    "multiplier_now": 1.0,
+    "previous_multiplier": 1.0,
+    "new_multiplier_effective_unix": 0,
+    "consequence": "UI amount = raw / 10^decimals * multiplier; the multiplier is NOT 1 and it changes on a schedule, so any conversion between raw units and a per-share USD quote decays. All AMM and bonding-curve arithmetic is in RAW units and is unaffected."
+   },
+   "launchlab_pools": 435,
+   "launchlab_cumulative_quote_raised_ui": 210.059084557,
+   "launchlab_cumulative_quote_raised_usd": 212151.27303918774,
+   "launchlab_median_virtual_quote": {
+    "n": 435,
+    "virtual_quote_median_raw": 3252073473,
+    "virtual_quote_median_ui": 3.252073473,
+    "virtual_quote_median_sol": 33.31468604588069,
+    "virtual_quote_median_usd": 3309.5103260059805,
+    "modal": [
+     [
+      3405802638,
+      10
+     ],
+     [
+      3207429292,
+      8
+     ],
+     [
+      3335173023,
+      7
+     ]
+    ]
+   },
+   "routes": [
+    {
+     "pool": "EZyszDEx1LZDt7TsSFV8xdPi49sDKC3mdfv2MVMEQLtU",
+     "venue": "meteora_dlmm",
+     "against": "SOL",
+     "fee_bps": null,
+     "bin_step_bps": 80.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 297335.74,
+     "vol24h_usd": 2093153.56,
+     "sol_per_unit": 10.244136955229452,
+     "usd_per_unit": 1017.6616098876128
+    },
+    {
+     "pool": "9thgWVMJUKiiotrVmzhEy1MWPyvkNsUSwKbp8ZFsuhA2",
+     "venue": "meteora_dlmm",
+     "against": "USDC",
+     "fee_bps": null,
+     "bin_step_bps": 15.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 91553.52,
+     "vol24h_usd": 1627250.61,
+     "sol_per_unit": 10.233695117911505,
+     "usd_per_unit": 1016.6243085491392
+    },
+    {
+     "pool": "2ZFSKYNYsgxmLDiKd9bFPh17fV7c9bdGkGYF8AEMhmpq",
+     "venue": "meteora_dlmm",
+     "against": "USDC",
+     "fee_bps": null,
+     "bin_step_bps": 50.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 43314.73,
+     "vol24h_usd": 438185.54,
+     "sol_per_unit": 10.16726417472729,
+     "usd_per_unit": 1010.0249999999997
+    }
+   ],
+   "same_slot_disagreement_bp": null,
+   "oracle": "none"
+  },
+  "DOGE": {
+   "mint": "DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R",
+   "decimals": 8,
+   "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+   "token_2022": false,
+   "scaled_ui_amount_extension": null,
+   "launchlab_pools": 533,
+   "launchlab_cumulative_quote_raised_ui": 2186657.74645344,
+   "launchlab_cumulative_quote_raised_usd": 183963.51620912788,
+   "launchlab_median_virtual_quote": {
+    "n": 533,
+    "virtual_quote_median_raw": 3436744629917,
+    "virtual_quote_median_ui": 34367.44629917,
+    "virtual_quote_median_sol": 29.107826360923163,
+    "virtual_quote_median_usd": 2891.5971705810407,
+    "modal": [
+     [
+      3312266024253,
+      23
+     ],
+     [
+      3426436666922,
+      6
+     ],
+     [
+      3475850386848,
+      6
+     ]
+    ]
+   },
+   "routes": [
+    {
+     "pool": "7s9GwyhHTmszPpzYtLaUDFW3LYfuS6XCnFWrGqUk5X4n",
+     "venue": "raydium_clmm",
+     "against": "USDC",
+     "fee_bps": 25.0,
+     "bin_step_bps": null,
+     "tick_spacing": 60,
+     "liquidity_raw": 316230286332627,
+     "tvl_usd": 235642.41,
+     "vol24h_usd": 3568629.99,
+     "sol_per_unit": 0.0008469592447323077,
+     "usd_per_unit": 0.08413767916910589
+    },
+    {
+     "pool": "E8ycXSt1iiMUcAivzccADGAXP1SSZVM5CMjEPJNcB46c",
+     "venue": "raydium_clmm",
+     "against": "SOL",
+     "fee_bps": 200.0,
+     "bin_step_bps": null,
+     "tick_spacing": 120,
+     "liquidity_raw": 50836450769854,
+     "tvl_usd": 25494.08,
+     "vol24h_usd": 31798.68,
+     "sol_per_unit": 0.0008443051117065815,
+     "usd_per_unit": 0.08387401525094268
+    },
+    {
+     "pool": "4n9rkpKkPUGFquBh6UXqNYbaCNyBcFq9VwNbutwGX5d6",
+     "venue": "meteora_dlmm",
+     "against": "SOL",
+     "fee_bps": null,
+     "bin_step_bps": 25.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 21986.29,
+     "vol24h_usd": 975839.15,
+     "sol_per_unit": 0.0008467346856251951,
+     "usd_per_unit": 0.08411537126913755
+    }
+   ],
+   "same_slot_disagreement_bp": null,
+   "oracle": "none"
+  },
+  "xSOL": {
+   "mint": "4sWNB8zGWHkh6UnmwiEtzNxL4XrN7uK9tosbESbJFfVs",
+   "decimals": 6,
+   "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+   "token_2022": false,
+   "scaled_ui_amount_extension": null,
+   "launchlab_pools": 626,
+   "launchlab_cumulative_quote_raised_ui": 3262343.38852,
+   "launchlab_cumulative_quote_raised_usd": 204483.6835924336,
+   "launchlab_median_virtual_quote": {
+    "n": 626,
+    "virtual_quote_median_raw": 46456571899.0,
+    "virtual_quote_median_ui": 46456.571899,
+    "virtual_quote_median_sol": 28.035149280632186,
+    "virtual_quote_median_usd": 2785.036482336707,
+    "modal": [
+     [
+      44480908664,
+      11
+     ],
+     [
+      45022154577,
+      11
+     ],
+     [
+      30000852951,
+      9
+     ]
+    ]
+   },
+   "routes": [
+    {
+     "pool": "coj59LYbLc6DhMwnxxfPc9mUiknjFSsW4XcuYw4DMPk",
+     "venue": "orca_whirlpool",
+     "against": "SOL",
+     "fee_bps": 30.0,
+     "bin_step_bps": null,
+     "tick_spacing": 64,
+     "liquidity_raw": 34097501500262,
+     "tvl_usd": 165836.1,
+     "vol24h_usd": 2459486.09,
+     "sol_per_unit": 0.0006034700395367669,
+     "usd_per_unit": 0.05994924654345097
+    },
+    {
+     "pool": "6t5fJwGxmTy2gWiq6CiLw2roZc93UanvANypMYQYHKGh",
+     "venue": "meteora_dlmm",
+     "against": "USDC",
+     "fee_bps": null,
+     "bin_step_bps": 50.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 101859.68,
+     "vol24h_usd": 1042748.73,
+     "sol_per_unit": 0.000604245122908519,
+     "usd_per_unit": 0.06002624400993756
+    },
+    {
+     "pool": "9Ub2zeRCZg7UnTwH6kL9w9bYPpf35CaiJHFhjenVQhMd",
+     "venue": "meteora_dlmm",
+     "against": "SOL",
+     "fee_bps": null,
+     "bin_step_bps": 125.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 53872.46,
+     "vol24h_usd": 32155.49,
+     "sol_per_unit": 0.0005934835157622808,
+     "usd_per_unit": 0.05895717645439027
+    },
+    {
+     "pool": "EwGhoopqiijrQJQykZq2EZbUggibaEkiA54GMLt3LvGG",
+     "venue": "meteora_dlmm",
+     "against": "SOL",
+     "fee_bps": null,
+     "bin_step_bps": 50.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 36572.13,
+     "vol24h_usd": 178765.77,
+     "sol_per_unit": 0.0006012591531606812,
+     "usd_per_unit": 0.059729615138814446
+    }
+   ],
+   "same_slot_disagreement_bp": null,
+   "oracle": "none"
+  },
+  "TAO": {
+   "mint": "taoC6xyv2v8tDLcev4uaGUgV4vdQsWJrGft2kcBRrBY",
+   "decimals": 9,
+   "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+   "token_2022": false,
+   "scaled_ui_amount_extension": null,
+   "launchlab_pools": 206,
+   "launchlab_cumulative_quote_raised_ui": 391.792929653,
+   "launchlab_cumulative_quote_raised_usd": 91503.23872045815,
+   "launchlab_median_virtual_quote": {
+    "n": 206,
+    "virtual_quote_median_raw": 12061475183.5,
+    "virtual_quote_median_ui": 12.0614751835,
+    "virtual_quote_median_sol": 28.618245616345256,
+    "virtual_quote_median_usd": 2842.961787153958,
+    "modal": [
+     [
+      13314006851,
+      3
+     ],
+     [
+      9994142474,
+      3
+     ],
+     [
+      12405361377,
+      3
+     ]
+    ]
+   },
+   "routes": [
+    {
+     "pool": "BM1KpngQa9efH9k6cDvRGatGqE95xbZdLKJHdFKcmBMC",
+     "venue": "orca_whirlpool",
+     "against": "SOL",
+     "fee_bps": 100.0,
+     "bin_step_bps": null,
+     "tick_spacing": 128,
+     "liquidity_raw": 12796653077301,
+     "tvl_usd": 177422.64,
+     "vol24h_usd": 748433.61,
+     "sol_per_unit": 2.3726986277345894,
+     "usd_per_unit": 235.70597658262454
+    },
+    {
+     "pool": "5Hm18bAMV77YtjA1T1hc31Mpk2BcXay9YtkR5kkZW8AT",
+     "venue": "meteora_dlmm",
+     "against": "SOL",
+     "fee_bps": null,
+     "bin_step_bps": 100.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 74517.08,
+     "vol24h_usd": 551833.94,
+     "sol_per_unit": 2.3766187499075335,
+     "usd_per_unit": 236.09540498043975
+    },
+    {
+     "pool": "6eCdgpBCAf5bruspnGMFzCXQ1LcKMwb7BiB3Qy5hLpMi",
+     "venue": "raydium_clmm",
+     "against": "USDC",
+     "fee_bps": 25.0,
+     "bin_step_bps": null,
+     "tick_spacing": 60,
+     "liquidity_raw": 387547430107,
+     "tvl_usd": 71042.77,
+     "vol24h_usd": 522998.14,
+     "sol_per_unit": 2.3659197075737266,
+     "usd_per_unit": 235.03255266859912
+    },
+    {
+     "pool": "8j5pX8SQnTLQ5zU28gbcRmKrUKEYvrqdvEm4GEPxmqki",
+     "venue": "meteora_dlmm",
+     "against": "USDC",
+     "fee_bps": null,
+     "bin_step_bps": 100.0,
+     "tick_spacing": null,
+     "liquidity_raw": null,
+     "tvl_usd": 62050.14,
+     "vol24h_usd": 197270.45,
+     "sol_per_unit": 2.3547858211946036,
+     "usd_per_unit": 233.9265025653642
+    }
+   ],
+   "same_slot_disagreement_bp": null,
+   "oracle": "none"
+  }
+ },
+ "oracles": {
+  "conclusion": "There is no usable on-chain oracle for ANY tokenized equity on Solana, and none for ZEC, TAO, DOGE, HYPE, PUMP or the PreStocks. Only SOL/USD (Pyth, 10 s) and SOL/USD + BTC/USD + WBTC/USD (Chainlink, 180 s) are live.",
+  "pyth_pull_receiver": {
+   "program": "rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ",
+   "account_type": "PriceUpdateV2",
+   "discriminator": "22f123639d7ef4cd",
+   "check": "sha256('account:PriceUpdateV2')[..8]",
+   "size": 134,
+   "offsets": {
+    "write_authority": 8,
+    "verification_level": 40,
+    "feed_id": 42,
+    "price_i64": 74,
+    "conf_u64": 82,
+    "exponent_i32": 90,
+    "publish_time_i64": 94,
+    "prev_publish_time_i64": 102,
+    "posted_slot_u64": 126
+   },
+   "accounts_found": 11387,
+   "fresh_under_2min": 2223,
+   "interpretation": "2222 of the 2223 fresh accounts carry feed ids absent from Pyth's own 1892-feed catalogue and are the ephemeral per-transaction posts of the pull model; they are created and closed inside the posting transaction and cannot be read by a third party.",
+   "persistent_feed_found": {
+    "symbol": "Crypto.SOL/USD",
+    "account": "S7KsGYrKGZTHM68YWGR5jFVssqhAvZZvYXTM7iTTrAQ",
+    "update_interval_s": 10,
+    "staleness_median_s": 8,
+    "staleness_p90_s": 10,
+    "conf_bp": 0.8,
+    "n_samples": 48
+   },
+   "no_on_chain_account_at_all": [
+    "Equity.US.SPY/USD",
+    "Equity.US.NVDA/USD",
+    "Equity.US.QQQ/USD",
+    "Equity.US.AAPL/USD",
+    "Equity.US.MSTR/USD",
+    "Equity.US.HOOD/USD",
+    "Crypto.WBTC/USD",
+    "Crypto.ZEC/USD",
+    "Crypto.TAO/USD",
+    "Crypto.DOGE/USD",
+    "Crypto.NEAR/USD",
+    "Crypto.XMR/USD"
+   ],
+   "stale_carcass_only": {
+    "Equity.US.TSLA/USD": {
+     "account": "9TTKngB8G2xzFJtQPi3uciPPKkENzapBi1WWweFf1WDH",
+     "age_s": 4349707
+    },
+    "Crypto.BTC/USD": {
+     "account": "HycLDWsRPiCRz8ihdD8oUr7z5xdgEauAZu9zHdeup2CP",
+     "age_s": 4510936
+    },
+    "Crypto.HYPE/USD": {
+     "account": "EtTcD1gLtGWaNtXjqCynjf7E7bq8dHgKbmQ631vgN5yt",
+     "age_s": 12072385
+    },
+    "Crypto.PUMP/USD": {
+     "account": "C8UfXARf4aUnSxefujG9PvuyEj9qB8HVP5TN7f5t5XSB",
+     "age_s": 21638831
+    },
+    "Crypto.USDC/USD": {
+     "account": "CZbrFr7WSWbCMZPEpA6GwPU7mwZL8XELptNUgV9dzSja",
+     "age_s": 2095993
+    }
+   },
+   "market_hours_metadata": "Pyth's own catalogue marks Equity.US.* schedule 'America/New_York;0930-1600 x5;C,C' with holiday overrides 0907/C (2026-09-07 Labor Day), 1126/C, 1127/0930-1300, 1224/0930-1300, 1225/C, 0101/C, 0118/C, 0215/C, 0326/C, 0531/C, 0618/C, 0705/C; is_open was false at the time of this measurement."
+  },
+  "chainlink": {
+   "store_program": "HEvSKofvBgfaexv23kMabbYqxasxU3mQ4ibBMEmJWHny",
+   "accounts_found": 59,
+   "layout_derived_here": {
+    "description": "[u8;32] @106",
+    "decimals": "u8 @138",
+    "latest_round_id": "u32 @143",
+    "live_length": "u32 @148",
+    "live_cursor": "u32 @152",
+    "ring_start": 200,
+    "transmission": "{slot u64 @0, timestamp u32 @8, answer i128 @16} stride 48"
+   },
+   "live_feeds": [
+    {
+     "symbol": "SOL / USD",
+     "account": "CH31Xns5z3M1cTAbKW34jcxPPciazARpijcHj9rxtemt",
+     "decimals": 8,
+     "observed_price": 99.410687,
+     "observed_slot": 446064235
+    },
+    {
+     "symbol": "BTC / USD",
+     "account": "Cv4T27XbjVoKUYwP72NQQanvZeA7W4YF9L4EnYT9kx5o",
+     "decimals": 8,
+     "observed_price": 76932.672367
+    },
+    {
+     "symbol": "WBTC / USD",
+     "account": "6ZQGhGCYPySaET2ktqJ893KA8J5SmgYVUYCvR9aCdoMg",
+     "decimals": 8,
+     "observed_price": 76885.838695
+    }
+   ],
+   "cadence": {
+    "update_interval_s_median": 180,
+    "update_interval_s_max": 181,
+    "staleness_median_s": 103,
+    "staleness_p90_s": 168,
+    "n_samples": 48
+   },
+   "other_descriptions_present": [
+    "JUP / USD",
+    "EURC / USD",
+    "SRM / USD",
+    "JLP / USD",
+    "TRUMP-USD",
+    "MEW-USD",
+    "USDAI / USD",
+    "zBTC PoR",
+    "21BTC PoR",
+    "LBTC-BTC Exchange Rate",
+    "SOLVBTC-BTC Exchange Rate",
+    "SYRUPUSDC-USDC Exchange Rate",
+    "SUSDAI / USDAI Exchange Rate",
+    "REUSD / USD Exchange Rate",
+    "xSolvBTC NAV",
+    "MOCK / USD",
+    "Test feed"
+   ],
+   "no_equity_feed": true,
+   "no_zec_tao_doge_hype_pump_feed": true
+  },
+  "switchboard": {
+   "on_demand_program": "SBondMDrcV3K4kxZR1HNVT7osZxAHVHgYXL5Ze1oMUv",
+   "v2_program": "SW1TCH7qEPTdLsDHRgPuMQjbQxKdH2aBStViMFnt64f",
+   "both_exist_and_are_executable": true,
+   "verdict": "not established that any sponsored Switchboard feed exists for these assets; Switchboard On-Demand is a pull oracle in any case, so a read requires an off-chain HTTPS fetch of a signed update plus an on-chain post - the same cost shape as Pyth pull, and strictly worse than reading the pool."
+  }
+ },
+ "designs": {
+  "helius_price_book": {
+   "standard_rpc_call": "1 credit",
+   "getProgramAccounts": "10 credits",
+   "getProgramAccountsV2": "1 credit",
+   "websocket_accountSubscribe_transactionSubscribe_logsSubscribe": "2 credits per 0.1 MB of uncompressed streamed data",
+   "overage": "$5 per 1M credits on Developer and above",
+   "plan_allowances": {
+    "Free": "1M",
+    "Developer": "10M / $49",
+    "Business": "100M / $499",
+    "Professional": "200M / $999"
+   },
+   "source": "https://www.helius.dev/docs/billing/credits and https://www.helius.dev/pricing, fetched 2026-09-11"
+  },
+  "A_subscribe_to_quote_pools": {
+   "what": "accountSubscribe to the deepest SOL-route and USDC-route pool of each quote asset, plus two SOL/USDC reference pools. 34 accounts.",
+   "measured_write_rates": [
+    {
+     "asset": "SPYx",
+     "vs": "SOL",
+     "pool": "BS9uyGV6XmNnPkM4f3xgxCdQEaFv7RSKs6fwrpvYHxfL",
+     "kind": "raydium_clmm",
+     "account_bytes": 1544,
+     "writes_per_hour": 0,
+     "writes_per_sec": 5.071065989847716,
+     "sample_n": 1000,
+     "span_s": 197
+    },
+    {
+     "asset": "SPYx",
+     "vs": "USDC",
+     "pool": "6truu3rZuiB9rKQg4VYC3Dt3QwV7DgwGqXrYUcrvnDDE",
+     "kind": "raydium_clmm",
+     "account_bytes": 1544,
+     "writes_per_hour": 0,
+     "writes_per_sec": 10.51578947368421,
+     "sample_n": 1000,
+     "span_s": 95
+    },
+    {
+     "asset": "NVDAx",
+     "vs": "SOL",
+     "pool": "38rXq2BuwdNcfnwydw6S2srpNK9N4gVzf39f69suPMsF",
+     "kind": "raydium_clmm",
+     "account_bytes": 1544,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.09663377829367382,
+     "sample_n": 1000,
+     "span_s": 10338
+    },
+    {
+     "asset": "NVDAx",
+     "vs": "USDC",
+     "pool": "49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6",
+     "kind": "raydium_clmm",
+     "account_bytes": 1544,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.0986959098992294,
+     "sample_n": 1000,
+     "span_s": 10122
+    },
+    {
+     "asset": "QQQx",
+     "vs": "SOL",
+     "pool": "B6FEtQdwsq8Wuw4G52pW9WEWEA7ALGfyUgXDRKigDSHH",
+     "kind": "raydium_clmm",
+     "account_bytes": 1544,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.12732602600050982,
+     "sample_n": 1000,
+     "span_s": 7846
+    },
+    {
+     "asset": "QQQx",
+     "vs": "USDC",
+     "pool": "GMjGLWzvK75LPetrgAmdeXnvxc4fUuQPwJxeQqTDU1aG",
+     "kind": "raydium_clmm",
+     "account_bytes": 1544,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.1709153122326775,
+     "sample_n": 1000,
+     "span_s": 5845
+    },
+    {
+     "asset": "TSLAx",
+     "vs": "SOL",
+     "pool": "CKmjDiqBCRqR8xk5FjnFiQXuCFsGchiLv9YwYVnE5RJ8",
+     "kind": "raydium_clmm",
+     "account_bytes": 1544,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.1407637029730872,
+     "sample_n": 1000,
+     "span_s": 7097
+    },
+    {
+     "asset": "TSLAx",
+     "vs": "USDC",
+     "pool": "8aDaBQkTrS6HVMjyc6EZebgdiaXhLYGriDWKWWp1NpFF",
+     "kind": "raydium_clmm",
+     "account_bytes": 1544,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.09089254844873078,
+     "sample_n": 1000,
+     "span_s": 10991
+    },
+    {
+     "asset": "AAPLx",
+     "vs": "SOL",
+     "pool": "5VgwxAPD37EHPqtW6v6gWq2bznPDqvpaGDuJoyGm6aJG",
+     "kind": "orca_whirlpool",
+     "account_bytes": 653,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.2859187178019462,
+     "sample_n": 1000,
+     "span_s": 3494
+    },
+    {
+     "asset": "AAPLx",
+     "vs": "USDC",
+     "pool": "CKwJZwm7oj3nu4653N1EpDrqXbXAYXoPFiPeEnLouF8y",
+     "kind": "raydium_clmm",
+     "account_bytes": 1544,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.10812858534473428,
+     "sample_n": 1000,
+     "span_s": 9239
+    },
+    {
+     "asset": "SPCXx",
+     "vs": "SOL",
+     "pool": "CN32jwmQBFHM4NYrgkxefihRK8boR8M9n4RUBvgLe816",
+     "kind": "orca_whirlpool",
+     "account_bytes": 653,
+     "writes_per_hour": 0,
+     "writes_per_sec": 4.970149253731344,
+     "sample_n": 1000,
+     "span_s": 201
+    },
+    {
+     "asset": "SPCXx",
+     "vs": "USDC",
+     "pool": "AHNN6JmvaGG6XUoSg7sEr38gRYDB2jTbUvqXVuqaRHpq",
+     "kind": "raydium_clmm",
+     "account_bytes": 1544,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.10915646853146853,
+     "sample_n": 1000,
+     "span_s": 9152
+    },
+    {
+     "asset": "WBTC",
+     "vs": "SOL",
+     "pool": "B5EwJVDuAauzUEEdwvbuXzbFFgEYnUqqS37TUM1c4PQA",
+     "kind": "orca_whirlpool",
+     "account_bytes": 653,
+     "writes_per_hour": 0,
+     "writes_per_sec": 3.30794701986755,
+     "sample_n": 1000,
+     "span_s": 302
+    },
+    {
+     "asset": "WBTC",
+     "vs": "USDC",
+     "pool": "3sehQcVywWcFJZ1ri3NmJ7MRkrXbViJMRNN5b6kz8Mqn",
+     "kind": "meteora_dlmm",
+     "account_bytes": 904,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.4026602176541717,
+     "sample_n": 1000,
+     "span_s": 2481
+    },
+    {
+     "asset": "ZEC",
+     "vs": "SOL",
+     "pool": "8eybKAvjKJryVweQLg8SRgwUfdP7wHYJ5yyqgfE82DQA",
+     "kind": "meteora_dlmm",
+     "account_bytes": 904,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.5501101321585903,
+     "sample_n": 1000,
+     "span_s": 1816
+    },
+    {
+     "asset": "ZEC",
+     "vs": "USDC",
+     "pool": "GTHKH8s82ZR8GTSFZ1dUu6wfdxhy59wpMShxzG5zjiPm",
+     "kind": "orca_whirlpool",
+     "account_bytes": 653,
+     "writes_per_hour": 0,
+     "writes_per_sec": 1.353658536585366,
+     "sample_n": 1000,
+     "span_s": 738
+    },
+    {
+     "asset": "STONK",
+     "vs": "SOL",
+     "pool": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+     "kind": "meteora_dlmm",
+     "account_bytes": 904,
+     "writes_per_hour": 0,
+     "writes_per_sec": 18.5,
+     "sample_n": 1000,
+     "span_s": 54
+    },
+    {
+     "asset": "STONK",
+     "vs": "USDC",
+     "pool": "G4G5SzkbLFMhoSgHiQNeyJFt75sSDsL1rD8LVyT5xZbU",
+     "kind": "raydium_clmm",
+     "account_bytes": 1544,
+     "writes_per_hour": 0,
+     "writes_per_sec": 4.306034482758621,
+     "sample_n": 1000,
+     "span_s": 232
+    },
+    {
+     "asset": "PUMP",
+     "vs": "SOL",
+     "pool": "BofA2ViUSudPBTUms2KRuG6AHNeMawjNfwqTJDgx5BKW",
+     "kind": "orca_whirlpool",
+     "account_bytes": 653,
+     "writes_per_hour": 0,
+     "writes_per_sec": 2.0640495867768593,
+     "sample_n": 1000,
+     "span_s": 484
+    },
+    {
+     "asset": "PUMP",
+     "vs": "USDC",
+     "pool": "2uF4Xh61rDwxnG9woyxsVQP7zuA6kLFpb3NvnRQeoiSd",
+     "kind": "pumpswap",
+     "account_bytes": 300,
+     "writes_per_hour": 0,
+     "writes_per_sec": 1.4011220196353436,
+     "sample_n": 1000,
+     "span_s": 713
+    },
+    {
+     "asset": "HYPE",
+     "vs": "SOL",
+     "pool": "31KrYUDzgEQhEgr1JSNVfHAknWACcF97CtUaU8enKQsy",
+     "kind": "orca_whirlpool",
+     "account_bytes": 653,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.15029336542801264,
+     "sample_n": 1000,
+     "span_s": 6647
+    },
+    {
+     "asset": "HYPE",
+     "vs": "USDC",
+     "pool": "ANCx141SujgVdbKz9NTEH8F38qWsnyyXsVju64aU3qLB",
+     "kind": "meteora_dlmm",
+     "account_bytes": 904,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.14324634356180097,
+     "sample_n": 1000,
+     "span_s": 6974
+    },
+    {
+     "asset": "OPENAI",
+     "vs": "SOL",
+     "pool": "CoqYNCGKpiGgLJJ6DntdbcvKmqTZBrxdvQDrxDCfb9GH",
+     "kind": "meteora_dlmm",
+     "account_bytes": 904,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.428204029147021,
+     "sample_n": 1000,
+     "span_s": 2333
+    },
+    {
+     "asset": "OPENAI",
+     "vs": "USDC",
+     "pool": "4HTy7aTjPm5PTSEws2yWRDPX6gjWM6sC2dV5mv9u8JsH",
+     "kind": "meteora_dlmm",
+     "account_bytes": 904,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.3601297764960346,
+     "sample_n": 1000,
+     "span_s": 2774
+    },
+    {
+     "asset": "ANTHROPIC",
+     "vs": "SOL",
+     "pool": "EZyszDEx1LZDt7TsSFV8xdPi49sDKC3mdfv2MVMEQLtU",
+     "kind": "meteora_dlmm",
+     "account_bytes": 904,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.12604087812263437,
+     "sample_n": 1000,
+     "span_s": 7926
+    },
+    {
+     "asset": "ANTHROPIC",
+     "vs": "USDC",
+     "pool": "9thgWVMJUKiiotrVmzhEy1MWPyvkNsUSwKbp8ZFsuhA2",
+     "kind": "meteora_dlmm",
+     "account_bytes": 904,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.21009463722397476,
+     "sample_n": 1000,
+     "span_s": 4755
+    },
+    {
+     "asset": "DOGE",
+     "vs": "SOL",
+     "pool": "E8ycXSt1iiMUcAivzccADGAXP1SSZVM5CMjEPJNcB46c",
+     "kind": "raydium_clmm",
+     "account_bytes": 1544,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.09161775495231107,
+     "sample_n": 1000,
+     "span_s": 10904
+    },
+    {
+     "asset": "DOGE",
+     "vs": "USDC",
+     "pool": "7s9GwyhHTmszPpzYtLaUDFW3LYfuS6XCnFWrGqUk5X4n",
+     "kind": "raydium_clmm",
+     "account_bytes": 1544,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.30153939028071236,
+     "sample_n": 1000,
+     "span_s": 3313
+    },
+    {
+     "asset": "xSOL",
+     "vs": "SOL",
+     "pool": "coj59LYbLc6DhMwnxxfPc9mUiknjFSsW4XcuYw4DMPk",
+     "kind": "orca_whirlpool",
+     "account_bytes": 653,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.1952697419859265,
+     "sample_n": 1000,
+     "span_s": 5116
+    },
+    {
+     "asset": "xSOL",
+     "vs": "USDC",
+     "pool": "6t5fJwGxmTy2gWiq6CiLw2roZc93UanvANypMYQYHKGh",
+     "kind": "meteora_dlmm",
+     "account_bytes": 904,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.14590331532057835,
+     "sample_n": 1000,
+     "span_s": 6847
+    },
+    {
+     "asset": "TAO",
+     "vs": "SOL",
+     "pool": "BM1KpngQa9efH9k6cDvRGatGqE95xbZdLKJHdFKcmBMC",
+     "kind": "orca_whirlpool",
+     "account_bytes": 653,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.08930008045052293,
+     "sample_n": 1000,
+     "span_s": 11187
+    },
+    {
+     "asset": "TAO",
+     "vs": "USDC",
+     "pool": "6eCdgpBCAf5bruspnGMFzCXQ1LcKMwb7BiB3Qy5hLpMi",
+     "kind": "raydium_clmm",
+     "account_bytes": 1544,
+     "writes_per_hour": 0,
+     "writes_per_sec": 0.1067193675889328,
+     "sample_n": 1000,
+     "span_s": 9361
+    },
+    {
+     "asset": "SOL",
+     "vs": "USDC",
+     "pool": "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
+     "kind": "raydium_clmm",
+     "account_bytes": 1544,
+     "writes_per_hour": 0,
+     "writes_per_sec": 2.3956834532374103,
+     "sample_n": 1000,
+     "span_s": 417
+    },
+    {
+     "asset": "SOL",
+     "vs": "USDC",
+     "pool": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+     "kind": "orca_whirlpool",
+     "account_bytes": 653,
+     "writes_per_hour": 0,
+     "writes_per_sec": 4.381578947368421,
+     "sample_n": 1000,
+     "span_s": 228
+    }
+   ],
+   "measured_total_raw_bytes_per_second": 66893,
+   "cost_per_write_processed": {
+    "raw_GB_per_day": 5.78,
+    "streamed_GB_per_day": 8.09,
+    "credits_per_day": 161828,
+    "credits_per_month": 4850000.0,
+    "usd_per_month_at_overage": 24.27
+   },
+   "cost_per_slot_coalesced_confirmed": {
+    "streamed_GB_per_day": 3.62,
+    "credits_per_day": 72396,
+    "credits_per_month": 2170000.0,
+    "usd_per_month_at_overage": 10.86
+   },
+   "latency": "push; the price arrives in the same slot the pool changed, ~0 staleness at processed commitment",
+   "staleness": "0 to one slot",
+   "problems": [
+    "accountSubscribe carries no dataSlice, so every push is the whole 1544 B Raydium CLMM PoolState even though we need 32 bytes of it",
+    "the hottest accounts dominate: STONK/SOL Meteora DLMM alone writes 18.5 tx/s and SPYx/USDC Raydium CLMM 10.5 tx/s - 4 of the 34 accounts are 80% of the bytes",
+    "a second WebSocket beside the scorer's existing transactionSubscribe, with its own reconnect and gap-fill logic",
+    "the subscription set has to be re-chosen when a new quote asset appears or liquidity migrates; 93 allowlisted quote mints on pump plus whatever StonkFun adds"
+   ]
+  },
+  "B_poll_over_rpc": {
+   "what": "one getMultipleAccounts over the same 34 accounts on a timer. 1 credit per call whatever the response size (measured 56 kB).",
+   "measured_latency_ms_from_this_host": {
+    "median": 229,
+    "min": 215,
+    "p90": 244,
+    "note": "uncolocated WSL box; a Frankfurt/NY box next to the Helius edge is typically 15-40 ms"
+   },
+   "cost": {
+    "every_slot_400ms": {
+     "calls_per_day": 216000,
+     "credits_per_month": 6480000.0,
+     "usd_per_month": 32.4
+    },
+    "1_s": {
+     "calls_per_day": 86400,
+     "credits_per_month": 2592000.0,
+     "usd_per_month": 12.96
+    },
+    "5_s": {
+     "calls_per_day": 17280,
+     "credits_per_month": 518000.0,
+     "usd_per_month": 2.59
+    },
+    "60_s": {
+     "calls_per_day": 1440,
+     "credits_per_month": 43000.0,
+     "usd_per_month": 0.22
+    }
+   },
+   "staleness": "poll interval / 2 + round trip; at 1 s that is ~730 ms worst case from this host, ~540 ms colocated",
+   "advantages": [
+    "one call = one consistent context slot across every pool, so the SOL/USDC cross and the asset pool are never from different slots",
+    "no second socket, no gap-fill, no reconnect; a failed poll costs one stale tick",
+    "the account set is a config list, trivially extended",
+    "cost is independent of market activity - it does not blow up when STONK goes off"
+   ]
+  },
+  "C_infer_from_the_aggregator_swaps_inside_our_own_stream": {
+   "what": "decode the SOL<->quote leg of the FLASHX / Jupiter / DFlow / OKX swap that some traders put in the same transaction as their bonding-curve trade.",
+   "cost": "zero extra credits, zero extra latency - the rate is in a transaction we already have",
+   "measured_coverage": {
+    "window": "400 consecutive successful LaunchLab transactions, slots 446065569-446065792, 72 s",
+    "transactions_touching_a_non_SOL_quote_asset": 169,
+    "with_any_AMM_venue_besides_LaunchLab_in_the_same_transaction": {
+     "n": 118,
+     "pct": 70
+    },
+    "with_an_aggregator_program": {
+     "n": 90,
+     "pct": 53
+    },
+    "with_a_naively_extractable_SOL_leg": {
+     "n": 58,
+     "pct": 34
+    },
+    "per_asset": {
+     "PUMP": {
+      "tx": 57,
+      "price_leg": 7
+     },
+     "WBTC": {
+      "tx": 44,
+      "price_leg": 32
+     },
+     "STONK": {
+      "tx": 23,
+      "price_leg": 6
+     },
+     "RBLX": {
+      "tx": 12,
+      "price_leg": 1
+     },
+     "SPYx": {
+      "tx": 6,
+      "price_leg": 2
+     },
+     "MSTRx": {
+      "tx": 4,
+      "price_leg": 4
+     },
+     "GOOGLx": {
+      "tx": 4,
+      "price_leg": 0
+     },
+     "QQQx": {
+      "tx": 1,
+      "price_leg": 0
+     }
+    },
+    "second_window": {
+     "n_tx": 500,
+     "span_s": 54,
+     "quote_asset_tx": 358,
+     "strict_wsol_leg": 50,
+     "pct": 14,
+     "SPYx_tx": 51,
+     "SPYx_with_leg": 0
+    }
+   },
+   "accuracy_problem": "summing the wSOL transfers and the quote transfers of a transaction double-counts the wrap/unwrap and the vault legs: the naive estimator returned a WBTC median of 383.93 SOL against a true 773.6 SOL - exactly half - and a low-to-high spread of 9921 bp. Getting it right means decoding the specific venue instruction (Raydium CLMM/CPMM/V4, Orca, Meteora DLMM), which is the same decoder work as design A plus an aggregator-layout decoder on top.",
+   "bias": "even done correctly it yields an EXECUTED price, net of the router's platform fee (Jupiter charged 10 bps on the reconciled example in docs/custom_pairs/onchain.md) and of that trade's own slippage - not a mid.",
+   "the_killer": {
+    "what": "the transactions we care most about carry no price at all",
+    "measurement": "the target 2CQgjcdNEo7WtbQLpJTAVcC3Ga61pNvRDTgP5grzctFG, last 150 successful transactions, slots 446057031-446066957 (52 min): 78 touched one of the 93 quote mints (WBTC 46, PUMP 17, DOGE 13, QQQx 2); exactly 1 touched an aggregator and 1 touched any AMM venue; wSOL appeared in 6.",
+    "why": "docs/custom_pairs/D3_ROUTER_LAUNCHLAB_INVENTORY.md section 3 - the target bought its quote inventory once, on 2026-09-09 between 19:55 and 20:49 UTC, and has recycled the same units ever since. It never converts SOL per trade, so it never prints a rate."
+   },
+   "verdict": "usable only as a free cross-check on the pool price where it happens to appear, never as the primary source."
+  },
+  "recommendation": {
+   "primary": "B at 1 s, 34 accounts, one getMultipleAccounts, 2.59 M credits/month (~$13 at overage, free inside a Business plan).",
+   "overlay": "A on the four hot accounts only (STONK/SOL zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX, SPYx/USDC 6truu3rZuiB9rKQg4VYC3Dt3QwV7DgwGqXrYUcrvnDDE, SOL/USDC Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE and 3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv) if sub-slot freshness is ever needed on those; that is ~2.3 GB/day = 1.4 M credits/month.",
+   "C_as_audit": "keep C as a free consistency check written into the recorder row, not as a feed.",
+   "why_not_A_everywhere": "A costs 1.7x to 2.4x more credits than B at 1 s, adds a socket, and buys freshness that the measured error budget does not need: the deepest-two-pool disagreement is already 7-30 bp, far larger than the 0 to 700 ms of staleness B introduces (SPYx in SOL moves 35 bp per HOUR at the median, i.e. 0.006 bp in 700 ms)."
+  }
+ },
+ "disagreement": {
+  "method": "70 snapshots taken 15 s apart over slots 446063937-446066784; every snapshot is ONE getMultipleAccounts call, so all pools in a snapshot are at exactly the same context slot. Every price is recomputed from the pool's own integer state (Raydium CLMM and Orca sqrt_price_x64; Meteora DLMM (1+bin_step/1e4)^active_id) and decimal-adjusted; USDC routes are divided by the median of the Raydium-CLMM and Orca SOL/USDC pools at the same slot.",
+  "market_state": "US equity market closed",
+  "per_asset_bp": {
+   "AAPLx": {
+    "n_slots": 72,
+    "n_pools": 4,
+    "all_pool_max_minus_min_bp": {
+     "median": 71.9,
+     "p90": 103.8,
+     "max": 109.1
+    },
+    "deepest_two": {
+     "pools": [
+      "CKwJZwm7oj3nu4653N1EpDrqXbXAYXoPFiPeEnLouF8y",
+      "CNsYTuhHBkLQmoWtdoQxqkNxtyhXYvWvQJqzmG2evNEa"
+     ],
+     "liqUsd": [
+      326768.13,
+      75168.24
+     ],
+     "disagreement_bp": {
+      "median": 2.7,
+      "p90": 8.1,
+      "max": 8.6
+     }
+    }
+   },
+   "HYPE": {
+    "n_slots": 72,
+    "n_pools": 8,
+    "all_pool_max_minus_min_bp": {
+     "median": 39.7,
+     "p90": 87.1,
+     "max": 103.9
+    },
+    "deepest_two": {
+     "pools": [
+      "ANCx141SujgVdbKz9NTEH8F38qWsnyyXsVju64aU3qLB",
+      "31KrYUDzgEQhEgr1JSNVfHAknWACcF97CtUaU8enKQsy"
+     ],
+     "liqUsd": [
+      4452659.04,
+      2387382.69
+     ],
+     "disagreement_bp": {
+      "median": 16.5,
+      "p90": 21.0,
+      "max": 26.1
+     }
+    }
+   },
+   "NVDAx": {
+    "n_slots": 72,
+    "n_pools": 4,
+    "all_pool_max_minus_min_bp": {
+     "median": 26.4,
+     "p90": 31.7,
+     "max": 35.3
+    },
+    "deepest_two": {
+     "pools": [
+      "49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6",
+      "4KqQN6u1pFKroFE2jVEhoepAMRKPcuAzWVDCgm9zRBYN"
+     ],
+     "liqUsd": [
+      2093285.86,
+      146725.22
+     ],
+     "disagreement_bp": {
+      "median": 9.0,
+      "p90": 11.9,
+      "max": 12.8
+     }
+    }
+   },
+   "PUMP": {
+    "n_slots": 72,
+    "n_pools": 8,
+    "all_pool_max_minus_min_bp": {
+     "median": 23.1,
+     "p90": 29.1,
+     "max": 39.5
+    },
+    "deepest_two": {
+     "pools": [
+      "2uF4Xh61rDwxnG9woyxsVQP7zuA6kLFpb3NvnRQeoiSd",
+      "9SMp4yLKGtW9TnLimfVPkDARsyNSfJw43WMke4r7KoZj"
+     ],
+     "liqUsd": [
+      20654900.07,
+      2113313.47
+     ],
+     "disagreement_bp": {
+      "median": 7.2,
+      "p90": 15.2,
+      "max": 36.4
+     }
+    }
+   },
+   "QQQx": {
+    "n_slots": 72,
+    "n_pools": 4,
+    "all_pool_max_minus_min_bp": {
+     "median": 30.7,
+     "p90": 33.0,
+     "max": 34.5
+    },
+    "deepest_two": {
+     "pools": [
+      "GMjGLWzvK75LPetrgAmdeXnvxc4fUuQPwJxeQqTDU1aG",
+      "B6FEtQdwsq8Wuw4G52pW9WEWEA7ALGfyUgXDRKigDSHH"
+     ],
+     "liqUsd": [
+      2169219.56,
+      129825.96
+     ],
+     "disagreement_bp": {
+      "median": 28.8,
+      "p90": 31.9,
+      "max": 32.9
+     }
+    }
+   },
+   "SOL": {
+    "n_slots": 72,
+    "n_pools": 4,
+    "all_pool_max_minus_min_bp": {
+     "median": 15.8,
+     "p90": 24.7,
+     "max": 28.0
+    },
+    "deepest_two": {
+     "pools": [
+      "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
+      "58oQChx4yWmvKdwLLZzBi4ChoCc2fqCUWBkwMihLYQo2"
+     ],
+     "liqUsd": [
+      0,
+      0
+     ],
+     "disagreement_bp": {
+      "median": 15.4,
+      "p90": 23.9,
+      "max": 27.3
+     }
+    }
+   },
+   "SPCXx": {
+    "n_slots": 72,
+    "n_pools": 2,
+    "all_pool_max_minus_min_bp": {
+     "median": 58.0,
+     "p90": 64.6,
+     "max": 66.9
+    },
+    "deepest_two": {
+     "pools": [
+      "AHNN6JmvaGG6XUoSg7sEr38gRYDB2jTbUvqXVuqaRHpq",
+      "CN32jwmQBFHM4NYrgkxefihRK8boR8M9n4RUBvgLe816"
+     ],
+     "liqUsd": [
+      662415.19,
+      25624.55
+     ],
+     "disagreement_bp": {
+      "median": 58.0,
+      "p90": 64.6,
+      "max": 66.9
+     }
+    }
+   },
+   "SPYx": {
+    "n_slots": 72,
+    "n_pools": 5,
+    "all_pool_max_minus_min_bp": {
+     "median": 24.0,
+     "p90": 31.5,
+     "max": 32.6
+    },
+    "deepest_two": {
+     "pools": [
+      "6truu3rZuiB9rKQg4VYC3Dt3QwV7DgwGqXrYUcrvnDDE",
+      "4pCZCVEiYyT4efNdXUdL2tJF8VGMgiMXrZWq6FiNXhRw"
+     ],
+     "liqUsd": [
+      2212269.12,
+      273253.66
+     ],
+     "disagreement_bp": {
+      "median": 7.7,
+      "p90": 9.3,
+      "max": 9.8
+     }
+    }
+   },
+   "STONK": {
+    "n_slots": 72,
+    "n_pools": 7,
+    "all_pool_max_minus_min_bp": {
+     "median": 73.2,
+     "p90": 128.0,
+     "max": 257.0
+    },
+    "deepest_two": {
+     "pools": [
+      "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+      "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg"
+     ],
+     "liqUsd": [
+      4420576.76,
+      2261408
+     ],
+     "disagreement_bp": {
+      "median": 29.8,
+      "p90": 52.6,
+      "max": 80.3
+     }
+    }
+   },
+   "TSLAx": {
+    "n_slots": 72,
+    "n_pools": 4,
+    "all_pool_max_minus_min_bp": {
+     "median": 18.9,
+     "p90": 28.6,
+     "max": 30.6
+    },
+    "deepest_two": {
+     "pools": [
+      "8aDaBQkTrS6HVMjyc6EZebgdiaXhLYGriDWKWWp1NpFF",
+      "HHQUnUbmWLrYzkscDY1C3deEFbGtiGBGoHjpANogmvum"
+     ],
+     "liqUsd": [
+      2102791.89,
+      495366.87
+     ],
+     "disagreement_bp": {
+      "median": 8.9,
+      "p90": 16.8,
+      "max": 16.8
+     }
+    }
+   },
+   "WBTC": {
+    "n_slots": 72,
+    "n_pools": 3,
+    "all_pool_max_minus_min_bp": {
+     "median": 12.8,
+     "p90": 30.8,
+     "max": 33.5
+    },
+    "deepest_two": {
+     "pools": [
+      "B5EwJVDuAauzUEEdwvbuXzbFFgEYnUqqS37TUM1c4PQA",
+      "3sehQcVywWcFJZ1ri3NmJ7MRkrXbViJMRNN5b6kz8Mqn"
+     ],
+     "liqUsd": [
+      1151990.95,
+      145637.29
+     ],
+     "disagreement_bp": {
+      "median": 12.7,
+      "p90": 29.2,
+      "max": 33.5
+     }
+    }
+   },
+   "ZEC": {
+    "n_slots": 72,
+    "n_pools": 7,
+    "all_pool_max_minus_min_bp": {
+     "median": 103.0,
+     "p90": 109.5,
+     "max": 126.3
+    },
+    "deepest_two": {
+     "pools": [
+      "GTHKH8s82ZR8GTSFZ1dUu6wfdxhy59wpMShxzG5zjiPm",
+      "8eybKAvjKJryVweQLg8SRgwUfdP7wHYJ5yyqgfE82DQA"
+     ],
+     "liqUsd": [
+      1954547.1,
+      994052.43
+     ],
+     "disagreement_bp": {
+      "median": 10.4,
+      "p90": 17.7,
+      "max": 25.9
+     }
+    }
+   }
+  },
+  "sol_usdc_internal_agreement_bp": {
+   "raydium_clmm_3ucNos_vs_orca_Czfq3x": {
+    "median": 0.1,
+    "p90": 0.9,
+    "max": 2.5,
+    "n": 74
+   },
+   "three_venues_incl_meteora_dlmm": {
+    "median": 1.5,
+    "p90": 3.5,
+    "n": 74
+   }
+  },
+  "pool_vs_oracle_bp": {
+   "SOL/USDC pool vs Pyth SOL/USD": {
+    "median": -0.2,
+    "median_abs": 1.1,
+    "p90_abs": 3.9,
+    "range": [
+     -3.2,
+     5.1
+    ],
+    "n": 59
+   },
+   "SOL/USDC pool vs Chainlink SOL/USD": {
+    "median": 2.7,
+    "median_abs": 2.8,
+    "p90_abs": 17.3,
+    "range": [
+     -6.4,
+     32.1
+    ],
+    "n": 59,
+    "note": "the wider tail is Chainlink's 180 s heartbeat, not a price disagreement"
+   },
+   "WBTC/SOL Orca pool vs Chainlink (WBTC/USD / SOL/USD)": {
+    "median": -1.2,
+    "median_abs": 5.2,
+    "iqr": [
+     -4.8,
+     9.2
+    ],
+    "n": 33
+   }
+  }
+ },
+ "representation": {
+  "principle": "the engine's bit-for-bit re-simulation invariant (MATH_ENGINE_V3 section 4: 'all flow tests read integer lamports, never floats') must survive the move to quote assets. It does, provided we keep the quote asset's own RAW integer units as the unit of account and carry the SOL conversion as an exact rational that is itself recorded, not as a float applied at read time.",
+  "per_quote_asset_record": {
+   "mint": "pubkey",
+   "decimals": "u8, read from the mint account byte 44 - NOT assumed. Measured spread in this set: 6 (PUMP, xSOL), 8 (every xStock, WBTC, ZEC, DOGE), 9 (STONK, HYPE, TAO, OPENAI, ANTHROPIC)",
+   "token_program": "pubkey - Token-2022 for every xStock and for PUMP, classic SPL for WBTC, ZEC, HYPE, TAO, DOGE, STONK. The buy/sell account list carries base and quote token programs separately (LaunchLab accounts 11 and 12), so this must be per-asset.",
+   "scaled_ui_multiplier": "f64 + effective unix ts, from the ScaledUiAmountConfig extension (type 25) of the mint. Measured live: SPYx 1.005714560286254 (eff 1781755200), NVDAx 1.001701196801074 (eff 1789000200), QQQx 1.0027250296551051, AAPLx 1.0032690125398187, TSLAx/MSTRx/HOODx/SPCXx exactly 1.0. It is a dividend/adjustment accrual that RATCHETS. Store it, never bake it into a constant.",
+   "scaled_ui_rule": "the multiplier is a DISPLAY transform only. Every pool, every bonding curve and every token transfer is in raw units. The scorer must never apply it; it exists in the record purely so a human reading a row can reconcile with an equity quote.",
+   "sol_per_quote_unit": "stored as an exact rational (num: u128 lamports, den: u128 raw quote units) taken from the pool's own integer state, plus the pool id and the context slot. For a Raydium CLMM or Orca pool that is sqrt_price_x64 and the two decimals; for a Meteora DLMM it is (active_id, bin_step). Store the raw fields, derive the rational, never store a float.",
+   "price_confidence_bp": "u16 - the max-minus-min across the routes we read at that slot. This is a measured quantity, not a guess; see the disagreement block."
+  },
+  "row_schema_change": {
+   "file": "docs/study_v3/SPEC.md rows_v3",
+   "add": [
+    "quote_mint: pubkey",
+    "quote_decimals: u8",
+    "quote_is_sol: bool",
+    "quote_price_num: u128",
+    "quote_price_den: u128",
+    "quote_price_pool: pubkey",
+    "quote_price_slot: u64",
+    "quote_price_conf_bp: u16",
+    "venue: enum{pump_curve, pump_curve_custom_quote, pumpswap, launchlab, raydium_cpmm}"
+   ],
+   "rename": "every *_lam_* flow field becomes *_q_* and is denominated in the row's own quote raw units. For a SOL-quoted row quote_is_sol = true, quote_decimals = 9 and the field is byte-identical to today's lamports, so existing rows and the historical study re-simulate unchanged.",
+   "invariant_to_keep": "net_q_k == buys_q_k - sells_q_k, integer, and a recorded row re-simulates its stored sim with max deviation 0 after rounding."
+  },
+  "thresholds_that_CONVERT": [
+   {
+    "threshold": "IMPACT_CAP_SOL / the sizes = [1, 2, 3] SOL sweep",
+    "why": "a genuine SOL notional of OUR capital; convert at the recorded rational, but the resulting per-size EDGES must be re-measured, because the curve depth, the fee schedule and the trader population differ"
+   },
+   {
+    "threshold": "the 0.0011 SOL buy tip and 0.001005 SOL per sell",
+    "why": "paid in real SOL to node1CVxtFas2Pw5Vcf86Pq89Hqx4jveo1ntY7ARFMK regardless of the quote asset; it enters a quote-denominated P&L only after conversion, and it is the ONE place the quote price enters a same-quote round trip's edge at all"
+   },
+   {
+    "threshold": "the 0.85 x peak stop, the hold horizons, the age buckets, the win-rate definitions",
+    "why": "dimensionless or time-based, carry over untouched"
+   }
+  ],
+  "thresholds_that_MUST_BE_RE_DERIVED": [
+   {
+    "threshold": "the fee constants",
+    "why": "not convertible at any price. pump SOL curve 95 bps exotic tier; pump custom-pair curve 95 bps protocol + 30 bps creator + a buyback split (verified on RBLX in docs/custom_pairs/onchain.md); LaunchLab 25 bps protocol (GlobalConfig B7ctMMdGvy46Am56myTtzfkNzt9kWZVTNGM2BWrJ9adg trade_fee_rate = 2500 at offset 27) + 100 bps platform + a creator fee, all paid by the buyer in the quote asset. The MATH_ENGINE_V3 net-of-1.25%-per-side arithmetic is simply wrong on LaunchLab."
+   },
+   {
+    "threshold": "trigger size >= 2 SOL to score, >= 3 SOL to size up (MATH_ENGINE_V3 section 3.2)",
+    "why": "this is a curve-fraction test wearing a SOL costume. Re-express it as a fraction of the pool's own virtual_quote and it needs no price at all.",
+    "evidence": "StonkFun sizes every LaunchLab pool's virtual_quote at a near-constant USD notional regardless of quote asset - measured median virtual_quote across every pool of each asset: SPYx 30.93 SOL, NVDAx 30.07, QQQx 30.81, TSLAx 31.64, AAPLx 32.15, SPCXx 30.85, WBTC 30.49, ZEC 28.62, PUMP 27.40, HYPE 29.07, OPENAI 33.17, ANTHROPIC 33.32, DOGE 29.11, xSOL 28.04, TAO 28.62, STONK 42.45. 15 of 16 inside 27.4-33.3 SOL, i.e. +/- 10% of ~30 SOL. Converting a SOL threshold therefore lands within about 10% of the curve-fraction-equivalent - usable, but the exact test is the fraction itself.",
+    "per_asset": {
+     "SPYx": {
+      "n": 1174,
+      "virtual_quote_median_raw": 402543141.0,
+      "virtual_quote_median_ui": 4.02543141,
+      "virtual_quote_median_sol": 30.930700505089675,
+      "virtual_quote_median_usd": 3072.6830975148873,
+      "modal": [
+       [
+        5647219,
+        9
+       ],
+       [
+        282360968,
+        8
+       ],
+       [
+        401203335,
+        6
+       ]
+      ]
+     },
+     "NVDAx": {
+      "n": 1347,
+      "virtual_quote_median_raw": 1367056920,
+      "virtual_quote_median_ui": 13.6705692,
+      "virtual_quote_median_sol": 30.065601964067596,
+      "virtual_quote_median_usd": 2986.7434446368047,
+      "modal": [
+       [
+        1367718983,
+        11
+       ],
+       [
+        1375044919,
+        7
+       ],
+       [
+        1376015778,
+        7
+       ]
+      ]
+     },
+     "QQQx": {
+      "n": 387,
+      "virtual_quote_median_raw": 431450315,
+      "virtual_quote_median_ui": 4.31450315,
+      "virtual_quote_median_sol": 30.80698542012858,
+      "virtual_quote_median_usd": 3060.3931317443084,
+      "modal": [
+       [
+        421740577,
+        5
+       ],
+       [
+        431955580,
+        3
+       ],
+       [
+        442104374,
+        3
+       ]
+      ]
+     },
+     "TSLAx": {
+      "n": 356,
+      "virtual_quote_median_raw": 867740555.5,
+      "virtual_quote_median_ui": 8.677405555,
+      "virtual_quote_median_sol": 31.641643998495635,
+      "virtual_quote_median_usd": 3143.3088518561835,
+      "modal": [
+       [
+        885837865,
+        5
+       ],
+       [
+        875729559,
+        5
+       ],
+       [
+        876427026,
+        4
+       ]
+      ]
+     },
+     "AAPLx": {
+      "n": 694,
+      "virtual_quote_median_raw": 977501748.5,
+      "virtual_quote_median_ui": 9.775017485,
+      "virtual_quote_median_sol": 32.151552609052295,
+      "virtual_quote_median_usd": 3193.9636234374784,
+      "modal": [
+       [
+        992161097,
+        18
+       ],
+       [
+        986631688,
+        16
+       ],
+       [
+        990538670,
+        9
+       ]
+      ]
+     },
+     "SPCXx": {
+      "n": 927,
+      "virtual_quote_median_raw": 2074868345,
+      "virtual_quote_median_ui": 20.74868345,
+      "virtual_quote_median_sol": 30.846136858825925,
+      "virtual_quote_median_usd": 3064.2824702320977,
+      "modal": [
+       [
+        2108142274,
+        11
+       ],
+       [
+        2135935185,
+        9
+       ],
+       [
+        1978623246,
+        8
+       ]
+      ]
+     },
+     "WBTC": {
+      "n": 447,
+      "virtual_quote_median_raw": 3941702,
+      "virtual_quote_median_ui": 0.03941702,
+      "virtual_quote_median_sol": 30.492382741083652,
+      "virtual_quote_median_usd": 3029.140223838935,
+      "modal": [
+       [
+        3990575,
+        6
+       ],
+       [
+        3994861,
+        5
+       ],
+       [
+        3983821,
+        4
+       ]
+      ]
+     },
+     "ZEC": {
+      "n": 1841,
+      "virtual_quote_median_raw": 265485697,
+      "virtual_quote_median_ui": 2.65485697,
+      "virtual_quote_median_sol": 28.620966750406684,
+      "virtual_quote_median_usd": 2843.2321070141647,
+      "modal": [
+       [
+        269499618,
+        23
+       ],
+       [
+        266587177,
+        21
+       ],
+       [
+        248848445,
+        19
+       ]
+      ]
+     },
+     "STONK": {
+      "n": 927,
+      "virtual_quote_median_raw": 15776955507003,
+      "virtual_quote_median_ui": 15776.955507003,
+      "virtual_quote_median_sol": 42.445536300557606,
+      "virtual_quote_median_usd": 4216.577052117424,
+      "modal": [
+       [
+        17346224508828,
+        12
+       ],
+       [
+        10505808824509,
+        7
+       ],
+       [
+        14596049437604,
+        7
+       ]
+      ]
+     },
+     "PUMP": {
+      "n": 318,
+      "virtual_quote_median_raw": 736243990721.0,
+      "virtual_quote_median_ui": 736243.990721,
+      "virtual_quote_median_sol": 27.39615461962998,
+      "virtual_quote_median_usd": 2721.5581885314746,
+      "modal": [
+       [
+        736243990721,
+        7
+       ],
+       [
+        778774491747,
+        5
+       ],
+       [
+        715676424048,
+        4
+       ]
+      ]
+     },
+     "HYPE": {
+      "n": 297,
+      "virtual_quote_median_raw": 36593119138,
+      "virtual_quote_median_ui": 36.593119138,
+      "virtual_quote_median_sol": 29.06680839652599,
+      "virtual_quote_median_usd": 2887.5224097822374,
+      "modal": [
+       [
+        36041934133,
+        5
+       ],
+       [
+        34970996538,
+        4
+       ],
+       [
+        36695786110,
+        3
+       ]
+      ]
+     },
+     "OPENAI": {
+      "n": 897,
+      "virtual_quote_median_raw": 1903895758,
+      "virtual_quote_median_ui": 1.903895758,
+      "virtual_quote_median_sol": 33.17278575536604,
+      "virtual_quote_median_usd": 3295.4138258596267,
+      "modal": [
+       [
+        2100222532,
+        13
+       ],
+       [
+        1868391493,
+        11
+       ],
+       [
+        2083115957,
+        10
+       ]
+      ]
+     },
+     "ANTHROPIC": {
+      "n": 435,
+      "virtual_quote_median_raw": 3252073473,
+      "virtual_quote_median_ui": 3.252073473,
+      "virtual_quote_median_sol": 33.31468604588069,
+      "virtual_quote_median_usd": 3309.5103260059805,
+      "modal": [
+       [
+        3405802638,
+        10
+       ],
+       [
+        3207429292,
+        8
+       ],
+       [
+        3335173023,
+        7
+       ]
+      ]
+     },
+     "DOGE": {
+      "n": 533,
+      "virtual_quote_median_raw": 3436744629917,
+      "virtual_quote_median_ui": 34367.44629917,
+      "virtual_quote_median_sol": 29.107826360923163,
+      "virtual_quote_median_usd": 2891.5971705810407,
+      "modal": [
+       [
+        3312266024253,
+        23
+       ],
+       [
+        3426436666922,
+        6
+       ],
+       [
+        3475850386848,
+        6
+       ]
+      ]
+     },
+     "xSOL": {
+      "n": 626,
+      "virtual_quote_median_raw": 46456571899.0,
+      "virtual_quote_median_ui": 46456.571899,
+      "virtual_quote_median_sol": 28.035149280632186,
+      "virtual_quote_median_usd": 2785.036482336707,
+      "modal": [
+       [
+        44480908664,
+        11
+       ],
+       [
+        45022154577,
+        11
+       ],
+       [
+        30000852951,
+        9
+       ]
+      ]
+     },
+     "TAO": {
+      "n": 206,
+      "virtual_quote_median_raw": 12061475183.5,
+      "virtual_quote_median_ui": 12.0614751835,
+      "virtual_quote_median_sol": 28.618245616345256,
+      "virtual_quote_median_usd": 2842.961787153958,
+      "modal": [
+       [
+        13314006851,
+        3
+       ],
+       [
+        9994142474,
+        3
+       ],
+       [
+        12405361377,
+        3
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "threshold": "lead_sell_lam_k >= 500,000,000 lamports (0.5 SOL)",
+    "why": "same - it is 'the lead dumped a sixtieth of the curve'. Re-derive as a fraction of real_quote + virtual_quote, which is readable from the PoolState we already decode."
+   },
+   {
+    "threshold": "the good/bad creator class gates (+0.1117 / -0.0161 at position 1) and the hot-wallet flag",
+    "why": "dimensionless but fitted on pump SOL curves. The LaunchLab population is a different launchpad with a different deployment cost (0.03 SOL since 2026-09-05/06, down from 0.29) and a different creator set. Re-fit, do not port."
+   },
+   {
+    "threshold": "anything that compares an opportunity in asset X against one in asset Y, or against SOL",
+    "why": "this is the one place where the quote price enters LINEARLY and its error is the edge's error. Budget it explicitly against the numbers in the disagreement block."
+   }
+  ],
+  "the_cancellation_argument": {
+   "claim": "for a round trip that pays quote asset q and is paid back in the same q, the quote price does not appear in the edge at all.",
+   "algebra": "position size in SOL S = in_q * p; profit in SOL pi = (out_q - in_q) * p; edge = pi / S = (out_q - in_q) / in_q. p cancels.",
+   "where_p_survives": [
+    "the SOL notional we report and the per-asset capital cap",
+    "the tip and priority fee, which are in real SOL and must be converted into q to be netted out of a q-denominated P&L",
+    "any comparison across assets",
+    "mark-to-market of inventory held between trades"
+   ],
+   "numeric_consequence": "with the measured deepest-two disagreement of 7.7 bp on SPYx and 8.9-12.7 bp on NVDAx/TSLAx/WBTC, a 3 SOL size cap is 3.000 +/- 0.004 SOL, and the 1-2 / 2-3 / 3-5 SOL bucket boundaries of MATH_ENGINE_V3 section 3.2 - which are a full SOL apart, i.e. 3300 bp - are misclassified only for trades sitting within 0.1% of a boundary.",
+   "where_it_bites": "a cross-asset trade. On the marginal +0.020 SOL-per-SOL (200 bp) bucket, a 30 bp price error is 15% of the edge; on the +0.129 (1290 bp) 3-5 SOL bucket it is 2.3%; on the good-class +0.1117 (1117 bp) at position 1 it is 2.7%."
+  }
+ },
+ "market_hours": {
+  "data": "1000 hourly bars per pool from GeckoTerminal's on-chain OHLCV for the pool accounts named in this file, 2026-07-29 to 2026-09-11; session classification RTH = Mon-Fri 13:30-20:00 UTC (EDT), closed = weekday outside that, weekend = Sat/Sun.",
+  "finding_1_the_onchain_price_never_stops": "there is not one zero-volume hour in 1000 on any of SPYx/USDC, NVDAx/USDC, TSLAx/USDC or QQQx/USDC. The xStock pools trade through the night and through the weekend.",
+  "finding_2_volume_collapses_but_price_does_not_freeze": {
+   "SPYx_USDC_median_hourly_volume_usd": {
+    "rth": 13291,
+    "closed": 5457,
+    "weekend": 2434
+   },
+   "NVDAx_USDC": {
+    "rth": 53187,
+    "closed": 11994,
+    "weekend": 2373
+   },
+   "TSLAx_USDC": {
+    "rth": 50986,
+    "closed": 9471,
+    "weekend": 2459
+   },
+   "QQQx_USDC": {
+    "rth": 23644,
+    "closed": 10711,
+    "weekend": 2830
+   }
+  },
+  "finding_3_usd_volatility_by_session_bp_median_hourly_abs_return": {
+   "SPYx": {
+    "rth": 22.5,
+    "closed": 22.0,
+    "weekend": 21.1
+   },
+   "NVDAx": {
+    "rth": 37.1,
+    "closed": 25.2,
+    "weekend": 18.9
+   },
+   "TSLAx": {
+    "rth": 39.7,
+    "closed": 25.3,
+    "weekend": 16.2
+   },
+   "QQQx": {
+    "rth": 21.8,
+    "closed": 20.0,
+    "weekend": 18.8
+   },
+   "reading": "single names quiet down out of hours (TSLA 40 -> 16 bp) but the index proxies barely do (SPY 22.5 -> 21.1). The residual is pool noise on thin depth, not information."
+  },
+  "finding_4_the_number_that_matters_SOL_denominated": {
+   "unit": "median |hourly return| of asset_usd / sol_usd, bp",
+   "per_session": {
+    "SPYx/USDC": {
+     "rth": [
+      180,
+      44.661160463830285,
+      77.15413559410966,
+      104.78869814736447
+     ],
+     "closed": [
+      523,
+      35.772701026751676,
+      69.18500954996354,
+      106.45456633117112
+     ],
+     "weekend": [
+      259,
+      29.533226307053575,
+      59.52849078473932,
+      106.74025637262163
+     ]
+    },
+    "NVDAx/USDC": {
+     "rth": [
+      180,
+      53.05947836216407,
+      90.57805381058381,
+      131.28655424681114
+     ],
+     "closed": [
+      529,
+      38.298361529900404,
+      66.13325266731974,
+      97.22624391692803
+     ],
+     "weekend": [
+      278,
+      29.38058355695883,
+      54.843326073565905,
+      96.38429299366757
+     ]
+    },
+    "TSLAx/USDC": {
+     "rth": [
+      180,
+      48.388536262976565,
+      88.0094708515955,
+      126.28032587119309
+     ],
+     "closed": [
+      529,
+      37.32883558102085,
+      65.89148253231537,
+      110.3390359452483
+     ],
+     "weekend": [
+      282,
+      29.808661470647202,
+      55.28612524255294,
+      100.18009260747473
+     ]
+    },
+    "QQQx/USDC": {
+     "rth": [
+      180,
+      36.32395609538597,
+      69.47058938707728,
+      119.74995110250131
+     ],
+     "closed": [
+      527,
+      35.798662929279466,
+      62.43823334970644,
+      100.40317287660861
+     ],
+     "weekend": [
+      284,
+      30.446888549998107,
+      59.504918495838496,
+      92.1621965398578
+     ]
+    },
+    "ZEC/SOL": {
+     "rth": [
+      178,
+      58.719942315292315,
+      104.29531961895778,
+      152.06094474310981
+     ],
+     "closed": [
+      503,
+      47.362990047669086,
+      87.31641367053066,
+      132.4205929982769
+     ],
+     "weekend": [
+      250,
+      49.69688620719559,
+      87.20773045341357,
+      165.65060656236864
+     ]
+    },
+    "WBTC/SOL": {
+     "rth": [
+      180,
+      30.088147213722102,
+      50.13508654973964,
+      82.72461313524104
+     ],
+     "closed": [
+      531,
+      23.301172838090523,
+      43.31409343270476,
+      71.20286543925936
+     ],
+     "weekend": [
+      288,
+      23.011580750197382,
+      45.25907744661994,
+      70.49824624917322
+     ]
+    },
+    "HYPE/SOL": {
+     "rth": [
+      175,
+      61.49002579319163,
+      96.90433175791213,
+      151.35143711164866
+     ],
+     "closed": [
+      499,
+      45.45787832463289,
+      80.70834559709583,
+      117.62641177619938
+     ],
+     "weekend": [
+      239,
+      51.95261680622565,
+      78.33000315092598,
+      115.21635563537913
+     ]
+    },
+    "STONK/SOL": {
+     "closed": [
+      93,
+      530.2024835256469,
+      744.9231151577429,
+      1120.7874914195615
+     ],
+     "rth": [
+      36,
+      471.56674824735234,
+      732.3353826271195,
+      893.0289424390803
+     ],
+     "weekend": [
+      26,
+      630.457026861138,
+      930.4724138438547,
+      1490.8169536748094
+     ]
+    },
+    "SOL/USDC": {
+     "rth": [
+      180,
+      36.909949131936905,
+      68.87984363162514,
+      101.75119470015926
+     ],
+     "closed": [
+      531,
+      33.62602527805847,
+      55.55283636422548,
+      95.29991422637218
+     ],
+     "weekend": [
+      288,
+      24.90412771110617,
+      48.199439556710914,
+      93.41073023892422
+     ]
+    }
+   },
+   "reading": "a position denominated in a quote asset is short SOL and long the asset. In SOL terms the xStock price moves as much when the equity market is shut as when it is open - 35.8 bp/h closed and 29.5 bp/h at the weekend against 44.7 bp/h RTH for SPYx - because SOL/USD itself never stops (33.6 bp/h closed, 24.9 bp/h weekend)."
+  },
+  "finding_5_holding_horizon_cost_SPYx_in_SOL": {
+   "unit": "median |move| / p90 |move| in bp over the horizon",
+   "1h": {
+    "median": 35.0,
+    "p90": 106.0,
+    "n": 962
+   },
+   "6h": {
+    "median": 69.0,
+    "p90": 226.2,
+    "n": 955
+   },
+   "12h": {
+    "median": 92.6,
+    "p90": 311.8,
+    "n": 949
+   },
+   "24h": {
+    "median": 146.2,
+    "p90": 473.8,
+    "n": 942
+   },
+   "63h_weekend": {
+    "median": 226.1,
+    "p90": 797.1,
+    "n": 908
+   }
+  },
+  "finding_6_the_weekend_gap_is_already_in_the_chain_price": {
+   "method": "for each of the six Fridays in the window, the pool close at 20:00 UTC (16:00 ET), the last pre-open print on Monday at 13:00 UTC, and the 14:00 UTC bar close after the equity open",
+   "median_abs_drift_friday_close_to_monday_preopen_bp": {
+    "SPYx": 62.8,
+    "QQQx": 84.6,
+    "NVDAx": 135.9,
+    "TSLAx": 266.1
+   },
+   "median_abs_snap_at_the_monday_open_bp": {
+    "SPYx": 15.7,
+    "QQQx": 50.6,
+    "NVDAx": 16.0,
+    "TSLAx": 83.3
+   },
+   "reading": "the on-chain price ARBITRAGES THE WEEKEND AWAY BEFORE THE OPEN. The drift over the closed window is 4x the jump at the open for SPYx and 8x for NVDAx. There is no overnight gap to be surprised by - the surprise has already happened, continuously, in a pool that is 5x to 22x thinner than it is at midday.",
+   "worst_observed_intra_weekend_excursions_bp": {
+    "SPYx_2026-08-07": -1124.9,
+    "SPYx_2026-08-21": -1207.3,
+    "NVDAx_2026-08-21": -336.1,
+    "TSLAx_2026-08-28": 570.4
+   }
+  },
+  "what_it_means_for_holding": [
+   "An intra-slot round trip (the target's is 6 slots, 2.4 s: 2WoZdTwhysYt9NTfwfD9cMR1fJhL6Vv3rTJAwYU9PafbNWNfUfvvkarQHAD7tA4wRDbJrKGWHErqPjTG3eZshixo -> 468vgBXj9zocoFjywQf1Xe1Z3wrfK6RSwn2hsT6UxRqPRgH5P4Lw6ftnDTL6iLmWoMNKoWWXy3WKGoAcWCm1n9rD) carries ~0.9 bp of quote-asset FX drift. Irrelevant.",
+   "A one-hour hold carries 35 bp median / 106 bp p90 - already 18% / 53% of the +0.020 SOL-per-SOL (200 bp) marginal edge of the 1-2 SOL bucket in MATH_ENGINE_V3 section 3.2.",
+   "An overnight hold carries 146 bp median / 474 bp p90, which is 73% / 237% of that 200 bp edge and 11% / 37% of the +0.129 (1290 bp) 3-5 SOL bucket.",
+   "A weekend hold carries 226 bp median / 797 bp p90. Any position that survives a Friday must be either flattened or FX-hedged, because the FX leg is then larger than the alpha.",
+   "The hedge is trivial and cheap: do not hold quote-asset inventory you are not trading. The target does exactly the opposite - it holds the inventory and takes the FX - which is why its P&L has a component that has nothing to do with its trading edge (SPYx 2.98 -> 6.48 UI, NVDAx 4.57 -> 11.64 UI since 2026-09-09 per D3 section 3)."
+  ]
+ },
+ "error_budget_vs_measured_edges": {
+  "measured_edges_for_reference": {
+   "source": "MATH_ENGINE_V3.md",
+   "lane_W 1-2 SOL active": "+0.020 SOL per SOL = 200 bp (n=12758)",
+   "lane_W 3-5 SOL active": "+0.129 = 1290 bp (n=1034)",
+   "lane_W 3-5 SOL quiet": "+0.097 = 970 bp (n=285)",
+   "good class position 1": "+0.1117 = 1117 bp",
+   "bad class position 1": "-0.0161 = -161 bp",
+   "lane C position 0 with a contiguous run": "+0.416 to +0.576 = 4160 to 5760 bp"
+  },
+  "price_error_sources_bp": {
+   "deepest-two-pool disagreement, SPYx": 7.7,
+   "NVDAx": 9.0,
+   "TSLAx": 8.9,
+   "WBTC": 12.7,
+   "ZEC": 10.4,
+   "AAPLx": 2.7,
+   "PUMP": 7.2,
+   "HYPE": 16.5,
+   "STONK": 29.8,
+   "QQQx": 28.8,
+   "SPCXx": 58.0,
+   "all-route max-minus-min, worst asset (ZEC)": 103.0,
+   "SOL/USDC leg (Ray CLMM vs Orca)": 0.1,
+   "staleness at a 1 s poll (SPYx moves 35 bp/h)": 0.006
+  },
+  "verdict": "Against the smallest edge the engine acts on (+0.020 = 200 bp) a 30 bp pricing error is 15% of the edge IF the trade is cross-asset, and 0% if it is a same-quote round trip. Since every LaunchLab and Custom-Pairs round trip the target does is same-quote (D3 section 3: it recycles inventory and never touches SOL), the pricing error does not touch the edge. It touches sizing, by less than 0.1 percentage point on a 3 SOL cap. The pricing problem is therefore NOT on the critical path for scoring - it is on the critical path for reporting, for cross-asset capital allocation, and for the overnight/weekend FX risk quantified in the market_hours block.",
+  "the_one_place_it_must_be_right": "choosing the deepest route. Using the wrong pool - e.g. SPCXx's only SOL route CN32jwmQBFHM4NYrgkxefihRK8boR8M9n4RUBvgLe816 at $25.6k TVL instead of its $662k USDC route - costs 58 bp at the median; using QQQx's SOL route B6FEtQdwsq8Wuw4G52pW9WEWEA7ALGfyUgXDRKigDSHH instead of its USDC route costs 28.8 bp. For 11 of the 16 assets in this table the deepest venue is against USDC, not SOL, so the SOL price is a TWO-HOP quantity and the SOL/USDC leg must come from the same slot."
+ },
+ "not_established": [
+  "Whether any Switchboard On-Demand feed exists for these assets - the programs exist but no sponsored feed account was enumerated.",
+  "The exact per-push behaviour of Helius accountSubscribe at processed commitment (whether it coalesces writes within a slot); both bounds are costed.",
+  "Whether the 2222 fresh Pyth PriceUpdateV2 feed ids absent from Pyth's public catalogue include any equity feed. They are ephemeral pull-model posts and are not readable by a third party regardless.",
+  "Per-asset LaunchLab volume in the sense of traded notional. What is measured here is cumulative real_quote raised across all live pools of each quote mint, which counts only the bonding-curve leg and not post-graduation CPMM volume.",
+  "Whether StonkFun's virtual_quote sizing is set from a live USD price at creation or from a periodically updated table; only the resulting distribution was measured."
+ ]
+}

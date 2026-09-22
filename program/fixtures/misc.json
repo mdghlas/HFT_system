@@ -1,0 +1,28 @@
+{
+ "kind": "misc",
+ "slot": 447836530,
+ "roles": {
+  "usdc_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "wsol_mint": "So11111111111111111111111111111111111111112"
+ },
+ "accounts": {
+  "usdc_mint": {
+   "pubkey": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+   "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+   "lamports": 534633977876,
+   "data_base64": "AQAAAJj+huiNm+Lqi8HMpIeLKYjCQPUrhCS/tA7Rot3LXhmbhXAaH2qRGwAGAQEAAABicKqKWcWUBbRShshncubNEm6bil06OFNtN/e0FOi2Zw==",
+   "executable": false,
+   "rent_epoch": 9223372036854775807,
+   "absent": false
+  },
+  "wsol_mint": {
+   "pubkey": "So11111111111111111111111111111111111111112",
+   "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+   "lamports": 1831395412296,
+   "data_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+   "executable": false,
+   "rent_epoch": 9223372036854775807,
+   "absent": false
+  }
+ }
+}

@@ -1,0 +1,1054 @@
+{
+ "dev_wallets_followed": {
+  "n_creators_total": 743,
+  "n_creators_with_ge2_tokens": 203,
+  "positions_on_repeat_creators": 1391,
+  "pnl_sol_on_repeat_creators": 223.609004222,
+  "top": [
+   {
+    "creator": "6FGsiDL3GAFQ3duWJMakqcjKqC2n69XooYjGU2YpCR5M",
+    "tokens": 70,
+    "slot0": 56,
+    "pnl_sol": -2.411,
+    "also_attempted_not_bought": 10
+   },
+   {
+    "creator": "29yFzeBZgxf5zqrAkKXwgZtQehRf4pL8WbV2nRJikbw8",
+    "tokens": 63,
+    "slot0": 42,
+    "pnl_sol": 11.11,
+    "also_attempted_not_bought": 37
+   },
+   {
+    "creator": "bwamJzztZsepfkteWRChggmXuiiCQvpLqPietdNfSXa",
+    "tokens": 53,
+    "slot0": 1,
+    "pnl_sol": 16.54,
+    "also_attempted_not_bought": 76
+   },
+   {
+    "creator": "D9gQ6RhKEpnobPBUdWY5bPQt2p3zGk3iVz6ChpUi2ArA",
+    "tokens": 52,
+    "slot0": 38,
+    "pnl_sol": 3.502,
+    "also_attempted_not_bought": 17
+   },
+   {
+    "creator": "6gAgy3F1tLxeBWb8UhGEnmXYVRoaz3w1Lzv6APyhfoHk",
+    "tokens": 44,
+    "slot0": 36,
+    "pnl_sol": 3.493,
+    "also_attempted_not_bought": 12
+   },
+   {
+    "creator": "dtrzJPj7yDdvm6eRqBAgxsK2sMJeD9HhBEBB3XMedXy",
+    "tokens": 39,
+    "slot0": 33,
+    "pnl_sol": 0.206,
+    "also_attempted_not_bought": 12
+   },
+   {
+    "creator": "8NJ7Ujpji8uMF2675mqaTSEm2DCbfJA7fiRKtiaqkaLN",
+    "tokens": 38,
+    "slot0": 29,
+    "pnl_sol": 9.228,
+    "also_attempted_not_bought": 28
+   },
+   {
+    "creator": "AcU7BK4Ec6WLx9nxXA4Dtx6E6S2MqCwratn1WjxsX3ae",
+    "tokens": 37,
+    "slot0": 33,
+    "pnl_sol": 0.633,
+    "also_attempted_not_bought": 9
+   },
+   {
+    "creator": "F5XvCe4233m6mHRbkkq2ZsFvqrPAnRrDBExeQy2fwagQ",
+    "tokens": 26,
+    "slot0": 17,
+    "pnl_sol": -7.866,
+    "also_attempted_not_bought": 26
+   },
+   {
+    "creator": "6ePbEvTDFGPembAtY1vwLF4CWbTWKFisUE2G2k53tHHw",
+    "tokens": 25,
+    "slot0": 15,
+    "pnl_sol": 4.161,
+    "also_attempted_not_bought": 12
+   },
+   {
+    "creator": "6ujZxnphRxTqveaQtLAQHFoWz16xhLWZbTijcgZN4fRp",
+    "tokens": 24,
+    "slot0": 15,
+    "pnl_sol": 14.298,
+    "also_attempted_not_bought": 27
+   },
+   {
+    "creator": "ENskGQev2bXPjaCYPV9bUcPLv3635Y18BWzLN95x4soC",
+    "tokens": 24,
+    "slot0": 18,
+    "pnl_sol": 4.83,
+    "also_attempted_not_bought": 19
+   },
+   {
+    "creator": "CzbN6T1gKkKutvuPXcxNmV8FLqzjsDWebWmg9o8e2ZbU",
+    "tokens": 23,
+    "slot0": 16,
+    "pnl_sol": 4.301,
+    "also_attempted_not_bought": 20
+   },
+   {
+    "creator": "8HeDT75s5g4CtCimH5B5nySqCiQhtWii8UnZhxBtFo38",
+    "tokens": 22,
+    "slot0": 17,
+    "pnl_sol": 13.116,
+    "also_attempted_not_bought": 20
+   },
+   {
+    "creator": "7ZAv8MpN4ZucotcpSbj3xmLBwryx4UYJWkygmNUYx5qm",
+    "tokens": 21,
+    "slot0": 19,
+    "pnl_sol": -1.173,
+    "also_attempted_not_bought": 8
+   },
+   {
+    "creator": "B4tWmhfCBLvRYugPcu6bgP36DVweLc457pywc1a3QJju",
+    "tokens": 20,
+    "slot0": 18,
+    "pnl_sol": -1.185,
+    "also_attempted_not_bought": 1
+   },
+   {
+    "creator": "4HXb7ivgvjbHC3TBesmmD9LovH8tmTv9DZsq12GMvEpU",
+    "tokens": 19,
+    "slot0": 16,
+    "pnl_sol": 2.069,
+    "also_attempted_not_bought": 8
+   },
+   {
+    "creator": "GuAKE5EgK7Au7EARH81oHrWjJvvg2Axf9AVNMpt7yEzH",
+    "tokens": 19,
+    "slot0": 18,
+    "pnl_sol": 6.178,
+    "also_attempted_not_bought": 15
+   },
+   {
+    "creator": "Ce8xX6ixypbvDauod3mTGwxowbDpqurpha3rqANpVaTM",
+    "tokens": 18,
+    "slot0": 1,
+    "pnl_sol": -4.415,
+    "also_attempted_not_bought": 13
+   },
+   {
+    "creator": "DRY2uEb6niBnbyN9kUv3HMiDAZKZ4jhjbJDLJv5jna47",
+    "tokens": 16,
+    "slot0": 10,
+    "pnl_sol": 1.299,
+    "also_attempted_not_bought": 5
+   },
+   {
+    "creator": "8AcZBvDXSwayFvAy8sb5ZD3PwqVHbnwNb2F3Fp2pdQmt",
+    "tokens": 15,
+    "slot0": 12,
+    "pnl_sol": 0.381,
+    "also_attempted_not_bought": 1
+   },
+   {
+    "creator": "HF2EGxkKXRhdR93ZN5fY925PpecZDwRfKwhag6mvFMLW",
+    "tokens": 15,
+    "slot0": 11,
+    "pnl_sol": 3.153,
+    "also_attempted_not_bought": 9
+   },
+   {
+    "creator": "4n6XhGZV4itbUwg6yU7xWTqmtH3mzAuQBBD7KK8LFn5s",
+    "tokens": 14,
+    "slot0": 14,
+    "pnl_sol": 2.272,
+    "also_attempted_not_bought": 1
+   },
+   {
+    "creator": "FiwwHe2obYsFoxprUXRWdAgHxMfKwK7ca9YB3g8bmX13",
+    "tokens": 14,
+    "slot0": 8,
+    "pnl_sol": 12.796,
+    "also_attempted_not_bought": 19
+   },
+   {
+    "creator": "BvgE1K46Hd4g5vbeoy1GXfDdvvLZUmELa4WASKjG8skm",
+    "tokens": 13,
+    "slot0": 11,
+    "pnl_sol": -0.411,
+    "also_attempted_not_bought": 7
+   },
+   {
+    "creator": "HXuuXP9ZNn7WGaKKqiAcX5473TeyXb91afB7mKkRvCF8",
+    "tokens": 13,
+    "slot0": 12,
+    "pnl_sol": -1.007,
+    "also_attempted_not_bought": 2
+   },
+   {
+    "creator": "Aqje5DsN4u2PHmQxGF9PKfpsDGwQRCBhWeLKHCFhSMXk",
+    "tokens": 13,
+    "slot0": 8,
+    "pnl_sol": 3.431,
+    "also_attempted_not_bought": 32
+   },
+   {
+    "creator": "C2TFeiRyzzApUxvjrfaXF1RLfad2SfaHvSqGaEPmmxfv",
+    "tokens": 12,
+    "slot0": 10,
+    "pnl_sol": 1.074,
+    "also_attempted_not_bought": 8
+   },
+   {
+    "creator": "8YcbyX92UHTU23HZv3ccP9o13qibErQkKaUjoxqxd7SJ",
+    "tokens": 11,
+    "slot0": 10,
+    "pnl_sol": 2.068,
+    "also_attempted_not_bought": 12
+   },
+   {
+    "creator": "9aztChMYbsF5HRFG2ECkjfEdHHZChB1b3tRHQ2TPgKjv",
+    "tokens": 10,
+    "slot0": 3,
+    "pnl_sol": -2.359,
+    "also_attempted_not_bought": 6
+   },
+   {
+    "creator": "9KPMHW2FuTrHBkPa8YQb2PR58V2KQcBXvyM21AFXvhQV",
+    "tokens": 9,
+    "slot0": 7,
+    "pnl_sol": -0.156,
+    "also_attempted_not_bought": 1
+   },
+   {
+    "creator": "FaBGrHWjcJ8vKnbgUtsdpZjvF7YAAajtQTWmmEHiKtQr",
+    "tokens": 9,
+    "slot0": 7,
+    "pnl_sol": -2.679,
+    "also_attempted_not_bought": 13
+   },
+   {
+    "creator": "GeUnv1jmtviRbR7Gu1JnXSGkUMUgFVBHuEVQVpTaUX1W",
+    "tokens": 9,
+    "slot0": 0,
+    "pnl_sol": 3.38,
+    "also_attempted_not_bought": 7
+   },
+   {
+    "creator": "4devFPRkWUTknomCHr1uMbfJLn111nKB3GDjH811JP4L",
+    "tokens": 9,
+    "slot0": 7,
+    "pnl_sol": 1.135,
+    "also_attempted_not_bought": 2
+   },
+   {
+    "creator": "5pUgxQGgX36GyV5BdsBNRAw9JxJ6Br4UVddJmJ3sumhc",
+    "tokens": 8,
+    "slot0": 6,
+    "pnl_sol": 0.416,
+    "also_attempted_not_bought": 3
+   },
+   {
+    "creator": "FTuqW6J148wdknkPvm2EVSJ1EFt4aDhjAYzv6rdjuCRi",
+    "tokens": 8,
+    "slot0": 4,
+    "pnl_sol": -0.108,
+    "also_attempted_not_bought": 1
+   },
+   {
+    "creator": "AKtRfNN7anBbCiPMr5CwHxAuCiqKgpWem9DhZpu27maR",
+    "tokens": 8,
+    "slot0": 6,
+    "pnl_sol": 1.401,
+    "also_attempted_not_bought": 0
+   },
+   {
+    "creator": "8inTY66csRNgKNtGhqGhd4odAV2VeJBDcRVuF7UE3Eeh",
+    "tokens": 8,
+    "slot0": 7,
+    "pnl_sol": 8.636,
+    "also_attempted_not_bought": 0
+   },
+   {
+    "creator": "DKfDdLy9JYA2gpoSmxzPmmT57FmTe6uzTmpEk6hyjPhR",
+    "tokens": 8,
+    "slot0": 6,
+    "pnl_sol": 0.193,
+    "also_attempted_not_bought": 1
+   },
+   {
+    "creator": "FFdBLYqL9rs5fUT38ArE8GV2L3BziEgG5LJUu6sshfkF",
+    "tokens": 8,
+    "slot0": 2,
+    "pnl_sol": 1.983,
+    "also_attempted_not_bought": 2
+   },
+   {
+    "creator": "ArCHDw5sAhxEiTrdQhzWFVJZZbsEwoJoYV55CmaC5AbY",
+    "tokens": 7,
+    "slot0": 6,
+    "pnl_sol": 0.531,
+    "also_attempted_not_bought": 2
+   },
+   {
+    "creator": "GT5au36AvFTxc4yfRHh1dMWkLtsxDRHz2VW5MmvcKjM7",
+    "tokens": 7,
+    "slot0": 4,
+    "pnl_sol": 2.187,
+    "also_attempted_not_bought": 4
+   },
+   {
+    "creator": "EUA3BRvTAWPKEcxhm7tCEppuNoevSBMCfKLaXAiAPNKA",
+    "tokens": 7,
+    "slot0": 5,
+    "pnl_sol": 0.779,
+    "also_attempted_not_bought": 5
+   },
+   {
+    "creator": "GpTXmkdvrTajqkzX1fBmC4BUjSboF9dHgfnqPqj8WAc4",
+    "tokens": 7,
+    "slot0": 1,
+    "pnl_sol": -2.898,
+    "also_attempted_not_bought": 6
+   },
+   {
+    "creator": "95ZCf3jKMHeFYvPXVZW3Ek6AEPDyjebosqnc7eNioVMo",
+    "tokens": 7,
+    "slot0": 5,
+    "pnl_sol": 0.367,
+    "also_attempted_not_bought": 5
+   },
+   {
+    "creator": "GH9yk8vgFvHnAD8JZqXxr3hBN1Lr1mJ9NPzrP5mVqiJe",
+    "tokens": 6,
+    "slot0": 2,
+    "pnl_sol": -1.324,
+    "also_attempted_not_bought": 12
+   },
+   {
+    "creator": "2griikJDBj2uJnjZ47s86tRn1XVTrLu2hMGS5UZto4sf",
+    "tokens": 6,
+    "slot0": 6,
+    "pnl_sol": -1.103,
+    "also_attempted_not_bought": 4
+   },
+   {
+    "creator": "5htGpHK2oV9g2BcDqLdRBqjCLdy8mc3fsESfR5DU73eM",
+    "tokens": 6,
+    "slot0": 2,
+    "pnl_sol": 3.088,
+    "also_attempted_not_bought": 14
+   },
+   {
+    "creator": "3hWXW8BJoy1awjywwebcRgyLvKqNqjC7yxEMfzu6UYfd",
+    "tokens": 6,
+    "slot0": 4,
+    "pnl_sol": -0.963,
+    "also_attempted_not_bought": 2
+   },
+   {
+    "creator": "G7NvZKjoVqBDWciSYtWWgUPB7DA1iJavdvH5jty2FAmM",
+    "tokens": 6,
+    "slot0": 2,
+    "pnl_sol": -0.985,
+    "also_attempted_not_bought": 2
+   },
+   {
+    "creator": "7moqFjvm2MwAiMtCZoqYoTAPzRBxxMRT2ddyHThQuWjr",
+    "tokens": 6,
+    "slot0": 4,
+    "pnl_sol": 2.855,
+    "also_attempted_not_bought": 16
+   },
+   {
+    "creator": "D6bTtoSgLknJ9KrgDFUtB5WpqomrNEjBJipVVRoFh2DC",
+    "tokens": 6,
+    "slot0": 6,
+    "pnl_sol": 0.099,
+    "also_attempted_not_bought": 3
+   },
+   {
+    "creator": "3F9nCiHHY2wA3LH1Aa1Cedjnh7CRRdTeej8JZtekQMSP",
+    "tokens": 6,
+    "slot0": 4,
+    "pnl_sol": 0.151,
+    "also_attempted_not_bought": 0
+   },
+   {
+    "creator": "SnA2GNnkvqLFvNmQaUHBobfjFHCqA4LdZnUFiP1D15A",
+    "tokens": 6,
+    "slot0": 1,
+    "pnl_sol": 0.157,
+    "also_attempted_not_bought": 15
+   },
+   {
+    "creator": "HhC5HDu5NJKxucYCUjPJqzVi4yEDNune7rg7XnK2QZ8P",
+    "tokens": 6,
+    "slot0": 6,
+    "pnl_sol": -0.039,
+    "also_attempted_not_bought": 2
+   },
+   {
+    "creator": "DJQwtiowTJmAvAu4vhCaFgPiS3nnKD5r5agZgBQEdHK2",
+    "tokens": 5,
+    "slot0": 3,
+    "pnl_sol": -0.377,
+    "also_attempted_not_bought": 0
+   },
+   {
+    "creator": "9PwMQak8LFpPq1pM9udpjZgJAGZe2GuztjVpmhngXg27",
+    "tokens": 5,
+    "slot0": 4,
+    "pnl_sol": -0.749,
+    "also_attempted_not_bought": 0
+   },
+   {
+    "creator": "8BGiMZjg3wLB5DjohecUPaBisCH6GBFrMLi1kb2eSfHS",
+    "tokens": 5,
+    "slot0": 4,
+    "pnl_sol": -0.321,
+    "also_attempted_not_bought": 3
+   },
+   {
+    "creator": "BCyNgSB1njYWrjHubBc56UXqDqzc4ixk8UHPhGbTQ5aQ",
+    "tokens": 5,
+    "slot0": 2,
+    "pnl_sol": 4.697,
+    "also_attempted_not_bought": 11
+   },
+   {
+    "creator": "4QwJ4AXMtSjnCwgM9kiDpsGtXmjEd3hAVRkDg3o3bDQs",
+    "tokens": 5,
+    "slot0": 3,
+    "pnl_sol": 13.122,
+    "also_attempted_not_bought": 5
+   }
+  ]
+ },
+ "whale_wallets_followed_via_0x1c_0x22": {
+  "n": 82,
+  "top": [
+   {
+    "wallet": "ardinRsN1mNYVeoJWTBsWeYeXvuR9UUDGMsCDKpb6AT",
+    "attempt_copies": 656,
+    "landed": 0
+   },
+   {
+    "wallet": "4vw54BmAogeRV3vPKWyFet5yf8DTLcREzdSzx4rw9Ud9",
+    "attempt_copies": 423,
+    "landed": 0
+   },
+   {
+    "wallet": "CyaE1VxvBrahnPWkqm5VsdCvyS2QmNht2UFrKJHga54o",
+    "attempt_copies": 397,
+    "landed": 1
+   },
+   {
+    "wallet": "Bi4rd5FH5bYEN8scZ7wevxNZyNmKHdaBcvewdPFxYdLt",
+    "attempt_copies": 256,
+    "landed": 1
+   },
+   {
+    "wallet": "ACTbvbNm5qTLuofNRPxFPMtHAAtdH1CtzhCZatYHy831",
+    "attempt_copies": 248,
+    "landed": 2
+   },
+   {
+    "wallet": "G4ZWrLSqLp5kk8b2KVDafRH3ymv1FvjkpHKiyDbaRp5M",
+    "attempt_copies": 221,
+    "landed": 1
+   },
+   {
+    "wallet": "VJSDW6S74YXR4rRR9P4xwhMvLZJQMhrUb8XMFirUsy1",
+    "attempt_copies": 197,
+    "landed": 1
+   },
+   {
+    "wallet": "4BdKaxN8G6ka4GYtQQWk4G4dZRUTX2vQH9GcXdBREFUk",
+    "attempt_copies": 164,
+    "landed": 0
+   },
+   {
+    "wallet": "suqh5sHtr8HyJ7q8scBimULPkPpA557prMG47xCHQfK",
+    "attempt_copies": 156,
+    "landed": 0
+   },
+   {
+    "wallet": "FxN3VZ4BosL5urG2yoeQ156JSdmavm9K5fdLxjkPmaMR",
+    "attempt_copies": 151,
+    "landed": 0
+   },
+   {
+    "wallet": "2fg5QD1eD7rzNNCsvnhmXFm5hqNgwTTG8p7kQ6f3rx6f",
+    "attempt_copies": 149,
+    "landed": 0
+   },
+   {
+    "wallet": "7NAd2EpYGGeFofpyvgehSXhH5vg6Ry6VRMW2Y6jiqCu1",
+    "attempt_copies": 145,
+    "landed": 0
+   },
+   {
+    "wallet": "831yhv67QpKqLBJjbmw2xoDUeeFHGUx8RnuRj9imeoEs",
+    "attempt_copies": 122,
+    "landed": 1
+   },
+   {
+    "wallet": "8MaVa9kdt3NW4Q5HyNAm1X5LbR8PQRVDc1W8NMVK88D5",
+    "attempt_copies": 104,
+    "landed": 2
+   },
+   {
+    "wallet": "CwUHN4zTn5wiEYoZjsP4FrDvAT9heDWewCTQjhgwhJqS",
+    "attempt_copies": 94,
+    "landed": 1
+   },
+   {
+    "wallet": "7E4iMy954ZK1JNseXNofZPZ99d1KLXtNCHL2UtCNLtmv",
+    "attempt_copies": 93,
+    "landed": 0
+   },
+   {
+    "wallet": "4euyaqBe45J5dniAcNARERUo7B1wG96riG21sEpNndfU",
+    "attempt_copies": 88,
+    "landed": 1
+   },
+   {
+    "wallet": "4k92XBen2ofaTYi5ntXX9TVjMPgFaaZRK5K8UmtLKqez",
+    "attempt_copies": 82,
+    "landed": 0
+   },
+   {
+    "wallet": "B32QbbdDAyhvUQzjcaM5j6ZVKwjCxAwGH5Xgvb9SJqnC",
+    "attempt_copies": 78,
+    "landed": 1
+   },
+   {
+    "wallet": "G41Np2aM5W89h7ygwfu4nhhXjdLsyAmedm4mtwdxTsr5",
+    "attempt_copies": 76,
+    "landed": 0
+   },
+   {
+    "wallet": "6S8GezkxYUfZy9JPtYnanbcZTMB87Wjt1qx3c6ELajKC",
+    "attempt_copies": 72,
+    "landed": 0
+   },
+   {
+    "wallet": "Fyr3eVTySpfyczEzUFcJ3SPtEKRwWKhxsmAWLghwP3FL",
+    "attempt_copies": 70,
+    "landed": 0
+   },
+   {
+    "wallet": "BQVz7fQ1WsQmSTMY3umdPEPPTm1sdcBcX9sP7o6kPRmB",
+    "attempt_copies": 69,
+    "landed": 0
+   },
+   {
+    "wallet": "4yo9CUuTBbds9NFhZd4MzPiZZkUvveXdTnAH8qMsE8ku",
+    "attempt_copies": 68,
+    "landed": 0
+   },
+   {
+    "wallet": "BCagckXeMChUKrHEd6fKFA1uiWDtcmCXMsqaheLiUPJd",
+    "attempt_copies": 64,
+    "landed": 0
+   },
+   {
+    "wallet": "93kk52HkrH5pHEPyb2KM62mP4cWA1N5DaSgBgDzA2uT9",
+    "attempt_copies": 62,
+    "landed": 0
+   },
+   {
+    "wallet": "DYAn4XpAkN5mhiXkRB7dGq4Jadnx6XYgu8L5b3WGhbrt",
+    "attempt_copies": 57,
+    "landed": 0
+   },
+   {
+    "wallet": "HT5EVAzfn1CzBqbWtVKcC9CRdexcemactNQNt7tM7rSc",
+    "attempt_copies": 56,
+    "landed": 0
+   },
+   {
+    "wallet": "8DgVVtnNZQRKu4Cx6xeAMTukUHMTE3f2Cqb1wMzJ9beU",
+    "attempt_copies": 50,
+    "landed": 1
+   },
+   {
+    "wallet": "BAr5csYtpWoNpwhUjixX7ZPHXkUciFZzjBp9uNxZXJPh",
+    "attempt_copies": 50,
+    "landed": 1
+   },
+   {
+    "wallet": "6qudAN2kV8mtCcYJxb5QQ6Vr15itdHHdeVbYm99NKMhy",
+    "attempt_copies": 50,
+    "landed": 0
+   },
+   {
+    "wallet": "Gf2wYM2k5ojfPzN5Uqi3mbP1nWEdZhhzMyDBsKrHA3kC",
+    "attempt_copies": 49,
+    "landed": 0
+   },
+   {
+    "wallet": "Hw5UKBU5k3YudnGwaykj5E8cYUidNMPuEewRRar5Xoc7",
+    "attempt_copies": 41,
+    "landed": 1
+   },
+   {
+    "wallet": "71PCu3E4JP5RDBoY6wJteqzxkKNXLyE1byg5BTAL9UtQ",
+    "attempt_copies": 41,
+    "landed": 1
+   },
+   {
+    "wallet": "F9zT1F46HAoPanR4NC1Yw7TyP8Z9tCavTe48mrzK7aN4",
+    "attempt_copies": 41,
+    "landed": 1
+   },
+   {
+    "wallet": "fkDZvdMfXUyrUTahc2LSdPLpwcVRukS83atNGzGSZJG",
+    "attempt_copies": 41,
+    "landed": 0
+   },
+   {
+    "wallet": "DXUDwz9Wu5sSiomqRYkpiB95MrBuxLDRYSNXvCPDnGCM",
+    "attempt_copies": 41,
+    "landed": 0
+   },
+   {
+    "wallet": "D1qxDozP9EZaZvqwNVyB8pHDTTrSRcTEs1JXkLhpfDAC",
+    "attempt_copies": 40,
+    "landed": 0
+   },
+   {
+    "wallet": "4nwfXw7n98jEQn93VWY7Cuf1jnn1scHXuXCPGVYS9k6T",
+    "attempt_copies": 40,
+    "landed": 0
+   },
+   {
+    "wallet": "BCrTEXmWutwPz8qv6w1S5gDbaLnSLpXKM5kSGVWyyfxu",
+    "attempt_copies": 40,
+    "landed": 0
+   },
+   {
+    "wallet": "Fr9B91h3MrqghrH1pfdw3RTAi34TJckcQMp25EKnXVxo",
+    "attempt_copies": 40,
+    "landed": 0
+   },
+   {
+    "wallet": "FAicXNV5FVqtfbpn4Zccs71XcfGeyxBSGbqLDyDJZjke",
+    "attempt_copies": 40,
+    "landed": 0
+   },
+   {
+    "wallet": "ETRm9JSMa4zCTy6G3XFkvAzAYrEBi9qK85XTmZHTmRyE",
+    "attempt_copies": 40,
+    "landed": 0
+   },
+   {
+    "wallet": "HQMsv1Dxb72zWq1Xn63pzm1RKShjetsguWr87UZuA1wG",
+    "attempt_copies": 40,
+    "landed": 0
+   },
+   {
+    "wallet": "6nJnkchpyL6NCk9HZHEAoRjiWozRpzPLN6XhsRD7nhro",
+    "attempt_copies": 40,
+    "landed": 0
+   },
+   {
+    "wallet": "LDFgr2fiFPFtsdRHLvQAYi1F99EKPHkZLNhPHZQScsk",
+    "attempt_copies": 40,
+    "landed": 0
+   },
+   {
+    "wallet": "GZ1yiJKTq8Mc6RiY2WQrzph8wJcizSLGgyhr4RSgnuUo",
+    "attempt_copies": 37,
+    "landed": 0
+   },
+   {
+    "wallet": "3jdpnZekcUM9qbSUQdRJJTPYH5pktLXFAox68aMZPrsX",
+    "attempt_copies": 25,
+    "landed": 0
+   },
+   {
+    "wallet": "DVMkhiQe1D8yenuEgsW44NjRn9LfVQjGEpZcez5x7Mff",
+    "attempt_copies": 25,
+    "landed": 0
+   },
+   {
+    "wallet": "ApRnQN2HkbCn7W2WWiT2FEKvuKJp9LugRyAE1a9Hdz1",
+    "attempt_copies": 25,
+    "landed": 0
+   },
+   {
+    "wallet": "4kQcRBfWoFugrHUe4pNZtQBvLzNGhmbEAd9EvUHT9mUv",
+    "attempt_copies": 24,
+    "landed": 0
+   },
+   {
+    "wallet": "7Sr5FKdYmHQq2kcXisHMMBU6jbnaKqFwiC7dAtFU7Ux4",
+    "attempt_copies": 24,
+    "landed": 0
+   },
+   {
+    "wallet": "AuPp4YTMTyqxYXQnHc5KUc6pUuCSsHQpBJhgnD45yqrf",
+    "attempt_copies": 21,
+    "landed": 1
+   },
+   {
+    "wallet": "JEBy7VuMsCqZDdprhmUNjB1MHTmt5dUFDeMXytbhTLdR",
+    "attempt_copies": 21,
+    "landed": 1
+   },
+   {
+    "wallet": "9ka4JNe8ExUzfbLhhizUvw6p2FVdppezjmPMcKjbMiMz",
+    "attempt_copies": 21,
+    "landed": 0
+   },
+   {
+    "wallet": "BNnN2MqfWLvgThYBsv6v8JQaYZXYKYahC5YCy27Ct1cX",
+    "attempt_copies": 20,
+    "landed": 0
+   },
+   {
+    "wallet": "3BLjRcxWGtR7WRshJ3hL25U3RjWr5Ud98wMcczQqk4Ei",
+    "attempt_copies": 20,
+    "landed": 0
+   },
+   {
+    "wallet": "G4zaaemvziS1SjCY3EorVDQVAPutFzh619VQmMGkLDEy",
+    "attempt_copies": 20,
+    "landed": 0
+   },
+   {
+    "wallet": "4SbDMrX8Zfj7qZtRKTBSQEavPkc7BP1kiJfT2f3dn8RL",
+    "attempt_copies": 20,
+    "landed": 0
+   },
+   {
+    "wallet": "BU99XYHSueULuTN3V3GuTfmXXWgNCrQXWwNsw9Ku1MPk",
+    "attempt_copies": 20,
+    "landed": 0
+   },
+   {
+    "wallet": "99xnE2zEFi8YhmKDaikc1EvH6ELTQJppnqUwMzmpLXrs",
+    "attempt_copies": 20,
+    "landed": 0
+   },
+   {
+    "wallet": "BZxtqKj99iYqDZFPxiXtEsCq9ffWPLkFuTkbW4LW23EF",
+    "attempt_copies": 20,
+    "landed": 0
+   },
+   {
+    "wallet": "5B79fMkcFeRTiwm7ehsZsFiKsC7m7n1Bgv9yLxPp9q2X",
+    "attempt_copies": 17,
+    "landed": 0
+   },
+   {
+    "wallet": "BprdjjAzFLoS2gVJqUVR1pdJpwCacNK4kctLTiMmcdSh",
+    "attempt_copies": 17,
+    "landed": 0
+   },
+   {
+    "wallet": "J9TYAsWWidbrcZybmLSfrLzryANf4CgJBLdvwdGuC8MB",
+    "attempt_copies": 17,
+    "landed": 0
+   },
+   {
+    "wallet": "CgaA9a1JwAXJyfHuvZ7VW8YfTVRkdiT5mjBBSKcg7Rz5",
+    "attempt_copies": 17,
+    "landed": 0
+   },
+   {
+    "wallet": "8k7XRwWbcgmZXFJ7Fmpa2p4AnPT8za3LC74WySC76Goo",
+    "attempt_copies": 16,
+    "landed": 0
+   },
+   {
+    "wallet": "GijFWw4oNyh9ko3FaZforNsi3jk6wDovARpkKahPD4o5",
+    "attempt_copies": 16,
+    "landed": 0
+   },
+   {
+    "wallet": "2Xjizmu5FwVX36JyVGcWMDaNoQN1VWU25tz1TFk24nd7",
+    "attempt_copies": 16,
+    "landed": 0
+   },
+   {
+    "wallet": "a16ZRRPYzkCgED9ECcFd9vdrFzW775Z2DqmAEsSZDGE",
+    "attempt_copies": 16,
+    "landed": 0
+   },
+   {
+    "wallet": "sAdNbe1cKNMDqDsa4npB3TfL62T14uAo2MsUQfLvzLT",
+    "attempt_copies": 16,
+    "landed": 0
+   },
+   {
+    "wallet": "BsvjGudtAhqR5YyiZ129KwQK2tugm6u78XvgULAJpTic",
+    "attempt_copies": 16,
+    "landed": 0
+   },
+   {
+    "wallet": "Aemby6yXpjA8CzFoq7cDbgPah5iuTgdnmLt8rFHBTUi8",
+    "attempt_copies": 13,
+    "landed": 0
+   },
+   {
+    "wallet": "Hn2MNLTuPyjJdvLusDUV8nMBxykYHez2cjMdBajWmiRJ",
+    "attempt_copies": 12,
+    "landed": 0
+   },
+   {
+    "wallet": "2zBWFYhhi28vSbhPpSjJpQYaceTKxiCL2j6zLq8ockTn",
+    "attempt_copies": 12,
+    "landed": 1
+   },
+   {
+    "wallet": "Cvnk6o8QEBceac3ARf5Wdjj6n9RDuZ1bCDx7gRC4hHWt",
+    "attempt_copies": 12,
+    "landed": 0
+   },
+   {
+    "wallet": "8fSnLTnRViK83dDesivTsPx2wiRhwti9xoafeMGjEyLJ",
+    "attempt_copies": 12,
+    "landed": 0
+   },
+   {
+    "wallet": "5B52w1ZW9tuwUduueP5J7HXz5AcGfruGoX6YoAudvyxG",
+    "attempt_copies": 12,
+    "landed": 0
+   },
+   {
+    "wallet": "EqymVP8KbeByHFiMWb1hfikoSHKxLrz6AsdWH4L17Jp5",
+    "attempt_copies": 12,
+    "landed": 0
+   },
+   {
+    "wallet": "2hN82SXLUffhG3vxpezRmae1sGrCBMqHHBDxjmjpagqk",
+    "attempt_copies": 8,
+    "landed": 0
+   },
+   {
+    "wallet": "CGAZ8ysbcmc6a14uYRqDJfnQvjRF4fVSZBYiTsZgRwcH",
+    "attempt_copies": 8,
+    "landed": 0
+   },
+   {
+    "wallet": "Q4J6vefnKFmg5gAxGwnhthk5sewKDpnC8YNLD7Lv9ng",
+    "attempt_copies": 8,
+    "landed": 0
+   }
+  ]
+ },
+ "cutin_largest_prior_buyer_top": [
+  [
+   "57stAMFvwctAjkBS76RXGoK4QKyS1QoxbGMbzFFe4DyZ",
+   35
+  ],
+  [
+   "VJSDW6S74YXR4rRR9P4xwhMvLZJQMhrUb8XMFirUsy1",
+   24
+  ],
+  [
+   "JDd3hy3gQn2V982mi1zqhNqUw1GfV2UL6g76STojCJPN",
+   20
+  ],
+  [
+   "ACTbvbNm5qTLuofNRPxFPMtHAAtdH1CtzhCZatYHy831",
+   19
+  ],
+  [
+   "3h65MmPZksoKKyEpEjnWU2Yk2iYT5oZDNitGy5cTaxoE",
+   14
+  ],
+  [
+   "6FGsiDL3GAFQ3duWJMakqcjKqC2n69XooYjGU2YpCR5M",
+   12
+  ],
+  [
+   "J9TYAsWWidbrcZybmLSfrLzryANf4CgJBLdvwdGuC8MB",
+   12
+  ],
+  [
+   "5hAgYC8TJCcEZV7LTXAzkTrm7YL29YXyQQJPCNrG84zM",
+   12
+  ],
+  [
+   "GG8hd6XKsDjLpviYEyt3EKaZs8WXmZ86uqVto6zVmsjt",
+   10
+  ],
+  [
+   "Hw5UKBU5k3YudnGwaykj5E8cYUidNMPuEewRRar5Xoc7",
+   9
+  ],
+  [
+   "G4ZWrLSqLp5kk8b2KVDafRH3ymv1FvjkpHKiyDbaRp5M",
+   9
+  ],
+  [
+   "2ksQ77e9e5SS6VA6poanRGWfkU3R4R5wZnptbJHb2nx9",
+   9
+  ],
+  [
+   "8DgVVtnNZQRKu4Cx6xeAMTukUHMTE3f2Cqb1wMzJ9beU",
+   8
+  ],
+  [
+   "a16ZRRPYzkCgED9ECcFd9vdrFzW775Z2DqmAEsSZDGE",
+   8
+  ],
+  [
+   "5L7aqweEkQWzogyyqi1xs2oU2ePseSXQnpnxYrg2aBUD",
+   6
+  ],
+  [
+   "9gnJFS3LDgG2Hu9rqt5nA6zwadDNGSiwWBjrqjAhna2X",
+   6
+  ],
+  [
+   "6gAgy3F1tLxeBWb8UhGEnmXYVRoaz3w1Lzv6APyhfoHk",
+   6
+  ],
+  [
+   "29yFzeBZgxf5zqrAkKXwgZtQehRf4pL8WbV2nRJikbw8",
+   5
+  ],
+  [
+   "CwUHN4zTn5wiEYoZjsP4FrDvAT9heDWewCTQjhgwhJqS",
+   5
+  ],
+  [
+   "4vw54BmAogeRV3vPKWyFet5yf8DTLcREzdSzx4rw9Ud9",
+   5
+  ],
+  [
+   "JEBy7VuMsCqZDdprhmUNjB1MHTmt5dUFDeMXytbhTLdR",
+   5
+  ],
+  [
+   "TWiNYzgnpqKYePVgLxZ3W6epLg7FbC4KmGZZ1S93oms",
+   5
+  ],
+  [
+   "3VwmH9qYgqSSunvX1qQ3YNVMGsm4wnB6UYveH15hXK1Q",
+   5
+  ],
+  [
+   "6qudAN2kV8mtCcYJxb5QQ6Vr15itdHHdeVbYm99NKMhy",
+   5
+  ],
+  [
+   "ardinRsN1mNYVeoJWTBsWeYeXvuR9UUDGMsCDKpb6AT",
+   5
+  ],
+  [
+   "Bjx4Re3qCsK9bRAa6tuEHuKWnBvckvZE6JbQmcwaS6Em",
+   5
+  ],
+  [
+   "8X5pJ2J34ShQDZ1MYMEuKg7UpqFgbsymENB2sbxQMDsE",
+   4
+  ],
+  [
+   "CxgPWvH2GoEDENELne2XKAR2z2Fr4shG2uaeyqZceGve",
+   4
+  ],
+  [
+   "3jdpnZekcUM9qbSUQdRJJTPYH5pktLXFAox68aMZPrsX",
+   4
+  ],
+  [
+   "niggerd597QYedtvjQDVHZTCCGyJrwHNm2i49dkm5zS",
+   4
+  ]
+ ],
+ "cutin_prior_buyer_concentration": {
+  "distinct": 261,
+  "top10_share": 0.2746710526315789,
+  "top50_share": 0.569078947368421
+ },
+ "attempted_not_bought_creators_top": [
+  [
+   "bwamJzztZsepfkteWRChggmXuiiCQvpLqPietdNfSXa",
+   76
+  ],
+  [
+   "29yFzeBZgxf5zqrAkKXwgZtQehRf4pL8WbV2nRJikbw8",
+   37
+  ],
+  [
+   "Aqje5DsN4u2PHmQxGF9PKfpsDGwQRCBhWeLKHCFhSMXk",
+   32
+  ],
+  [
+   "8NJ7Ujpji8uMF2675mqaTSEm2DCbfJA7fiRKtiaqkaLN",
+   28
+  ],
+  [
+   "6ujZxnphRxTqveaQtLAQHFoWz16xhLWZbTijcgZN4fRp",
+   27
+  ],
+  [
+   "F5XvCe4233m6mHRbkkq2ZsFvqrPAnRrDBExeQy2fwagQ",
+   26
+  ],
+  [
+   "CzbN6T1gKkKutvuPXcxNmV8FLqzjsDWebWmg9o8e2ZbU",
+   20
+  ],
+  [
+   "8HeDT75s5g4CtCimH5B5nySqCiQhtWii8UnZhxBtFo38",
+   20
+  ],
+  [
+   "FiwwHe2obYsFoxprUXRWdAgHxMfKwK7ca9YB3g8bmX13",
+   19
+  ],
+  [
+   "ENskGQev2bXPjaCYPV9bUcPLv3635Y18BWzLN95x4soC",
+   19
+  ],
+  [
+   "D9gQ6RhKEpnobPBUdWY5bPQt2p3zGk3iVz6ChpUi2ArA",
+   17
+  ],
+  [
+   "7moqFjvm2MwAiMtCZoqYoTAPzRBxxMRT2ddyHThQuWjr",
+   16
+  ],
+  [
+   "SnA2GNnkvqLFvNmQaUHBobfjFHCqA4LdZnUFiP1D15A",
+   15
+  ],
+  [
+   "GuAKE5EgK7Au7EARH81oHrWjJvvg2Axf9AVNMpt7yEzH",
+   15
+  ],
+  [
+   "5htGpHK2oV9g2BcDqLdRBqjCLdy8mc3fsESfR5DU73eM",
+   14
+  ],
+  [
+   "2bRoascfGCKkRnyZLmzJh7cKpiD45zyEzUmg9XPZzueC",
+   13
+  ],
+  [
+   "Ce8xX6ixypbvDauod3mTGwxowbDpqurpha3rqANpVaTM",
+   13
+  ],
+  [
+   "FaBGrHWjcJ8vKnbgUtsdpZjvF7YAAajtQTWmmEHiKtQr",
+   13
+  ],
+  [
+   "dtrzJPj7yDdvm6eRqBAgxsK2sMJeD9HhBEBB3XMedXy",
+   12
+  ],
+  [
+   "B32QbbdDAyhvUQzjcaM5j6ZVKwjCxAwGH5Xgvb9SJqnC",
+   12
+  ]
+ ]
+}

@@ -1,0 +1,1465 @@
+{
+ "chunk_arithmetic": {
+  "post_balance_equals_keep": {
+   "match": 2647,
+   "mismatch": 0
+  },
+  "grid_keep_k_eq_R_minus_unit_cumP": {
+   "match": 1969,
+   "mismatch": 678,
+   "note": "only defined where the ladder start R is inside the fetched window"
+  },
+  "ladder_groups": 1015,
+  "recovered_P_sequences": [
+   {
+    "mint": "5MCEr4udwC",
+    "venue": "pump_curve",
+    "R": 40261130067043,
+    "n_chunks": 3,
+    "P": [
+     35.0,
+     30.0,
+     30.0
+    ]
+   },
+   {
+    "mint": "9ZSXQ58obd",
+    "venue": "pump_curve",
+    "R": 33678628301633,
+    "n_chunks": 1,
+    "P": [
+     40.0
+    ]
+   },
+   {
+    "mint": "5d5nB4NU6u",
+    "venue": "meteora_LanMV9",
+    "R": 39799261760254,
+    "n_chunks": 8,
+    "P": [
+     15.2,
+     15.2,
+     10.1,
+     10.1,
+     10.1,
+     10.1,
+     10.1,
+     10.1
+    ]
+   },
+   {
+    "mint": "8uGjTZEWxR",
+    "venue": "raydium_cpmm",
+    "R": 25374988273874,
+    "n_chunks": 6,
+    "P": [
+     15.2,
+     15.2,
+     15.2,
+     15.2,
+     15.2,
+     15.2
+    ]
+   },
+   {
+    "mint": "4dcSY1Gsqf",
+    "venue": "pump_curve",
+    "R": 53648430539204,
+    "n_chunks": 5,
+    "P": [
+     17.0,
+     17.0,
+     17.0,
+     17.0,
+     17.0
+    ]
+   },
+   {
+    "mint": "J1Q7h3zU3d",
+    "venue": "pump_curve",
+    "R": 36862988416020,
+    "n_chunks": 1,
+    "P": [
+     35.0
+    ]
+   },
+   {
+    "mint": "DSgjVUFC6N",
+    "venue": "raydium_cpmm",
+    "R": 39117425294380,
+    "n_chunks": 16,
+    "P": [
+     3.1,
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2
+    ]
+   },
+   {
+    "mint": "3ooMdXcxpq",
+    "venue": "pump_curve",
+    "R": 61257992300798,
+    "n_chunks": 5,
+    "P": [
+     40.0,
+     20.0,
+     10.0,
+     10.0,
+     10.0
+    ]
+   },
+   {
+    "mint": "CNqcUFW6U7",
+    "venue": "pump_curve",
+    "R": 54684521909464,
+    "n_chunks": 5,
+    "P": [
+     30.0,
+     17.0,
+     17.0,
+     17.0,
+     17.0
+    ]
+   },
+   {
+    "mint": "CR11LpYgLR",
+    "venue": "meteora_LanMV9",
+    "R": 39100567449625,
+    "n_chunks": 6,
+    "P": [
+     30.9,
+     12.4,
+     12.4,
+     12.4,
+     12.4,
+     12.4
+    ]
+   },
+   {
+    "mint": "35ZaMxZ19o",
+    "venue": "pump_amm",
+    "R": 5359018782508,
+    "n_chunks": 5,
+    "P": [
+     30.0,
+     17.0,
+     17.0,
+     17.0,
+     17.0
+    ]
+   },
+   {
+    "mint": "AW5oqBrzhy",
+    "venue": "pump_curve",
+    "R": 21075027369052,
+    "n_chunks": 5,
+    "P": [
+     30.0,
+     17.0,
+     17.0,
+     17.0,
+     17.0
+    ]
+   },
+   {
+    "mint": "8eUaQPJZdk",
+    "venue": "meteora_LanMV9",
+    "R": 64398368145693,
+    "n_chunks": 5,
+    "P": [
+     17.5,
+     17.5,
+     17.5,
+     17.5,
+     17.5
+    ]
+   },
+   {
+    "mint": "7eQZYRt3dK",
+    "venue": "pump_curve",
+    "R": 66465280806443,
+    "n_chunks": 5,
+    "P": [
+     30.0,
+     17.0,
+     17.0,
+     17.0,
+     17.0
+    ]
+   },
+   {
+    "mint": "8jkhbnbZJj",
+    "venue": "raydium_cpmm",
+    "R": 9089578978206,
+    "n_chunks": 26,
+    "P": [
+     10.3,
+     6.2,
+     6.2,
+     6.2,
+     3.1,
+     3.1,
+     3.1,
+     3.1,
+     3.1,
+     3.1,
+     3.1,
+     3.1,
+     3.1,
+     3.1,
+     3.1,
+     3.1,
+     3.1,
+     3.1,
+     3.1,
+     3.1,
+     3.1,
+     3.1,
+     3.1,
+     3.1,
+     3.1,
+     3.1
+    ]
+   },
+   {
+    "mint": "5nDBQ3kPdB",
+    "venue": "meteora_LanMV9",
+    "R": 34068348158602,
+    "n_chunks": 7,
+    "P": [
+     15.5,
+     12.4,
+     12.4,
+     12.4,
+     12.4,
+     12.4,
+     12.4
+    ]
+   },
+   {
+    "mint": "5nDBQ3kPdB",
+    "venue": "meteora_LanMV9",
+    "R": 41049139370856,
+    "n_chunks": 8,
+    "P": [
+     12.4,
+     12.4,
+     10.3,
+     10.3,
+     12.4,
+     12.4,
+     10.3,
+     10.3
+    ]
+   },
+   {
+    "mint": "HNEJCJwrfa",
+    "venue": "raydium_cpmm",
+    "R": 7200423799401,
+    "n_chunks": 16,
+    "P": [
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2,
+     6.2
+    ]
+   },
+   {
+    "mint": "4t5NameEQf",
+    "venue": "pump_curve",
+    "R": 44256639539191,
+    "n_chunks": 3,
+    "P": [
+     40.0,
+     20.0,
+     20.0
+    ]
+   },
+   {
+    "mint": "EJWS5VM5Vw",
+    "venue": "pump_curve",
+    "R": 68931889885782,
+    "n_chunks": 5,
+    "P": [
+     30.0,
+     17.0,
+     17.0,
+     17.0,
+     17.0
+    ]
+   },
+   {
+    "mint": "75GzVKo3sW",
+    "venue": "pump_curve",
+    "R": 64462740428860,
+    "n_chunks": 1,
+    "P": [
+     60.0
+    ]
+   },
+   {
+    "mint": "DBsp65yQ7R",
+    "venue": "pump_curve",
+    "R": 79323546142441,
+    "n_chunks": 1,
+    "P": [
+     35.0
+    ]
+   },
+   {
+    "mint": "GdKLiiRPZj",
+    "venue": "pump_curve",
+    "R": 44122732805860,
+    "n_chunks": 2,
+    "P": [
+     35.0,
+     60.0
+    ]
+   },
+   {
+    "mint": "9isMJtXQYW",
+    "venue": "pump_curve",
+    "R": 63640411763637,
+    "n_chunks": 2,
+    "P": [
+     35.0,
+     40.0
+    ]
+   },
+   {
+    "mint": "8JzYUyZSPg",
+    "venue": "pump_curve",
+    "R": 32917001733976,
+    "n_chunks": 1,
+    "P": [
+     60.0
+    ]
+   },
+   {
+    "mint": "83CC2cufFW",
+    "venue": "pump_amm",
+    "R": 14023163406626,
+    "n_chunks": 5,
+    "P": [
+     17.0,
+     17.0,
+     17.0,
+     17.0,
+     17.0
+    ]
+   },
+   {
+    "mint": "8FDSooiuTn",
+    "venue": "pump_curve",
+    "R": 32699593592304,
+    "n_chunks": 4,
+    "P": [
+     20.0,
+     20.0,
+     20.0,
+     20.0
+    ]
+   },
+   {
+    "mint": "8UPxYvhB2n",
+    "venue": "pump_curve",
+    "R": 16966792517746,
+    "n_chunks": 3,
+    "P": [
+     40.0,
+     20.0,
+     20.0
+    ]
+   },
+   {
+    "mint": "3K1Qa26iZG",
+    "venue": "pump_curve",
+    "R": 28214573028862,
+    "n_chunks": 2,
+    "P": [
+     40.0,
+     40.0
+    ]
+   },
+   {
+    "mint": "74Ghbz1hHd",
+    "venue": "pump_curve",
+    "R": 53520472554696,
+    "n_chunks": 1,
+    "P": [
+     40.0
+    ]
+   },
+   {
+    "mint": "5Y6N4HkGGD",
+    "venue": "meteora_LanMV9",
+    "R": 35182786475519,
+    "n_chunks": 1,
+    "P": [
+     40.4
+    ]
+   },
+   {
+    "mint": "FJPJt43SRE",
+    "venue": "pump_curve",
+    "R": 14251321656158,
+    "n_chunks": 3,
+    "P": [
+     33.0,
+     40.0,
+     20.0
+    ]
+   },
+   {
+    "mint": "FJPJt43SRE",
+    "venue": "pump_curve",
+    "R": 41582320745124,
+    "n_chunks": 1,
+    "P": [
+     60.0
+    ]
+   },
+   {
+    "mint": "gRfY4V1KcV",
+    "venue": "pump_curve",
+    "R": 50988041647135,
+    "n_chunks": 4,
+    "P": [
+     35.0,
+     17.0,
+     17.0,
+     15.0
+    ]
+   },
+   {
+    "mint": "Gm8PaNUJpx",
+    "venue": "meteora_LanMV9",
+    "R": 108606953907104,
+    "n_chunks": 7,
+    "P": [
+     15.2,
+     12.1,
+     10.1,
+     10.1,
+     10.1,
+     10.1,
+     30.3
+    ]
+   },
+   {
+    "mint": "2RyvUpmYoU",
+    "venue": "pump_curve",
+    "R": 32807920657410,
+    "n_chunks": 2,
+    "P": [
+     40.0,
+     40.0
+    ]
+   },
+   {
+    "mint": "9YYDTDp5dQ",
+    "venue": "pump_curve",
+    "R": 18930007300709,
+    "n_chunks": 5,
+    "P": [
+     30.0,
+     17.0,
+     17.0,
+     17.0,
+     17.0
+    ]
+   },
+   {
+    "mint": "56memkRKmJ",
+    "venue": "pump_curve",
+    "R": 36317543360441,
+    "n_chunks": 2,
+    "P": [
+     40.0,
+     40.0
+    ]
+   },
+   {
+    "mint": "4zCujCJFs4",
+    "venue": "pump_curve",
+    "R": 44060740028462,
+    "n_chunks": 3,
+    "P": [
+     35.0,
+     40.0,
+     20.0
+    ]
+   },
+   {
+    "mint": "9VKb1W62ke",
+    "venue": "meteora_LanMV9",
+    "R": 37593416838400,
+    "n_chunks": 1,
+    "P": [
+     40.4
+    ]
+   },
+   {
+    "mint": "3SmVPqsQdq",
+    "venue": "pump_curve",
+    "R": 42815659077585,
+    "n_chunks": 5,
+    "P": [
+     30.0,
+     17.0,
+     17.0,
+     17.0,
+     17.0
+    ]
+   },
+   {
+    "mint": "9YYDTDp5dQ",
+    "venue": "pump_curve",
+    "R": 20381790880160,
+    "n_chunks": 3,
+    "P": [
+     35.0,
+     30.0,
+     30.0
+    ]
+   },
+   {
+    "mint": "2GKhDUBVwC",
+    "venue": "pump_curve",
+    "R": 31299810946181,
+    "n_chunks": 1,
+    "P": [
+     60.0
+    ]
+   },
+   {
+    "mint": "Hkr8JLki6C",
+    "venue": "pump_curve",
+    "R": 29250124643770,
+    "n_chunks": 5,
+    "P": [
+     30.0,
+     17.0,
+     17.0,
+     17.0,
+     17.0
+    ]
+   },
+   {
+    "mint": "3f2xRjxfQK",
+    "venue": "meteora_LanMV9",
+    "R": 51253013575394,
+    "n_chunks": 5,
+    "P": [
+     30.3,
+     17.2,
+     17.2,
+     17.2,
+     17.2
+    ]
+   },
+   {
+    "mint": "5QWdjYiTn2",
+    "venue": "meteora_LanMV9",
+    "R": 94321130070226,
+    "n_chunks": 4,
+    "P": [
+     41.2,
+     30.9,
+     12.4,
+     12.4
+    ]
+   },
+   {
+    "mint": "JxLhbGevhn",
+    "venue": "pump_curve",
+    "R": 26985178185488,
+    "n_chunks": 2,
+    "P": [
+     35.0,
+     60.0
+    ]
+   },
+   {
+    "mint": "EZtKf6ZN16",
+    "venue": "pump_curve",
+    "R": 24761404344655,
+    "n_chunks": 5,
+    "P": [
+     30.0,
+     17.0,
+     17.0,
+     15.0,
+     15.0
+    ]
+   },
+   {
+    "mint": "EZtKf6ZN16",
+    "venue": "pump_curve",
+    "R": 41906639427062,
+    "n_chunks": 5,
+    "P": [
+     30.0,
+     17.0,
+     17.0,
+     17.0,
+     15.0
+    ]
+   },
+   {
+    "mint": "6DtR92uwdC",
+    "venue": "pump_curve",
+    "R": 82334205509441,
+    "n_chunks": 1,
+    "P": [
+     40.0
+    ]
+   },
+   {
+    "mint": "EZtKf6ZN16",
+    "venue": "pump_curve",
+    "R": 36035946617029,
+    "n_chunks": 2,
+    "P": [
+     40.0,
+     30.0
+    ]
+   },
+   {
+    "mint": "7EmNM97qSY",
+    "venue": "pump_curve",
+    "R": 76095689734564,
+    "n_chunks": 1,
+    "P": [
+     35.0
+    ]
+   },
+   {
+    "mint": "89dMD6Bphb",
+    "venue": "meteora_LanMV9",
+    "R": 71702161830915,
+    "n_chunks": 2,
+    "P": [
+     41.2,
+     41.2
+    ]
+   },
+   {
+    "mint": "F7xSKK5hMX",
+    "venue": "pump_curve",
+    "R": 38271644494008,
+    "n_chunks": 2,
+    "P": [
+     35.0,
+     60.0
+    ]
+   },
+   {
+    "mint": "E9eJQ6xZPJ",
+    "venue": "pump_curve",
+    "R": 37228905882856,
+    "n_chunks": 1,
+    "P": [
+     35.0
+    ]
+   },
+   {
+    "mint": "B7tAzz9R28",
+    "venue": "pump_curve",
+    "R": 33752482623544,
+    "n_chunks": 5,
+    "P": [
+     30.0,
+     17.0,
+     17.0,
+     15.0,
+     17.0
+    ]
+   },
+   {
+    "mint": "J3iNLeWsLn",
+    "venue": "pump_curve",
+    "R": 22472724320884,
+    "n_chunks": 4,
+    "P": [
+     20.0,
+     20.0,
+     20.0,
+     20.0
+    ]
+   },
+   {
+    "mint": "DymM9pQHxJ",
+    "venue": "pump_curve",
+    "R": 14684962823244,
+    "n_chunks": 3,
+    "P": [
+     40.0,
+     20.0,
+     20.0
+    ]
+   },
+   {
+    "mint": "7AHLUFeNBr",
+    "venue": "pump_curve",
+    "R": 22098780441736,
+    "n_chunks": 5,
+    "P": [
+     30.0,
+     17.0,
+     17.0,
+     17.0,
+     17.0
+    ]
+   },
+   {
+    "mint": "GG2gV6CTsc",
+    "venue": "raydium_cpmm",
+    "R": 27763103296989,
+    "n_chunks": 3,
+    "P": [
+     41.2,
+     20.6,
+     20.6
+    ]
+   }
+  ]
+ },
+ "inter_chunk_slot_gaps": {
+  "0": 2,
+  "1": 10,
+  "2": 2,
+  "3": 8,
+  "4": 22,
+  "5": 113,
+  "6": 251,
+  "7": 232,
+  "8": 400,
+  "9": 292,
+  "10": 90,
+  "11": 32,
+  "12": 36,
+  "13": 31,
+  "14": 29,
+  "15": 36,
+  "16": 75,
+  "17": 80,
+  "18": 28,
+  "19": 23,
+  "20": 13,
+  "21": 12,
+  "22": 8,
+  "23": 7,
+  "24": 12,
+  "25": 21,
+  "26": 13,
+  "27": 5,
+  "28": 5,
+  "29": 5,
+  "30": 6,
+  "31": 2,
+  "32": 3,
+  "33": 3,
+  "35": 2,
+  "36": 1,
+  "37": 1,
+  "38": 2,
+  "39": 1,
+  "40": 3,
+  "41": 3,
+  "44": 1,
+  "47": 3,
+  "48": 1,
+  "49": 1,
+  "70": 1,
+  "579": 1,
+  "4295": 1,
+  "10764": 1
+ },
+ "skip_rule_windows": {
+  "n_windows": 409,
+  "windows": [
+   {
+    "mint": "5MCEr4udwC",
+    "gap_slots": 17,
+    "slot_from": 447010699,
+    "slot_to": 447010716,
+    "wallet_txs_inside_window": 1
+   },
+   {
+    "mint": "5d5nB4NU6u",
+    "gap_slots": 18,
+    "slot_from": 446984002,
+    "slot_to": 446984020,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "5d5nB4NU6u",
+    "gap_slots": 38,
+    "slot_from": 446984020,
+    "slot_to": 446984058,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "4dcSY1Gsqf",
+    "gap_slots": 16,
+    "slot_from": 446954806,
+    "slot_to": 446954822,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "3ooMdXcxpq",
+    "gap_slots": 20,
+    "slot_from": 446874588,
+    "slot_to": 446874608,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "CNqcUFW6U7",
+    "gap_slots": 17,
+    "slot_from": 446849911,
+    "slot_to": 446849928,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "CNqcUFW6U7",
+    "gap_slots": 17,
+    "slot_from": 446849928,
+    "slot_to": 446849945,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "CR11LpYgLR",
+    "gap_slots": 47,
+    "slot_from": 446825784,
+    "slot_to": 446825831,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "AW5oqBrzhy",
+    "gap_slots": 16,
+    "slot_from": 446808659,
+    "slot_to": 446808675,
+    "wallet_txs_inside_window": 3
+   },
+   {
+    "mint": "8jkhbnbZJj",
+    "gap_slots": 21,
+    "slot_from": 446761696,
+    "slot_to": 446761717,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "8jkhbnbZJj",
+    "gap_slots": 19,
+    "slot_from": 446761717,
+    "slot_to": 446761736,
+    "wallet_txs_inside_window": 1
+   },
+   {
+    "mint": "4t5NameEQf",
+    "gap_slots": 15,
+    "slot_from": 447022392,
+    "slot_to": 447022407,
+    "wallet_txs_inside_window": 1
+   },
+   {
+    "mint": "EJWS5VM5Vw",
+    "gap_slots": 17,
+    "slot_from": 447009842,
+    "slot_to": 447009859,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "gRfY4V1KcV",
+    "gap_slots": 25,
+    "slot_from": 447003623,
+    "slot_to": 447003648,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "gRfY4V1KcV",
+    "gap_slots": 15,
+    "slot_from": 447003656,
+    "slot_to": 447003671,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "Gm8PaNUJpx",
+    "gap_slots": 30,
+    "slot_from": 447003161,
+    "slot_to": 447003191,
+    "wallet_txs_inside_window": 3
+   },
+   {
+    "mint": "Gm8PaNUJpx",
+    "gap_slots": 16,
+    "slot_from": 447003191,
+    "slot_to": 447003207,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "Gm8PaNUJpx",
+    "gap_slots": 26,
+    "slot_from": 447003219,
+    "slot_to": 447003245,
+    "wallet_txs_inside_window": 5
+   },
+   {
+    "mint": "2RyvUpmYoU",
+    "gap_slots": 14,
+    "slot_from": 447002776,
+    "slot_to": 447002790,
+    "wallet_txs_inside_window": 4
+   },
+   {
+    "mint": "3SmVPqsQdq",
+    "gap_slots": 17,
+    "slot_from": 447001677,
+    "slot_to": 447001694,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "9YYDTDp5dQ",
+    "gap_slots": 28,
+    "slot_from": 447000248,
+    "slot_to": 447000276,
+    "wallet_txs_inside_window": 3
+   },
+   {
+    "mint": "9YYDTDp5dQ",
+    "gap_slots": 16,
+    "slot_from": 447000276,
+    "slot_to": 447000292,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "Hkr8JLki6C",
+    "gap_slots": 17,
+    "slot_from": 447000015,
+    "slot_to": 447000032,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "3f2xRjxfQK",
+    "gap_slots": 15,
+    "slot_from": 446999893,
+    "slot_to": 446999908,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "5QWdjYiTn2",
+    "gap_slots": 29,
+    "slot_from": 446999644,
+    "slot_to": 446999673,
+    "wallet_txs_inside_window": 3
+   },
+   {
+    "mint": "5QWdjYiTn2",
+    "gap_slots": 30,
+    "slot_from": 446999673,
+    "slot_to": 446999703,
+    "wallet_txs_inside_window": 1
+   },
+   {
+    "mint": "EZtKf6ZN16",
+    "gap_slots": 16,
+    "slot_from": 446999277,
+    "slot_to": 446999293,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "EZtKf6ZN16",
+    "gap_slots": 16,
+    "slot_from": 446999301,
+    "slot_to": 446999317,
+    "wallet_txs_inside_window": 4
+   },
+   {
+    "mint": "EZtKf6ZN16",
+    "gap_slots": 14,
+    "slot_from": 446999317,
+    "slot_to": 446999331,
+    "wallet_txs_inside_window": 2
+   },
+   {
+    "mint": "EZtKf6ZN16",
+    "gap_slots": 16,
+    "slot_from": 446999261,
+    "slot_to": 446999277,
+    "wallet_txs_inside_window": 1
+   },
+   {
+    "mint": "EZtKf6ZN16",
+    "gap_slots": 17,
+    "slot_from": 446999277,
+    "slot_to": 446999294,
+    "wallet_txs_inside_window": 2
+   },
+   {
+    "mint": "EZtKf6ZN16",
+    "gap_slots": 15,
+    "slot_from": 446999301,
+    "slot_to": 446999316,
+    "wallet_txs_inside_window": 2
+   },
+   {
+    "mint": "EZtKf6ZN16",
+    "gap_slots": 19,
+    "slot_from": 446999043,
+    "slot_to": 446999062,
+    "wallet_txs_inside_window": 2
+   },
+   {
+    "mint": "B7tAzz9R28",
+    "gap_slots": 27,
+    "slot_from": 446997584,
+    "slot_to": 446997611,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "DymM9pQHxJ",
+    "gap_slots": 16,
+    "slot_from": 446997453,
+    "slot_to": 446997469,
+    "wallet_txs_inside_window": 3
+   },
+   {
+    "mint": "7QFMXKbftJ",
+    "gap_slots": 16,
+    "slot_from": 446993721,
+    "slot_to": 446993737,
+    "wallet_txs_inside_window": 3
+   },
+   {
+    "mint": "3gnig8owVm",
+    "gap_slots": 22,
+    "slot_from": 446992037,
+    "slot_to": 446992059,
+    "wallet_txs_inside_window": 1
+   },
+   {
+    "mint": "HJDNCBghW2",
+    "gap_slots": 17,
+    "slot_from": 446991177,
+    "slot_to": 446991194,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "HqzAyQp7iQ",
+    "gap_slots": 16,
+    "slot_from": 446990836,
+    "slot_to": 446990852,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "FwEmChx3t5",
+    "gap_slots": 33,
+    "slot_from": 446989792,
+    "slot_to": 446989825,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "FwEmChx3t5",
+    "gap_slots": 21,
+    "slot_from": 446989841,
+    "slot_to": 446989862,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "3VGmyeTrME",
+    "gap_slots": 18,
+    "slot_from": 446989520,
+    "slot_to": 446989538,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "3VGmyeTrME",
+    "gap_slots": 17,
+    "slot_from": 446989546,
+    "slot_to": 446989563,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "5iAMrXWex9",
+    "gap_slots": 17,
+    "slot_from": 446988500,
+    "slot_to": 446988517,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "5iAMrXWex9",
+    "gap_slots": 16,
+    "slot_from": 446988532,
+    "slot_to": 446988548,
+    "wallet_txs_inside_window": 6
+   },
+   {
+    "mint": "Gao1yhXRUC",
+    "gap_slots": 23,
+    "slot_from": 446986887,
+    "slot_to": 446986910,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "4XhvQpsEYx",
+    "gap_slots": 14,
+    "slot_from": 446985889,
+    "slot_to": 446985903,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "AWJCyg9PrM",
+    "gap_slots": 18,
+    "slot_from": 446985684,
+    "slot_to": 446985702,
+    "wallet_txs_inside_window": 4
+   },
+   {
+    "mint": "AK8LhyWahh",
+    "gap_slots": 17,
+    "slot_from": 446985464,
+    "slot_to": 446985481,
+    "wallet_txs_inside_window": 4
+   },
+   {
+    "mint": "2TvUVvuQeV",
+    "gap_slots": 19,
+    "slot_from": 446984521,
+    "slot_to": 446984540,
+    "wallet_txs_inside_window": 4
+   },
+   {
+    "mint": "4ZETTdyBqq",
+    "gap_slots": 18,
+    "slot_from": 446984303,
+    "slot_to": 446984321,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "5fw64tvGCR",
+    "gap_slots": 23,
+    "slot_from": 446983367,
+    "slot_to": 446983390,
+    "wallet_txs_inside_window": 4
+   },
+   {
+    "mint": "XTQ2CfwKpv",
+    "gap_slots": 15,
+    "slot_from": 446982320,
+    "slot_to": 446982335,
+    "wallet_txs_inside_window": 2
+   },
+   {
+    "mint": "6hDfuLG675",
+    "gap_slots": 17,
+    "slot_from": 446982108,
+    "slot_to": 446982125,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "3VGmyeTrME",
+    "gap_slots": 15,
+    "slot_from": 446981561,
+    "slot_to": 446981576,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "3VGmyeTrME",
+    "gap_slots": 22,
+    "slot_from": 446981576,
+    "slot_to": 446981598,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "3EyEZdSxKp",
+    "gap_slots": 16,
+    "slot_from": 446981143,
+    "slot_to": 446981159,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "FPFZychqaB",
+    "gap_slots": 16,
+    "slot_from": 446980975,
+    "slot_to": 446980991,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "FKt3szsAt1",
+    "gap_slots": 17,
+    "slot_from": 446980390,
+    "slot_to": 446980407,
+    "wallet_txs_inside_window": 3
+   },
+   {
+    "mint": "6swYT9ab3S",
+    "gap_slots": 27,
+    "slot_from": 446968169,
+    "slot_to": 446968196,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "6swYT9ab3S",
+    "gap_slots": 16,
+    "slot_from": 446968196,
+    "slot_to": 446968212,
+    "wallet_txs_inside_window": 2
+   },
+   {
+    "mint": "6swYT9ab3S",
+    "gap_slots": 10764,
+    "slot_from": 446968220,
+    "slot_to": 446978984,
+    "wallet_txs_inside_window": 294
+   },
+   {
+    "mint": "6swYT9ab3S",
+    "gap_slots": 17,
+    "slot_from": 446978984,
+    "slot_to": 446979001,
+    "wallet_txs_inside_window": 3
+   },
+   {
+    "mint": "6swYT9ab3S",
+    "gap_slots": 17,
+    "slot_from": 446979001,
+    "slot_to": 446979018,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "6bRrcxKMyE",
+    "gap_slots": 14,
+    "slot_from": 446978119,
+    "slot_to": 446978133,
+    "wallet_txs_inside_window": 1
+   },
+   {
+    "mint": "8uGjTZEWxR",
+    "gap_slots": 18,
+    "slot_from": 446976226,
+    "slot_to": 446976244,
+    "wallet_txs_inside_window": 5
+   },
+   {
+    "mint": "7ZUikt81Lm",
+    "gap_slots": 17,
+    "slot_from": 446975455,
+    "slot_to": 446975472,
+    "wallet_txs_inside_window": 9
+   },
+   {
+    "mint": "FmW5V97ZiP",
+    "gap_slots": 17,
+    "slot_from": 446975259,
+    "slot_to": 446975276,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "9gwuYPUkJ6",
+    "gap_slots": 28,
+    "slot_from": 446973754,
+    "slot_to": 446973782,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "CFP9LfRTFX",
+    "gap_slots": 17,
+    "slot_from": 446973631,
+    "slot_to": 446973648,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "ucSbnToHMu",
+    "gap_slots": 16,
+    "slot_from": 446973115,
+    "slot_to": 446973131,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "9kThduLD4Z",
+    "gap_slots": 22,
+    "slot_from": 446971870,
+    "slot_to": 446971892,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "CaGKSN9aqr",
+    "gap_slots": 17,
+    "slot_from": 446968788,
+    "slot_to": 446968805,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "4sdXypKHHH",
+    "gap_slots": 15,
+    "slot_from": 446967878,
+    "slot_to": 446967893,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "TaQY3KnwpS",
+    "gap_slots": 15,
+    "slot_from": 446966736,
+    "slot_to": 446966751,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "TaQY3KnwpS",
+    "gap_slots": 15,
+    "slot_from": 446966758,
+    "slot_to": 446966773,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "AoJjqpLiCq",
+    "gap_slots": 26,
+    "slot_from": 446965852,
+    "slot_to": 446965878,
+    "wallet_txs_inside_window": 0
+   },
+   {
+    "mint": "F6fwXPnwZT",
+    "gap_slots": 17,
+    "slot_from": 446965481,
+    "slot_to": 446965498,
+    "wallet_txs_inside_window": 3
+   },
+   {
+    "mint": "F6fwXPnwZT",
+    "gap_slots": 41,
+    "slot_from": 446965450,
+    "slot_to": 446965491,
+    "wallet_txs_inside_window": 3
+   },
+   {
+    "mint": "3nMmNz5vfu",
+    "gap_slots": 16,
+    "slot_from": 446964183,
+    "slot_to": 446964199,
+    "wallet_txs_inside_window": 0
+   }
+  ],
+  "caveat": "a doubled interval with no transaction is the SYMPTOM of the momentum-hold skip, not its predicate. The blueprint defines the rule on price_at_tick >= 1.1x previous chunk price or net buy flow > 0; neither was fetched, so a dropped send or relay outage produces an identical signature. Consistent with, not confirmation of."
+ },
+ "corpus": {
+  "records": 11663,
+  "landed": 4827,
+  "failed": 6836,
+  "top_error_codes": {
+   "{\"InstructionError\": [1, {\"Custom\": 170}]}": 2231,
+   "{\"InstructionError\": [1, {\"Custom\": 110}]}": 812,
+   "{\"InstructionError\": [5, {\"Custom\": 6042}]}": 703,
+   "{\"InstructionError\": [1, {\"Custom\": 1120}]}": 515,
+   "{\"InstructionError\": [1, {\"Custom\": 3102}]}": 454,
+   "{\"InstructionError\": [4, {\"Custom\": 481}]}": 452,
+   "{\"InstructionError\": [3, {\"Custom\": 0}]}": 351,
+   "{\"InstructionError\": [3, {\"Custom\": 8}]}": 341,
+   "{\"InstructionError\": [2, {\"Custom\": 0}]}": 268,
+   "{\"InstructionError\": [1, \"ProgramFailedToComplete\"]}": 187,
+   "{\"InstructionError\": [5, {\"Custom\": 6004}]}": 149,
+   "{\"InstructionError\": [4, \"ProgramFailedToComplete\"]}": 141,
+   "{\"InstructionError\": [1, \"IncorrectProgramId\"]}": 39,
+   "{\"InstructionError\": [4, {\"Custom\": 2801}]}": 36,
+   "{\"InstructionError\": [5, {\"Custom\": 2006}]}": 32
+  }
+ },
+ "failure_cost_projection": {
+  "projected_lamports": 13806952627,
+  "projected_sol": 13.807,
+  "corpus_failures": 6836,
+  "share_covered_by_a_sampled_code": 0.95,
+  "per_code_mean_fee_lamports": {
+   "{\"InstructionError\": [6, {\"Custom\": 6005}]}": 125005000,
+   "{\"InstructionError\": [5, {\"Custom\": 6040}]}": 42640274,
+   "{\"InstructionError\": [5, {\"Custom\": 6053}]}": 36011000,
+   "{\"InstructionError\": [5, {\"Custom\": 6061}]}": 33576125,
+   "{\"InstructionError\": [5, {\"Custom\": 6005}]}": 20087830,
+   "{\"InstructionError\": [5, {\"Custom\": 2006}]}": 16501882,
+   "{\"InstructionError\": [5, {\"Custom\": 6042}]}": 14045153,
+   "{\"InstructionError\": [4, \"IncorrectProgramId\"]}": 6715464,
+   "{\"InstructionError\": [5, {\"Custom\": 6004}]}": 5283207,
+   "{\"InstructionError\": [5, \"ProgramFailedToComplete\"]}": 3162442,
+   "{\"InstructionError\": [5, \"ComputationalBudgetExceeded\"]}": 1195000,
+   "{\"InstructionError\": [0, {\"Custom\": 6001}]}": 955000,
+   "{\"InstructionError\": [3, {\"Custom\": 0}]}": 615740,
+   "{\"InstructionError\": [3, {\"Custom\": 3102}]}": 175000,
+   "{\"InstructionError\": [3, {\"Custom\": 110}]}": 175000
+  },
+  "per_code_n": {
+   "{\"InstructionError\": [1, {\"Custom\": 170}]}": 2231,
+   "{\"InstructionError\": [1, {\"Custom\": 110}]}": 812,
+   "{\"InstructionError\": [5, {\"Custom\": 6042}]}": 703,
+   "{\"InstructionError\": [1, {\"Custom\": 1120}]}": 515,
+   "{\"InstructionError\": [1, \"ProgramFailedToComplete\"]}": 187,
+   "{\"InstructionError\": [2, {\"Custom\": 0}]}": 268,
+   "{\"InstructionError\": [3, {\"Custom\": 0}]}": 351,
+   "{\"InstructionError\": [1, {\"Custom\": 3102}]}": 454,
+   "{\"InstructionError\": [4, {\"Custom\": 481}]}": 452,
+   "{\"InstructionError\": [5, {\"Custom\": 481}]}": 4,
+   "{\"InstructionError\": [5, {\"Custom\": 6004}]}": 149,
+   "{\"InstructionError\": [5, {\"Custom\": 6040}]}": 26,
+   "{\"InstructionError\": [5, {\"Custom\": 2006}]}": 32,
+   "{\"InstructionError\": [4, \"ProgramFailedToComplete\"]}": 141,
+   "{\"InstructionError\": [1, {\"Custom\": 6000}]}": 6,
+   "{\"InstructionError\": [5, {\"Custom\": 6053}]}": 1,
+   "{\"InstructionError\": [5, {\"Custom\": 6061}]}": 1,
+   "{\"InstructionError\": [1, {\"Custom\": 2006}]}": 9,
+   "{\"InstructionError\": [4, \"IncorrectProgramId\"]}": 11,
+   "{\"InstructionError\": [1, \"IncorrectProgramId\"]}": 39,
+   "{\"InstructionError\": [4, {\"Custom\": 6042}]}": 6,
+   "{\"InstructionError\": [5, {\"Custom\": 6005}]}": 8,
+   "{\"InstructionError\": [5, \"ComputationalBudgetExceeded\"]}": 2,
+   "{\"InstructionError\": [0, {\"Custom\": 6001}]}": 1,
+   "{\"InstructionError\": [5, \"ProgramFailedToComplete\"]}": 19,
+   "{\"InstructionError\": [4, {\"Custom\": 2801}]}": 36,
+   "{\"InstructionError\": [3, {\"Custom\": 3102}]}": 1,
+   "{\"InstructionError\": [3, {\"Custom\": 110}]}": 1,
+   "{\"InstructionError\": [4, {\"Custom\": 3201}]}": 24,
+   "{\"InstructionError\": [3, {\"Custom\": 481}]}": 1,
+   "{\"InstructionError\": [6, {\"Custom\": 6005}]}": 1,
+   "{\"InstructionError\": [3, {\"Custom\": 6002}]}": 1,
+   "{\"InstructionError\": [4, {\"Custom\": 6004}]}": 1,
+   "{\"InstructionError\": [3, {\"Custom\": 1}]}": 1
+  }
+ },
+ "fee_identity": {
+  "formula": "fee = 5000*signers + ceil(cu_price*cu_limit/1e6)",
+  "rows_tested": 11277,
+  "match": 11277,
+  "mismatch": 0,
+  "untestable": 0,
+  "rows_exercising_priority_term": 3223,
+  "match_on_priority_bearing_rows": 3223,
+  "trivial_rows_fee_eq_5000_only": 8054,
+  "signer_counts_seen": {
+   "1": 11269,
+   "2": 8
+  },
+  "note": "rows with no priority fee reduce the identity to 5000==5000; the signer multiplier is only exercised if a count other than 1 appears."
+ }
+}

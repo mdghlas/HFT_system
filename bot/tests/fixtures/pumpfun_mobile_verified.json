@@ -1,0 +1,144 @@
+{
+  "terminal": "pumpfun_mobile",
+  "router_program": "6Vo3245eszAb5wuqEMw8mGdbfRUdKbHhDHP5LcaGuTAB",
+  "verified_on": "2026-09-05",
+  "method": "Raw getTransaction (json, v0). 302 consecutive signatures touching the mobile proxy (slots 444548880-444549079) + every tx of USDC-quoted token HDXnPsGEoGRbRZKNWJv5yBsHtMLTsRct2CtsH2u8pump (bonding curve 9CdD5Pi9... and its PumpSwap pool; 640 successful txs, 53 via the proxy) -> 332 successful proxy txs decoded. Instruction names recovered from depth-1 'Program log: Instruction: X'. Top-level bytes correlated against inner Pump/PumpAMM CPI args (IDL Borsh decode), TradeEvent/BuyEvent/SellEvent, pre/post token balances. Failure census over 1,000 signatures.",
+  "sample_counts": {
+    "successful_txs_decoded": 332,
+    "BondingCurveV3_buy": 143, "BondingCurveV3_sell": 25,
+    "PumpSwapV3_buy": 75, "PumpSwapV3_sell": 26,
+    "SellBondingCurvePercentage": 32, "SellPumpSwapPercentage": 18,
+    "CreateCoinAndBuyBondingCurveV3": 3,
+    "SellBondingCurveExactQuoteOut": 1, "SellPumpSwapExactQuoteOut": 1,
+    "CreateLimitOrder": 4, "ExecuteLimitOrder": 4,
+    "usdc_quoted_curve_trades": 37, "usdc_quoted_pool_trades": 17,
+    "pump_or_amm_trade_instructions_top_level": 0,
+    "amm_init_user_volume_accumulator_top_level (setup, not a trade)": 2,
+    "trade_ixs_per_tx": {"1": 328, "0": 4},
+    "fee_payer_is_not_the_trader (relayer)": "95/322 trade txs"
+  },
+  "failure_census_1000_signatures": {
+    "failed": 39, "success": 961, "fail_rate": "3.9%",
+    "pump Overflow (6024) on BondingCurveV3 buys": 21,
+    "pump BuySlippageBelowMinTokensOut (6042)": 6,
+    "amm BuySlippageBelowMinBaseAmountOut (6040)": 3,
+    "amm ExceededSlippage (6004)": 3,
+    "pump TooLittleSolReceived (6003)": 3,
+    "Raydium v4 insufficient funds (0x28) inside USDC conversion": 1,
+    "insufficient lamports": 1,
+    "duplicate_broadcast": "none observed (no nonce mechanism, unlike Padre)"
+  },
+  "shared_conventions": {
+    "byte24_is_buy": "0x01 = buy, 0x00 = sell (BondingCurveV3 / PumpSwapV3). Observed (b24,b25): (1,0)=149 (1,1)=69 (0,0)=37 (0,1)=14.",
+    "byte25_settle_asset": "0x00 = user pays/receives SOL (a1 in lamports); 0x01 = user pays/receives USDC (a1 in micro-USDC). Independent of the venue's quote mint. When settle asset != venue quote the proxy converts via a Raydium v4 CPI (SOL<->USDC) inside the same instruction. Verified: SOL-quoted venue + flag1 -> user USDC debit == a1 (+fee), CPI spendable = a1 converted at ~0.10298 uUSDC/lamport (32/32); USDC-quoted venue + flag0 -> a1 lamports, CPI spendable(uUSDC)/a1 = 0.1022-0.1026 (9/9); matching asset -> a1 == CPI spendable exactly (256/256).",
+    "min_out": "a2 == CPI min_tokens_out / min_sol_output / min_base_amount_out / min_quote_amount_out on 268/268 BondingCurveV3+PumpSwapV3 samples (passed through unchanged; units = venue quote for sells).",
+    "fee_inclusive": "CPI spendable_quote_in / TradeEvent.quote_amount = 1.0125 on 143/143 bonding-curve buys (95+30 bps).",
+    "user_account": "the trader is NOT necessarily the fee payer (relayer pattern in 95/322). Trader = proxy accounts[13] for bonding-curve ixs, accounts[1] for PumpSwap ixs (== the CPI's user account, 322/322).",
+    "no_top_level_pump_trades": "0/332: every buy/sell of both Pump programs is a CPI under a proxy ix. Only AMM.init_user_volume_accumulator (setup) appears top-level (2/332)."
+  },
+  "instructions": {
+    "BondingCurveV3": {
+      "disc": "cfa2f612aa6dbf37", "len": 26, "count": 168,
+      "layout": "disc[0..8] | u64 a1 [8..16] | u64 a2 [16..24] | u8 is_buy [24] | u8 settle_asset [25]",
+      "buy": {"cpi": "6EF8... buy_exact_quote_in_v2 (c2ab1c46684d5b2f)", "a1": "quote budget in settle-asset units (lamports if [25]=0, uUSDC if [25]=1). == CPI spendable_quote_in when settle asset == curve quote (SOL/SOL 91/91, USDC/USDC 25/25); otherwise converted via Raydium v4.", "a2": "min tokens out == CPI min_tokens_out (143/143) <= tokens received (143/143)"},
+      "sell": {"cpi": "6EF8... sell_v2 (5df6823ce7e940b2)", "a1": "raw token amount == CPI amount == -trader token delta (25/25)", "a2": "min quote out in CURVE quote units (lamports for SOL curves, uUSDC for USDC curves) == CPI min_sol_output (25/25)"},
+      "accounts": {"count": 35, "0": "global", "1": "base_mint", "2": "quote_mint", "13": "user (trader)", "note": "accounts[0..27) = the 27 buy_exact_quote_in_v2 / 26 sell_v2 CPI accounts in IDL order; base_mint_idx=1 verified 168/168, quote_mint_idx=2 168/168"},
+      "samples": [
+        {"case": "SOL curve, pay SOL", "sig": "52KWBWeemyCFyN9YTseGjLHfAVqtLJy4cPVMTjSVmeGicgRGSoRuVMg26LHVU4BCcvqon1zv1G6fLRXxA1qPicXG", "slot": 444548884, "hex": "cfa2f612aa6dbf3786a5e50200000000b943d06d2c0000000100", "a1": 48604550, "a2": 190820926393, "cpi_args": {"spendable_quote_in": 48604550, "min_tokens_out": 190820926393}, "tokens_received": 238526157992},
+        {"case": "SOL curve, pay USDC", "sig": "r4T7VFHBkrDETDWCmzqBo5KgnuASNsi62R3Mqt8iFBk4nH7YXH68XNtXykPu1RBj2WrA5De5WPxBrjjBW9MCtaf", "slot": 444548908, "hex": "cfa2f612aa6dbf3780969800000000002a715befd20000000101", "a1": 10000000, "a1_unit": "uUSDC", "a2": 905958879530, "cpi_args": {"spendable_quote_in": 97091718, "min_tokens_out": 905958879530}, "tokens_received": 1132200593888},
+        {"case": "USDC curve, pay SOL", "sig": "3VUVwQSeDXqMQq29aoNntVfYWMWGgKFazh85q3uVCH21cG1K9C2M7ZUbjCzL3aWJtYorayxBPzPWSTBJzcYZaLM6", "slot": 444500474, "hex": "cfa2f612aa6dbf3780f0fa020000000043dcfae8de0000000100", "a1": 50000000, "a1_unit": "lamports", "a2": 957391494211, "cpi_args": {"spendable_quote_in": 5129294, "min_tokens_out": 957391494211}, "tokens_received": 1196738423906, "signer_sol_delta_exfee": -50032915},
+        {"case": "USDC curve, pay USDC (relayer-signed)", "sig": "66igyM492c5txLiVFLEL1xrfuDBepgtpnN2H1RqzYgu26AvqDaKfQWQ5vsE9rmwibJoTXRRjzhxo1FRZom3f2MQx", "slot": 444505602, "hex": "cfa2f612aa6dbf3799680100000000008503e533870000000101", "a1": 92313, "a1_unit": "uUSDC", "a2": 580691231621, "cpi_args": {"spendable_quote_in": 92313, "min_tokens_out": 580691231621}, "tokens_received": 744475937976},
+        {"case": "SOL curve sell, receive SOL", "sig": "4hb1w4E2KXrtk5Ua67wfgvDftbz9tcAaweDWwx3PMDP8S9gW4YLE74JKDUDCLA4eMptgrLku16ZiNMthntMSnVtu", "slot": 444548930, "hex": "cfa2f612aa6dbf37f7dfeedb140100005932be04000000000000", "a1": 1189100838903, "a2": 79573593, "cpi_args": {"amount": 1189100838903, "min_sol_output": 79573593}, "token_delta": -1189100838903, "event_quote_out": 100726069},
+        {"case": "USDC curve sell, receive SOL", "sig": "4taUESQbUR1PvGz1K4zyRBdxVDYv7apgbqU2hB8EvnVD8Kp6FRLvRU3a6XEB2bFTYjbA27q558qva98ozUeYuVWS", "slot": 444500549, "hex": "cfa2f612aa6dbf37d9ad9a108e000000c55c0400000000000000", "a1": 610163928537, "a2": 285893, "a2_unit": "uUSDC", "cpi_args": {"amount": 610163928537, "min_sol_output": 285893}, "token_delta": -610163928537, "event_quote_out_uUSDC": 502049},
+        {"case": "USDC curve sell, receive USDC", "sig": "3X9FphMHLNpbv364x4vABHfBWdkF9sw8v6XZdU43tXbABr7mzxgXWyamxnTeYhPsjTVg4J8swz8YPVzgK1Wbx95c", "slot": 444506850, "hex": "cfa2f612aa6dbf3765bc72d6e9ea00007903fa01000000000001", "a1": 258290046123109, "a2": 33162105, "cpi_args": {"amount": 258290046123109, "min_sol_output": 33162105}, "token_delta": -258290046123109}
+      ]
+    },
+    "PumpSwapV3": {
+      "disc": "af051981a0d8389d", "len": 26, "count": 101,
+      "layout": "identical to BondingCurveV3: u64 a1 | u64 a2 | u8 is_buy | u8 settle_asset",
+      "buy": {"cpi": "pAMM... buy_exact_quote_in (c62e1552b4d9e870), 25-byte CPI data with track_volume=true", "a1": "quote budget in settle-asset units; == CPI spendable_quote_in when settle asset == pool quote (SOL/SOL 49/49, USDC/USDC 10/10), else Raydium v4 conversion (SOL-pool+USDC 14, USDC-pool+SOL 2)", "a2": "== CPI min_base_amount_out (75/75) <= BuyEvent.base_amount_out == trader delta (75/75)"},
+      "sell": {"cpi": "pAMM... sell (33e685a4017f83ad)", "a1": "== CPI base_amount_in == -trader delta (26/26)", "a2": "== CPI min_quote_amount_out (26/26), pool-quote units"},
+      "accounts": {"count": 35, "0": "pool", "1": "user (trader)", "2": "global_config", "3": "base_mint", "4": "quote_mint", "note": "accounts[0..23) = 23 PumpSwap CPI accounts in IDL order; base_mint_idx=3 verified 101/101"},
+      "samples": [
+        {"case": "SOL pool, pay SOL", "sig": "24doc7ehWUbjzaMpnVpKEpSY3LQgcFTA5iRdtopTT9ZdPK36ScVQ4ZKbWbqHKqb3vvb3KFrnv5XaUwj62tk2Be5t", "slot": 444548880, "hex": "af051981a0d8389d80f0fa02000000007333a8901c0200000100", "a1": 50000000, "a2": 2321709282163, "cpi_args": {"spendable_quote_in": 50000000, "min_base_amount_out": 2321709282163}, "tokens_received": 2443904507540},
+        {"case": "SOL pool, pay USDC", "sig": "2yKtYEZaMgiePoafJUJPP24X3cwf6kbCL3aoPjxrfGazL4z8gb5JvmeMFzPUCJUVDsDXLuTrJUHcitLEcdT7xR5A", "slot": 444548887, "hex": "af051981a0d8389da3a6f00200000000725bb11d250000000101", "a1": 49325731, "a1_unit": "uUSDC", "a2": 159411952498, "cpi_args": {"spendable_quote_in": 478931502, "min_base_amount_out": 159411952498}, "tokens_received": 199264993114},
+        {"case": "USDC pool, pay SOL", "sig": "59BgSmrTtfN8QLUyMoE58LGN6qRPas7aKoZZdzsEq94veFf48qnZgpwkSVz24AqCJuw95diVbcQ2fKgxFszPnu6G", "slot": 444507019, "hex": "af051981a0d8389d0602ed0200000000abda4f01000600000100", "a1": 49086982, "a1_unit": "lamports", "a2": 6597091777195, "cpi_args": {"spendable_quote_in": 5019389, "min_base_amount_out": 6597091777195}, "tokens_received": 13194183554390},
+        {"case": "USDC pool, pay USDC", "sig": "4ZpHsUxepqZBTie1WcuU6cpALtxCmiyETDxRbaELoAqzPZvoW9WCW8LpoUPpjP88HGjPDtGcMnumpyB99T9HvbGF", "slot": 444507061, "hex": "af051981a0d8389d002d3101000000008ee68d7cdc1500000101", "a1": 20000000, "a1_unit": "uUSDC", "a2": 24036726662798, "cpi_args": {"spendable_quote_in": 20000000, "min_base_amount_out": 24036726662798}, "tokens_received": 58764293716867},
+        {"case": "SOL pool sell", "sig": "5XFEa4SjCAiqTXsjyYPTtrwPXe9hUH3rKt6dg9TikPUBisBbJG5EbDVW6R3hJCc9uz4Q8e3fczQko3GvaEXRyj6z", "slot": 444548882, "hex": "af051981a0d8389dfe58529cc9a60100648fc000000000000000", "a1": 464859817990398, "a2": 12619620, "cpi_args": {"base_amount_in": 464859817990398, "min_quote_amount_out": 12619620}, "token_delta": -464859817990398, "event_user_quote_out": 15774525},
+        {"case": "USDC pool sell, receive USDC", "sig": "2udsiN9jvpS6bMKxnqoVZQZrV5J3cjbSnUromhRASXehcotBZdEpxkXgJPq6SCWVkhCdqVqSm1By5Bjh76KiYbwa", "slot": 444507079, "hex": "af051981a0d8389d033f5237119c02003a86b701000000000001", "a1": 734547709935363, "a2": 28804666, "cpi_args": {"base_amount_in": 734547709935363, "min_quote_amount_out": 28804666}, "token_delta": -734547709935363},
+        {"case": "USDC pool sell, receive SOL", "sig": "2jNKZr1VGemKhKoRcZ3MuAAkNQjBLbQCbBvUfmHjYkk2mm9poNz3c8dSycACik1en2Uegk13dzL3N1jbzkeyFa6k", "slot": 444507075, "hex": "af051981a0d8389d56b59f02000c000071ec4000000000000000", "a1": 13194183554390, "a2": 4254833, "cpi_args": {"base_amount_in": 13194183554390, "min_quote_amount_out": 4254833}, "token_delta": -13194183554390}
+      ]
+    },
+    "SellBondingCurvePercentage": {
+      "disc": "f4f8e72d8fd1dc8f", "len": 19, "count": 32,
+      "layout": "disc[0..8] | u16 bps [8..10] | u64 min_price [10..18] | u8 settle_asset [18]",
+      "semantics": "sell bps/10000 of the trader's CURRENT token balance (read on-chain). CPI sell_v2.amount == pre_balance * bps / 10000 (32/32, bps=10000 in all samples). CPI min_sol_output == amount * min_price / 1e6 (32/32, +/-1) -> min_price = quote base units per whole token (6 dec). Token amount is NOT in the instruction bytes.",
+      "accounts": {"1": "base_mint", "2": "quote_mint", "13": "user (trader)"},
+      "engine": "SELL amount must be derived from the trader's token balance (accounts[13] ATA) x bps; a pre-execution listener without balance state can only flag 'sell-all' intent.",
+      "samples": [
+        {"sig": "5F7v9iHDZisbs3WLuXNnXLhqf8YNX6cikkoZj1ata6LoGG2osKe8c4CZLAMtKPsFW4FRx1HUZP5BJ3Av4z1jK2b2", "slot": 444548885, "hex": "f4f8e72d8fd1dc8f1027990000000000000000", "bps": 10000, "min_price": 153, "settle": 0, "trader_pre_balance": 10474646189531, "cpi_args": {"amount": 10474646189531, "min_sol_output": 1602620866}},
+        {"sig": "2ARc9S1bfPkZEs4JN993NiJc26pvyj4SMwHvH9uCZ3uuTHyhawkH6YaWQ3SBrtU8KBDu2Eis7ALFNYFUzfqmkhgX", "slot": 444548882, "hex": "f4f8e72d8fd1dc8f1027370000000000000001", "bps": 10000, "min_price": 55, "settle": 1, "trader_pre_balance": 274192714019, "cpi_args": {"amount": 274192714019, "min_sol_output": 15080599}},
+        {"sig": "4KKpEhQ3Jdm8bMvUiTqksLwyZXZU7PRC7NK6G9EG3g1tUcc3Jwfny7n9AKzpZdDPf4n3ZHbVB2PJMvPHgzbcrXP3", "slot": 444500509, "hex": "f4f8e72d8fd1dc8f1027010000000000000000", "bps": 10000, "min_price": 1, "settle": 0, "quote": "USDC", "trader_pre_balance": 1196738423906, "cpi_args": {"amount": 1196738423906, "min_sol_output": 1196738}}
+      ]
+    },
+    "SellPumpSwapPercentage": {
+      "disc": "f0f3774c5c21c072", "len": 19, "count": 18,
+      "layout": "same as SellBondingCurvePercentage; CPI pAMM sell(base_amount_in = balance*bps/10000, min_quote_amount_out = amount*min_price/1e6) verified 18/18",
+      "accounts": {"1": "user (trader)", "3": "base_mint", "4": "quote_mint"},
+      "samples": [
+        {"sig": "mUue35hJ33Uy4797oabUxgj5b7P6De3rD5JLcWX9oBcEkDwU4qeQt3stcqANRaoT3NF6zvr67PktpJ9St2PnDqr", "slot": 444548880, "hex": "f0f3774c5c21c0721027110700000000000000", "bps": 10000, "min_price": 1809, "settle": 0, "trader_pre_balance": 772007608021, "cpi_args": {"base_amount_in": 772007608021, "min_quote_amount_out": 1396561762}},
+        {"sig": "Gyu84uofBpEx9jLCRi8txsDoKREuanjcmwYM2gJXCM5Vcxa5j8STqczjHKooTnaUeedC75YNm19a2nnSa4cmn9s", "slot": 444548937, "hex": "f0f3774c5c21c0721027f70400000000000001", "bps": 10000, "min_price": 1271, "settle": 1, "trader_pre_balance": 113845580627, "cpi_args": {"base_amount_in": 113845580627, "min_quote_amount_out": 144697732}}
+      ]
+    },
+    "CreateCoinAndBuyBondingCurveV3": {
+      "disc": "7aba70893251ee63", "len": "variable (147/153/157 observed)", "count": 3,
+      "layout": "disc | borsh string name | borsh string symbol | borsh string uri | pubkey creator | u8 is_mayhem_mode | u64 a1 (initial buy budget, settle-asset units) | u64 a2 (min tokens out) | u8 reserved (0x00 in 3/3) | u8 settle_asset | u8 is_cashback_enabled",
+      "cpi": "6EF8... create_v2 then buy_exact_quote_in_v2 (a2 == CPI min_tokens_out 3/3; a1 == user debit in settle asset 3/3)",
+      "accounts": {"1": "base_mint (new)", "2": "quote_mint", "13": "user (creator/trader)"},
+      "samples": [
+        {"sig": "4wiMASzUTpX2vy67p39S7J2db6GDmc9eN9hgrzzVUpC8Cn2nptth2gttj7txqhh75XNPQM82hNLnemqerjVh7PmA", "slot": 444500460, "len": 147, "name": "EXIT", "symbol": "EXIT", "creator": "83E7Ph51sXRTipaL9V7r3pwDA33YFxkbk8r1RVQ66orJ", "tail_hex": "01724bbf1800000000466ba15886080000000001", "is_mayhem": 1, "a1": 415255410, "a1_unit": "lamports (USDC curve; converted)", "a2": 9373105613638, "settle": 0, "cashback": 1, "cpi_args": {"spendable_quote_in": 42592380, "min_tokens_out": 9373105613638}, "tokens_received": 10414561792932},
+        {"sig": "2jPQTSYJhJ6TSofQbEpBxEdjJK7DKyd3se3TGVZ1WRuiB18CJkq9SQz714DMQ97JbeEQYGAt76Po1Ndc4VAw5qPj", "slot": 444548886, "len": 153, "name": "AMERICA", "symbol": "AMERICA", "tail_hex": "00b3730f0000000000da73653a4f000000000100", "is_mayhem": 0, "a1": 1012659, "a1_unit": "uUSDC (SOL curve; converted)", "a2": 340282143706, "settle": 1, "cashback": 0, "cpi_args": {"spendable_quote_in": 9832545, "min_tokens_out": 340282143706}, "user_usdc_delta": -1012659},
+        {"sig": "JFi1GLWSGPAvxVZfLX8Uc9h4vZhQ7evrJNVEYTYpwgcWs3s5jFg9cc6g4cmBSa1B93Z1KXScepDPQKyK16Sf642", "slot": 444548918, "len": 157, "name": "Christian Bale", "symbol": "BALE", "tail_hex": "003e63120c0000000099f04ec9253a0000000100", "is_mayhem": 0, "a1": 202531646, "a1_unit": "uUSDC", "a2": 63933965594777, "settle": 1, "cashback": 0, "cpi_args": {"spendable_quote_in": 1966365107, "min_tokens_out": 63933965594777}, "user_usdc_delta": -202531646}
+      ]
+    },
+    "SellBondingCurveExactQuoteOut": {
+      "disc": "1975bc198deed7f1", "len": 33, "count": 1,
+      "layout_tentative": "disc | u64 a1 target quote out | u64 a2 max tokens in | u64 a3 (80% of a1 in the sample; likely min quote out) | u8 settle_asset",
+      "cpi": "sell_v2(amount computed on-chain <= a2, min_sol_output = 0)",
+      "sample": {"sig": "54U6Pwt3JtFwh6iHpPV6iEDUhZhHqWdQPFwmbesnYTVA2nAFbTiULmTEwTKSBAsCKLGzDpMWBqBR8K36sozfDHG8", "hex_payload": "00e1f50500000000dd7a61431c23000000b4c4040000000001", "a1": 100000000, "a2": 38559399918301, "a3": 80000000, "settle": 1, "cpi_args": {"amount": 32170247098638, "min_sol_output": 0}},
+      "engine": "token amount only in the inner CPI; a2 = upper bound. Rare (1/332)."
+    },
+    "SellPumpSwapExactQuoteOut": {
+      "disc": "fd9cb9e4f069dca9", "len": 33, "count": 1,
+      "layout_tentative": "disc | u64 a1 target quote out | u64 a2 max base in | u64 a3 | u8 settle_asset",
+      "cpi": "pAMM sell(base_amount_in computed on-chain <= a2, min_quote_amount_out = 0)",
+      "sample": {"sig": "27oZfpXsZRdaK1NrSu71nBv8PZtAnZLxSv6fXu5D7KmjERp3aVrYDmgDA4vYxVzrkDue5GVXoyp8ATzfRp9ARpFp", "hex_payload": "b68ab78604000000ecfef53f12000000c43bf99e0300000000", "a1": 19440044726, "a2": 78248000236, "a3": 15551175620, "settle": 0, "cpi_args": {"base_amount_in": 65317394435, "min_quote_amount_out": 0}}
+    },
+    "CreateLimitOrder": {"disc": "4ca1467a52148e4b", "len": 41, "count": 4, "role": "escrows tokens into an order account (no Pump CPI)", "sample": "Fti9yrfCJEh53nhsVhn7AzzZPgBX7pzzgsCHi2sgt8WRE91VDHmz2bF5K1xhMeP3ibvDjUJhXziuFaqqDXUG1Ki", "engine": "ignore (no trade)"},
+    "ExecuteLimitOrder": {"disc": "34213c1e2f642816", "len": "66/78", "count": 4, "role": "keeper-signed execution of a stored order; contains a PumpSwap sell CPI (min_quote_amount_out = 0) plus Raydium/other swaps; trade size only in inner CPI", "sample": "3jZVXBRNbgZVsyUETe3cfAxT5yJiKoGAx4NX3EVnYT2Ua32BbKEpbuwqGoV5SE7ubDsBWsuMR3fK9YugwWkkxTzF", "engine": "not decodable from top-level bytes; rare (4/332)"}
+  },
+  "usdc_findings": {
+    "usdc_quoted_curves": "37 bonding-curve trades on USDC-quoted curve 9CdD5Pi9... via BondingCurveV3 / SellBondingCurvePercentage / CreateCoinAndBuyBondingCurveV3; CPI = buy_exact_quote_in_v2 / sell_v2 with quote_mint = USDC (TradeEvent.quote_mint == USDC). Buy budget is a1 in the user's settle asset (lamports if paying SOL -> Raydium v4 SOL->USDC inside the ix; uUSDC if paying USDC directly).",
+    "usdc_quoted_pools": "17 PumpSwap trades on the migrated USDC pool via PumpSwapV3 / SellPumpSwapPercentage; CPI = buy_exact_quote_in / sell with quote_mint = USDC.",
+    "conversion_venue": "Raydium AMM v4 (675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8) as an inner CPI of the proxy ix; observed rate 0.1022-0.1030 uUSDC per lamport.",
+    "engine": "SOL-equivalent buy size: settle=0 -> a1 lamports directly (even on USDC venues, the user's SOL is what enters the system); settle=1 -> a1 uUSDC / rate (needs a SOL/USDC price feed)."
+  },
+  "decoding_procedure": [
+    "1. Trade ixs are top-level ixs of program 6Vo3245eszAb5wuqEMw8mGdbfRUdKbHhDHP5LcaGuTAB (usually ix index 5 after ComputeBudget/ATA setup; 2..6 observed). Exactly one trade ix per tx. No Pump/PumpSwap trade ix is ever top-level.",
+    "2. disc cfa2f612aa6dbf37 (bonding curve) / af051981a0d8389d (PumpSwap), 26 bytes: a1=u64[8..16], a2=u64[16..24], is_buy=data[24], settle=data[25]. Buy: a1 = quote budget (lamports if settle=0, uUSDC if settle=1), a2 = min tokens. Sell: a1 = raw tokens, a2 = min quote out in venue quote units.",
+    "3. disc f4f8e72d8fd1dc8f / f0f3774c5c21c072, 19 bytes: bps=u16[8..10], min_price=u64[10..18], settle=data[18]; tokens sold = trader balance * bps / 10000 (balance not in the bytes).",
+    "4. disc 7aba70893251ee63: create + initial buy; parse 3 borsh strings + creator, then is_mayhem, a1, a2, 0x00, settle, is_cashback.",
+    "5. Mint / trader: bonding-curve discs -> base_mint accounts[1], quote_mint accounts[2], trader accounts[13]; PumpSwap discs -> base_mint accounts[3], quote_mint accounts[4], trader accounts[1]. Do not use the fee payer as the trader (relayer in ~30%).",
+    "6. Exact-quote-out (1975bc19.., fd9cb9e4..) and ExecuteLimitOrder (34213c1e..): token amount only in inner CPI; use a2 as an upper bound or skip (6/332)."
+  ],
+  "discrepancies_vs_pumpfun_mobile_txt": [
+    {"severity": "critical", "rule": "MOBILE_BC_BUY_DISC cfa2... => is_buy=true; MOBILE_AMM_ROUTER_DISC af05... => is_buy=true", "finding": "Both discs carry BOTH directions; direction is data[24] (25 of 168 cfa2 ixs and 26 of 101 af05 ixs are SELLS with a1 = token amount). Treating them as buys mis-books every plain sell as a buy.", "fix": "is_buy = data[24] == 1"},
+    {"severity": "critical", "rule": "MOBILE_BC_SELL_DISC f4f8... / MOBILE_AMM_SELL_ALT_DISC f0f3... parsed as arg1=u64[8..16], arg2=u64[16..24] with len>=24", "finding": "These are 19-byte percentage sells: u16 bps @8, u64 min_price @10, u8 settle @18. The `data.len() < 24 -> None` guard drops all 50 of them; the u64 reads would be misaligned anyway.", "fix": "separate 19-byte layout; derive amount from balance x bps"},
+    {"severity": "high", "rule": "track_volume = data[24] == 1", "finding": "data[24] is the buy/sell direction, not track_volume; data[25] is the settle asset.", "fix": "see shared_conventions"},
+    {"severity": "high", "rule": "quote_asset = any account key == USDC", "finding": "USDC appears in account keys for SOL-quoted venues when the user pays/receives USDC (46 of 332), and the venue quote is accounts[2] (BC) / accounts[4] (AMM). Byte 25 gives the user's settle asset; the venue quote comes from the account list.", "fix": "quote = accounts[2]/[4]; settle = data[25]"},
+    {"severity": "high", "rule": "target_mint = ix.accounts[1] for all discs", "finding": "Correct for bonding-curve discs (168/168, 32/32, 3/3); wrong for PumpSwap discs where accounts[1] is the user and base_mint is accounts[3] (101/101, 18/18).", "fix": "per-disc index"},
+    {"severity": "medium", "rule": "amount_or_bps = arg1 'Input Lamports/USDC units for buys'", "finding": "Correct only when combined with data[25]: units are lamports when settle=0 and uUSDC when settle=1, regardless of the venue quote (a1 != CPI spendable in 36/143+75 buys because of the Raydium conversion).", "fix": "unit = settle asset"},
+    {"severity": "medium", "rule": "missing discriminators", "finding": "7aba70893251ee63 CreateCoinAndBuyBondingCurveV3 (token creation + initial buy), 1975bc198deed7f1 / fd9cb9e4f069dca9 exact-quote-out sells, 4ca1467a52148e4b CreateLimitOrder, 34213c1e2f642816 ExecuteLimitOrder.", "fix": "add"},
+    {"severity": "info", "rule": "premise: no Pump/PumpSwap instructions as top-level; BC = buy_exact_quote_in_v2/sell_v2, AMM = buy_exact_quote_in/sell", "finding": "Confirmed on 332/332 txs (only AMM.init_user_volume_accumulator setup appears top-level, 2x)."}
+  ]
+}

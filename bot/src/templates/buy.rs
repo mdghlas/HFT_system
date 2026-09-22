@@ -1,0 +1,563 @@
+//! The BUY template (bot/SPEC.md §6.1; `program/SPEC_CORE.md` §7.1; bytes measured in
+//! `bot/facts/templates.md` §3.1) — one per intent, one nonce per intent, one copy per relay.
+//!
+//! ```text
+//! ix0 System.AdvanceNonceAccount [nonce (w), SysvarRecentB1ockHashes (r), hot (s)]   04000000
+//! ix1 ComputeBudget.SetComputeUnitLimit                                             02 ‖ u32   (legacy only)
+//! ix2 ComputeBudget.SetComputeUnitPrice                                             03 ‖ u64   (legacy only)
+//! ix3 OUR.guard  [] or [mint (r), tracked_wallet (r), tracked_token_account (r)]     01 ‖ deadline ‖ tracked_min
+//! ix4 System.CreateAccountWithSeed [hot (s,w), seeded (w)]                          03000000 ‖ … (104 B)
+//! ix5 <token_program>.InitializeAccount3 [seeded (w), mint (r)]                     12 ‖ hot[32]
+//! ix6 PUMP.buy_exact_sol_in  18 accounts                                            38fc74089edfcd5f ‖ sol_in ‖ min_tokens_out
+//! ix7 System.Transfer (tip) [hot (s,w), tip (w)]                                    02000000 ‖ u64
+//! ```
+
+use std::collections::BTreeSet;
+
+use solana_instruction::{AccountMeta, Instruction};
+use solana_pubkey::Pubkey;
+use solana_signer::Signer;
+
+use super::{
+    advance_nonce_ix, check_deadline, cu_limit_ix, cu_price_ix, finish, tip_ix, token_program_of, Budget, Built,
+    Refusal, Role, Signing, Template, TemplateError, Tip, V1Config,
+};
+use crate::types::{EnvelopeKind, Lifetime};
+use crate::wire::{
+    self,
+    layout::{BondingCurve, Global},
+    BUY_EXACT_SOL_IN_DISC, OP_GUARD, PFEE, PUMP, PUMP_EVENT_AUTHORITY, PUMP_FEE_CONFIG, PUMP_GLOBAL,
+    PUMP_GLOBAL_VOLUME_ACCUMULATOR, SYSTEM,
+};
+
+/// What the builder needs to know about the coin (SPEC §6.1): from the cached `BondingCurve`
+/// on lane W, from `LaunchArgs` + `Global` on lane C (no curve exists yet).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CurveCtx {
+    pub mint: Pubkey,
+    /// the mint account's owner: `TOKEN22` or `TOKEN` — it decides `space` / `owner` / index 8
+    pub mint_owner: Pubkey,
+    /// `BondingCurve` bytes 49..81, or `LaunchArgs.creator` on a lane-C build
+    pub creator: Pubkey,
+    /// `BondingCurve` @81 — refused (needs the reserved fee recipients)
+    pub is_mayhem: bool,
+    /// `BondingCurve` @82 — 17-account sell with our UVA at 14.  Only a ctx read from the real
+    /// curve (`from_curve`) may decide a SELL's account list: see `from_launch`.
+    pub is_cashback: bool,
+    /// the cap on any fill; lane C: `initial_real_token_reserves − dev_buy_tokens`
+    pub real_token_reserves: u64,
+    /// `BondingCurve` @48
+    pub complete: bool,
+    /// true iff this ctx was seeded at a launch (`for_launch`) and not read from the curve.
+    /// A launch-seeded ctx builds the BUY only: `build_sell` refuses it
+    /// (`Refusal::SellOnLaunchCtx`), so a lane-C SELL is always built from the real
+    /// `BondingCurve` (by s+5 it exists — `program/SPEC.md:617`).
+    pub from_launch: bool,
+}
+
+impl CurveCtx {
+    /// Lane W: from the decoded curve and the mint account's owner.
+    pub fn from_curve(mint: Pubkey, mint_owner: Pubkey, curve: &BondingCurve) -> Self {
+        Self {
+            mint,
+            mint_owner,
+            creator: curve.creator,
+            is_mayhem: curve.is_mayhem_mode,
+            is_cashback: curve.is_cashback_coin,
+            real_token_reserves: curve.real_token_reserves,
+            complete: curve.complete,
+            from_launch: false,
+        }
+    }
+
+    /// Lane C: the curve does not exist yet — seeded from the launch and `Global` (SPEC §5:
+    /// `vs`/`vt`/`real_token` from `Global`, `creator`/`token_program` from `LaunchArgs`,
+    /// `mayhem = is_mayhem`).  The BUY's 18-account list does not depend on `is_cashback`.
+    ///
+    /// `is_cashback` is seeded `false` per `program/SPEC.md:601` (`is_cashback_coin | false |
+    /// false` for `create` and `create_v2`, the argument is "deprecated and must be false",
+    /// E §E16) — [design] NOT from `Global.is_cashback_enabled` (live value 1): how pump
+    /// initialises `BondingCurve` @82 at create is not established in this tree (the two
+    /// open-curve fixtures carry @82 = 0, the `curve_cashback_EuorDTUi…` fixture 1; [open] pin
+    /// it with the T-C1 fresh-curve fixture).  Whatever the answer, a SELL never trusts this
+    /// value: `from_launch = true` makes `build_sell` refuse the ctx.
+    /// `args` is the launch's decoded arguments: the creator comes from
+    /// `LaunchArgs::curve_creator(mint)`, never from `args.creator` verbatim — on a holder-reward
+    /// coin the curve stores `PDA(PUMP, ["holder-rewards", mint])` and `creator_vault` follows it
+    /// (`program/SPEC.md:598`, Q-C2 `:1296`; DECISIONS 52; T-B9h).
+    pub fn for_launch(mint: Pubkey, args: &crate::detector::LaunchArgs, global: &Global, dev_buy_tokens: u64) -> Self {
+        Self {
+            mint,
+            mint_owner: args.token_program,
+            creator: args.curve_creator(&mint),
+            is_mayhem: args.is_mayhem,
+            is_cashback: false,
+            real_token_reserves: global.initial_real_token_reserves.saturating_sub(dev_buy_tokens),
+            complete: false,
+            from_launch: true,
+        }
+    }
+
+    pub fn token_program(&self) -> Result<Pubkey, Refusal> {
+        token_program_of(&self.mint_owner)
+    }
+}
+
+/// The fee and buyback recipients of one intent (SPEC §6.1): never copied from the trigger's
+/// instruction; from the cached `Global`, rotated by `intent_id % 8`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Recipients {
+    pub fee_recipient: Pubkey,
+    pub buyback_fee_recipient: Pubkey,
+}
+
+impl Recipients {
+    /// `fee_recipients[intent_id % 8]` (index 0 = `fee_recipient` @41) and
+    /// `buyback_fee_recipients[intent_id % 8]` @741 [design: spread].
+    pub fn rotate(global: &Global, intent_id: u64) -> Self {
+        let i = (intent_id % 8) as usize;
+        Self { fee_recipient: global.fee_recipients[i], buyback_fee_recipient: global.buyback_fee_recipients[i] }
+    }
+
+    /// The builder assert: both must be in `Global`'s lists (SPEC §6.3).
+    pub fn check(&self, global: &Global) -> Result<(), Refusal> {
+        if !global.fee_recipients.contains(&self.fee_recipient) {
+            return Err(Refusal::FeeRecipientNotInGlobal);
+        }
+        if !global.buyback_fee_recipients.contains(&self.buyback_fee_recipient) {
+            return Err(Refusal::BuybackNotInGlobal);
+        }
+        Ok(())
+    }
+}
+
+/// The guard's accounts when `tracked_min > 0` (`SPEC_CORE.md` §3): the tracked wallet and its
+/// own token account (`Trigger.lead_token_account`, else the derived ATA — the caller decides).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TrackedAccounts {
+    pub wallet: Pubkey,
+    pub token_account: Pubkey,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GuardArgs {
+    /// 0 skips the hold check on chain (G4) — then NO accounts are passed
+    pub tracked_min: u64,
+    pub tracked: Option<TrackedAccounts>,
+}
+
+/// Every input of one BUY build.  Money-shaped fields come from the engine / config / pricing.
+pub struct BuyParams<'a> {
+    pub sig: Signing<'a>,
+    pub envelope: EnvelopeKind,
+    /// must be `Lifetime::Nonce`: a BUY on a blockhash is refused (SPEC §6.3)
+    pub lifetime: Lifetime,
+    /// 12 ASCII characters, never reused (checked against `seeds_used`)
+    pub seed: [u8; 12],
+    pub seeds_used: &'a BTreeSet<[u8; 12]>,
+    pub bot_slot: u64,
+    pub deadline_slot: u64,
+    pub guard: GuardArgs,
+    pub curve: &'a CurveCtx,
+    pub global: &'a Global,
+    pub recipients: Recipients,
+    /// the fee-inclusive SOL in (`size_lamports`)
+    pub sol_in: u64,
+    /// `price_buy`'s quote and floor
+    pub t_quote: u64,
+    pub min_tokens_out: u64,
+    /// the LIVE rent-exempt minimum for `seeded_space(token_program)` — never a constant
+    pub rent_lamports: u64,
+    pub budget: Budget,
+    pub tip: Tip,
+    pub v1: V1Config,
+}
+
+/// The built BUY plus the addresses the book keeps.
+#[derive(Debug, Clone)]
+pub struct BuyBuilt {
+    pub built: Built,
+    pub seeded: Pubkey,
+    pub user_volume_accumulator: Pubkey,
+    pub token_program: Pubkey,
+}
+
+/// Builds and signs one BUY copy (SPEC §6.1, every assert of §6.3).
+pub fn build_buy(p: &BuyParams<'_>) -> Result<BuyBuilt, TemplateError> {
+    // --- asserts (refuse to sign; SPEC §6.3 / templates.md §9)
+    if p.min_tokens_out == 0 {
+        return Err(Refusal::MinTokensOutZero.into());
+    }
+    if p.sol_in == 0 {
+        return Err(Refusal::SolInZero.into());
+    }
+    if p.rent_lamports == 0 {
+        return Err(Refusal::RentZero.into());
+    }
+    if p.budget.cu_limit == 0 {
+        return Err(Refusal::CuLimitZero.into());
+    }
+    check_deadline(p.bot_slot, p.deadline_slot)?;
+    let nonce = match &p.lifetime {
+        Lifetime::Nonce(n) => *n,
+        Lifetime::Blockhash(_) => return Err(Refusal::BuyOnBlockhash.into()),
+    };
+    if p.seeds_used.contains(&p.seed) {
+        return Err(Refusal::SeedReused.into());
+    }
+    if p.t_quote >= p.curve.real_token_reserves {
+        return Err(Refusal::QuoteExceedsReserves { t_quote: p.t_quote, real_token_reserves: p.curve.real_token_reserves }.into());
+    }
+    if p.curve.is_mayhem {
+        return Err(Refusal::MayhemCoin.into());
+    }
+    if p.curve.complete {
+        return Err(Refusal::CurveComplete.into());
+    }
+    p.recipients.check(p.global)?;
+    let token_program = p.curve.token_program()?;
+    let guard_accounts: Vec<AccountMeta> = if p.guard.tracked_min == 0 {
+        Vec::new()
+    } else {
+        let t = p.guard.tracked.ok_or(Refusal::GuardAccountsMissing)?;
+        vec![
+            AccountMeta::new_readonly(p.curve.mint, false),
+            AccountMeta::new_readonly(t.wallet, false),
+            AccountMeta::new_readonly(t.token_account, false),
+        ]
+    };
+
+    // --- derived addresses (templates.md §5)
+    let hot = p.sig.hot.pubkey();
+    let seed_str = std::str::from_utf8(&p.seed).map_err(|_| wire::WireError::BadSeed)?;
+    let seeded = wire::seeded(&hot, seed_str, &token_program)?;
+    let uva = wire::user_volume_accumulator(&hot);
+    let bonding_curve = wire::bonding_curve(&p.curve.mint);
+    let associated_bonding_curve = wire::ata(&bonding_curve, &token_program, &p.curve.mint);
+    let creator_vault = wire::creator_vault(&p.curve.creator);
+    let bonding_curve_v2 = wire::bonding_curve_v2(&p.curve.mint);
+    let space = wire::seeded_space(&token_program);
+
+    // --- instructions (SPEC_CORE §7.1), ix0..ix7 in the legacy form (v1 drops ix1–ix2)
+    let ixs: Vec<(Role, Instruction)> = vec![
+        (Role::AdvanceNonce, advance_nonce_ix(&nonce.account, &hot)),
+        (Role::CuLimit, cu_limit_ix(p.budget.cu_limit)),
+        (Role::CuPrice, cu_price_ix(p.budget.cu_price_micro_lamports())),
+        (
+            Role::Guard,
+            Instruction { program_id: p.sig.executor, accounts: guard_accounts, data: wire::ix_data(OP_GUARD, p.deadline_slot, p.guard.tracked_min) },
+        ),
+        (
+            Role::CreateSeed,
+            solana_system_interface::instruction::create_account_with_seed(&hot, &seeded, &hot, seed_str, p.rent_lamports, space, &token_program),
+        ),
+        (Role::Init3, initialize_account3_ix(token_program, seeded, p.curve.mint, &hot)),
+        (
+            Role::Buy,
+            buy_exact_sol_in_ix(
+                buy_metas(BuyKeys {
+                    fee_recipient: p.recipients.fee_recipient,
+                    mint: p.curve.mint,
+                    bonding_curve,
+                    associated_bonding_curve,
+                    seeded,
+                    hot,
+                    token_program,
+                    creator_vault,
+                    uva,
+                    bonding_curve_v2,
+                    buyback_fee_recipient: p.recipients.buyback_fee_recipient,
+                }),
+                p.sol_in,
+                p.min_tokens_out,
+            ),
+        ),
+        (Role::Tip, tip_ix(&hot, &p.tip)),
+    ];
+
+    let built = finish(&p.sig, Template::Buy, p.envelope, &p.lifetime, Some(p.budget), Some(p.v1), ixs)?;
+    Ok(BuyBuilt { built, seeded, user_volume_accumulator: uva, token_program })
+}
+
+/// `InitializeAccount3`: `12 ‖ owner[32]`, accounts `[account (w), mint (r)]` (`e2e.rs:327-345`).
+pub(crate) fn initialize_account3_ix(token_program: Pubkey, account: Pubkey, mint: Pubkey, owner: &Pubkey) -> Instruction {
+    let mut data = Vec::with_capacity(33);
+    data.push(0x12);
+    data.extend_from_slice(owner.as_ref());
+    Instruction {
+        program_id: token_program,
+        accounts: vec![AccountMeta::new(account, false), AccountMeta::new_readonly(mint, false)],
+        data,
+    }
+}
+
+/// The keys of the live 18-account `buy_exact_sol_in` list (`templates.md:81-103`).
+pub(crate) struct BuyKeys {
+    pub fee_recipient: Pubkey,
+    pub mint: Pubkey,
+    pub bonding_curve: Pubkey,
+    pub associated_bonding_curve: Pubkey,
+    pub seeded: Pubkey,
+    pub hot: Pubkey,
+    pub token_program: Pubkey,
+    pub creator_vault: Pubkey,
+    pub uva: Pubkey,
+    pub bonding_curve_v2: Pubkey,
+    pub buyback_fee_recipient: Pubkey,
+}
+
+/// The LIVE 18-account `buy_exact_sol_in` list with ours substituted at 5 (`associated_user`
+/// = `seeded`), 6 (`user` = `hot`) and 13 (`user_volume_accumulator` = ours) — ported from
+/// `e2e.rs:388-417`; flags confirmed on his landed buy (`templates.md:81`).
+pub(crate) fn buy_metas(k: BuyKeys) -> Vec<AccountMeta> {
+    vec![
+        AccountMeta::new_readonly(PUMP_GLOBAL, false),               // 0  global
+        AccountMeta::new(k.fee_recipient, false),                     // 1  fee_recipient (w)
+        AccountMeta::new_readonly(k.mint, false),                     // 2  mint
+        AccountMeta::new(k.bonding_curve, false),                     // 3  bonding_curve (w)
+        AccountMeta::new(k.associated_bonding_curve, false),          // 4  associated_bonding_curve (w)
+        AccountMeta::new(k.seeded, false),                            // 5  associated_user = seeded (w) OURS
+        AccountMeta::new(k.hot, true),                                // 6  user = hot (w, s) OURS
+        AccountMeta::new_readonly(SYSTEM, false),                     // 7  system_program
+        AccountMeta::new_readonly(k.token_program, false),            // 8  token_program = the mint's owner
+        AccountMeta::new(k.creator_vault, false),                     // 9  creator_vault (w)
+        AccountMeta::new_readonly(PUMP_EVENT_AUTHORITY, false),       // 10 event_authority
+        AccountMeta::new_readonly(PUMP, false),                       // 11 program
+        AccountMeta::new_readonly(PUMP_GLOBAL_VOLUME_ACCUMULATOR, false), // 12 global_volume_accumulator
+        AccountMeta::new(k.uva, false),                               // 13 user_volume_accumulator (w) OURS
+        AccountMeta::new_readonly(PUMP_FEE_CONFIG, false),            // 14 fee_config
+        AccountMeta::new_readonly(PFEE, false),                       // 15 fee_program
+        AccountMeta::new_readonly(k.bonding_curve_v2, false),         // 16 bonding_curve_v2 (passed even when absent)
+        AccountMeta::new(k.buyback_fee_recipient, false),             // 17 buyback_fee_recipient (w)
+    ]
+}
+
+/// `buy_exact_sol_in` = `38fc74089edfcd5f ‖ u64 LE spendable_sol_in ‖ u64 LE min_tokens_out`,
+/// 24 bytes, NO `track_volume` byte (`e2e.rs:419-429`; `templates.md:71`).
+pub(crate) fn buy_exact_sol_in_ix(metas: Vec<AccountMeta>, spendable_sol_in: u64, min_tokens_out: u64) -> Instruction {
+    let mut data = Vec::with_capacity(24);
+    data.extend_from_slice(&BUY_EXACT_SOL_IN_DISC);
+    data.extend_from_slice(&spendable_sol_in.to_le_bytes());
+    data.extend_from_slice(&min_tokens_out.to_le_bytes());
+    Instruction { program_id: PUMP, accounts: metas, data }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::templates::test_support::*;
+    use crate::wire::{layout::Global, TOKEN22};
+
+    /// A `Global` with the fixture's recipient at index 7 and buyback at index 4 (the vectors').
+    fn global() -> Global {
+        test_support_global()
+    }
+
+    #[test]
+    fn launch_ctx_seeds_no_cashback_and_marks_itself() {
+        // program/SPEC.md:601: a lane-C coin is seeded non-cashback (16-account sell) — never
+        // from Global.is_cashback_enabled (1 here, as live) — and the ctx says it is a seed.
+        let g = global();
+        assert!(g.is_cashback_enabled);
+        let c = CurveCtx::for_launch(curve().mint, &launch_args(curve().creator, Some(false)), &g, 2_000);
+        assert!(c.from_launch);
+        assert!(!c.is_cashback);
+        assert_eq!(c.real_token_reserves, 793_100_000_000_000 - 2_000);
+        assert!(!c.complete);
+        assert_eq!(c.mint_owner, TOKEN22);
+        // the BUY's 18-account list does not read is_cashback: a launch ctx builds the BUY
+        let w = World { hot: hot(), global: g, curve: c, seeds: BTreeSet::new() };
+        let b = build_buy(&params(&w, EnvelopeKind::Legacy)).unwrap();
+        assert_eq!(b.built.tx.message.instructions()[6].accounts.len(), 18);
+        // a ctx read from the curve is not a seed
+        assert!(!curve().from_launch);
+    }
+
+    /// A holder-reward launch prices and builds against the PDA creator, so the BUY carries
+    /// `creator_vault = PDA(PUMP, ["creator-vault", PDA(PUMP, ["holder-rewards", mint])])`
+    /// (`program/SPEC.md:598`, Q-C2 `:1296`; DECISIONS 52; the program derives nothing and
+    /// forwards what we send — T-B9h pins the same pair on the real binary).
+    #[test]
+    fn holder_reward_launch_ctx_uses_the_pda_creator() {
+        let g = global();
+        let mint = curve().mint;
+        let launcher = curve().creator;
+        let hr = crate::wire::holder_rewards(&mint);
+        assert_ne!(hr, launcher, "the argument creator is the launcher, never the PDA");
+
+        let plain = CurveCtx::for_launch(mint, &launch_args(launcher, Some(false)), &g, 0);
+        assert_eq!(plain.creator, launcher);
+
+        let holder = CurveCtx::for_launch(mint, &launch_args(launcher, Some(true)), &g, 0);
+        assert_eq!(holder.creator, hr);
+
+        // and it reaches the wire: index 9 of the 18-account buy list is the creator vault
+        for (ctx, want) in [(plain, crate::wire::creator_vault(&launcher)), (holder, crate::wire::creator_vault(&hr))] {
+            let w = World { hot: hot(), global: g.clone(), curve: ctx, seeds: BTreeSet::new() };
+            let b = build_buy(&params(&w, EnvelopeKind::Legacy)).unwrap();
+            let m = &b.built.tx.message;
+            let buy_ix = &m.instructions()[6];
+            assert_eq!(m.static_account_keys()[buy_ix.accounts[9] as usize], want);
+        }
+    }
+
+    fn curve() -> CurveCtx {
+        curve_ctx_dvl2()
+    }
+
+    struct World {
+        hot: solana_keypair::Keypair,
+        global: Global,
+        curve: CurveCtx,
+        seeds: BTreeSet<[u8; 12]>,
+    }
+
+    fn world() -> World {
+        World { hot: hot(), global: global(), curve: curve(), seeds: BTreeSet::new() }
+    }
+
+    fn params<'a>(w: &'a World, envelope: EnvelopeKind) -> BuyParams<'a> {
+        let sig = signing(&w.hot);
+        BuyParams {
+            sig,
+            envelope,
+            lifetime: Lifetime::Nonce(nonce_lease(&sig.hot.pubkey())),
+            seed: *b"000000000001",
+            seeds_used: &w.seeds,
+            bot_slot: 447_836_528,
+            deadline_slot: 447_836_536,
+            guard: GuardArgs { tracked_min: 0, tracked: None },
+            curve: &w.curve,
+            global: &w.global,
+            recipients: Recipients {
+                fee_recipient: w.global.fee_recipients[7],
+                buyback_fee_recipient: w.global.buyback_fee_recipients[4],
+            },
+            sol_in: 500_000_000,
+            t_quote: 2_262_561_876_534,
+            min_tokens_out: 2_262_561_876_534,
+            rent_lamports: 1_574_800,
+            budget: Budget { cu_limit: 105_000, priority_fee_lamports: 0 },
+            tip: tip(1_100_000),
+            v1: V1Config { loaded_accounts_data_size_limit: Some(64 * 1024 * 1024) },
+        }
+    }
+
+    #[test]
+    fn legacy_buy_shape() {
+        let w = world();
+        let b = build_buy(&params(&w, EnvelopeKind::Legacy)).unwrap();
+        let roles: Vec<Role> = b.built.record.map.roles.iter().map(|(r, _)| *r).collect();
+        assert_eq!(
+            roles,
+            vec![Role::AdvanceNonce, Role::CuLimit, Role::CuPrice, Role::Guard, Role::CreateSeed, Role::Init3, Role::Buy, Role::Tip]
+        );
+        assert_eq!(b.built.record.map.index_of(Role::Buy), Some(6));
+        assert_eq!(b.built.wire.len(), 1_097, "templates.md:104: 1,097 B without guard accounts");
+        assert_eq!(b.seeded.to_string(), "7XVACuNd7z3KdFHiYtkfqpDhHFQ6b2FHxmMGYPAwQuMQ");
+        assert_eq!(b.built.record.data_by_role[3].1, wire::ix_data(OP_GUARD, 447_836_536, 0));
+        assert_eq!(b.built.record.data_by_role[6].1.len(), 24);
+        assert!(b.built.record.provisional, "the test signing is provisional (shadow)");
+    }
+
+    #[test]
+    fn v1_sets_loaded_data_limit() {
+        let w = world();
+        let ok = build_buy(&params(&w, EnvelopeKind::V1)).unwrap();
+        assert_eq!(ok.built.unsigned[0], 0x81, "the v1 prefix byte");
+        let roles: Vec<Role> = ok.built.record.map.roles.iter().map(|(r, _)| *r).collect();
+        assert_eq!(roles, vec![Role::AdvanceNonce, Role::Guard, Role::CreateSeed, Role::Init3, Role::Buy, Role::Tip]);
+        assert_eq!(ok.built.record.map.index_of(Role::Guard), Some(1));
+        let mut p = params(&w, EnvelopeKind::V1);
+        p.v1 = V1Config { loaded_accounts_data_size_limit: None };
+        assert_eq!(build_buy(&p).unwrap_err(), Refusal::V1LoadedDataLimitUnset.into());
+    }
+
+    #[test]
+    fn asserts_refuse_min_tokens_out_0() {
+        let w = world();
+        let mut p = params(&w, EnvelopeKind::Legacy);
+        p.min_tokens_out = 0;
+        assert_eq!(build_buy(&p).unwrap_err(), Refusal::MinTokensOutZero.into());
+    }
+
+    #[test]
+    fn asserts_refuse_deadline_65() {
+        let w = world();
+        let mut p = params(&w, EnvelopeKind::Legacy);
+        p.deadline_slot = p.bot_slot + 65;
+        assert!(matches!(build_buy(&p).unwrap_err(), TemplateError::Refused(Refusal::DeadlineTooFar { .. })));
+        p.deadline_slot = p.bot_slot + 64;
+        assert!(build_buy(&p).is_ok());
+        p.deadline_slot = p.bot_slot;
+        assert!(matches!(build_buy(&p).unwrap_err(), TemplateError::Refused(Refusal::DeadlineNotAhead { .. })));
+    }
+
+    #[test]
+    fn asserts_refuse_seed_reuse() {
+        let mut w = world();
+        w.seeds.insert(*b"000000000001");
+        assert_eq!(build_buy(&params(&w, EnvelopeKind::Legacy)).unwrap_err(), Refusal::SeedReused.into());
+    }
+
+    #[test]
+    fn asserts_refuse_buy_on_blockhash() {
+        let w = world();
+        let mut p = params(&w, EnvelopeKind::Legacy);
+        p.lifetime = Lifetime::Blockhash([7; 32]);
+        assert_eq!(build_buy(&p).unwrap_err(), Refusal::BuyOnBlockhash.into());
+    }
+
+    #[test]
+    fn fee_recipient_from_global_never_trigger() {
+        // An Axiom trigger's ta[1] is the user (axiom_verified.json:82): a recipient outside
+        // Global's list is refused, whatever the trigger carried.
+        let w = world();
+        let mut p = params(&w, EnvelopeKind::Legacy);
+        p.recipients.fee_recipient = Pubkey::new_from_array([0x99; 32]);
+        assert_eq!(build_buy(&p).unwrap_err(), Refusal::FeeRecipientNotInGlobal.into());
+        let mut p = params(&w, EnvelopeKind::Legacy);
+        p.recipients.buyback_fee_recipient = Pubkey::new_from_array([0x99; 32]);
+        assert_eq!(build_buy(&p).unwrap_err(), Refusal::BuybackNotInGlobal.into());
+        // the rotation picks from Global by intent id
+        let r = Recipients::rotate(&w.global, 15);
+        assert_eq!(r.fee_recipient, w.global.fee_recipients[7]);
+        assert_eq!(r.buyback_fee_recipient, w.global.buyback_fee_recipients[7]);
+        // the built BUY carries Global's recipient at index 1 of the buy instruction
+        let b = build_buy(&params(&w, EnvelopeKind::Legacy)).unwrap();
+        let buy_ix = &b.built.tx.message.instructions()[6];
+        let keys = b.built.tx.message.static_account_keys();
+        assert_eq!(keys[buy_ix.accounts[1] as usize], w.global.fee_recipients[7]);
+        assert_eq!(keys[buy_ix.accounts[17] as usize], w.global.buyback_fee_recipients[4]);
+    }
+
+    #[test]
+    fn mayhem_complete_reserves_and_guard_accounts() {
+        let mut w = world();
+        w.curve.is_mayhem = true;
+        assert_eq!(build_buy(&params(&w, EnvelopeKind::Legacy)).unwrap_err(), Refusal::MayhemCoin.into());
+        let mut w = world();
+        w.curve.complete = true;
+        assert_eq!(build_buy(&params(&w, EnvelopeKind::Legacy)).unwrap_err(), Refusal::CurveComplete.into());
+        let mut w = world();
+        w.curve.real_token_reserves = 2_262_561_876_534;
+        assert!(matches!(build_buy(&params(&w, EnvelopeKind::Legacy)).unwrap_err(), TemplateError::Refused(Refusal::QuoteExceedsReserves { .. })));
+        let mut w = world();
+        w.curve.mint_owner = SYSTEM;
+        assert_eq!(build_buy(&params(&w, EnvelopeKind::Legacy)).unwrap_err(), Refusal::MintOwnerNotTokenProgram.into());
+        let w = world();
+        let mut p = params(&w, EnvelopeKind::Legacy);
+        p.guard = GuardArgs { tracked_min: 1, tracked: None };
+        assert_eq!(build_buy(&p).unwrap_err(), Refusal::GuardAccountsMissing.into());
+        p.guard = GuardArgs {
+            tracked_min: 1,
+            tracked: Some(TrackedAccounts { wallet: Pubkey::new_from_array([0x21; 32]), token_account: Pubkey::new_from_array([0x22; 32]) }),
+        };
+        let b = build_buy(&p).unwrap();
+        assert_eq!(b.built.wire.len(), 1_164, "templates.md:104: 1,164 B with the three guard accounts");
+        assert_eq!(b.built.tx.message.instructions()[3].accounts.len(), 3);
+        let mut p = params(&w, EnvelopeKind::Legacy);
+        p.rent_lamports = 0;
+        assert_eq!(build_buy(&p).unwrap_err(), Refusal::RentZero.into());
+    }
+}

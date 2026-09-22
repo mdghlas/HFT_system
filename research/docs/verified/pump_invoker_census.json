@@ -1,0 +1,2391 @@
+{
+ "generated": "2026-09-05",
+ "method": {
+  "sampling": "193 mainnet blocks fetched raw (getBlock, json, v0) at 30-min spacing over the last 48h (two interleaved 24h series + one 24-48h series), slots 444134619-444561340; 205,818 txs, 21,881 touching Pump (6EF8...) or PumpSwap (pAMM...).",
+  "attribution": "For every Pump/PumpSwap instruction: top-level => DIRECT; otherwise attributed to the TOP-LEVEL program of the CPI chain (depth 2 = direct child, depth 3 = nested via an intermediate router). Anchor self-CPI event records are excluded. Only successful txs count as trades; failures are tallied per invoker.",
+  "pair_orientation": "PumpSwap pools are NOT always token/WSOL. 8,604 of 15,693 successful AMM trades (55%) were on INVERTED pools (base_mint = WSOL, quote_mint = the token; 1,501 pools, tokenized-stock style tokens e.g. NVDA, AMZN, GOOGL, OPENAI 'PreStocks'). On those pools AMM.sell (base_in = SOL) is a token BUY and AMM.buy/buy_exact_quote_in are token SELLS. All buy/sell counts below are ECONOMIC direction w.r.t. the token; pair = SOL (normal), SOL-inv (inverted), USDC, USDC-inv, TOKEN-TOKEN.",
+  "labels": "Program labels: user-verified (Axiom, Padre, Pump mobile), pump.fun docs (Mayhem), on-chain Anchor IDL name (OKX DEX Router, full_sell), explorer labels via web search (DFlow, GMGN Bot Program, Liquid Mesh Router, Lighthouse); 'unverified' = vanity-prefix guess only."
+ },
+ "totals": {
+  "blocks": 193,
+  "txs": 205818,
+  "pump_or_amm_txs": 21881,
+  "successful_sol_paired_trade_ixs": 17184
+ },
+ "invokers_ranked_by_sol_paired_trades": [
+  {
+   "program": "DIRECT",
+   "label": "no proxy: Pump/PumpSwap instruction is the top-level instruction (pump.fun web app, self-hosted bots, terminals that build raw pump ixs)",
+   "txs": 18755,
+   "failed_txs": 5076,
+   "failed_share": 0.271,
+   "signers": 11001,
+   "users": 9899,
+   "sol_paired_trades": 15086,
+   "mode": {
+    "top": 15637
+   },
+   "depth": {
+    "1": 15637
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL": 4251,
+    "AMM:buy:SOL-inv": 5326,
+    "AMM:buy:USDC": 84,
+    "AMM:sell:SOL": 1800,
+    "AMM:sell:SOL-inv": 3229,
+    "AMM:sell:USDC": 70,
+    "PUMP:buy:SOL": 283,
+    "PUMP:buy:USDC": 1,
+    "PUMP:sell:SOL": 197
+   },
+   "ix": {
+    "AMM.sell": 7196,
+    "AMM.buy": 3820,
+    "AMM.buy_exact_quote_in": 3744,
+    "AMM.close_user_volume_accumulator": 147,
+    "PUMP.sell": 136,
+    "PUMP.buy_exact_sol_in": 134,
+    "PUMP.buy": 89,
+    "PUMP.sell_v2": 61,
+    "AMM.claim_cashback": 50,
+    "PUMP.claim_cashback_v2": 42,
+    "PUMP.buy_v2": 34,
+    "PUMP.buy_exact_quote_in_v2": 27,
+    "PUMP.claim_cashback": 22,
+    "PUMP.init_user_volume_accumulator": 21,
+    "AMM.sync_user_volume_accumulator": 21,
+    "PUMP.close_user_volume_accumulator": 20,
+    "AMM.init_user_volume_accumulator": 15,
+    "AMM.boost_buy_and_burn": 15,
+    "PUMP.create_v2": 14,
+    "AMM.withdraw": 7,
+    "AMM.collect_coin_creator_fee": 5,
+    "PUMP.extend_account": 4,
+    "PUMP.collect_creator_fee_v2": 3,
+    "PUMP.collect_creator_fee": 3,
+    "AMM.extend_account": 3,
+    "AMM.deposit": 2,
+    "AMM.transfer_creator_fees_to_pump": 1,
+    "PUMP.distribute_creator_fees": 1
+   },
+   "top_logs": {
+    "TransferChecked": 18675,
+    "GetFees": 17188,
+    "Sell": 8937,
+    "Buy": 4204,
+    "BuyExactQuoteIn": 4027,
+    "InitializeAccount3": 2501
+   },
+   "vol_sol": {
+    "buy:SOL": 678.98,
+    "buy:SOL-inv": 17430.73,
+    "sell:SOL-inv": 17286.28,
+    "sell:SOL": 854.84,
+    "buy:USDC": 3322.32,
+    "sell:USDC": 1926.81
+   },
+   "samples": {
+    "AMM.buy": "XStRV44yRuiMkupU37FAqrJb3Tb5R2kok5pxHEe3gJ32KHaFvikoEM5Ut6RTmvN48jgVAianuTPNssajJT2BLdR",
+    "AMM.sell": "2MhX4vCSEFDcJSKD9Yp8GDamGP4kWLeWTM85HmXqFB9JZK2DYDvZNW7dkgw8uVUwho6N8GdkpXKiZdpeUECaSpg2",
+    "AMM.buy_exact_quote_in": "2PHVhCE33RtiBwrwoUApWSwbz6DJJsdq8CWaitPMQCFgSi6xFTKAwzVr1SVtrWcKqH74M46gfEFJLijhUdEg1ymc",
+    "PUMP.sell": "ueiByeFJFvrabXNJcBCHNtHLYfz9v9zwYpsczX3jNyszLZGnLDucwgiV1WfNsyXYkqas6L1RRWDuLmu9nMeMVNk",
+    "PUMP.buy_exact_sol_in": "x8SfuSx9TGrGLRBQqVkayazUShMyqMhEoNMnDj2zzk74X2Sw3PdiknfsJhdyWiFnDMrVrTbdN56bpgFYanUs4w1",
+    "PUMP.buy_exact_quote_in_v2": "5ZJGJpu12rF815EGmJSPfsm2EUzwtuE5oFKqiUKvpJAA5LkZJdXmbK4Cm4Q7XfVTXA6GiasBjK1i66K2pgVxix8d",
+    "PUMP.collect_creator_fee_v2": "2tcoyt9cZucDfUvbnn9kw6d16nyo5kc1xQsj8tj1QdWDZG5AdDsi4uNYUoZz9RFfT8RxzzjHEqJKQCwdH7y5JyN2",
+    "PUMP.init_user_volume_accumulator": "3JKzowuRWFuMqEiPvcZqFYisgymuhzApkPpNLW9nhX3BhZFniSsqutEA27FFy7LktnXXKP3nBP85bmhb3zDmjiS",
+    "PUMP.buy": "3JKzowuRWFuMqEiPvcZqFYisgymuhzApkPpNLW9nhX3BhZFniSsqutEA27FFy7LktnXXKP3nBP85bmhb3zDmjiS",
+    "AMM.init_user_volume_accumulator": "2BLg8ARhgk4qXaMmYmKXyBcPcwSg3WpyJqQuBm4kWvYxB41DG52a7rBSpT9Ji9EzN8m3QWkaBndo5FbqxQh7mDSt",
+    "AMM.boost_buy_and_burn": "4kgbM3qM1WA1KdBngaEwkqR5samQNSfJ7XXXwxezdXgkM6TeLxYm9wYf18yU2ufKMK3YhcAw6r14w7a2h94Dyzoy",
+    "PUMP.sell_v2": "2WEnZW9v2ZPkgcRCQyc6H4D4ZJ7HuXmtQGaar5KPEMc5n9zfYsRxRWrZTjKc7BpjeQRGybBiHahvkJgVtrtEgifg",
+    "AMM.claim_cashback": "2Kk91c76jAioqVgfMPABB53dznjLiK5a8pEDpyjRHpbcud2p9iZHSngQVVASYQRX2MbFDZXUi3EpAAWhSeARAMqK",
+    "AMM.close_user_volume_accumulator": "4JiSrZ1yNm1WMajTAE1nMHuxkGwsAydHppHQ5J37AuMk26EmvWxf4H2MtvQ9jXG2T535tbh9cwZoSTbXu4ZtPbNa",
+    "PUMP.buy_v2": "zhaaKQArLH7kCy9ojx4DT3tKYeMZ3UJgyAz6Wik7qGKD6sL7cCX1iV563k8iZYSobrBJqkJsi16fP1v6KLf5cUV",
+    "PUMP.claim_cashback_v2": "2u7j7b8G4fA3gtoaKPX6iMXDFLQ4FCupSmgWvCYSJgN2wD6CXAiiQM7j71B3KWVujwyT9h5DMQP4GD5e26QYLmyZ",
+    "PUMP.collect_creator_fee": "4J92tdhcbdgs6U6miZ54p2fuHrrYWXEsfif4pxj9whwpCanaPRxdQ3umaW9HEm6zwdxUhgKxae5hxMFJwRCf6HK",
+    "PUMP.claim_cashback": "59r3LxeFepw1eWo7RGe3rmFUbfTuknWP9DGiHgdSkAMAY2LKjVYfRavqRhFg8tdzskJBWjPzzP3aSJEUM9yJBWQV",
+    "PUMP.create_v2": "nEAk5QHeNrpkNULjBhXUkWQeYweLvbxBedMD8TL1m1TwJMe44YNUBFAKirVG1eUnao71SHBmcAWtBJodL317VF3",
+    "PUMP.extend_account": "nEAk5QHeNrpkNULjBhXUkWQeYweLvbxBedMD8TL1m1TwJMe44YNUBFAKirVG1eUnao71SHBmcAWtBJodL317VF3",
+    "PUMP.close_user_volume_accumulator": "2Sb9euCZq4YnxKPR7mdad65nAqcYVmT4QoPKv4ni19jVpn2pZfRcsg4o5MsNTexXx4UUFzr93MjaJpvtkdF7ie4U",
+    "AMM.collect_coin_creator_fee": "7WMMMq2RuVV6bZrg5VayjZffysFHwKbDUZAqyX8vxWkRNB2ZXgT2pKaV7f6nngApzh4NtA4Qg7WmD8esmzoBw2i",
+    "AMM.sync_user_volume_accumulator": "2h9ekW8zC6AxjL6EFHbeqpcuMvZ435sSnFoNJ5BxKsdmjcCmenBWCiJzLGNr2TuHLemUoze8r3rcjVy5twFforSp",
+    "AMM.deposit": "5NXFnrYQpWPcQ5YV7NdfyX4XfJKxfVhakkZytMkAwag7VRukbZNFwWQkLBiUPgBTePSXUMdABEjncakxcEW1vaKZ",
+    "AMM.transfer_creator_fees_to_pump": "TVLvCsYtjxJ1NYC52tnpxAX4347ewmo28YXLLHSYScmCHUs11rtxmN8Q9xgFtdNKXWVhFo2TqPLEpcATzr3CvDd",
+    "PUMP.distribute_creator_fees": "TVLvCsYtjxJ1NYC52tnpxAX4347ewmo28YXLLHSYScmCHUs11rtxmN8Q9xgFtdNKXWVhFo2TqPLEpcATzr3CvDd",
+    "AMM.withdraw": "5HsPfKSqoxsJbv6CbLnjssqBsVU6CkFkA2qdQebC6NyQ6RoSrrDhjykQf8KxS7arzko8h4j1YgKZwfB1csw98wU2",
+    "AMM.extend_account": "4Wx6nhTq7twyjJ8sR9YmkT8TDJWFxjEcb92ZbuxoennYbkqXaiUTY37xYys4AH61WBspdBnHUrb94KWUfV16nESz"
+   }
+  },
+  {
+   "program": "FLASHX8DrLbgeR8FcfNV1F5krxYcYMUdBkrP1EPBtxB9",
+   "label": "Axiom (FLASH router) - verified in axiom_verified.json",
+   "txs": 528,
+   "failed_txs": 22,
+   "failed_share": 0.042,
+   "signers": 450,
+   "users": 443,
+   "sol_paired_trades": 501,
+   "mode": {
+    "cpi": 509
+   },
+   "depth": {
+    "2": 509
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL": 75,
+    "AMM:sell:SOL": 106,
+    "AMM:sell:USDC": 1,
+    "PUMP:buy:SOL": 169,
+    "PUMP:buy:USDC": 3,
+    "PUMP:sell:SOL": 151,
+    "PUMP:sell:USDC": 1
+   },
+   "ix": {
+    "PUMP.buy": 169,
+    "PUMP.sell": 151,
+    "AMM.sell": 107,
+    "AMM.buy_exact_quote_in": 75,
+    "PUMP.extend_account": 3,
+    "PUMP.buy_v2": 3,
+    "PUMP.sell_v2": 1
+   },
+   "top_logs": {
+    "GetFees": 528,
+    "TransferChecked": 519,
+    "Sell": 261,
+    "Buy": 186,
+    "GetAccountDataSize": 104,
+    "InitializeImmutableOwner": 104
+   },
+   "vol_sol": {
+    "sell:SOL": 79.52,
+    "buy:SOL": 92.58,
+    "buy:USDC": 40.87,
+    "sell:USDC": 6.42
+   },
+   "samples": {
+    "PUMP.sell": "4E4hjDZrhkF5XGrqSJQPpYurGP2oEqBUWzfBHw3na7jUon8uvYcwwHFPkWR7edQesKKq8buKerxg4SAVwEB2qKLh",
+    "AMM.buy_exact_quote_in": "4LJ2ZfgyVPP5Bbporw2oa9j1M3w1cr2JkoQZYirV15Dmv8Y8xK4Fyq6uVSSgbAV6fWqCWJnVknXCyG81rs3TGjz2",
+    "PUMP.buy": "DYTq6xGJmHmRYWEcNBMYs2ePKuUqcmoEmg4897tLrHWoTQtBQ8VATPLCHdUjDbgEM8nPRxU3oMERerxzA78qDDo",
+    "AMM.sell": "2A8YNMnmf7dictjFyoL2NERZJoG1FeSZJJhZ2gboqSgUwknSPHjBsAp12mizKvdEPWzegnHFpv2YUzzbEdPsg4KC",
+    "PUMP.extend_account": "65jUovJS4QbowF1Ja2v2zqjRTcPG8cYLSPMEaYMgZ7YQomHPTbY2kiGeKVriHnd4xYMxNrWi5TapNLg2e9D8SVpZ",
+    "PUMP.buy_v2": "5RdSDrS5VEyTnQYpmnjRnULvNZJfABxsWakDZAuHXj2cpy68f7JZ9eKWuLTMgcBGwoAJXX8iSzBfHKNQm2Bf4zxt",
+    "PUMP.sell_v2": "3uvNRs5Yhe1YMe5Qgt4e9VY8CakA3kjYyEV5mRpdA5P1eF9ZXMRhJJgWMEiMEznhFCuzty9aswXV2xjvkM53V6Hy"
+   }
+  },
+  {
+   "program": "MAyhSmzXzV1pTf7LsNkrNwkWKTo4ougAJ1PPg47MD4e",
+   "label": "Pump.fun Mayhem-mode program (pump.fun's own autonomous trading agent; single signer) - pump.fun docs",
+   "txs": 499,
+   "failed_txs": 1,
+   "failed_share": 0.002,
+   "signers": 1,
+   "users": 1,
+   "sol_paired_trades": 458,
+   "mode": {
+    "cpi": 498
+   },
+   "depth": {
+    "2": 498
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL": 5,
+    "AMM:sell:SOL": 5,
+    "PUMP:buy:SOL": 208,
+    "PUMP:buy:USDC": 20,
+    "PUMP:sell:SOL": 240,
+    "PUMP:sell:USDC": 20
+   },
+   "ix": {
+    "PUMP.sell": 240,
+    "PUMP.buy": 208,
+    "PUMP.sell_v2": 20,
+    "PUMP.buy_v2": 20,
+    "AMM.buy": 5,
+    "AMM.sell": 5
+   },
+   "top_logs": {
+    "TransferChecked": 498,
+    "Sell": 485,
+    "GetFees": 458,
+    "Buy": 423,
+    "SellV2": 40,
+    "BuyV2": 40
+   },
+   "vol_sol": {
+    "buy:SOL": 12.34,
+    "sell:SOL": 18.74,
+    "sell:USDC": 200.26,
+    "buy:USDC": 291.46
+   },
+   "samples": {
+    "PUMP.buy": "5wFm7fFTBkyMxHwQgtAXMRBFxRMdPgdYbo7KdwqjV24CGhXewmLWmPrUhQ4BwNtuGgCoYKeyZ1v2jVhWoC5rJCGW",
+    "PUMP.sell": "4zxPDqpDBdk3cFpFDSzQFfDoDvnsVDs5ww7GzVW26fSxS6Z6TEEZu2BtN3SAPJnfuZy9ocw1NCUKvWQgyqEbeh78",
+    "PUMP.sell_v2": "5RDPeR3P4iDvWctSWsRtp8WCZFLR49vfhEDTaDt14NYK6hWksKKBiY3REa17Q5qBm12uv55xeBzvm3rvAHU8ApQ3",
+    "PUMP.buy_v2": "o6sEtfj462a8jVtQx1rKRcjEFgA6Ex1kCTBNc8VS1oYj27vRn3qNpfANYZvkz2sfdJHWT5zYTp4L4DPWeYDGFyd",
+    "AMM.buy": "2PasbQ8RVeQp4isiduMUE3nzt9jP8RXGLwLaKTPPoNDhhbamJ6PfLpR7HRTo2HNKt7vtLysx3mmaCT9TKaoU14Dx",
+    "AMM.sell": "fkSLfnHvnzBryXAgdmWWn1UB3sUjF9Q2iSpGPJXMS6KaT9U6wnk16KCoFAXuTTsnYnCcS5kMrP5G2uAkK3uNMVH"
+   }
+  },
+  {
+   "program": "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
+   "label": "Jupiter v6 aggregator (used by many wallets/bots: Phantom, Trojan, BonkBot, Jupiter UI)",
+   "txs": 327,
+   "failed_txs": 11,
+   "failed_share": 0.034,
+   "signers": 297,
+   "users": 295,
+   "sol_paired_trades": 311,
+   "mode": {
+    "cpi": 430
+   },
+   "depth": {
+    "2": 430
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL": 149,
+    "AMM:buy:USDC": 10,
+    "AMM:sell:SOL": 128,
+    "AMM:sell:SOL-inv": 4,
+    "AMM:sell:USDC": 3,
+    "PUMP:buy:SOL": 16,
+    "PUMP:sell:SOL": 14
+   },
+   "ix": {
+    "AMM.buy_exact_quote_in": 163,
+    "AMM.sell": 131,
+    "AMM.close_user_volume_accumulator": 69,
+    "AMM.claim_cashback": 19,
+    "PUMP.close_user_volume_accumulator": 17,
+    "PUMP.buy_exact_quote_in_v2": 16,
+    "PUMP.sell_v2": 14,
+    "PUMP.extend_account": 1
+   },
+   "top_logs": {
+    "TransferChecked": 341,
+    "GetFees": 334,
+    "Route": 173,
+    "BuyExactQuoteIn": 170,
+    "RouteV2": 146,
+    "Sell": 134
+   },
+   "vol_sol": {
+    "sell:SOL": 52.23,
+    "buy:SOL": 44.61,
+    "sell:SOL-inv": 0.29,
+    "sell:USDC": 27.04,
+    "buy:USDC": 178.75
+   },
+   "samples": {
+    "AMM.sell": "3b1nGZTgCeiqwPyCKvmncEvQKoHEhQQjnLEhH1qvFLAG8tqs72D4SgY97rbRNq7CXhCad4gBwpKY8ByPnfKbtXx7",
+    "AMM.buy_exact_quote_in": "5CPPiBBo8Axe6iwDcwo7ZVLrtfFhx3iFpCMPKFAwKr7dn3CUsYxZeKLSqp4ngMt9KPF6ETKPHCY54dxxhVGdH9yX",
+    "AMM.claim_cashback": "3ydyjyKS7uNgzS4vuJe2sTwvXhRJ9mYW99vd664LMsjqWii1sofgbAVmjjYZjPVmrTp9AZKiSAFqs3Qs8Qv9yVsY",
+    "AMM.close_user_volume_accumulator": "3ydyjyKS7uNgzS4vuJe2sTwvXhRJ9mYW99vd664LMsjqWii1sofgbAVmjjYZjPVmrTp9AZKiSAFqs3Qs8Qv9yVsY",
+    "PUMP.sell_v2": "3mXoj7LEhR5U9sMNt6yZy5zVLaSqVjJqLYAxBT1rhG14pTQXSnWdkQAv5gLw8rpp5zBX9JnM46v2aYTM8vy7M3oR",
+    "PUMP.close_user_volume_accumulator": "4T1YwcLeFV6bPdwrYD5pAVDy8Jp2NKp2ygMuwTXh7suCNBg2du3pkPUFZLbuFwtddMBUbpfCj34CntngG1X8tokg",
+    "PUMP.buy_exact_quote_in_v2": "3SocsTb5HPk6PVFsAYQk7oLpdCBr7mXtXvSpzVQnGVRknvVBi4spix6Lnt3o3Nm1bYvEMZ1qdcBbT9FMVT2dPpaY",
+    "PUMP.extend_account": "4D4i3ckq6NWZnptKbpEcEfoYAT3Pm468Vxmj4rGWfcSbL8YvroqVmhG4Eqd7e5Mm3EqjuNDXKk3KzU65nyycpXts"
+   }
+  },
+  {
+   "program": "6Vo3245eszAb5wuqEMw8mGdbfRUdKbHhDHP5LcaGuTAB",
+   "label": "Pump.fun mobile app proxy - verified in pumpfun_mobile_verified.json",
+   "txs": 269,
+   "failed_txs": 24,
+   "failed_share": 0.089,
+   "signers": 194,
+   "users": 225,
+   "sol_paired_trades": 233,
+   "mode": {
+    "cpi": 248
+   },
+   "depth": {
+    "2": 244,
+    "3": 4
+   },
+   "via": {
+    "JUP": 4
+   },
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL": 53,
+    "AMM:buy:USDC": 1,
+    "AMM:sell:SOL": 55,
+    "PUMP:buy:SOL": 82,
+    "PUMP:buy:USDC": 7,
+    "PUMP:sell:SOL": 43,
+    "PUMP:sell:USDC": 4
+   },
+   "ix": {
+    "PUMP.buy_exact_quote_in_v2": 89,
+    "AMM.sell": 55,
+    "AMM.buy_exact_quote_in": 54,
+    "PUMP.sell_v2": 47,
+    "PUMP.create_v2": 1,
+    "AMM.claim_cashback": 1,
+    "AMM.close_user_volume_accumulator": 1
+   },
+   "top_logs": {
+    "GetFees": 273,
+    "TransferChecked": 237,
+    "BondingCurveV3": 110,
+    "BuyExactQuoteInV2": 88,
+    "PumpSwapV3": 77,
+    "SellV2": 70
+   },
+   "vol_sol": {
+    "sell:SOL": 61.24,
+    "buy:SOL": 33.21,
+    "buy:USDC": 139.37,
+    "sell:USDC": 32.68
+   },
+   "samples": {
+    "PUMP.sell_v2": "2U3A48iynNBdUASABy8N5TwFAZQch1AWEzGc9dJz6yuorPWk5fXJf3m5K3mfCRdwDtpen11nAGtgSdKZK9jvYm7D",
+    "AMM.buy_exact_quote_in": "4YjPmJnaen7vHt5XqYMB4ovbuAsw7zFrc8PqoVGYbpsyfoqwhH5FGppvtaWLqmXjjzu2nprM4HXwtgoN7qzyGm6w",
+    "AMM.sell": "2Xq8WiPES41enF5u3GQw3JY6tLjzMHwPNUAN9zR4fQdrNtBJhaK9ANXNAmBPHjo5DM1V71LvimdBoV3zcLj6As4W",
+    "PUMP.buy_exact_quote_in_v2": "7JTVioMQVQViDraYaiDMKvjoQhSdA9csxy9hqRwibast7KHfNKaViY6nRCK7Meuo1RV21tuu9Hw4q5KwrF9eMbu",
+    "PUMP.create_v2": "286eAthcdGAjyjnamfQdnjZZeWc1xNHzp1kKVh6cy6PycWVqep5oLUaRUL5DjRR3psXrdPJEcgasYdaG1L3woUp2",
+    "AMM.claim_cashback": "3naJz8kDaLTFgGRXkhtYwgxXgtS2HjSbx5FXKz3upeqR2q1QN1iTFgu8xPK2scxD8xANZyP62SHwmQaJqy5wmE34",
+    "AMM.close_user_volume_accumulator": "3naJz8kDaLTFgGRXkhtYwgxXgtS2HjSbx5FXKz3upeqR2q1QN1iTFgu8xPK2scxD8xANZyP62SHwmQaJqy5wmE34"
+   }
+  },
+  {
+   "program": "DF1ow4tspfHX9JwWJsAb9epbkA8hmpSEAtxXy1V27QBH",
+   "label": "DFlow swap aggregator (label: solana.fm / carbon decoders)",
+   "txs": 159,
+   "failed_txs": 0,
+   "failed_share": 0.0,
+   "signers": 61,
+   "users": 145,
+   "sol_paired_trades": 159,
+   "mode": {
+    "cpi": 287
+   },
+   "depth": {
+    "2": 287
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL": 79,
+    "AMM:buy:SOL-inv": 1,
+    "AMM:buy:USDC": 1,
+    "AMM:sell:SOL": 53,
+    "AMM:sell:SOL-inv": 1,
+    "AMM:sell:USDC": 1,
+    "PUMP:buy:SOL": 15,
+    "PUMP:buy:USDC": 1,
+    "PUMP:sell:SOL": 10
+   },
+   "ix": {
+    "AMM.buy": 81,
+    "AMM.close_user_volume_accumulator": 63,
+    "AMM.sell": 55,
+    "AMM.claim_cashback": 36,
+    "PUMP.buy": 15,
+    "PUMP.close_user_volume_accumulator": 12,
+    "PUMP.sell": 10,
+    "AMM.init_user_volume_accumulator": 9,
+    "PUMP.claim_cashback": 3,
+    "PUMP.init_user_volume_accumulator": 2,
+    "PUMP.buy_v2": 1
+   },
+   "top_logs": {
+    "TransferChecked": 193,
+    "GetFees": 162,
+    "Swap": 123,
+    "Buy": 96,
+    "CloseUserVolumeAccumulator": 74,
+    "GetAccountDataSize": 67
+   },
+   "vol_sol": {
+    "buy:SOL": 73.69,
+    "sell:SOL": 34.97,
+    "buy:SOL-inv": 0.1,
+    "buy:USDC": 5.42,
+    "sell:USDC": 624.52,
+    "sell:SOL-inv": 0.01
+   },
+   "samples": {
+    "AMM.buy": "2fwthxnccaLiQuRiHpBDDoJCyQmKHs1e8vPY1LkuJSDBqhRLfPttRLPWWWo3GDgKw9AgUzZB8MJYqpNZZiNFyR8B",
+    "AMM.close_user_volume_accumulator": "2fwthxnccaLiQuRiHpBDDoJCyQmKHs1e8vPY1LkuJSDBqhRLfPttRLPWWWo3GDgKw9AgUzZB8MJYqpNZZiNFyR8B",
+    "AMM.sell": "257mUBZJFgfdp892kgDuvMbX3mWAsUVQqazYyF2NmrfgwcLyfZ3yrE7Bw6p5wc1GUBJR9z1rxuspenn7E1W8Nw5p",
+    "AMM.init_user_volume_accumulator": "4UVokMFZPSV3brvaFvhHCvcZFfHjwmvUEYAp43X6XuAzsDyfyhfyxbncbdT2ezDhyYgwpubdhFjmk843avPRqcRn",
+    "AMM.claim_cashback": "4UVokMFZPSV3brvaFvhHCvcZFfHjwmvUEYAp43X6XuAzsDyfyhfyxbncbdT2ezDhyYgwpubdhFjmk843avPRqcRn",
+    "PUMP.sell": "43bAJJ56ahWyrei8L3GJa3BPfpt7CHYVWss3XMEWcgRAGDiGNR4e2f78SehT15RmpDJdZbppvv5tHiqc2j3XC3TC",
+    "PUMP.buy": "44eYJoLxQkf6e1t2DjBLgEqk2edr6A84PYNP7m7KrUf32Esa428uR9h8Egrk49uBoNCVPZCLwJYyuFELRgkCtyNa",
+    "PUMP.close_user_volume_accumulator": "44eYJoLxQkf6e1t2DjBLgEqk2edr6A84PYNP7m7KrUf32Esa428uR9h8Egrk49uBoNCVPZCLwJYyuFELRgkCtyNa",
+    "PUMP.init_user_volume_accumulator": "5YJ3P6DWbQobVKo3pLKKneiaySnY3Czojpu8UU1vhUN3tHai9rnowJb5eDBT6bv11utokRTHTHZfoC7qSjRCakvT",
+    "PUMP.claim_cashback": "28CcW43AQgp1Sur3E9fkfN7EuHJBe9mXy2Nq1aRzmU8qzgs1zfEvhvQp652pLx1kMwuA5VfSLqCE3hsxZBejLhUE",
+    "PUMP.buy_v2": "52mxMiKjBDWAsiKJsy6dLQzyu696z7VCbNpada9QDMnPuQUKQTd24vkehcxBCSQ25Rb7DWZbiJQK7CzGCcQSpv1A"
+   }
+  },
+  {
+   "program": "term9YPb9mzAsABaqN71A4xdbxHmpBNZavpBiQKZzN3",
+   "label": "Padre - verified in padre_verified.json (BC via proxy CPI; PumpSwap trades are sent DIRECT top-level with a Padre ValidateNonce ix beside them)",
+   "txs": 65,
+   "failed_txs": 3,
+   "failed_share": 0.046,
+   "signers": 60,
+   "users": 57,
+   "sol_paired_trades": 62,
+   "mode": {
+    "cpi": 62
+   },
+   "depth": {
+    "2": 62
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "PUMP:buy:SOL": 27,
+    "PUMP:sell:SOL": 35
+   },
+   "ix": {
+    "PUMP.sell_v2": 35,
+    "PUMP.buy_exact_quote_in_v2": 27
+   },
+   "top_logs": {
+    "ValidateNonce": 65,
+    "GetFees": 65,
+    "TransferChecked": 62,
+    "SellV2": 35,
+    "V2SellExactInPumpFun": 34,
+    "RouteOpen": 30
+   },
+   "vol_sol": {
+    "sell:SOL": 14.78,
+    "buy:SOL": 8.77
+   },
+   "samples": {
+    "PUMP.sell_v2": "2qHmMZvjJputhdmAqp8STTtwKsi2P6aFHgcs9CyxikhDX7zh6ZzDsSsTP2Vf6jpQZrq5ZBgMz4JBkFhZpe2YAYbz",
+    "PUMP.buy_exact_quote_in_v2": "4KcvDXPWBQw2LiEqyS1ujfyHrvaggF7aZJfRnPmtagfSyY8N7CgMRzUZNj3pwH6tYevZfzRNw1MAANwnDB216N67"
+   }
+  },
+  {
+   "program": "GMgnVFR8Jb39LoXsEVzb3DvBy3ywCmdmJquHUy1Lrkqb",
+   "label": "GMGN Bot Program (label: orbmarkets.io)",
+   "txs": 54,
+   "failed_txs": 4,
+   "failed_share": 0.074,
+   "signers": 50,
+   "users": 46,
+   "sol_paired_trades": 50,
+   "mode": {
+    "cpi": 50
+   },
+   "depth": {
+    "2": 50
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "PUMP:buy:SOL": 29,
+    "PUMP:sell:SOL": 21
+   },
+   "ix": {
+    "PUMP.buy": 29,
+    "PUMP.sell": 21
+   },
+   "top_logs": {
+    "Buy": 66,
+    "GetFees": 54,
+    "TransferChecked": 54,
+    "Sell": 42,
+    "GetAccountDataSize": 22,
+    "InitializeImmutableOwner": 22
+   },
+   "vol_sol": {
+    "sell:SOL": 3.45,
+    "buy:SOL": 7.26
+   },
+   "samples": {
+    "PUMP.sell": "eZxBzH7rudqZhbeF5a5Z4bExTWV34FZt1noWrWHq2tTstDZ6nod45ZbRk75bJAfQWp9TS2wWKgTYCAtA6ifjTqi",
+    "PUMP.buy": "3HfahDT9D86Ca1YG2eFhk1BR2nRNMkg8p8tfTyfdQPgivdZSVaUTfwnKoEcrarmnWzdsqyJr1GeLvLYpdj3jHy2K"
+   }
+  },
+  {
+   "program": "proVF4pMXVaYqmy4NjniPh4pqKNfMmsihgd4wdkCX3u",
+   "label": "OKX DEX Router (on-chain Anchor IDL name 'OKX: DEX Router'); program-owned account is the pump 'user'",
+   "txs": 33,
+   "failed_txs": 0,
+   "failed_share": 0.0,
+   "signers": 31,
+   "users": 1,
+   "sol_paired_trades": 33,
+   "mode": {
+    "cpi": 43
+   },
+   "depth": {
+    "2": 43
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL": 16,
+    "AMM:buy:SOL-inv": 1,
+    "AMM:sell:SOL": 15,
+    "AMM:sell:TOKEN-TOKEN": 1,
+    "PUMP:sell:SOL": 1
+   },
+   "ix": {
+    "AMM.sell": 17,
+    "AMM.buy_exact_quote_in": 16,
+    "AMM.claim_cashback": 9,
+    "PUMP.sell": 1
+   },
+   "top_logs": {
+    "TransferChecked": 84,
+    "GetFees": 34,
+    "Sell": 18,
+    "BuyExactQuoteIn": 16,
+    "Swap2": 16,
+    "SwapTob": 15
+   },
+   "vol_sol": {
+    "sell:SOL": 7.73,
+    "buy:SOL": 12.09,
+    "buy:SOL-inv": 0.02,
+    "sell:TOKEN-TOKEN": 14685
+   },
+   "samples": {
+    "AMM.sell": "2eVbw4X2GXPi1dUwtCfR2o95ohqB6SUbt6btdvHfq2E4uJbesLAVTqv1MdbdArPXdE23rGEwSaXx2fkavYQegBom",
+    "AMM.claim_cashback": "hfHYP7cqWrmWzjgA6fDYMmHVEM4iGMLVtx4mKtWQwK6UAqgeHmPJq53GScKuR75CrfbfSmhWHvheji9iZ61tjed",
+    "AMM.buy_exact_quote_in": "5h9suCYS5LPtz7nR1VVMrHwRXPtktAnFHi8eMWF68knnBLKxT5E4cUoN6WHKNDmGWiJnrS5TqQGjwKvAdX1BQc7B",
+    "PUMP.sell": "678weTEohpQPLAVHbuYLxyBsYxpSvzsnNYYH1Ahgean74vgbVnMBXeBwvYvdK4Ganu9ogCNnZcdqoGPvXhNjr36p"
+   }
+  },
+  {
+   "program": "3s1rAymURnacreXreMy718GfqW6kygQsLNka1xDyW8pC",
+   "label": "single-signer bot (inverted pools)",
+   "txs": 20,
+   "failed_txs": 4,
+   "failed_share": 0.2,
+   "signers": 1,
+   "users": 1,
+   "sol_paired_trades": 16,
+   "mode": {
+    "cpi": 17
+   },
+   "depth": {
+    "2": 17
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL": 1,
+    "AMM:buy:SOL-inv": 9,
+    "AMM:sell:SOL-inv": 6
+   },
+   "ix": {
+    "AMM.sell": 9,
+    "AMM.buy": 7,
+    "AMM.claim_cashback": 1
+   },
+   "top_logs": {
+    "TransferChecked": 71,
+    "GetFees": 20,
+    "Swap2": 18,
+    "Buy": 10,
+    "Sell": 10,
+    "ClaimCashback": 2
+   },
+   "vol_sol": {
+    "buy:SOL-inv": 0.0,
+    "sell:SOL-inv": 0.0,
+    "buy:SOL": 0.0
+   },
+   "samples": {
+    "AMM.sell": "5EVnyLKTUbKzDt5uE1BsrtVFZRbY2C1mK8aCMsdRiAB4TMgoMkDDq91GKrwBo6iUNCfPD8DM1iDgPoi3p1FhVrJh",
+    "AMM.buy": "4fEz4LthgmeN6GasJZA6PuiwEfUesMGCuwz5yWkx9cDYgbhE9MfMmkXVNG5of98Ehkg7QVCrxGQhnkPMabAd6jsX",
+    "AMM.claim_cashback": "3U8tBt5BhpSdXARiXYcrjdxZ1ef1zpXQREZoxBWVvz6Z2xdj2cfXC932PVpw25qL4AyCVdxzFzF2DzzuM7oZGMos"
+   }
+  },
+  {
+   "program": "B3111yJCeHBcA1bizdJjUFPALfhAfSRnAbJzGUtnt56A",
+   "label": "unlabeled wrapper; CPIs into Liquid Mesh Router (HuTkmn...) or Jupiter, which then CPI pump (depth 3)",
+   "txs": 11,
+   "failed_txs": 0,
+   "failed_share": 0.0,
+   "signers": 11,
+   "users": 10,
+   "sol_paired_trades": 11,
+   "mode": {
+    "cpi": 11
+   },
+   "depth": {
+    "3": 11
+   },
+   "via": {
+    "HuTkmn": 9,
+    "JUP": 2
+   },
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL": 6,
+    "AMM:sell:SOL": 2,
+    "PUMP:buy:SOL": 2,
+    "PUMP:sell:SOL": 1
+   },
+   "ix": {
+    "AMM.buy_exact_quote_in": 6,
+    "AMM.sell": 2,
+    "PUMP.buy_exact_quote_in_v2": 2,
+    "PUMP.sell_v2": 1
+   },
+   "top_logs": {
+    "TransferChecked": 14,
+    "GetFees": 11,
+    "ProxySwap": 9,
+    "SwapWithSolFeeLog": 7,
+    "BuyExactQuoteIn": 6,
+    "GetAccountDataSize": 6
+   },
+   "vol_sol": {
+    "buy:SOL": 23.81,
+    "sell:SOL": 0.14
+   },
+   "samples": {
+    "AMM.buy_exact_quote_in": "67mYTvnqxQwFGRQnsepu2fTktcdnsWpgyiKC9NQy38Eh6uob4We8PTMhaQeBPKGcvwRrufYDKumKqcDLYyo8qAez",
+    "AMM.sell": "3MMxAQg7C6ZcAuQT96JyC35d8N3Mhc2EsbtaWnFCtTAN8TRs89J83xDQKicYxGn16XwmjRsnWyPfkt1AEPV9PFRt",
+    "PUMP.buy_exact_quote_in_v2": "CCmydYMkjdmEFzwHAxSE9fN5ph5SoLnGAdSroupR1KXRBChv5jTiP7uGTo1YRCsid2rN745LF65EcQS36FbFSmv",
+    "PUMP.sell_v2": "2Zk9LEt92UpRN6EsUMqwrGiNvUYc87qZTKX3W7QWFxQsWLGJSwx3tWBXCoUEHXm6jaa4qJ4e1p5M8v5ydBg63zoU"
+   }
+  },
+  {
+   "program": "2SkMu272Qb5eoEraNUTAJBeVZgV2zdrdecmVddfvNNJZ",
+   "label": "unlabeled",
+   "txs": 5,
+   "failed_txs": 0,
+   "failed_share": 0.0,
+   "signers": 5,
+   "users": 5,
+   "sol_paired_trades": 10,
+   "mode": {
+    "cpi": 10
+   },
+   "depth": {
+    "2": 10
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL-inv": 5,
+    "AMM:sell:SOL-inv": 5
+   },
+   "ix": {
+    "AMM.sell": 5,
+    "AMM.buy_exact_quote_in": 5
+   },
+   "top_logs": {
+    "Operate": 10,
+    "GetFees": 10,
+    "FlashloanBorrow": 5,
+    "Sell": 5,
+    "BuyExactQuoteIn": 5,
+    "FlashloanPayback": 5
+   },
+   "vol_sol": {
+    "buy:SOL-inv": 85.0,
+    "sell:SOL-inv": 84.74
+   },
+   "samples": {
+    "AMM.sell": "4c1qYKuijZUYK89i9pgyV1Po6QrVHXgWmHTHGMnohMFe676DZHzR3YKvNuzpLNNFN4ykmtiWJEKQqKxeWeaVb3i6",
+    "AMM.buy_exact_quote_in": "4c1qYKuijZUYK89i9pgyV1Po6QrVHXgWmHTHGMnohMFe676DZHzR3YKvNuzpLNNFN4ykmtiWJEKQqKxeWeaVb3i6"
+   }
+  },
+  {
+   "program": "LiveiNLxbiyvZECvKAnhmuSzR4t9CWNY7Rj7XbThu9j",
+   "label": "bot (mostly failing)",
+   "txs": 21,
+   "failed_txs": 13,
+   "failed_share": 0.619,
+   "signers": 4,
+   "users": 4,
+   "sol_paired_trades": 9,
+   "mode": {
+    "cpi": 9
+   },
+   "depth": {
+    "2": 9
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL": 2,
+    "AMM:buy:SOL-inv": 1,
+    "AMM:sell:SOL": 3,
+    "AMM:sell:SOL-inv": 2,
+    "PUMP:buy:SOL": 1
+   },
+   "ix": {
+    "AMM.buy_exact_quote_in": 4,
+    "AMM.sell": 4,
+    "PUMP.buy_v2": 1
+   },
+   "top_logs": {
+    "TransferChecked": 58,
+    "GetFees": 22,
+    "Swap2": 14,
+    "Sell": 11,
+    "BuyExactQuoteIn": 10,
+    "Swap": 8
+   },
+   "vol_sol": {
+    "buy:SOL": 0.01,
+    "sell:SOL": 0.01,
+    "sell:SOL-inv": 0.0,
+    "buy:SOL-inv": 0.0
+   },
+   "samples": {
+    "AMM.buy_exact_quote_in": "2hHnWm2MNUT9mFV1st1xiSX8dUyUUy5VkqqhTVsqwRrqqYiSaww1tdYxaWRxvatK3Pt84SBdWe8PfYgrHvMW7vPN",
+    "AMM.sell": "298xX2SW9DTAMqN84RSZBJwcoqKb3YsE54tQs4eWxSCR35S4VVkTDxSaCgaqmKC5ye33qfty3YQksLdD1LmZYLQE",
+    "PUMP.buy_v2": "42ee9fT2qjfkURWJK4CgenTGEnHBZdyphmPsxgA41pfysKuMArdYp8ZExVQUtUVRaXnPxQjzudBZdaSGnSxKJHXH"
+   }
+  },
+  {
+   "program": "6BP4gGxzh8a9hppAzfVJoZMRuEGh5yZQnRHbEc8r8fsB",
+   "label": "unlabeled",
+   "txs": 8,
+   "failed_txs": 0,
+   "failed_share": 0.0,
+   "signers": 1,
+   "users": 1,
+   "sol_paired_trades": 8,
+   "mode": {
+    "cpi": 8
+   },
+   "depth": {
+    "2": 8
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL": 2,
+    "AMM:buy:SOL-inv": 1,
+    "AMM:sell:SOL": 1,
+    "AMM:sell:SOL-inv": 4
+   },
+   "ix": {
+    "AMM.buy": 6,
+    "AMM.sell": 2
+   },
+   "top_logs": {
+    "TransferChecked": 12,
+    "GetFees": 8,
+    "Swap": 6,
+    "Buy": 6,
+    "Sell": 2,
+    "SwapBaseInput": 1
+   },
+   "vol_sol": {
+    "buy:SOL-inv": 0.0,
+    "buy:SOL": 0.0,
+    "sell:SOL-inv": 0.0,
+    "sell:SOL": 0.0
+   },
+   "samples": {
+    "AMM.sell": "SpTwAGV9fuoL1Gm1PmrH8KC8Ur6rZyjphuZdCheMt7yatmgJCmhDxk16yU4evmUmS1TLRAQVbgS2rz32EBboG3o",
+    "AMM.buy": "2AEhNRYPw8FLqCWJWcUHG6DAv7BN8SacMC95NP9UmYze2QKK2uFZa5Mj497JssLDxfYgH8wqpuMW9jJsutBdBnSz"
+   }
+  },
+  {
+   "program": "7obtMdiXQaLCao2mCRzsanxRusUH8QAz8eT5PJyUTHFQ",
+   "label": "unlabeled",
+   "txs": 15,
+   "failed_txs": 8,
+   "failed_share": 0.533,
+   "signers": 1,
+   "users": 1,
+   "sol_paired_trades": 7,
+   "mode": {
+    "cpi": 7
+   },
+   "depth": {
+    "2": 7
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL": 3,
+    "AMM:sell:SOL": 4
+   },
+   "ix": {
+    "AMM.sell": 4,
+    "AMM.buy": 3
+   },
+   "top_logs": {
+    "TransferChecked": 36,
+    "Swap2": 22,
+    "GetFees": 15,
+    "Buy": 8,
+    "Sell": 7
+   },
+   "vol_sol": {
+    "buy:SOL": 0.24,
+    "sell:SOL": 0.0
+   },
+   "samples": {
+    "AMM.buy": "3ZUrRNTnXK884kJBjtMKEu4kzSGGCudeGEWcqZoCACSnLJNbqaHGwBMoEYEor2rfbh8VJk5ihCWVycM8JZ4V72Sh",
+    "AMM.sell": "5x4e6R7ygRsnUFdQA1UQunqCYgAjXC6mg1MhnHTX8WFGqvi83LJvcxiBUrg2GPGyKRwmLg5g5fd6EF8g1iHoLMAR"
+   }
+  },
+  {
+   "program": "GMGNreQcJFufBiCTLDBgKhYEfEe9B454UjpDr5CaSLA1",
+   "label": "unverified - vanity prefix GMGN, likely a second GMGN program",
+   "txs": 8,
+   "failed_txs": 0,
+   "failed_share": 0.0,
+   "signers": 7,
+   "users": 7,
+   "sol_paired_trades": 7,
+   "mode": {
+    "cpi": 8
+   },
+   "depth": {
+    "2": 8
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL": 1,
+    "PUMP:buy:SOL": 2,
+    "PUMP:sell:SOL": 4,
+    "PUMP:sell:USDC": 1
+   },
+   "ix": {
+    "PUMP.sell": 4,
+    "PUMP.buy_exact_sol_in": 2,
+    "PUMP.sell_v2": 1,
+    "AMM.buy_exact_quote_in": 1
+   },
+   "top_logs": {
+    "Swap": 8,
+    "GetFees": 8,
+    "TransferChecked": 7,
+    "Sell": 4,
+    "GetAccountDataSize": 2,
+    "InitializeImmutableOwner": 2
+   },
+   "vol_sol": {
+    "sell:SOL": 0.27,
+    "sell:USDC": 18.19,
+    "buy:SOL": 0.52
+   },
+   "samples": {
+    "PUMP.sell": "HJqM5uxRhFE2mxPqwLgrv53xAdmyEZCKzVuncSpRyfyMonxVFSC5vFMEguxzPLKV1qU96fChdrE31tauSD886gs",
+    "PUMP.sell_v2": "3igzgL7EbVkbMfc51rLx3E7RN6KZNtkzHjVQWg1uciv7ATm8M7ocf5SKm5EVTxeLx6XbRk3B917F1yww1Qsj49DV",
+    "AMM.buy_exact_quote_in": "2PQhvYpUcNQ7KBtfAXghNL3UbcaMLJNAHk7frtp6CofFEcUzWi9b8wmFQjttq2YKVP2tsV6T9QovWQgH1H88YsZV",
+    "PUMP.buy_exact_sol_in": "3eQzKjQMLXJVFSPiFUS6izA7cHxzyB2EDCxoWatnbUk6VLaXbgPunSmdmKa6T7c8VAeCmZfrp6XPsy8FeXZS36ie"
+   }
+  },
+  {
+   "program": "AKbotMAGJmYPwV8z55Lqiqgijt2KcjLeFGue5sw1noHM",
+   "label": "unverified - vanity 'AKbot'",
+   "txs": 7,
+   "failed_txs": 0,
+   "failed_share": 0.0,
+   "signers": 5,
+   "users": 5,
+   "sol_paired_trades": 7,
+   "mode": {
+    "cpi": 7
+   },
+   "depth": {
+    "2": 7
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:sell:SOL": 1,
+    "PUMP:sell:SOL": 6
+   },
+   "ix": {
+    "PUMP.sell": 6,
+    "AMM.sell": 1
+   },
+   "top_logs": {
+    "Sell": 7,
+    "GetFees": 7,
+    "TransferChecked": 6,
+    "CloseAccount": 4
+   },
+   "vol_sol": {
+    "sell:SOL": 1.38
+   },
+   "samples": {
+    "PUMP.sell": "2a99EyQoZCWLgsNaFD7ax25ddPQySQWxfHcHncvZMhp8wDQ6rAwGjdsaGy6agWoBWzF7wGtvRnE2PEKo8werrDeQ",
+    "AMM.sell": "4P4ffx48Vk1ro8F1cuX4PCZDFiwhve7suDWLzdYJAycG1tav5sCQYyPr83t6ncSy9HKo6Vy8whDFAVJBR4sRRFNJ"
+   }
+  },
+  {
+   "program": "SoLSzZ1g1d8JpJyer4e4i1mS4sMirdjvRbwfjsaAVk4",
+   "label": "single-signer bot",
+   "txs": 11,
+   "failed_txs": 3,
+   "failed_share": 0.273,
+   "signers": 1,
+   "users": 1,
+   "sol_paired_trades": 6,
+   "mode": {
+    "cpi": 10
+   },
+   "depth": {
+    "2": 10
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:sell:SOL": 6
+   },
+   "ix": {
+    "AMM.sell": 6,
+    "AMM.sync_user_volume_accumulator": 2,
+    "AMM.claim_cashback": 2
+   },
+   "top_logs": {
+    "TransferChecked": 21,
+    "GetFees": 9,
+    "Sell": 8,
+    "Swap2": 4,
+    "Swap": 3,
+    "SyncUserVolumeAccumulator": 2
+   },
+   "vol_sol": {
+    "sell:SOL": 0.1
+   },
+   "samples": {
+    "AMM.sell": "2YksB1HpdhvUxTaUdznEWYDdfDTxVDNqg5JWSHHZuZ9UFALTY5KSrNyJwrNRQznTPcwnaa1cxHxSCQ4y7dZUEVnu",
+    "AMM.sync_user_volume_accumulator": "2jzSkNk2ovXuJuz3DYRGwJXvwCGGspQZXFx3mw8ngSDPrcAtNTo6Mhq5kGmJGUx1A77E7mxsTJMgje8ERjC2au1T",
+    "AMM.claim_cashback": "2jzSkNk2ovXuJuz3DYRGwJXvwCGGspQZXFx3mw8ngSDPrcAtNTo6Mhq5kGmJGUx1A77E7mxsTJMgje8ERjC2au1T"
+   }
+  },
+  {
+   "program": "FAdo9NCw1ssek6Z6yeWzWjhLVsr8uiCwcWNUnKgzTnHe",
+   "label": "unlabeled",
+   "txs": 6,
+   "failed_txs": 0,
+   "failed_share": 0.0,
+   "signers": 6,
+   "users": 6,
+   "sol_paired_trades": 6,
+   "mode": {
+    "cpi": 6
+   },
+   "depth": {
+    "2": 6
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "PUMP:buy:SOL": 2,
+    "PUMP:sell:SOL": 4
+   },
+   "ix": {
+    "PUMP.sell": 4,
+    "PUMP.buy": 2
+   },
+   "top_logs": {
+    "GetFees": 6,
+    "TransferChecked": 6,
+    "Sell": 4,
+    "CloseAccount": 3,
+    "Buy": 2,
+    "GetAccountDataSize": 1
+   },
+   "vol_sol": {
+    "sell:SOL": 0.02,
+    "buy:SOL": 0.04
+   },
+   "samples": {
+    "PUMP.sell": "4ehsE8qimqGpmYR3HxVmgaNs8nsUeUsPWbGQTBs3QbqP8VkNDGPaoF7pnyPNVcq8hLYrCxBqT2iYCZHWuD63rQbp",
+    "PUMP.buy": "4AKTDiwDXwNJS6aJiCkqJonjG4MTTpy8dVrBuocT1QUgq7MNwz3u7RD9CAkmkeozp6U3ipkxNPVmYNGMEYeJanEf"
+   }
+  },
+  {
+   "program": "8xPG57qFn4Ujj7PFQYm2xtR1k1oohWvbb8DqyF4K1daa",
+   "label": "unlabeled",
+   "txs": 6,
+   "failed_txs": 0,
+   "failed_share": 0.0,
+   "signers": 6,
+   "users": 6,
+   "sol_paired_trades": 6,
+   "mode": {
+    "cpi": 6
+   },
+   "depth": {
+    "2": 6
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "PUMP:buy:SOL": 6
+   },
+   "ix": {
+    "PUMP.buy": 6
+   },
+   "top_logs": {
+    "GetAccountDataSize": 6,
+    "InitializeImmutableOwner": 6,
+    "InitializeAccount3": 6,
+    "Buy": 6,
+    "GetFees": 6,
+    "TransferChecked": 6
+   },
+   "vol_sol": {
+    "buy:SOL": 1.68
+   },
+   "samples": {
+    "PUMP.buy": "5VvhEpw6WQMmiizeZmiFfqerKyQm7tK4ZAZeYubD5ofTjptBPhAyemKGcE7XmTajszR6DrVNhPeuRJvC4gau2FDJ"
+   }
+  },
+  {
+   "program": "s7SunwrPG5SbViEKiViaDThPRJxkkTrNx2iRPN3exNC",
+   "label": "unlabeled",
+   "txs": 6,
+   "failed_txs": 0,
+   "failed_share": 0.0,
+   "signers": 5,
+   "users": 1,
+   "sol_paired_trades": 6,
+   "mode": {
+    "cpi": 6
+   },
+   "depth": {
+    "2": 6
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL": 3,
+    "AMM:sell:SOL": 3
+   },
+   "ix": {
+    "AMM.sell": 3,
+    "AMM.buy_exact_quote_in": 3
+   },
+   "top_logs": {
+    "TransferChecked": 13,
+    "GetFees": 6,
+    "SwapSplSolV3": 3,
+    "Sell": 3,
+    "BuyExactQuoteIn": 3,
+    "SwapSolSplV3": 2
+   },
+   "vol_sol": {
+    "sell:SOL": 0.13,
+    "buy:SOL": 1.83
+   },
+   "samples": {
+    "AMM.sell": "3nd1Mbnss4LHnPiWUPwGUVEMwrgSB3fUxXDe2cEGHpreWXUfXbsphLnoD4fLGnqEmLv9KBZZvKujQVtRpxCccqaA",
+    "AMM.buy_exact_quote_in": "3YfEMrhX861YxDzJpYX86jRHMHPZnKNZdQRSxZ3Xr4v9LUB71amYRPAfxtfbeERNYLDFYK6g3o1QrHyQP8xjusEm"
+   }
+  },
+  {
+   "program": "m9obQHAPyZeZ88w7XUY8Te6a8rBmhXsfKco7u8G8tnB",
+   "label": "unlabeled",
+   "txs": 5,
+   "failed_txs": 0,
+   "failed_share": 0.0,
+   "signers": 5,
+   "users": 5,
+   "sol_paired_trades": 5,
+   "mode": {
+    "cpi": 5
+   },
+   "depth": {
+    "2": 5
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL": 1,
+    "AMM:sell:SOL": 1,
+    "PUMP:buy:SOL": 1,
+    "PUMP:sell:SOL": 2
+   },
+   "ix": {
+    "PUMP.sell": 2,
+    "PUMP.buy_exact_sol_in": 1,
+    "AMM.buy_exact_quote_in": 1,
+    "AMM.sell": 1
+   },
+   "top_logs": {
+    "GetFees": 5,
+    "TransferChecked": 5,
+    "Sell": 3,
+    "PumpBondingCurveBuyWithVolumeV2": 1,
+    "BuyExactSolIn": 1,
+    "PumpSwapBuyWithVolume": 1
+   },
+   "vol_sol": {
+    "buy:SOL": 5.44,
+    "sell:SOL": 0.97
+   },
+   "samples": {
+    "PUMP.buy_exact_sol_in": "5zKCED28wPk8NiDxf5CMRiqZuBoC2QLFWdFgJZJ6Wobpd8nH8xHvxNJentBbFggPvZbRBdmonzsei4gHX5uy6Lod",
+    "AMM.buy_exact_quote_in": "4YMr75qpuUGWngMvUyMYEqfEER8rJDWzKvWmuRMfbaAFAeuw15sseQCb88BdNZ5Swn5AXbmQcajuZTBYGWdmQak8",
+    "AMM.sell": "2ZBGKhDmYziNQQgvfG6nTfAeLRY243pWcdj7XAyr7n8h6x3vmxsm1L2kg4ZvgPJeZaPPNsJv9EP5EEmy6Lt1yCRn",
+    "PUMP.sell": "2xGCXf6Zho2qSYiGDLb9zuReesN2TLEuzTK6eWBi1WaDNpuik5pFgY6Waucn7hZEumxnyUPzp99bUdY2chbEq94c"
+   }
+  },
+  {
+   "program": "BBRouter1cVunVXvkcqeKkZQcBK7ruan37PPm3xzWaXD",
+   "label": "unverified - vanity 'BBRouter'",
+   "txs": 5,
+   "failed_txs": 0,
+   "failed_share": 0.0,
+   "signers": 5,
+   "users": 5,
+   "sol_paired_trades": 5,
+   "mode": {
+    "cpi": 5
+   },
+   "depth": {
+    "2": 5
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL": 3,
+    "PUMP:buy:SOL": 2
+   },
+   "ix": {
+    "AMM.buy_exact_quote_in": 3,
+    "PUMP.buy_exact_quote_in_v2": 2
+   },
+   "top_logs": {
+    "InitUserVolumeAccumulator": 5,
+    "GetFees": 5,
+    "TransferChecked": 5,
+    "PreTokenSwapV2": 3,
+    "BuyExactQuoteIn": 3,
+    "PostTokenSwapV2": 3
+   },
+   "vol_sol": {
+    "buy:SOL": 3.0
+   },
+   "samples": {
+    "AMM.buy_exact_quote_in": "4AbExG7yDXDNgYCA2NnAoFunxpUzp5hyPT5nrKLni2JCc18p8tNzZgU2kejfXatfjCkyUSPsWcuREtuEkB12a8X",
+    "PUMP.buy_exact_quote_in_v2": "3aWY6CH6Nm6ZzW9P6jycfqHVCpAvyExcwguarhZZPZyXHzjUmCaiwVq3AizW6SHD7cZyMgYQtEcpbVRrbAQGgUVw"
+   }
+  },
+  {
+   "program": "3CSRQSomjeEdimgg2jZxWLaq53drtzVnu25PTBpL2rhi",
+   "label": "unlabeled",
+   "txs": 5,
+   "failed_txs": 1,
+   "failed_share": 0.2,
+   "signers": 1,
+   "users": 1,
+   "sol_paired_trades": 4,
+   "mode": {
+    "cpi": 4
+   },
+   "depth": {
+    "2": 4
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL-inv": 2,
+    "AMM:sell:SOL": 1,
+    "AMM:sell:SOL-inv": 1
+   },
+   "ix": {
+    "AMM.sell": 3,
+    "AMM.buy_exact_quote_in": 1
+   },
+   "top_logs": {
+    "GetFees": 5,
+    "Swap2": 4,
+    "TransferChecked": 4,
+    "Sell": 3,
+    "BuyExactQuoteIn": 2,
+    "SwapBaseInput": 1
+   },
+   "vol_sol": {
+    "buy:SOL-inv": 0.0,
+    "sell:SOL": 0.0,
+    "sell:SOL-inv": 0.0
+   },
+   "samples": {
+    "AMM.sell": "3ACQAXUj8YLs5sBMiWCc9CPvTtqHjbrfckijTde17D6dys7A1exM6KJT993NNX7244VujtoavUphAudeKeknQFVq",
+    "AMM.buy_exact_quote_in": "2nDWymqpZQ9dCGVv3Feg1qbnLM3JEE1jhezir6z6WdqsYCbAoJne8v6WBZgu7s6JAuG49bH6Sney76qkvj8XKnam"
+   }
+  },
+  {
+   "program": "DmSoJvszaUEF6odSAmiB4ypH8CftFLDdoQmaf2roWNJW",
+   "label": "unlabeled",
+   "txs": 5,
+   "failed_txs": 1,
+   "failed_share": 0.2,
+   "signers": 5,
+   "users": 4,
+   "sol_paired_trades": 4,
+   "mode": {
+    "cpi": 4
+   },
+   "depth": {
+    "2": 4
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "PUMP:buy:SOL": 4
+   },
+   "ix": {
+    "PUMP.buy": 4
+   },
+   "top_logs": {
+    "GetAccountDataSize": 5,
+    "InitializeImmutableOwner": 5,
+    "InitializeAccount3": 5,
+    "Buy": 5,
+    "GetFees": 5,
+    "TransferChecked": 4
+   },
+   "vol_sol": {
+    "buy:SOL": 0.78
+   },
+   "samples": {
+    "PUMP.buy": "44dYH4G9ex5a8miNb3waWRnukqDjGXRYC9XKHjr4JmVLnHdVtmr6T9bPAJGspt95UXZNkcmw1uobnYLimPAwNMiY"
+   }
+  },
+  {
+   "program": "BSfD6SHZigAfDWSjzD5Q41jw8LmKwtmjskPH9XW1mrRW",
+   "label": "Photon",
+   "txs": 5,
+   "failed_txs": 0,
+   "failed_share": 0.0,
+   "signers": 5,
+   "users": 5,
+   "sol_paired_trades": 4,
+   "mode": {
+    "cpi": 5
+   },
+   "depth": {
+    "2": 5
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:buy:USDC": 1,
+    "PUMP:buy:SOL": 2,
+    "PUMP:sell:SOL": 2
+   },
+   "ix": {
+    "PUMP.sell_v2": 2,
+    "PUMP.buy_exact_quote_in_v2": 2,
+    "AMM.buy_exact_quote_in": 1
+   },
+   "top_logs": {
+    "GetFees": 7,
+    "TransferChecked": 5,
+    "PumpSellV2": 2,
+    "SellV2": 2,
+    "PumpBuyV2": 2,
+    "BuyExactQuoteInV2": 2
+   },
+   "vol_sol": {
+    "sell:SOL": 0.44,
+    "buy:SOL": 0.03,
+    "buy:USDC": 4.06
+   },
+   "samples": {
+    "PUMP.sell_v2": "3gnPS2ZRqqtWKC1GEiS68uY8UfVPp5KBC1wUJ8yuWRVzxLRbkrLoRfy3LnuByBqKnydF6t7jgDDYEiEqoac5amL7",
+    "PUMP.buy_exact_quote_in_v2": "5QniVp4M9bTC6vY9c5WrVS1azLwhafzzG1yayL4ADzYFJoftyLZSBADVX72zTLYAqC1jFbTW2xFzezucU9LahxMN",
+    "AMM.buy_exact_quote_in": "3kcNc7342HjhRyrHydFd94PxfF4oVkk2aDgnXP447igDEbZJwthsYSKAyfUxEMH1NLboqPaHasYxiLnJ75m8FaFT"
+   }
+  },
+  {
+   "program": "DbGxSMpSq3MHRE6WkVFvbfHfUfKUBnewzvsXUTqPwab4",
+   "label": "unlabeled",
+   "txs": 4,
+   "failed_txs": 0,
+   "failed_share": 0.0,
+   "signers": 4,
+   "users": 4,
+   "sol_paired_trades": 4,
+   "mode": {
+    "cpi": 4
+   },
+   "depth": {
+    "2": 4
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "PUMP:buy:SOL": 4
+   },
+   "ix": {
+    "PUMP.buy": 4
+   },
+   "top_logs": {
+    "GetAccountDataSize": 4,
+    "InitializeImmutableOwner": 4,
+    "InitializeAccount3": 4,
+    "Buy": 4,
+    "GetFees": 4,
+    "TransferChecked": 4
+   },
+   "vol_sol": {
+    "buy:SOL": 0.27
+   },
+   "samples": {
+    "PUMP.buy": "5Zc3ymLWxXVqsTxTJK9pcDe8JPstVfsmonB9HcwNCFW7WAnxA7GYAg8n5JQ3u9Y2jgBi4DvH7Fg65rR5rr7EYn7q"
+   }
+  },
+  {
+   "program": "va1t8sdGkReA6XFgAeZGXmdQoiEtMirwy4ifLv7yGdH",
+   "label": "unlabeled",
+   "txs": 4,
+   "failed_txs": 0,
+   "failed_share": 0.0,
+   "signers": 4,
+   "users": 1,
+   "sol_paired_trades": 4,
+   "mode": {
+    "cpi": 5
+   },
+   "depth": {
+    "3": 5
+   },
+   "via": {
+    "proVF4": 5
+   },
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL": 1,
+    "AMM:sell:SOL": 2,
+    "AMM:sell:SOL-inv": 1
+   },
+   "ix": {
+    "AMM.buy_exact_quote_in": 2,
+    "AMM.sell": 2,
+    "AMM.claim_cashback": 1
+   },
+   "top_logs": {
+    "ValidateOptimisticExecutionV3": 4,
+    "ApproveExecution": 4,
+    "ExecuteBatch": 4,
+    "CreateTokenAccount": 4,
+    "TransferChecked": 4,
+    "SwapTobWithReceiver": 3
+   },
+   "vol_sol": {
+    "sell:SOL-inv": 0.41,
+    "sell:SOL": 0.17,
+    "buy:SOL": 0.09
+   },
+   "samples": {
+    "AMM.buy_exact_quote_in": "bbt9qnh8nvfbtwQTmZxiTPv5RWwXsrVPwqZStNdr6eTEuJnEVsVg7xLdHnNq4G1Hq4fGQsTap8X8eRiRV8RUSG5",
+    "AMM.sell": "4KUkaLUgJcRaGvW5gD9GgdGvxsaTGn8oeTyisvT7k63Svabzh4dL8BaJks7ZSgTkAQDwgZAqQA5WTdNhGeiysY9o",
+    "AMM.claim_cashback": "4KUkaLUgJcRaGvW5gD9GgdGvxsaTGn8oeTyisvT7k63Svabzh4dL8BaJks7ZSgTkAQDwgZAqQA5WTdNhGeiysY9o"
+   }
+  },
+  {
+   "program": "7bopoA2tnvDYEfp54FhgNDiLR9wSPcEs9J7FaUGURsXj",
+   "label": "unlabeled",
+   "txs": 4,
+   "failed_txs": 0,
+   "failed_share": 0.0,
+   "signers": 4,
+   "users": 4,
+   "sol_paired_trades": 4,
+   "mode": {
+    "cpi": 4
+   },
+   "depth": {
+    "2": 4
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL": 1,
+    "AMM:sell:SOL": 1,
+    "PUMP:buy:SOL": 1,
+    "PUMP:sell:SOL": 1
+   },
+   "ix": {
+    "AMM.sell": 1,
+    "AMM.buy": 1,
+    "PUMP.sell_v2": 1,
+    "PUMP.buy_v2": 1
+   },
+   "top_logs": {
+    "GetFees": 8,
+    "TransferChecked": 4,
+    "SellAndDispersePump": 2,
+    "BuybackPump": 2,
+    "GetAccountDataSize": 2,
+    "InitializeImmutableOwner": 2
+   },
+   "vol_sol": {
+    "sell:SOL": 37.23,
+    "buy:SOL": 36.54
+   },
+   "samples": {
+    "AMM.sell": "4HTTssGUurzX8Yah7y3ZjccAx8cibMN49CN5Um9XhsrnY8Rvgqfq5wJb9yXENe9RcJYV5D1P97GfNVx2yvkX22pN",
+    "AMM.buy": "5WSJRjkf8RMF6mUxcQijdmvU4ZzxqFFswoJc453RZnC8Jvi1QTvNZJLhiAz2G48DwWtpjfF15D9JDkjon1THsQrg",
+    "PUMP.sell_v2": "5vK2ckcWcbTDLoTa4HQ7aP5xLuh7BD9WUhrNv8kGfPrGRRKtN2tPTc4v9xv5GdqdYJYCmMhBjqr92BpRUQWa9Bkn",
+    "PUMP.buy_v2": "5Utek2eSJqJ21Lz3xNw6tEoj8coYsmr3Ry1E159t9FNtGmUMKgpp56GZ4XDFAZpY14RHmjSUUNYQ6YrzK4sbjEoQ"
+   }
+  },
+  {
+   "program": "3ADRDZwLuNezX3A6cvRjnvz9SNeipFBJSe3vsf1eChwG",
+   "label": "unlabeled",
+   "txs": 4,
+   "failed_txs": 0,
+   "failed_share": 0.0,
+   "signers": 4,
+   "users": 4,
+   "sol_paired_trades": 4,
+   "mode": {
+    "cpi": 4
+   },
+   "depth": {
+    "2": 4
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "PUMP:buy:SOL": 4
+   },
+   "ix": {
+    "PUMP.buy": 4
+   },
+   "top_logs": {
+    "GetAccountDataSize": 4,
+    "InitializeImmutableOwner": 4,
+    "InitializeAccount3": 4,
+    "Buy": 4,
+    "GetFees": 4,
+    "TransferChecked": 4
+   },
+   "vol_sol": {
+    "buy:SOL": 0.47
+   },
+   "samples": {
+    "PUMP.buy": "3pPAJxWJn4cd9yLHZ6atSPaxPczinu5gqLSZm4EnezDYrepELfK1v4ts66FzRsM6AsWprnNUDtVB2LwrR3iAhn4U"
+   }
+  },
+  {
+   "program": "T1TANpTeScyeqVzzgNViGDNrkQ6qHz9KrSBS4aNXvGT",
+   "label": "unverified - vanity 'T1TAN' (Titan?)",
+   "txs": 4,
+   "failed_txs": 0,
+   "failed_share": 0.0,
+   "signers": 4,
+   "users": 4,
+   "sol_paired_trades": 4,
+   "mode": {
+    "cpi": 4
+   },
+   "depth": {
+    "2": 4
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL": 3,
+    "AMM:sell:SOL": 1
+   },
+   "ix": {
+    "AMM.buy": 3,
+    "AMM.sell": 1
+   },
+   "top_logs": {
+    "TransferChecked": 11,
+    "SwapRouteV3": 4,
+    "GetFees": 4,
+    "Swap2": 3,
+    "Buy": 3,
+    "Sell": 1
+   },
+   "vol_sol": {
+    "sell:SOL": 0.07,
+    "buy:SOL": 0.11
+   },
+   "samples": {
+    "AMM.sell": "SKPjgsm1SC9rfNUeDVtzK1WzQ4w3x3uDCtqMXryu9o7brQ8wC98hZuPjDnNqfmmeDHzyFtgKBT1hVsbTVVjayuT",
+    "AMM.buy": "z9yhsyGLYvJ7i2X4VypQc8RVC6KmuNZPcV5aKq2vTDAKnzQoKtwc296VbxgeFHsFDTaZL8fxaiuFxzyyde3tsSQ"
+   }
+  },
+  {
+   "program": "E52MR3wWQJG7mdBxLbw5tLcpF7DNzBWFKfacQ1HFSVrv",
+   "label": "unlabeled",
+   "txs": 3,
+   "failed_txs": 1,
+   "failed_share": 0.333,
+   "signers": 1,
+   "users": 1,
+   "sol_paired_trades": 4,
+   "mode": {
+    "cpi": 4
+   },
+   "depth": {
+    "2": 4
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL": 2,
+    "AMM:sell:SOL": 2
+   },
+   "ix": {
+    "AMM.buy_exact_quote_in": 2,
+    "AMM.sell": 2
+   },
+   "top_logs": {
+    "TransferChecked": 10,
+    "GetFees": 5,
+    "BuyExactQuoteIn": 3,
+    "Swap": 2,
+    "Sell": 2,
+    "SwapV2": 2
+   },
+   "vol_sol": {
+    "buy:SOL": 0.01,
+    "sell:SOL": 0.01
+   },
+   "samples": {
+    "AMM.buy_exact_quote_in": "4QDKLUzicnUqdkWBMku4yJ2PhHkYcCVtNYVqxqMTEYgDRCV4n7igVbr12T7293KqUWDDc8y2XWEwb1Vp5EUvhgDb",
+    "AMM.sell": "4QDKLUzicnUqdkWBMku4yJ2PhHkYcCVtNYVqxqMTEYgDRCV4n7igVbr12T7293KqUWDDc8y2XWEwb1Vp5EUvhgDb"
+   }
+  },
+  {
+   "program": "DRSw8uSW9De7eCKSM9qXm7aD2QKrvcJnA7Hf4Uu3ezYM",
+   "label": "unlabeled",
+   "txs": 44,
+   "failed_txs": 41,
+   "failed_share": 0.932,
+   "signers": 1,
+   "users": 1,
+   "sol_paired_trades": 3,
+   "mode": {
+    "cpi": 3
+   },
+   "depth": {
+    "2": 3
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:sell:SOL": 2,
+    "AMM:sell:SOL-inv": 1
+   },
+   "ix": {
+    "AMM.sell": 2,
+    "AMM.buy_exact_quote_in": 1
+   },
+   "top_logs": {
+    "TransferChecked": 52,
+    "GetFees": 43,
+    "Swap2": 35,
+    "BuyExactQuoteIn": 29,
+    "Sell": 15,
+    "Swap": 11
+   },
+   "vol_sol": {
+    "sell:SOL": 0.12,
+    "sell:SOL-inv": 0.05
+   },
+   "samples": {
+    "AMM.sell": "jpCXA4gDC5Moe8HwFEMRXcbK7RzB1ZT6XMAdqQRyyz4RQ8BaMFwtb9G2btC2eZg9S5B8qVG2TPerkzZCUMvZk9Z",
+    "AMM.buy_exact_quote_in": "2QjcJsB6jLPNXCCjX3y7NHza6o57h5FBPQCuVFMakSQKvavhx5gQyPQMJmsjTc761dM8R4zVwfgKCJdXtHrfxEcp"
+   }
+  },
+  {
+   "program": "ffffmabQA48nbBAge4RGdXNPQgy5Z3wyZTAhfzLixWX",
+   "label": "unlabeled",
+   "txs": 42,
+   "failed_txs": 39,
+   "failed_share": 0.929,
+   "signers": 3,
+   "users": 1,
+   "sol_paired_trades": 3,
+   "mode": {
+    "cpi": 3
+   },
+   "depth": {
+    "2": 3
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL": 1,
+    "AMM:sell:SOL": 2
+   },
+   "ix": {
+    "AMM.sell": 2,
+    "AMM.buy_exact_quote_in": 1
+   },
+   "top_logs": {
+    "GetFees": 42,
+    "TransferChecked": 24,
+    "Sell": 23,
+    "BuyExactQuoteIn": 19,
+    "CloseAccount": 2
+   },
+   "vol_sol": {
+    "sell:SOL": 0.23,
+    "buy:SOL": 0.01
+   },
+   "samples": {
+    "AMM.sell": "5HwwM9KavT8mre9wgA44R3mQ2kVGkupSZ9ZXR8Vg93pRbMepsFLdTRLZdLN3D9SPzVz2nNPcPYmp2gutQ17jsbCG",
+    "AMM.buy_exact_quote_in": "5HwnNQWXqfymhXxo2c7zkmn4P24Wqp5mFWWYmEk6NxdGN3fY7K4bYpEQF8FJVUJCwr8EkK48fvofGWEsYNfz8Fbs"
+   }
+  },
+  {
+   "program": "ZEPHYRuoTyquTiT1JHJbHyU7hqsGZNmd91SzxfXmF57",
+   "label": "unlabeled",
+   "txs": 196,
+   "failed_txs": 194,
+   "failed_share": 0.99,
+   "signers": 6,
+   "users": 1,
+   "sol_paired_trades": 2,
+   "mode": {
+    "cpi": 2
+   },
+   "depth": {
+    "2": 2
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:buy:SOL": 1,
+    "AMM:sell:SOL": 1
+   },
+   "ix": {
+    "AMM.buy_exact_quote_in": 1,
+    "AMM.sell": 1
+   },
+   "top_logs": {
+    "GetFees": 196,
+    "BuyExactQuoteIn": 96,
+    "Sell": 74,
+    "BuyExactQuoteInV2": 26,
+    "TransferChecked": 2
+   },
+   "vol_sol": {
+    "buy:SOL": 0.05,
+    "sell:SOL": 0.06
+   },
+   "samples": {
+    "AMM.buy_exact_quote_in": "4Q3oZMj37XW1Kp2mh7aAe9PZBA7EhR6VPhGownxZy4MN3TJgkZ66r1WURsgiEaXK5qvseFRnKcSkKGct9xL3anSZ",
+    "AMM.sell": "67c9LcqKe6tGLRNtvaLLtzTj3nb77zbbAh17j6pkEByd2wtb1Rd78zgywtsU8Mn26FnBe4FbbibgLY3qAujnvDa8"
+   }
+  },
+  {
+   "program": "Bgo4vNe3vxRv37j8mmQarJo8vbjHEKgkhJDZzxiizBid",
+   "label": "unlabeled",
+   "txs": 186,
+   "failed_txs": 184,
+   "failed_share": 0.989,
+   "signers": 11,
+   "users": 2,
+   "sol_paired_trades": 2,
+   "mode": {
+    "cpi": 2
+   },
+   "depth": {
+    "2": 2
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:sell:SOL": 2
+   },
+   "ix": {
+    "AMM.sell": 2
+   },
+   "top_logs": {
+    "GetFees": 186,
+    "BuyExactQuoteIn": 162,
+    "Sell": 24,
+    "TransferChecked": 2
+   },
+   "vol_sol": {
+    "sell:SOL": 1.73
+   },
+   "samples": {
+    "AMM.sell": "SCNA3im4ywHkxgZzTRkYaKDG3ajdVXe4UJJT3M8wTb6rWrJ9QyDFAWF9VMDv7Ej4CwhUxRKZdaE4EGvFXGit1f4"
+   }
+  },
+  {
+   "program": "9w1gh7mKG8WZN5k4aiMcAtUpQceVrL1tJzfkK9EcTNzp",
+   "label": "unlabeled",
+   "txs": 60,
+   "failed_txs": 58,
+   "failed_share": 0.967,
+   "signers": 2,
+   "users": 1,
+   "sol_paired_trades": 2,
+   "mode": {
+    "cpi": 2
+   },
+   "depth": {
+    "2": 2
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:sell:SOL": 2
+   },
+   "ix": {
+    "AMM.sell": 2
+   },
+   "top_logs": {
+    "Sell": 60,
+    "GetFees": 60,
+    "TransferChecked": 2
+   },
+   "vol_sol": {
+    "sell:SOL": 1.22
+   },
+   "samples": {
+    "AMM.sell": "2xszeoqitHyc5nmAZF76h26wijipQnicXag3Dd19MUR1kz117SitVK9WUSABtKAZoYkrFcPawyrRBY8q7ng3bRf3"
+   }
+  },
+  {
+   "program": "AnoFHzDSvgUmvKCnf9eu7GF9ex5RGGxJDCQXpDVXpYWH",
+   "label": "unlabeled",
+   "txs": 33,
+   "failed_txs": 31,
+   "failed_share": 0.939,
+   "signers": 4,
+   "users": 2,
+   "sol_paired_trades": 2,
+   "mode": {
+    "cpi": 2
+   },
+   "depth": {
+    "2": 2
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:sell:SOL": 2
+   },
+   "ix": {
+    "AMM.sell": 2
+   },
+   "top_logs": {
+    "GetFees": 33,
+    "Sell": 18,
+    "BuyExactQuoteIn": 15,
+    "TransferChecked": 4
+   },
+   "vol_sol": {
+    "sell:SOL": 6.85
+   },
+   "samples": {
+    "AMM.sell": "5CUiJc4aE1isy5oVHyh5hJXMss6K9ohWDcCqsvwp8WzJZAYBzwmz1qQ3j8NxLH3d6dmEJsLRaWiJmKxMpRQUGrKk"
+   }
+  },
+  {
+   "program": "68jgpWSozRPG14ZsKMX9bmZzp3fS6MG3MpP5BTQsmbcP",
+   "label": "unlabeled",
+   "txs": 23,
+   "failed_txs": 22,
+   "failed_share": 0.957,
+   "signers": 1,
+   "users": 1,
+   "sol_paired_trades": 1,
+   "mode": {
+    "cpi": 1
+   },
+   "depth": {
+    "2": 1
+   },
+   "via": {},
+   "trades_by_venue_side_quote": {
+    "AMM:sell:SOL": 1
+   },
+   "ix": {
+    "AMM.sell": 1
+   },
+   "top_logs": {
+    "TransferChecked": 46,
+    "OnChainArbMultiPathWithGuard": 23,
+    "Swap2": 23,
+    "GetFees": 23,
+    "Sell": 17,
+    "BuyExactQuoteIn": 6
+   },
+   "vol_sol": {
+    "sell:SOL": 0.01
+   },
+   "samples": {
+    "AMM.sell": "5AgDY9xgjVeZSNYJgaXpBfDPBtasZ66LqD8XBdLGt4FhTV3ramxri8XeUmZoD6H9Nk1nE3RrposQXSxkYsMi79yu"
+   }
+  },
+  {
+   "program": "Hd7c1kYHqYJ7dD1bLf9C61XC22JgbGp4P1PQ8UNcUH5w",
+   "label": "unlabeled",
+   "txs": 54,
+   "failed_txs": 54,
+   "failed_share": 1.0,
+   "signers": 2,
+   "users": 0,
+   "sol_paired_trades": 0,
+   "mode": {},
+   "depth": {},
+   "via": {},
+   "trades_by_venue_side_quote": {},
+   "ix": {},
+   "top_logs": {
+    "Sell": 54,
+    "GetFees": 54
+   },
+   "vol_sol": {},
+   "samples": {}
+  },
+  {
+   "program": "Cc8hHNmp3Dd5NRo3Trc56RMpRoCXWJ7tYQaHT3cC42Yh",
+   "label": "unlabeled",
+   "txs": 32,
+   "failed_txs": 32,
+   "failed_share": 1.0,
+   "signers": 4,
+   "users": 0,
+   "sol_paired_trades": 0,
+   "mode": {},
+   "depth": {},
+   "via": {},
+   "trades_by_venue_side_quote": {},
+   "ix": {},
+   "top_logs": {
+    "BuyExactQuoteIn": 32,
+    "GetFees": 32,
+    "GetAccountDataSize": 21,
+    "InitializeImmutableOwner": 21,
+    "InitializeAccount3": 21
+   },
+   "vol_sol": {},
+   "samples": {}
+  },
+  {
+   "program": "A86veF4VPSWkCTqQgG74GJTfQCZAEyNZ3iuwDBE4Qx8Q",
+   "label": "unlabeled",
+   "txs": 26,
+   "failed_txs": 26,
+   "failed_share": 1.0,
+   "signers": 1,
+   "users": 0,
+   "sol_paired_trades": 0,
+   "mode": {},
+   "depth": {},
+   "via": {},
+   "trades_by_venue_side_quote": {},
+   "ix": {},
+   "top_logs": {
+    "GetFees": 26,
+    "BuyExactQuoteIn": 24,
+    "Sell": 2
+   },
+   "vol_sol": {},
+   "samples": {}
+  },
+  {
+   "program": "GnZr2LD3N1F7mr5mNdgN7doBMxFNAF9dKtpoNHGCkrx2",
+   "label": "unlabeled",
+   "txs": 22,
+   "failed_txs": 22,
+   "failed_share": 1.0,
+   "signers": 1,
+   "users": 0,
+   "sol_paired_trades": 0,
+   "mode": {},
+   "depth": {},
+   "via": {},
+   "trades_by_venue_side_quote": {},
+   "ix": {},
+   "top_logs": {
+    "TransferChecked": 37,
+    "GetFees": 22,
+    "Swap2": 21,
+    "Sell": 14,
+    "BuyExactQuoteIn": 9,
+    "SwapBaseInput": 2
+   },
+   "vol_sol": {},
+   "samples": {}
+  },
+  {
+   "program": "2A6m4MBgk3xL6a8SBMdKmAmFc85tTLh4Ds6wy7dBxBxb",
+   "label": "unlabeled",
+   "txs": 16,
+   "failed_txs": 16,
+   "failed_share": 1.0,
+   "signers": 1,
+   "users": 0,
+   "sol_paired_trades": 0,
+   "mode": {},
+   "depth": {},
+   "via": {},
+   "trades_by_venue_side_quote": {},
+   "ix": {},
+   "top_logs": {
+    "TransferChecked": 36,
+    "GetFees": 16,
+    "Swap": 13,
+    "BuyExactQuoteIn": 9,
+    "Swap2": 8,
+    "Sell": 7
+   },
+   "vol_sol": {},
+   "samples": {}
+  }
+ ],
+ "direct_bucket_fingerprint": {
+  "successful_txs_with_sol_paired_direct_trade": 13303,
+  "by_pair": {
+   "normal": 6422,
+   "inverted-only": 6881
+  },
+  "classes": {
+   "plain (pump ix + token/ATA/compute only)": 12653,
+   "SOL transfer to 3rd party (fee/tip)": 531,
+   "extra side program": 107,
+   "lighthouse (browser-wallet injected)": 12
+  },
+  "percentage_fee_wallets_(terminal/bot fee ~1% of trade)": [
+   {
+    "address": "J5XGHmzrRmnYWbmw45DbYkdZAU2bwERFZ11qCDXPvFB5",
+    "txs": 19,
+    "signers": 17,
+    "median_lamports": 1000000,
+    "median_fee_pct_of_trade": 1.0,
+    "p10_pct": 1.0,
+    "p90_pct": 1.014
+   },
+   {
+    "address": "DymeoWc5WLNiQBaoLuxrxDnDRvLgGZ1QGsEoCAM7Jsrx",
+    "txs": 11,
+    "signers": 11,
+    "median_lamports": 1000000,
+    "median_fee_pct_of_trade": 1.0,
+    "p10_pct": 1.0,
+    "p90_pct": 1.0
+   },
+   {
+    "address": "HeZVpHj9jLwTVtMMbzQRf6mLtFPkWNSg11o68qrbUBa3",
+    "txs": 10,
+    "signers": 10,
+    "median_lamports": 750000,
+    "median_fee_pct_of_trade": 1.0,
+    "p10_pct": 1.0,
+    "p90_pct": 1.0
+   },
+   {
+    "address": "dBhdrmwBkRa66XxBuAK4WZeZnsZ6bHeHCCLXa3a8bTJ",
+    "txs": 10,
+    "signers": 10,
+    "median_lamports": 500000,
+    "median_fee_pct_of_trade": 1.0,
+    "p10_pct": 1.0,
+    "p90_pct": 1.0
+   },
+   {
+    "address": "3t9EKmRiAUcQUYzTZpNojzeGP1KBAVEEbDNmy6wECQpK",
+    "txs": 8,
+    "signers": 8,
+    "median_lamports": 800000,
+    "median_fee_pct_of_trade": 1.0,
+    "p10_pct": 1.0,
+    "p90_pct": 1.023
+   },
+   {
+    "address": "6TxjC5wJzuuZgTtnTMipwwULEbMPx5JPW3QwWkdTGnrn",
+    "txs": 8,
+    "signers": 7,
+    "median_lamports": 1605300,
+    "median_fee_pct_of_trade": 1.0,
+    "p10_pct": 1.0,
+    "p90_pct": 1.0
+   },
+   {
+    "address": "Aes35rP7kHZepsXrLkLkFGvqporpkHMDe9DsVoMTwJST",
+    "txs": 8,
+    "signers": 7,
+    "median_lamports": 1220260,
+    "median_fee_pct_of_trade": 1.012,
+    "p10_pct": 0.992,
+    "p90_pct": 1.125
+   },
+   {
+    "address": "DXfkEGoo6WFsdL7x6gLZ7r6Hw2S6HrtrAQVPWYx2A1s9",
+    "txs": 7,
+    "signers": 7,
+    "median_lamports": 1000000,
+    "median_fee_pct_of_trade": 1.0,
+    "p10_pct": 0.789,
+    "p90_pct": 1.0
+   },
+   {
+    "address": "HCXaTnCeufUNUwS63B67dKbvfX6cNw49H3H6EWEriTuA",
+    "txs": 7,
+    "signers": 5,
+    "median_lamports": 440000,
+    "median_fee_pct_of_trade": 1.0,
+    "p10_pct": 0.998,
+    "p90_pct": 1.013
+   },
+   {
+    "address": "ByRRgnZenY6W2sddo1VJzX9o4sMU4gPDUkcmgrpGBxRy",
+    "txs": 7,
+    "signers": 7,
+    "median_lamports": 500000,
+    "median_fee_pct_of_trade": 1.0,
+    "p10_pct": 0.996,
+    "p90_pct": 1.008
+   },
+   {
+    "address": "9TFHAowAEo1Xf2qD9KBBEzNuoaYNGjD2AhV8iYEdrkpc",
+    "txs": 6,
+    "signers": 6,
+    "median_lamports": 1166259,
+    "median_fee_pct_of_trade": 0.5,
+    "p10_pct": 0.5,
+    "p90_pct": 0.503
+   },
+   {
+    "address": "7sHXjs1j7sDJGVSMSPjD1b4v3FD6uRSvRWfhRdfv5BiA",
+    "txs": 5,
+    "signers": 5,
+    "median_lamports": 236284,
+    "median_fee_pct_of_trade": 1.0,
+    "p10_pct": 1.0,
+    "p90_pct": 1.0
+   }
+  ],
+  "fixed_tip_destinations_(Jito / Helius Sender / other landing-service tip accounts)": [
+   {
+    "address": "4ACfpUFoaSD9bfPdeu6DBt89gB6ENTeHBXCAi87NhDEE",
+    "txs": 45,
+    "signers": 29,
+    "median_lamports": 20000,
+    "median_fee_pct_of_trade": 0.161,
+    "p10_pct": 0.02,
+    "p90_pct": 5.05
+   },
+   {
+    "address": "4vieeGHPYPG2MmyPRcYjdiDmmhN3ww7hsFNap8pVN3Ey",
+    "txs": 36,
+    "signers": 27,
+    "median_lamports": 15000,
+    "median_fee_pct_of_trade": 0.064,
+    "p10_pct": 0.002,
+    "p90_pct": 2.593
+   },
+   {
+    "address": "wyvPkWjVZz1M8fHQnMMCDTQDbkManefNNhweYk5WkcF",
+    "txs": 27,
+    "signers": 18,
+    "median_lamports": 5000,
+    "median_fee_pct_of_trade": 0.034,
+    "p10_pct": 0.001,
+    "p90_pct": 3.333
+   },
+   {
+    "address": "2nyhqdwKcJZR2vcqCyrYsaPVdAnFoJjiksCXJ7hfEYgD",
+    "txs": 27,
+    "signers": 25,
+    "median_lamports": 5000,
+    "median_fee_pct_of_trade": 0.067,
+    "p10_pct": 0.003,
+    "p90_pct": 518.618
+   },
+   {
+    "address": "2q5pghRs6arqVjRvT5gfgWfWcHWmw1ZuCzphgd5KfWGJ",
+    "txs": 24,
+    "signers": 22,
+    "median_lamports": 5000,
+    "median_fee_pct_of_trade": 0.081,
+    "p10_pct": 0.005,
+    "p90_pct": 5.041
+   },
+   {
+    "address": "4TQLFNWK8AovT1gFvda5jfw2oJeRMKEmw7aH6MGBJ3or",
+    "txs": 23,
+    "signers": 22,
+    "median_lamports": 5000,
+    "median_fee_pct_of_trade": 0.068,
+    "p10_pct": 0.003,
+    "p90_pct": 12.36
+   },
+   {
+    "address": "5VY91ws6B2hMmBFRsXkoAAdsPHBJwRfBht4DXox3xkwn",
+    "txs": 19,
+    "signers": 18,
+    "median_lamports": 10000,
+    "median_fee_pct_of_trade": 0.05,
+    "p10_pct": 0.002,
+    "p90_pct": 518.618
+   },
+   {
+    "address": "3KCKozbAaF75qEU33jtzozcJ29yJuaLJTy2jFdzUY8bT",
+    "txs": 18,
+    "signers": 16,
+    "median_lamports": 20000,
+    "median_fee_pct_of_trade": 0.096,
+    "p10_pct": 0.003,
+    "p90_pct": 1.667
+   },
+   {
+    "address": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL",
+    "txs": 16,
+    "signers": 16,
+    "median_lamports": 550000,
+    "median_fee_pct_of_trade": 0.15,
+    "p10_pct": 0.004,
+    "p90_pct": 2.012
+   },
+   {
+    "address": "ADuUkR4vqLUMWXxW9gh6D6L8pMSawimctcNZ5pGwDcEt",
+    "txs": 15,
+    "signers": 15,
+    "median_lamports": 1000000,
+    "median_fee_pct_of_trade": 0.282,
+    "p10_pct": 0.014,
+    "p90_pct": 2.111
+   },
+   {
+    "address": "ADaUMid9yfUytqMBgopwjb2DTLSokTSzL1zt6iGPaS49",
+    "txs": 15,
+    "signers": 15,
+    "median_lamports": 100000,
+    "median_fee_pct_of_trade": 0.099,
+    "p10_pct": 0.003,
+    "p90_pct": 5.157
+   },
+   {
+    "address": "HFqU5x63VTqvQss8hp11i4wVV8bD44PvwucfZ2bU7gRe",
+    "txs": 15,
+    "signers": 14,
+    "median_lamports": 1000000,
+    "median_fee_pct_of_trade": 0.244,
+    "p10_pct": 0.02,
+    "p90_pct": 5.0
+   },
+   {
+    "address": "3AVi9Tg9Uo68tJfuvoKvqKNWKkC5wPdSSdeBnizKZ6jT",
+    "txs": 14,
+    "signers": 12,
+    "median_lamports": 100000,
+    "median_fee_pct_of_trade": 0.3,
+    "p10_pct": 0.03,
+    "p90_pct": 10.0
+   },
+   {
+    "address": "DfXygSm4jCyNCybVYYK6DwvWqjKee8pbDmJGcLWNDXjh",
+    "txs": 14,
+    "signers": 14,
+    "median_lamports": 65000,
+    "median_fee_pct_of_trade": 0.132,
+    "p10_pct": 0.004,
+    "p90_pct": 0.94
+   },
+   {
+    "address": "Cw8CFyM9FkoMi7K7Crf6HNQqf4uEMzpKw6QNghXLvLkY",
+    "txs": 12,
+    "signers": 12,
+    "median_lamports": 58437,
+    "median_fee_pct_of_trade": 0.097,
+    "p10_pct": 0.001,
+    "p90_pct": 5.915
+   },
+   {
+    "address": "9bnz4RShgq1hAnLnZbP8kbgBg1kEmcJBYQq3gQbmnSta",
+    "txs": 10,
+    "signers": 8,
+    "median_lamports": 7500,
+    "median_fee_pct_of_trade": 0.07,
+    "p10_pct": 0.034,
+    "p90_pct": 0.268
+   },
+   {
+    "address": "D2L6yPZ2FmmmTKPgzaMKdhu6EWZcTpLy1Vhx8uvZe7NZ",
+    "txs": 9,
+    "signers": 8,
+    "median_lamports": 100000,
+    "median_fee_pct_of_trade": 0.101,
+    "p10_pct": 0.001,
+    "p90_pct": 518.618
+   },
+   {
+    "address": "F34kcgMgCF7mYWkwLN3WN7KrFprr2NbwxuLvXx4fbztj",
+    "txs": 8,
+    "signers": 8,
+    "median_lamports": 101000,
+    "median_fee_pct_of_trade": 0.014,
+    "p10_pct": 0.008,
+    "p90_pct": 1.0
+   },
+   {
+    "address": "96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5",
+    "txs": 8,
+    "signers": 8,
+    "median_lamports": 34713,
+    "median_fee_pct_of_trade": 0.103,
+    "p10_pct": 0.001,
+    "p90_pct": 6.988
+   },
+   {
+    "address": "6GZVKMaoWry4UFiydjeQU9nmAxj3hEARAStQ7Hc2z6TB",
+    "txs": 8,
+    "signers": 8,
+    "median_lamports": 1000000,
+    "median_fee_pct_of_trade": 0.361,
+    "p10_pct": 0.2,
+    "p90_pct": 288.976
+   }
+  ],
+  "side_programs_seen_next_to_direct_pump_ixs": {
+   "EmTX93xYtDE3h7G5EF2m9VRPE1UT1XBoohpVmEzE4oEU": 20,
+   "troyXT7Ty3s2rjJe4bqWaroUrS4Fjd8rbHHNHxcACF4": 20,
+   "term9YPb9mzAsABaqN71A4xdbxHmpBNZavpBiQKZzN3": 20,
+   "3HjjzkfzPdNSEbHpEZ5Um934SJ2Ek35MngA1K2k4SjFD": 15,
+   "L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95": 12,
+   "CrophkvNAbDV66SkxvaijiZKWAg5YjgQDQAT91buWEjw": 6,
+   "9ddjzqYhSTMHaBrrKukRXRfy4WzHUPjdX88uPXZ7MXyn": 6,
+   "tRunsb6NB127ES14E5Y6pUf3dfJC8DJMPTcbEaWZSLe": 5,
+   "CxvksNjwhdHDLr3qbCXNKVdeYACW8cs93vFqLqtgyFE5": 5,
+   "BBRouter1cVunVXvkcqeKkZQcBK7ruan37PPm3xzWaXD": 5,
+   "4DKSAVCde9unWDcgLx9DpS45DXw1ySisLbSpcs8wtbmW": 3,
+   "8rdfF3LCRFPVhASWD8cFPpbmVvqSRXq5ZLqX7rgK2Zkd": 3,
+   "TroYL71c8P2XNtDxHs98VtVLuiASJ7Ao5FvUoKyp3Bk": 3,
+   "BSfD6SHZigAfDWSjzD5Q41jw8LmKwtmjskPH9XW1mrRW": 2,
+   "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4": 2
+  },
+  "note": "DIRECT traffic is dispersed: top-10 fee payers = 12% of DIRECT txs; 1,760 txs carry both a buy and a sell of the same tx (arb/MM bots)."
+ },
+ "programs_failing_>=90pct_(spray bots, pre-execution noise)": [
+  {
+   "program": "ZEPHYRuoTyquTiT1JHJbHyU7hqsGZNmd91SzxfXmF57",
+   "txs": 196,
+   "failed_txs": 194,
+   "attempted_ix_logs": {
+    "GetFees": 196,
+    "BuyExactQuoteIn": 96,
+    "Sell": 74,
+    "BuyExactQuoteInV2": 26,
+    "TransferChecked": 2
+   }
+  },
+  {
+   "program": "Bgo4vNe3vxRv37j8mmQarJo8vbjHEKgkhJDZzxiizBid",
+   "txs": 186,
+   "failed_txs": 184,
+   "attempted_ix_logs": {
+    "GetFees": 186,
+    "BuyExactQuoteIn": 162,
+    "Sell": 24,
+    "TransferChecked": 2
+   }
+  },
+  {
+   "program": "9w1gh7mKG8WZN5k4aiMcAtUpQceVrL1tJzfkK9EcTNzp",
+   "txs": 60,
+   "failed_txs": 58,
+   "attempted_ix_logs": {
+    "Sell": 60,
+    "GetFees": 60,
+    "TransferChecked": 2
+   }
+  },
+  {
+   "program": "Hd7c1kYHqYJ7dD1bLf9C61XC22JgbGp4P1PQ8UNcUH5w",
+   "txs": 54,
+   "failed_txs": 54,
+   "attempted_ix_logs": {
+    "Sell": 54,
+    "GetFees": 54
+   }
+  },
+  {
+   "program": "DRSw8uSW9De7eCKSM9qXm7aD2QKrvcJnA7Hf4Uu3ezYM",
+   "txs": 44,
+   "failed_txs": 41,
+   "attempted_ix_logs": {
+    "TransferChecked": 52,
+    "GetFees": 43,
+    "Swap2": 35,
+    "BuyExactQuoteIn": 29,
+    "Sell": 15,
+    "Swap": 11
+   }
+  },
+  {
+   "program": "ffffmabQA48nbBAge4RGdXNPQgy5Z3wyZTAhfzLixWX",
+   "txs": 42,
+   "failed_txs": 39,
+   "attempted_ix_logs": {
+    "GetFees": 42,
+    "TransferChecked": 24,
+    "Sell": 23,
+    "BuyExactQuoteIn": 19,
+    "CloseAccount": 2
+   }
+  },
+  {
+   "program": "AnoFHzDSvgUmvKCnf9eu7GF9ex5RGGxJDCQXpDVXpYWH",
+   "txs": 33,
+   "failed_txs": 31,
+   "attempted_ix_logs": {
+    "GetFees": 33,
+    "Sell": 18,
+    "BuyExactQuoteIn": 15,
+    "TransferChecked": 4
+   }
+  },
+  {
+   "program": "Cc8hHNmp3Dd5NRo3Trc56RMpRoCXWJ7tYQaHT3cC42Yh",
+   "txs": 32,
+   "failed_txs": 32,
+   "attempted_ix_logs": {
+    "BuyExactQuoteIn": 32,
+    "GetFees": 32,
+    "GetAccountDataSize": 21,
+    "InitializeImmutableOwner": 21,
+    "InitializeAccount3": 21
+   }
+  },
+  {
+   "program": "A86veF4VPSWkCTqQgG74GJTfQCZAEyNZ3iuwDBE4Qx8Q",
+   "txs": 26,
+   "failed_txs": 26,
+   "attempted_ix_logs": {
+    "GetFees": 26,
+    "BuyExactQuoteIn": 24,
+    "Sell": 2
+   }
+  },
+  {
+   "program": "68jgpWSozRPG14ZsKMX9bmZzp3fS6MG3MpP5BTQsmbcP",
+   "txs": 23,
+   "failed_txs": 22,
+   "attempted_ix_logs": {
+    "TransferChecked": 46,
+    "OnChainArbMultiPathWithGuard": 23,
+    "Swap2": 23,
+    "GetFees": 23,
+    "Sell": 17,
+    "BuyExactQuoteIn": 6
+   }
+  },
+  {
+   "program": "GnZr2LD3N1F7mr5mNdgN7doBMxFNAF9dKtpoNHGCkrx2",
+   "txs": 22,
+   "failed_txs": 22,
+   "attempted_ix_logs": {
+    "TransferChecked": 37,
+    "GetFees": 22,
+    "Swap2": 21,
+    "Sell": 14,
+    "BuyExactQuoteIn": 9,
+    "SwapBaseInput": 2
+   }
+  },
+  {
+   "program": "2A6m4MBgk3xL6a8SBMdKmAmFc85tTLh4Ds6wy7dBxBxb",
+   "txs": 16,
+   "failed_txs": 16,
+   "attempted_ix_logs": {
+    "TransferChecked": 36,
+    "GetFees": 16,
+    "Swap": 13,
+    "BuyExactQuoteIn": 9,
+    "Swap2": 8,
+    "Sell": 7
+   }
+  },
+  {
+   "program": "CkvEApcoFPWUgBDheYvUzHqtUj58AXop7vwizEieXXSE",
+   "txs": 13,
+   "failed_txs": 12,
+   "attempted_ix_logs": {
+    "TransferChecked": 19,
+    "GetFees": 13,
+    "Swap2": 9,
+    "BuyExactQuoteIn": 8,
+    "Swap": 6,
+    "Sell": 5
+   }
+  }
+ ]
+}

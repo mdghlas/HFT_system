@@ -1,0 +1,1100 @@
+{
+ "GMgnVFR8 | disc 66063d1201daebea | len 24 | -> 6EF8rr.buy": {
+  "n": 272,
+  "failed": 0,
+  "naccts": {
+   "18": 272
+  },
+  "offset_equals_inner_arg": {},
+  "offset_near_inner_arg": {
+   "8~max_sol_cost": 272
+  },
+  "offset_equals_event_field": {
+   "16==is_buy": 12,
+   "12==track_volume": 12,
+   "12==total_unclaimed_tokens": 12,
+   "12==total_claimed_tokens": 12,
+   "12==current_sol_volume": 12,
+   "12==last_update_timestamp": 12,
+   "13==track_volume": 12,
+   "13==total_unclaimed_tokens": 12,
+   "13==total_claimed_tokens": 12,
+   "13==current_sol_volume": 12,
+   "13==last_update_timestamp": 12,
+   "14==track_volume": 12
+  },
+  "inner_vs_event": {
+   "inner.amount == TradeEvent.token_amount": 272,
+   "inner.max_sol_cost >= TradeEvent.sol_amount": 272,
+   "payer token delta == TradeEvent.token_amount (buy)": 272,
+   "_denominator": 272
+  },
+  "account_roles": {
+   "0": {
+    "inner.global": 272
+   },
+   "1": {
+    "inner.fee_recipient": 272
+   },
+   "2": {
+    "mint": 272
+   },
+   "3": {
+    "inner.bonding_curve": 272
+   },
+   "4": {
+    "inner.associated_bonding_curve": 272
+   },
+   "5": {
+    "inner.associated_user": 272
+   },
+   "6": {
+    "trade_user": 272
+   },
+   "7": {
+    "inner.system_program": 272
+   },
+   "8": {
+    "inner.token_program": 272
+   },
+   "9": {
+    "inner.creator_vault": 272
+   },
+   "10": {
+    "inner.event_authority": 272
+   },
+   "11": {
+    "inner.program": 272
+   },
+   "12": {
+    "inner.global_volume_accumulator": 272
+   },
+   "13": {
+    "inner.user_volume_accumulator": 272
+   },
+   "14": {
+    "inner.fee_config": 272
+   },
+   "15": {
+    "inner.fee_program": 272
+   }
+  },
+  "account_roles_dominant": {
+   "0": [
+    "inner.global",
+    272
+   ],
+   "1": [
+    "inner.fee_recipient",
+    272
+   ],
+   "2": [
+    "mint",
+    272
+   ],
+   "3": [
+    "inner.bonding_curve",
+    272
+   ],
+   "4": [
+    "inner.associated_bonding_curve",
+    272
+   ],
+   "5": [
+    "inner.associated_user",
+    272
+   ],
+   "6": [
+    "trade_user",
+    272
+   ],
+   "7": [
+    "inner.system_program",
+    272
+   ],
+   "8": [
+    "inner.token_program",
+    272
+   ],
+   "9": [
+    "inner.creator_vault",
+    272
+   ],
+   "10": [
+    "inner.event_authority",
+    272
+   ],
+   "11": [
+    "inner.program",
+    272
+   ],
+   "12": [
+    "inner.global_volume_accumulator",
+    272
+   ],
+   "13": [
+    "inner.user_volume_accumulator",
+    272
+   ],
+   "14": [
+    "inner.fee_config",
+    272
+   ],
+   "15": [
+    "inner.fee_program",
+    272
+   ]
+  }
+ },
+ "GMGNreQc | disc f8c69e91e17587c8 | len 72 | -> 6EF8rr.buy_exact_sol_in": {
+  "n": 18,
+  "failed": 0,
+  "naccts": {
+   "35": 18
+  },
+  "offset_equals_inner_arg": {},
+  "offset_near_inner_arg": {},
+  "offset_equals_event_field": {},
+  "constant_offsets": {
+   "40": {
+    "4294967296": 18
+   },
+   "41": {
+    "144115188092633088": 18
+   },
+   "42": {
+    "562949953486848": 18
+   },
+   "43": {
+    "2199023255808": 18
+   },
+   "44": {
+    "8589934593": 18
+   },
+   "45": {
+    "72057594071482368": 18
+   },
+   "46": {
+    "281474976841728": 18
+   },
+   "47": {
+    "1099511628288": 18
+   },
+   "48": {
+    "4294967298": 18
+   },
+   "49": {
+    "1297036692699480064": 18
+   },
+   "50": {
+    "77124143618785280": 18
+   },
+   "51": {
+    "301266186010880": 18
+   },
+   "52": {
+    "1176821039105": 18
+   },
+   "53": {
+    "4596957184": 18
+   },
+   "54": {
+    "7205759403810750464": 18
+   },
+   "55": {
+    "100205091709063680": 18
+   },
+   "56": {
+    "391426139488530": 18
+   },
+   "57": {
+    "1529008357377": 18
+   },
+   "58": {
+    "5972688896": 18
+   },
+   "59": {
+    "720575940402610176": 18
+   },
+   "60": {
+    "74872343805125632": 18
+   },
+   "61": {
+    "292470092988772": 18
+   },
+   "62": {
+    "1142461300737": 18
+   },
+   "63": {
+    "4462739456": 18
+   },
+   "64": {
+    "7205759403810226176": 18
+   }
+  },
+  "inner_vs_event": {
+   "inner.spendable_sol_in >= TradeEvent.sol_amount": 18,
+   "inner.min_tokens_out <= TradeEvent.token_amount": 18,
+   "payer token delta == TradeEvent.token_amount (buy)": 18,
+   "_denominator": 18
+  },
+  "account_roles": {
+   "0": {
+    "trade_user": 18
+   },
+   "3": {
+    "mint": 18
+   },
+   "4": {
+    "inner.token_program": 18
+   },
+   "6": {
+    "inner.associated_user": 18
+   },
+   "8": {
+    "trade_user": 18
+   },
+   "16": {
+    "inner.program": 18
+   },
+   "17": {
+    "trade_user": 18
+   },
+   "19": {
+    "inner.associated_user": 18
+   },
+   "20": {
+    "inner.global": 18
+   },
+   "21": {
+    "inner.fee_recipient": 18
+   },
+   "22": {
+    "mint": 18
+   },
+   "23": {
+    "inner.bonding_curve": 18
+   },
+   "24": {
+    "inner.associated_bonding_curve": 18
+   },
+   "25": {
+    "inner.system_program": 18
+   },
+   "26": {
+    "inner.token_program": 18
+   },
+   "27": {
+    "inner.creator_vault": 18
+   },
+   "28": {
+    "inner.event_authority": 18
+   },
+   "29": {
+    "inner.global_volume_accumulator": 18
+   },
+   "30": {
+    "inner.user_volume_accumulator": 18
+   },
+   "31": {
+    "inner.fee_config": 18
+   },
+   "32": {
+    "inner.fee_program": 18
+   }
+  },
+  "account_roles_dominant": {
+   "0": [
+    "trade_user",
+    18
+   ],
+   "3": [
+    "mint",
+    18
+   ],
+   "4": [
+    "inner.token_program",
+    18
+   ],
+   "6": [
+    "inner.associated_user",
+    18
+   ],
+   "8": [
+    "trade_user",
+    18
+   ],
+   "16": [
+    "inner.program",
+    18
+   ],
+   "17": [
+    "trade_user",
+    18
+   ],
+   "19": [
+    "inner.associated_user",
+    18
+   ],
+   "20": [
+    "inner.global",
+    18
+   ],
+   "21": [
+    "inner.fee_recipient",
+    18
+   ],
+   "22": [
+    "mint",
+    18
+   ],
+   "23": [
+    "inner.bonding_curve",
+    18
+   ],
+   "24": [
+    "inner.associated_bonding_curve",
+    18
+   ],
+   "25": [
+    "inner.system_program",
+    18
+   ],
+   "26": [
+    "inner.token_program",
+    18
+   ],
+   "27": [
+    "inner.creator_vault",
+    18
+   ],
+   "28": [
+    "inner.event_authority",
+    18
+   ],
+   "29": [
+    "inner.global_volume_accumulator",
+    18
+   ],
+   "30": [
+    "inner.user_volume_accumulator",
+    18
+   ],
+   "31": [
+    "inner.fee_config",
+    18
+   ],
+   "32": [
+    "inner.fee_program",
+    18
+   ]
+  }
+ },
+ "GMGNreQc | disc f8c69e91e17587c8 | len 72 | -> none.None": {
+  "n": 16,
+  "failed": 0,
+  "naccts": {
+   "43": 8,
+   "44": 3,
+   "34": 3,
+   "41": 2
+  },
+  "offset_equals_inner_arg": {},
+  "offset_near_inner_arg": {},
+  "offset_equals_event_field": {},
+  "constant_offsets": {
+   "40": {
+    "4294967296": 16
+   },
+   "41": {
+    "144115188092633088": 16
+   },
+   "42": {
+    "562949953486848": 16
+   },
+   "43": {
+    "2199023255808": 16
+   },
+   "44": {
+    "8589934593": 16
+   },
+   "45": {
+    "72057594071482368": 16
+   },
+   "46": {
+    "281474976841728": 16
+   },
+   "47": {
+    "1099511628288": 16
+   },
+   "48": {
+    "4294967298": 16
+   },
+   "57": {
+    "1529008357377": 16
+   },
+   "58": {
+    "5972688896": 16
+   },
+   "59": {
+    "1152921504630177792": 16
+   },
+   "60": {
+    "76561193665389568": 16
+   },
+   "61": {
+    "299067162755428": 16
+   },
+   "62": {
+    "1168231104513": 16
+   },
+   "63": {
+    "4563402752": 16
+   },
+   "64": {
+    "7205759403810619392": 16
+   }
+  },
+  "inner_vs_event": {},
+  "account_roles": {
+   "0": {
+    "fee_payer": 16
+   },
+   "8": {
+    "fee_payer": 16
+   },
+   "26": {
+    "fee_payer": 8,
+    "-": 8
+   }
+  },
+  "account_roles_dominant": {
+   "0": [
+    "fee_payer",
+    16
+   ],
+   "8": [
+    "fee_payer",
+    16
+   ],
+   "26": [
+    "fee_payer",
+    8
+   ]
+  }
+ },
+ "GMGNreQc | disc f8c69e91e17587c8 | len 72 | -> 6EF8rr.buy_exact_quote_in_v2": {
+  "n": 10,
+  "failed": 0,
+  "naccts": {
+   "50": 5,
+   "53": 2,
+   "52": 2,
+   "43": 1
+  },
+  "offset_equals_inner_arg": {},
+  "offset_near_inner_arg": {},
+  "offset_equals_event_field": {},
+  "constant_offsets": {
+   "40": {
+    "4294967296": 10
+   },
+   "41": {
+    "144115188092633088": 10
+   },
+   "42": {
+    "562949953486848": 10
+   },
+   "43": {
+    "2199023255808": 10
+   },
+   "44": {
+    "8589934593": 10
+   },
+   "45": {
+    "72057594071482368": 10
+   },
+   "46": {
+    "281474976841728": 10
+   },
+   "47": {
+    "1099511628288": 10
+   },
+   "48": {
+    "4294967298": 10
+   },
+   "57": {
+    "1529008357377": 10
+   },
+   "58": {
+    "5972688896": 10
+   },
+   "59": {
+    "2161727821161168896": 10
+   },
+   "60": {
+    "80501843339338752": 10
+   },
+   "61": {
+    "314460325544292": 10
+   },
+   "62": {
+    "1228360646657": 10
+   },
+   "63": {
+    "4798283776": 10
+   },
+   "64": {
+    "7205759403811536896": 10
+   }
+  },
+  "inner_vs_event": {
+   "inner.min_tokens_out <= TradeEvent.token_amount": 10,
+   "payer token delta == TradeEvent.token_amount (buy)": 10,
+   "_denominator": 10
+  },
+  "account_roles": {
+   "0": {
+    "trade_user": 10
+   },
+   "2": {
+    "-": 8,
+    "inner.quote_token_program": 2
+   },
+   "3": {
+    "mint": 10
+   },
+   "4": {
+    "inner.base_token_program": 10
+   },
+   "6": {
+    "inner.associated_base_user": 10
+   },
+   "8": {
+    "trade_user": 10
+   },
+   "10": {
+    "inner.associated_quote_user": 10
+   },
+   "11": {
+    "-": 8,
+    "inner.quote_token_program": 2
+   },
+   "12": {
+    "-": 5,
+    "inner.base_token_program": 4,
+    "inner.quote_token_program": 1
+   },
+   "15": {
+    "-": 8,
+    "inner.quote_mint": 2
+   },
+   "16": {
+    "inner.quote_mint": 5,
+    "-": 4,
+    "inner.program": 1
+   },
+   "17": {
+    "-": 7,
+    "inner.base_token_program": 2,
+    "trade_user": 1
+   },
+   "18": {
+    "-": 9,
+    "inner.associated_quote_user": 1
+   },
+   "19": {
+    "-": 7,
+    "inner.base_token_program": 2,
+    "inner.associated_base_user": 1
+   },
+   "20": {
+    "-": 7,
+    "inner.quote_mint": 2,
+    "inner.global": 1
+   },
+   "21": {
+    "-": 9,
+    "mint": 1
+   },
+   "22": {
+    "-": 9,
+    "inner.quote_mint": 1
+   },
+   "23": {
+    "inner.program": 5,
+    "-": 4,
+    "inner.base_token_program": 1
+   },
+   "24": {
+    "trade_user": 5,
+    "inner.system_program": 4,
+    "inner.quote_token_program": 1
+   },
+   "25": {
+    "inner.associated_quote_user": 5,
+    "inner.system_program": 2,
+    "inner.program": 2
+   },
+   "26": {
+    "inner.associated_base_user": 5,
+    "inner.program": 2,
+    "trade_user": 2
+   },
+   "27": {
+    "inner.global": 5,
+    "trade_user": 2,
+    "inner.associated_quote_user": 2
+   },
+   "28": {
+    "mint": 5,
+    "inner.associated_quote_user": 2,
+    "inner.associated_base_user": 2
+   },
+   "29": {
+    "inner.quote_mint": 5,
+    "inner.associated_base_user": 2,
+    "inner.global": 2
+   },
+   "30": {
+    "inner.base_token_program": 5,
+    "inner.global": 2,
+    "mint": 2
+   },
+   "31": {
+    "inner.base_token_program": 4,
+    "mint": 2,
+    "inner.quote_mint": 2
+   },
+   "32": {
+    "inner.associated_token_program": 5,
+    "inner.quote_mint": 2,
+    "inner.base_token_program": 2
+   },
+   "33": {
+    "inner.fee_recipient": 5,
+    "inner.base_token_program": 4,
+    "inner.creator_vault": 1
+   },
+   "34": {
+    "inner.associated_quote_fee_recipient": 5,
+    "inner.base_token_program": 2,
+    "inner.associated_token_program": 2
+   },
+   "35": {
+    "inner.buyback_fee_recipient": 5,
+    "inner.associated_token_program": 2,
+    "inner.fee_recipient": 2
+   },
+   "36": {
+    "inner.associated_quote_buyback_fee_recipient": 5,
+    "inner.fee_recipient": 2,
+    "inner.associated_quote_fee_recipient": 2
+   },
+   "37": {
+    "inner.bonding_curve": 5,
+    "inner.associated_quote_fee_recipient": 2,
+    "inner.buyback_fee_recipient": 2
+   },
+   "38": {
+    "inner.associated_base_bonding_curve": 5,
+    "inner.buyback_fee_recipient": 2,
+    "inner.associated_quote_buyback_fee_recipient": 2
+   },
+   "39": {
+    "inner.associated_quote_bonding_curve": 5,
+    "inner.associated_quote_buyback_fee_recipient": 2,
+    "inner.bonding_curve": 2
+   },
+   "40": {
+    "inner.creator_vault": 5,
+    "inner.bonding_curve": 2,
+    "inner.associated_base_bonding_curve": 2
+   },
+   "41": {
+    "inner.associated_creator_vault": 5,
+    "inner.associated_base_bonding_curve": 2,
+    "inner.associated_quote_bonding_curve": 2
+   },
+   "42": {
+    "inner.sharing_config": 5,
+    "inner.associated_quote_bonding_curve": 2,
+    "inner.creator_vault": 2
+   },
+   "43": {
+    "inner.global_volume_accumulator": 5,
+    "inner.creator_vault": 2,
+    "inner.associated_creator_vault": 2
+   },
+   "44": {
+    "inner.user_volume_accumulator": 5,
+    "inner.associated_creator_vault": 2,
+    "inner.sharing_config": 2
+   },
+   "45": {
+    "inner.associated_user_volume_accumulator": 5,
+    "inner.sharing_config": 2,
+    "inner.global_volume_accumulator": 2
+   },
+   "46": {
+    "inner.fee_config": 5,
+    "inner.global_volume_accumulator": 2,
+    "inner.user_volume_accumulator": 2
+   },
+   "47": {
+    "inner.fee_program": 5,
+    "inner.user_volume_accumulator": 2,
+    "inner.associated_user_volume_accumulator": 2
+   },
+   "48": {
+    "inner.system_program": 5,
+    "inner.associated_user_volume_accumulator": 2,
+    "inner.fee_config": 2
+   },
+   "49": {
+    "inner.event_authority": 5,
+    "inner.fee_config": 2,
+    "inner.fee_program": 2
+   },
+   "50": {
+    "inner.fee_program": 2,
+    "inner.system_program": 2
+   },
+   "51": {
+    "inner.system_program": 2,
+    "inner.event_authority": 2
+   },
+   "52": {
+    "inner.event_authority": 2
+   }
+  },
+  "account_roles_dominant": {
+   "0": [
+    "trade_user",
+    10
+   ],
+   "3": [
+    "mint",
+    10
+   ],
+   "4": [
+    "inner.base_token_program",
+    10
+   ],
+   "6": [
+    "inner.associated_base_user",
+    10
+   ],
+   "8": [
+    "trade_user",
+    10
+   ],
+   "10": [
+    "inner.associated_quote_user",
+    10
+   ],
+   "16": [
+    "inner.quote_mint",
+    5
+   ],
+   "23": [
+    "inner.program",
+    5
+   ],
+   "24": [
+    "trade_user",
+    5
+   ],
+   "25": [
+    "inner.associated_quote_user",
+    5
+   ],
+   "26": [
+    "inner.associated_base_user",
+    5
+   ],
+   "27": [
+    "inner.global",
+    5
+   ],
+   "28": [
+    "mint",
+    5
+   ],
+   "29": [
+    "inner.quote_mint",
+    5
+   ],
+   "30": [
+    "inner.base_token_program",
+    5
+   ],
+   "31": [
+    "inner.base_token_program",
+    4
+   ],
+   "32": [
+    "inner.associated_token_program",
+    5
+   ],
+   "33": [
+    "inner.fee_recipient",
+    5
+   ],
+   "34": [
+    "inner.associated_quote_fee_recipient",
+    5
+   ],
+   "35": [
+    "inner.buyback_fee_recipient",
+    5
+   ],
+   "36": [
+    "inner.associated_quote_buyback_fee_recipient",
+    5
+   ],
+   "37": [
+    "inner.bonding_curve",
+    5
+   ],
+   "38": [
+    "inner.associated_base_bonding_curve",
+    5
+   ],
+   "39": [
+    "inner.associated_quote_bonding_curve",
+    5
+   ],
+   "40": [
+    "inner.creator_vault",
+    5
+   ],
+   "41": [
+    "inner.associated_creator_vault",
+    5
+   ],
+   "42": [
+    "inner.sharing_config",
+    5
+   ],
+   "43": [
+    "inner.global_volume_accumulator",
+    5
+   ],
+   "44": [
+    "inner.user_volume_accumulator",
+    5
+   ],
+   "45": [
+    "inner.associated_user_volume_accumulator",
+    5
+   ],
+   "46": [
+    "inner.fee_config",
+    5
+   ],
+   "47": [
+    "inner.fee_program",
+    5
+   ],
+   "48": [
+    "inner.system_program",
+    5
+   ],
+   "49": [
+    "inner.event_authority",
+    5
+   ],
+   "50": [
+    "inner.fee_program",
+    2
+   ],
+   "51": [
+    "inner.system_program",
+    2
+   ],
+   "52": [
+    "inner.event_authority",
+    2
+   ]
+  }
+ },
+ "GMGNreQc | disc f8c69e91e17587c8 | len 82 | -> none.None": {
+  "n": 4,
+  "failed": 0,
+  "naccts": {
+   "52": 2,
+   "60": 1,
+   "59": 1
+  },
+  "offset_equals_inner_arg": {},
+  "offset_near_inner_arg": {},
+  "offset_equals_event_field": {},
+  "constant_offsets": {
+   "40": {
+    "4294967296": 4
+   },
+   "41": {
+    "216172782130561024": 4
+   },
+   "42": {
+    "844424930197504": 4
+   },
+   "43": {
+    "3298534883584": 4
+   },
+   "44": {
+    "12884901889": 4
+   },
+   "45": {
+    "72057594088259584": 4
+   },
+   "46": {
+    "281474976907264": 4
+   },
+   "47": {
+    "1099511628544": 4
+   },
+   "48": {
+    "4294967299": 4
+   },
+   "49": {
+    "1297036692699480064": 2,
+    "576460752320200704": 2
+   },
+   "50": {
+    "77124143618785280": 2,
+    "74309393851678720": 2
+   },
+   "51": {
+    "301266186010880": 2,
+    "290271069733120": 2
+   },
+   "52": {
+    "1176821039105": 2,
+    "1133871366145": 2
+   },
+   "53": {
+    "4596957184": 2,
+    "4429185024": 2
+   },
+   "54": {
+    "7205759403810750464": 2,
+    "7205759403810095104": 2
+   },
+   "55": {
+    "100205091709063680": 2,
+    "100205091709061120": 2
+   },
+   "56": {
+    "391426139488530": 2,
+    "391426139488520": 2
+   },
+   "57": {
+    "1529008357377": 4
+   },
+   "58": {
+    "5972688896": 4
+   },
+   "59": {
+    "216172782137114624": 3,
+    "432345564250898432": 1
+   },
+   "60": {
+    "72902018968151040": 3,
+    "73746443898283008": 1
+   },
+   "61": {
+    "284773511594340": 3,
+    "288072046477668": 1
+   },
+   "62": {
+    "1112396529665": 3,
+    "1125281431553": 1
+   },
+   "63": {
+    "4345298944": 3,
+    "4395630592": 1
+   },
+   "64": {
+    "7205759403809767424": 3,
+    "7205759403809964032": 1
+   },
+   "65": {
+    "100205091709059840": 3,
+    "100205091709060608": 1
+   },
+   "66": {
+    "391426139488515": 3,
+    "391426139488518": 1
+   },
+   "67": {
+    "1529008357377": 4
+   },
+   "68": {
+    "5972688896": 4
+   },
+   "69": {
+    "1152921504630177792": 4
+   },
+   "70": {
+    "76561193665389568": 4
+   },
+   "71": {
+    "299067162755428": 4
+   },
+   "72": {
+    "1168231104513": 4
+   },
+   "73": {
+    "4563402752": 4
+   },
+   "74": {
+    "7205759403810619392": 4
+   }
+  },
+  "inner_vs_event": {},
+  "account_roles": {
+   "0": {
+    "fee_payer": 4
+   },
+   "8": {
+    "fee_payer": 4
+   },
+   "17": {
+    "fee_payer": 2,
+    "-": 2
+   },
+   "24": {
+    "-": 3,
+    "fee_payer": 1
+   },
+   "35": {
+    "fee_payer": 2,
+    "-": 2
+   },
+   "42": {
+    "-": 3,
+    "fee_payer": 1
+   }
+  },
+  "account_roles_dominant": {
+   "0": [
+    "fee_payer",
+    4
+   ],
+   "8": [
+    "fee_payer",
+    4
+   ],
+   "17": [
+    "fee_payer",
+    2
+   ],
+   "35": [
+    "fee_payer",
+    2
+   ]
+  }
+ }
+}

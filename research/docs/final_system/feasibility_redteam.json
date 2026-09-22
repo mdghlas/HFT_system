@@ -1,0 +1,117 @@
+{
+ "summary": "The answers are mostly grounded. They separate \"can be built\" from \"will make money\" and keep the Phase-0 unknowns visible. I spot-checked the load-bearing claims against the files on disk:\n- Confirmed: the scorer is 40,516 lines with 349 #[test] functions; the report interval defaults to 15m (config.rs:301); Sender is listed at 0 credits and 50 TPS (LIVE_SYSTEM_DESIGN.md:104).\n\nThe main problems are these:\n1. **Faithful copy (Q10).** The answer claims high confidence in a \"faithful copy\". But the target's landing depends on node1 and on a pre-landing tap that we do not have.\n2. **Edge figures (Q10, Q11).** The edges are quoted at position 1. The design's own measurement at the fill we can actually reach is +0.006 to +0.017 for creators (LIVE_SYSTEM_DESIGN.md:232).\n3. **Key handling (Q9, Q10).** The answer gives Claude deploy authority on the VPS. The design puts the upgrade authority on a cold key (line 193), and no key-handling rules are stated.\n4. **No user testing (Q10).** \"Fine and expected\" understates the risk of running an untested mainnet system with real money.\n5. **Q2 mislabels the user's option.** It argues against the wrong option and never gives the decisive cost reason: a program-level stream on the pre-confirmation tier costs about 27M credits a day. It also leaves out PumpSwap, which the scorer does not subscribe to.\n6. **node1 (Q7).** The answer calls node1 unavailable as a fact. ANALYSIS_REPORT.md:184 calls it a shared multi-customer service, so its availability is an open question.\n7. **Q8 overclaims \"better on cost\".** Small positions make flat tips a larger share of size. The saving is credited to the router, but it actually comes from carrying a zero priority fee. And of the 11,379 failed buy copies, about half were router copies (0x1c and 0x22), not direct buys.\n8. **Q11 recommends lane C unknown.** That lane's own numbers are at or below cost, and lane C fails the Phase-2 gate.\n9. **Missing risks.** pump.fun redeployed its bonding curve on 09-09, after both datasets were collected. Copy-traders will follow us, as they followed the target. The target's capital scale is not reproducible.\n\nSmaller issues:\n- The report numbering is wrong: the answer says four reports, but five were supplied, so citations point to the wrong report.\n- The credit estimate for the scorer is 20M a month, but the measured rate is 30.6M.\n- The deploy budget does not cover the 150 KB upper bound.\n- Q3 omits the tier structure that stops a new wallet from displacing measured ones.",
+ "issues": [
+  {
+   "question": "Q10 (also Q1)",
+   "claim": "\"Building the software (a working copy): high confidence\" ... \"highly confident I can build, deploy, and shadow-run a faithful copy\".",
+   "problem": "A faithful copy is not possible with the stated inputs. On the target's own data, node1 won 59.6% of landed direct buys and 62% of sells, with 97.4% leader coverage (ANALYSIS_REPORT.md \u00a75.3 line 184; blueprint relays). Its entry side appears to use a feed earlier than pre-confirmation: 558 0x1c copies executed before the whale's buy landed (ANALYSIS_REPORT.md lines 143, 222). LIVE_SYSTEM_DESIGN \u00a710 line 222 says outright that this stream is 'none (his relay tap is private)'. Beyond that, no bot code exists, nothing has been compiled or sent on mainnet, and the scorer is a precedent for a data pipeline only. It has never signed or sent a transaction, and this project has never built an on-chain program. So 'high confidence' in a working copy is not backed by any file.",
+   "correction": "Split the claim in two. First: the on-chain router logic, and the off-chain decode, nonce and template mechanics, can be rebuilt from verified layouts (docs/verified/target_system.json). That is well supported. Second: the target's landing stack (node1 and a pending-transaction tap) cannot be copied with a Helius key. So landing parity and a 'faithful copy' are not established until Phase 3 measures same-slot landing of at least 80% and position no worse than land_at_position + 1 (LIVE_SYSTEM_DESIGN.md line 249).",
+   "severity": "major"
+  },
+  {
+   "question": "Q10 / Q11 / Overall confidence",
+   "claim": "\"Only narrow edges survive in-sample (+0.11/SOL good creators at position 1; +0.11\u20130.17 for hot wallets buying \u22652 SOL at position 1)\", and the overall figure \"+0.04 to +0.17/SOL, position-1 only\".",
+   "problem": "The answer leaves out the design's own measurement at the fill we can actually reach. LIVE_SYSTEM_DESIGN.md \u00a711 line 232: '+0.006 (flip) to +0.017 (hold5) for creators and +0.037 to +0.048 for hot wallets ... Plan on a few cents per SOL per trade.' Report 2 (docs/exit_measure.json) agrees: reach median is position 2, mean 3.2, and the flip there is +0.0059, against +0.2247 at position 1. For wallet triggers, position 1 needs a bundle carrying the trigger's bytes, which is not established. Quoting only position-1 levels overstates the expected edge by several times.",
+   "correction": "Quote both figures. The position-1 levels are an upper bound. The measured reachable-fill edges are +0.006 to +0.017 per SOL for creators and +0.037 to +0.048 for hot wallets (LIVE_SYSTEM_DESIGN.md:232). These are below or near the 2.54\u20132.68% flat round-trip cost once real landing costs are added. Say that position 1 is only reachable if a pre-confirmation-to-bundle path is shown to work, and that this is not established.",
+   "severity": "major"
+  },
+  {
+   "question": "Q9 / Q10 (key handling)",
+   "claim": "\"The key lives where the bot runs (the VPS), and Claude-on-the-VPS does the deploy and testing\"; \"given the API key, a funded hot wallet, and deploy authority\".",
+   "problem": "This conflicts with the design, which says 'mainnet, upgradeable, authority on a cold key' (LIVE_SYSTEM_DESIGN.md \u00a78 line 193). Handing an agent the upgrade authority means one leaked or misused key can replace the program that every trade signs through. The answer also never states the key-handling rules the design already drafts (CLAUDE.md block, lines 285-288):\n- only the keypair path is configuration\n- never log keys\n- .env and keys/ are gitignored\n- the repo is private\n\nIt also does not cover:\n- the risk of an agent reading or echoing key material into transcripts\n- VPS compromise\n- sweeping profits to a cold treasury, which the target did: 499.2 SOL swept in 48 h (ANALYSIS_REPORT.md line 70)",
+   "correction": "Use three separate keys:\n1. A hot trading key on the VPS holding learning-size funds only.\n2. The program upgrade authority on a cold key the user holds, used only to sign deploys and upgrades.\n3. A cold treasury key that receives regular sweeps.\n\nState the handling rules:\n- the keypair file is chmod 600 and outside the repo\n- agents reference the path and never cat or print its contents\n- no key in logs or commits\n- the hot balance is capped\n\nThe user, not Claude, funds and holds the upgrade authority.",
+   "severity": "major"
+  },
+  {
+   "question": "Q10",
+   "claim": "\"You not testing yourself is fine and expected\", combined with the option to \"delegate go/no-go to the gates\".",
+   "problem": "This understates the risk of an untested mainnet deployment carrying real capital. The program is upgradeable, sells depend on balance-minus-keep plus a CloseAccount (a bug can strand positions), and risk of ruin is computed nowhere (Report 3; grep 'ruin' returns nothing). The design sets money gates that need the user's own decisions, including bankroll, per-position cap, VPS and region (LIVE_SYSTEM_DESIGN.md \u00a712-13, lines 243 and 259). Letting the gates approve themselves takes the human out of every capital decision.",
+   "correction": "The user does not need to run tests, but must:\n- personally approve each step that spends money (shadow, then 0.01 SOL round trip, then 0.05\u20130.10 SOL, then at most 0.75 SOL)\n- read each phase's gate report before approving\n- set the hard caps: hot-wallet balance, hourly loss stop, kill switch\n\nState clearly that capital can be lost to bugs as well as to market edge, and that no ruin figure exists.",
+   "severity": "major"
+  },
+  {
+   "question": "Q2",
+   "claim": "\"Why not the wallet-filtered processed subscription (your 'option b') for entries\"; option (c) is \"pump.fun + LaunchLab on one socket ... for no extra credits\".",
+   "problem": "1. **Wrong option rebutted.** The user's alternative is to subscribe to the terminals, both pump programs and LaunchLab, then filter by account keys. That is option (c), not option (b), so the answer argues against a design the user never proposed.\n2. **Decisive reason missing.** Running that program-level subscription on the pre-confirmation tier means about 125 transactions per slot, 2.7M messages or 27M credits a day. That is unaffordable against 200M credits a month (LIVE_SYSTEM_DESIGN.md \u00a74 line 108). On processed commitment it arrives after execution, one slot late.\n3. **PumpSwap left out.** 'Both pump programs' includes PumpSwap, which the scorer does not subscribe to: PumpSwap appears only in src/score.rs, and the README's credit rows list pump.fun and LaunchLab only (README lines 136, 283). So positions that graduate to PumpSwap have no stream today.",
+   "correction": "Answer the user's option directly:\n- On the pre-confirmation tier, a program-level filter is ruled out by cost (27M credits a day).\n- On processed commitment, it is fine for scoring and exits but arrives too late for entries.\n- A router-key filter misses 99.9% of creator launches and 10.6% of wallet triggers.\n\nThen add PumpSwap (the AMM, for graduated positions) to the exit stream, with its credit cost measured.",
+   "severity": "major"
+  },
+  {
+   "question": "Q7",
+   "claim": "\"The target's private node1 relay (97% leader coverage) is not available to us.\"",
+   "problem": "The sources disagree, and the answer picks one side as fact:\n- ANALYSIS_REPORT.md \u00a75.3 line 184 and blueprint line 3748 call node1 'a shared, multi-customer landing service (6\u20137 distinct payers per tip account)'.\n- Only LIVE_SYSTEM_DESIGN.md line 155 calls it private.\n\nReport 1 lists this conflict as unresolved. The answer also never says that no document computes our leader coverage without node1. Sender dual-routes through Jito, so the two launch lanes overlap on Jito leaders rather than adding coverage (Jito 90.3%, Sender 70.2%, measured on the target's traffic).",
+   "correction": "Say node1's availability is unresolved: the chain data shows it serves several customers, so asking its operator is a day-0 task. Say that the leader coverage of Sender plus Jito alone is not established, and that losing node1 (59.6% of the target's landed direct buys) is the largest known gap in landing parity.",
+   "severity": "major"
+  },
+  {
+   "question": "Q8",
+   "claim": "\"Plausibly better \u2014 mostly on cost\", with the cost fixes listed as the route to beating the target.",
+   "problem": "1. **Flat tips at our size.** A 0.035 SOL backrun tip is 4.7% of a 0.75 SOL position and 35% of a 0.1 SOL learning position. Report 3 puts a flat round trip at 0.1 SOL at \u22124.6%. The target's 0.182 SOL per position was 6\u201310% of a 2.4\u20132.8 SOL size, so per SOL we are not obviously cheaper.\n2. **Fee and landing.** 'Block position did not follow fee' was measured on landed transactions only. Whether dropping priority fees lowers the chance of landing at all is not measured; the target's fee-ladder direct copies landed 34.4% of intents.\n3. **The design's own bar.** The Phase-3 gate allows tips and fees up to 10% of gross (LIVE_SYSTEM_DESIGN.md line 249). That is a ceiling, not a claim of beating the target.",
+   "correction": "State two things separately:\n- **Established by design:** a lower cost per failed copy.\n- **Not established:** a lower cost per landed position-1 trade at 0.05\u20130.75 SOL sizes, and parity on landing rate.\n\nThe honest headline is 'cheaper failures are likely; cheaper total landing per SOL at our size is unknown until Phase 3'.",
+   "severity": "major"
+  },
+  {
+   "question": "Q10 / Overall (missing risks)",
+   "claim": "The list of reasons profitability is not established (items 1\u20136).",
+   "problem": "Four known risks that are on disk are missing:\n1. **Protocol change.** pump.fun redeployed its bonding curve on 2026-09-09 at 19:30:47Z (docs/custom_pairs/target_census.md line 150). Both the target's 48 h landing dataset and the six-hour study (09-01/02) predate it. Report 1 asks whether the fee, tip and relay statistics still hold; the 09-09/10 custom-pair window shows a different, far cheaper fee regime.\n2. **Copy-traders.** Three copy-traders followed the target because of its fixed nonces and seeds, and the design says to 'expect copiers anyway' (LIVE_SYSTEM_DESIGN.md \u00a711).\n3. **Capital scale.** The target ran on a 73\u2013110 SOL balance with up to 56 SOL open, which Report 3 calls not reproducible at 15 SOL.\n4. **Crowding.** Competition and crowding cut volume, and the design says paper mode measures by how much (line 233).",
+   "correction": "Add all four as named risks:\n- the protocol and router redeploy after the datasets were collected\n- copy-traders front-running or crowding our flow\n- the target's capital scale and private infrastructure\n- crowding against a volume estimate that is itself only an order of magnitude\n\nThe volume estimate is 6,700 \u00d7 coverage \u00d7 landing rate trades a day (LIVE_SYSTEM_DESIGN.md line 233).",
+   "severity": "major"
+  },
+  {
+   "question": "Q11",
+   "claim": "\"trade the SOL lanes where the established edge sits (lane C good/unknown launches, hot-wallet lane W \u2265 2 SOL, position 1)\".",
+   "problem": "Lane C unknown makes +0.0244 per SOL in sample and +0.0117 (flip) live (RATIO_TEST.md, Report 3). That is below any realistic landing cost, so it is not an 'established edge'. Report 3 also finds that lane C fails the design's Phase-2 paper gate of +0.10 per SOL at one position worse: good at position 2 is +0.0545, and good at live position 1 is +0.039\u20130.045 (LIVE_SYSTEM_DESIGN.md line 247). Only hot lane W comes close. The answer also gives no starting capital figure; the docs assume 100 SOL, and the learning phase loses money by construction.",
+   "correction": "Hold SOL only. In live trading, arm only hot lane W (trigger at least 2 SOL, position 1). Keep lane C good at paper or learning size until it passes the Phase-2 gate, and keep lane C unknown off. Say the docs set no bankroll (the caps assume 100 SOL). Say the learning phase (0.05\u20130.10 SOL, flat round trip about \u22124.6%) measures landing, not profit, and should be budgeted as a cost.",
+   "severity": "major"
+  },
+  {
+   "question": "Q8",
+   "claim": "\"155.5 SOL (47.6% of all priority fees) burned by 11,379 failed direct-buy copies\"; \"Route every buy through a guarded router, so a failed copy costs the 5,000-lamport base fee\".",
+   "problem": "ANALYSIS_REPORT.md line 66 counts 11,379 failed buy copies of every kind. Of those, about 5,400 are failed 0x1c router attempts (blueprint lines 2225-2242: 5,417 attempts, 20 ok) and 308 are 0x22 router copies, so roughly half are router copies, not direct buys. A router abort costs only 5,000 lamports when the priority fee is zero. The design itself adds 'a token 0.0005 SOL priority fee only where Sender requires one' (LIVE_SYSTEM_DESIGN.md line 156), so a failed Sender copy costs about 505,000 lamports. The design's own line 159 repeats the 'failed direct copies' mislabel.",
+   "correction": "Say '11,379 failed buy copies (direct, Lighthouse, 0x1c and 0x22)'. Credit the saving to 'zero priority fee plus the bid carried as a tip, which the router makes safe'. Note that copies needing Sender's minimum priority fee still cost about 0.0005 SOL each on failure. Flag the mislabel in LIVE_SYSTEM_DESIGN.md line 159 for correction.",
+   "severity": "minor"
+  },
+  {
+   "question": "Q3",
+   "claim": "A new wallet enters the first round it passes every gate, and an old one leaves when it drops below rank 500.",
+   "problem": "This misses the structural reason a newly outperforming wallet cannot displace old ones. The list is ordered by tier first, and tier reflects how well an entry is measured: tier 0 needs 'leader' on at least 30 coins (registry.rs Group::tier; score.rs GATE_MEASURED_MINTS = 30). A new wallet enters as tier 2 'leader_provisional' and ranks below every tier-0 and tier-1 entry whatever its edge. Inside tier 2 the rank-500 cut is ordered by noise. Two more gaps:\n- Discovery depends on the scorer's program-level stream, which is pump.fun only; LaunchLab is rows-only.\n- Re-subscribing sub A on each change has an unknown accountInclude address cap and a credit cost.",
+   "correction": "Say it plainly: a better new wallet is found by the scorer's pump.fun program stream. It is armed at reduced or paper size as tier 2, and only reaches full size after about 30 coins of evidence. The move from the proposed promotion rule (K versions plus new triggers) to full size is gated by measurement depth, not by rank. Add the batched re-subscribe and the unknown address cap as constraints.",
+   "severity": "minor"
+  },
+  {
+   "question": "Q9",
+   "claim": "\"Practical figure for build + deploy + infra: ~1.5\u20132 SOL\"; \"~0.70 SOL locked permanently in ProgramData\".",
+   "problem": "Report 5's own range reaches a 2.09 SOL peak for a 150 KB ELF, with 1.39\u20132.09 SOL permanent if 2x growth room is reserved. So '1.5\u20132 SOL' does not cover the estimate's upper bound. It also leaves out:\n- a fresh buffer for every upgrade\n- seeded-account rent for tests\n- test-trade tips (for example 0.035 SOL per backrun)\n\n'Locked permanently' is also too strong: standard loader behaviour (not stated in the docs) returns the rent when the program is closed.",
+   "correction": "Quote a deploy peak of about 1.1\u20132.1 SOL depending on ELF size (Report 5), marked as inferred until cargo build-sbf reports the real size. Add upgrade-buffer headroom and a separate test budget. Say the rent is locked while the program exists and can be recovered by closing it.",
+   "severity": "minor"
+  },
+  {
+   "question": "Q7",
+   "claim": "\"the Helius Professional plan ($999/mo, 200M credits; design estimate ~60M bot + ~20M scorer)\".",
+   "problem": "The scorer's credit use is measured, not estimated. pump.fun takes about 27,500 credits/h and LaunchLab about 15,000/h, so both together are 42,500/h = 30.6M per 30 days, with a ceiling of 41.8M (pump_scorer/README.md lines 136 and 283). That is 50\u2013110% above the design's 20M. The bot's roughly 60M is an unmeasured order of magnitude; Report 2 gives only a floor of about 48k credits a day for sub A.",
+   "correction": "Use the measured 30.6M (ceiling 41.8M) for the scorer and mark the bot's 60M as an unmeasured design estimate. The total of about 90\u2013100M still fits in 200M, but add a credit meter and a budget stop to the bot, as the scorer already has.",
+   "severity": "minor"
+  },
+  {
+   "question": "All (citation traceability)",
+   "claim": "\"these answers use only the four research reports supplied\"; the scorer LOC and deploy figures are cited to 'Report 4', and the follow-list mechanics to 'Report 3'.",
+   "problem": "Five reports were supplied:\n1. router and landing\n2. listening\n3. profit and capital\n4. follow list\n5. build and infrastructure\n\nThe answer cites the build and infrastructure report as 'Report 4' (Q1, Q5, Q6, Q7, Q9) and the follow-list report as 'Report 3' (Q1, Q3). It also uses 'Report 3' for the profit report (Q9, Q11). Readers cannot trace claims to their source.",
+   "correction": "Renumber to five reports and fix every citation: LOC, VPS, endpoints and deploy cost go to Report 5; follow-list cadence, churn and the promotion design go to Report 4; profit, capital and custom pairs go to Report 3. Where possible, also cite the underlying file and line (for example LIVE_SYSTEM_DESIGN.md:243 for VPS specs).",
+   "severity": "minor"
+  },
+  {
+   "question": "Q4 / Q6",
+   "claim": "The compile constraint is only '--jobs 2 on the WSL box, build-sbf on the VPS'; 'The same box runs the scorer under systemd and does the build-sbf compiles.'",
+   "problem": "1. **Heavier compile.** The bot will pull in solana-sdk, yellowstone-grpc and pinocchio. The scorer's Cargo.toml has none of these (tokio, tokio-tungstenite, serde_json and bs58 only, per Report 5), so compiles will be much heavier than anything this 3.7 GB box has built.\n2. **Contention on the live box.** Compiling on the machine that is trading live risks CPU and memory contention while it trades. The answer does not say to pause trading or cap build jobs on the VPS.\n3. **Stale APIs.** The design requires fetching current pinocchio, solana-sdk, Jito and preconfSubscribe docs at the start of phase 1 instead of working from memory (LIVE_SYSTEM_DESIGN.md \u00a713). An agent build against stale APIs is a real risk the answer does not mention.",
+   "correction": "Add three CLAUDE.md rules:\n- no Solana-SDK crate builds on the laptop at all, only cargo check at --jobs 2 if needed\n- on the VPS, builds run at a capped job count and never while live trading is armed, or on a separate build box\n- every agent fetches pinned crate and API docs at the start of phase 1\n\nAlso state that no agent in a fan-out gets access to the keypair or to mainnet send paths.",
+   "severity": "minor"
+  },
+  {
+   "question": "Q6",
+   "claim": "\"Only measured latency figure: 229 ms median RTT from the WSL laptop\" is used to support colocation in FRA/AMS/EWR as the 'best' location.",
+   "problem": "The 229 ms figure is a getMultipleAccounts round trip to the Helius RPC (docs/launchlab/PRICING.md lines 234-244), not a Sender or Jito round trip. The target's own region and round-trip time are not established (Report 1), so no location can be shown to match or beat it. 'Best specs' is also not established: 4\u20138 cores, 16 GB and NVMe is the design's proposal, not a measured requirement, and VPS versus bare metal is never discussed.",
+   "correction": "Say the best region is unknown until the day-0 round-trip probe runs against the Sender, LaserStream, Gatekeeper and Jito endpoints. The 229 ms figure is an uncolocated RPC baseline only. The target's location is not established, and the specs are the design's proposal, to be revised after the probe.",
+   "severity": "minor"
+  }
+ ]
+}

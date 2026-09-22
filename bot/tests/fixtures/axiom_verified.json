@@ -1,0 +1,209 @@
+{
+  "terminal": "axiom",
+  "router_program": "FLASHX8DrLbgeR8FcfNV1F5krxYcYMUdBkrP1EPBtxB9",
+  "verified_on": "2026-09-05",
+  "method": "Raw getTransaction (json encoding, v0) for 560 consecutive mainnet Axiom txs, slots 444488742-444489951. Top-level FLASH instruction bytes correlated against inner Pump/PumpAMM CPI args (IDL discriminators), anchor self-CPI events (TradeEvent / BuyEvent / SellEvent), preTokenBalances/postTokenBalances and pre/postBalances.",
+  "sample_counts": {
+    "total_txs": 560,
+    "pump_routed_swaps": 538,
+    "route_21_bc_sol_buy__pump.buy": 163,
+    "route_1a_bc_sol_sell__pump.sell": 145,
+    "route_1f00_amm_sol_buy__amm.buy_exact_quote_in": 97,
+    "route_1f00_amm_sol_sell__amm.sell": 97,
+    "route_0d2500_bc_usdc_buy__pump.buy_v2": 27,
+    "route_240d00_bc_usdc_sell__pump.sell_v2": 7,
+    "route_1f0d00_amm_usdc_sell__amm.sell": 2,
+    "route_0d1f00_amm_usdc_buy": 0,
+    "non_pump_routes_skipped": 22
+  },
+  "target_program_discriminators": {
+    "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P": {
+      "buy": "66063d1201daebea",
+      "sell": "33e685a4017f83ad",
+      "buy_v2": "b817ee6167c5d33d",
+      "sell_v2": "5df6823ce7e940b2",
+      "extend_account": "ea66c2cb96483ee5",
+      "buy_exact_sol_in": "38fc74089edfcd5f (never used by Axiom in 560 samples)",
+      "buy_exact_quote_in_v2": "c2ab1c46684d5b2f (never used by Axiom in 560 samples)"
+    },
+    "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA": {
+      "buy_exact_quote_in": "c62e1552b4d9e870",
+      "sell": "33e685a4017f83ad",
+      "buy": "66063d1201daebea (never used by Axiom in 560 samples)"
+    }
+  },
+  "instructions": {
+    "swap_0x00": {
+      "opcode_byte0": "0x00",
+      "min_len": 22,
+      "layout": [
+        {"offset": 0, "size": 1, "type": "u8", "field": "opcode", "value": "0x00"},
+        {"offset": 1, "size": 8, "type": "u64 LE", "field": "p1", "meaning": "BUY: quote budget in lamports delivered to the venue (fee-inclusive, exact +/-1). SELL: raw token amount requested (upper bound, see edge_cases.sell_clamp)."},
+        {"offset": 9, "size": 8, "type": "u64 LE", "field": "p2", "meaning": "BUY: min tokens out (raw units). SELL: min SOL lamports out. Enforced by the FLASH program AFTER the CPI; NOT forwarded to the inner Pump/AMM instruction. p2==0 on 58/145 pump.sell and 8/97 amm.sell."},
+        {"offset": 17, "size": 1, "type": "u8", "field": "is_sell", "value": "0x00 buy / 0x01 sell"},
+        {"offset": 18, "size": 1, "type": "u8", "field": "route_len_n", "meaning": "number of route hop bytes that follow"},
+        {"offset": 19, "size": "n", "type": "u8[n]", "field": "route", "meaning": "hop identifiers in execution order (see hop_ids / routes)"},
+        {"offset": "19+n", "size": "variable (0 for all Pump routes)", "field": "hop_payload", "meaning": "venue-specific params for non-Pump hops (routes headed 0x29/0x0a/0x09/0x0e/0x12 carry 2-72 extra bytes)"},
+        {"offset": "len-2", "size": 1, "type": "u8", "field": "cfg_a", "meaning": "UNRESOLVED client setting. Observed {0x14,0x18,0x1e,0x22,0x28,0x32,0x6e,0x82}. Proven NOT to be slippage: rows with cfg_a=0x32 have p2/actual_out exactly 5/6, 5/8, 2/3, 1/2, 1/5 (different implied slippages). Not required for decoding."},
+        {"offset": "len-1", "size": 1, "type": "u8", "field": "cfg_b", "meaning": "UNRESOLVED client setting. Observed {0x00,0x02,0x14,0x1e,0x28,0x3c,0x46,0x5a,0x64,0x6e}. Not required for decoding."}
+      ],
+      "total_len_for_pump_routes": "21 + n  (n=1 -> 22 bytes, n=2 -> 23, n=3 -> 24). Verified on 538/538 Pump-routed samples."
+    },
+    "wrap_sol_0x01": {
+      "opcode_byte0": "0x01",
+      "len": 10,
+      "present_on": "every route with n>=2 (all AMM and all USDC routes); never on n=1 bonding-curve SOL routes. Verified 230/230.",
+      "layout": [
+        {"offset": 0, "size": 1, "field": "opcode", "value": "0x01"},
+        {"offset": 1, "size": 8, "type": "u64 LE", "field": "lamports_to_wrap", "meaning": "== swap.p1 on buys, == 0 on sells (verified 230/230)"},
+        {"offset": 9, "size": 1, "type": "u8", "field": "pda_bump", "meaning": "bump of the temporary WSOL token account (observed 0xf6..0xff)"}
+      ],
+      "accounts": ["0: temp WSOL token account (PDA)", "1: user (signer)", "2: So11111111111111111111111111111111111111112", "3: TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "4: 11111111111111111111111111111111"],
+      "engine_note": "Redundant with swap.p1; usable as a cross-check only. Must be skipped (byte0 != 0x00, len 10)."
+    }
+  },
+  "hop_ids": {
+    "0x21": "Pump bonding curve BUY (SOL quote) -> pump.buy",
+    "0x1a": "Pump bonding curve SELL (SOL quote) -> pump.sell",
+    "0x1f": "PumpSwap AMM swap (direction from is_sell) -> amm.buy_exact_quote_in / amm.sell",
+    "0x25": "Pump bonding curve BUY_V2 (USDC quote) -> pump.buy_v2",
+    "0x24": "Pump bonding curve SELL_V2 (USDC quote) -> pump.sell_v2",
+    "0x0d": "Raydium AMM v4 (675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8) SOL<->USDC hop",
+    "0x00": "terminal hop: unwrap/close temp WSOL (appears last on every n>=2 route)",
+    "0x29,0x31,0x39,0x3f,0x40,0x44,0x0a,0x08,0x09,0x0e,0x12": "non-Pump venues (Raydium CPMM/CLMM, Meteora, ...). No Pump CPI. Out of scope -> ignore."
+  },
+  "routes": {
+    "21": {
+      "is_sell": 0, "n": 1, "data_len": 22, "quote_asset_user_side": "SOL",
+      "inner_cpi": {"program": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P", "name": "buy", "disc": "66063d1201daebea"},
+      "p1": "SOL lamports delivered to Pump = curve_sol_in + protocol_fee + creator_fee. Verified p1 / TradeEvent.sol_amount = 1.0125 on 163/163 (fee tier 95bps+30bps). Actual debit to Pump is p1 or p1+1 (ceil rounding).",
+      "p2": "min tokens out (raw, 6 decimals). Verified p2 <= tokens received on 163/163.",
+      "inner_arg_relations": {"buy.amount": "tokens computed on-chain by FLASH from curve state == tokens received (163/163)", "buy.max_sol_cost": "== p1 + 1 (163/163)"},
+      "axiom_accounts": {"count": 32, "user": [0, 1, 14], "pump_program": [5, 19], "cpi_accounts_start": 8, "global": 8, "fee_recipient": 9, "mint": 10, "bonding_curve": 11, "associated_bonding_curve": 12, "associated_user": 13, "mint_idx_verified": "10 on 163/163"},
+      "samples": [
+        {"sig": "2HKfaT5gjDYkU8jQfGBzdzwpe4nNW78jrhxcVXx1w9cKb5TkpWTsP7F3R6L2WAWdqk7md7nc5u1ANJeQXnG9iBK2", "slot": 444488750, "hex": "00c0808593000000005e839b6e741300000001213200", "p1": 2475000000, "p2": 21390792819550, "inner": {"amount": 29947207361679, "max_sol_cost": 2475000001}, "tokens_received": 29947207361679, "trade_event_sol": 2444444444},
+        {"sig": "63gfJJtG7MuKqLcpQEBAByLnngUUnNMDw3yLVS7qkd7bV7mZLkAXznSdiJZRAipeftriWgNso9PhNszCX4dT2BMM", "slot": 444488755, "hex": "0020a35a000000000027cdde4ebf0100000001213200", "p1": 5940000, "p2": 1921173605671, "inner": {"amount": 4937219213149, "max_sol_cost": 5940001}, "tokens_received": 4937219213149, "trade_event_sol": 5866666, "fee_split": {"curve": 5866666, "protocol_fee": 55734, "creator_fee": 17600, "sum": 5940000}},
+        {"sig": "2n7MNuyPxYfBuC48sauqjBd39UrPC7QFDYTQxyWQXCx9dBiKjsmiEDDnFxz2iYeF4ZuwbDKxfDV1wJ7tarffj8f4", "slot": 444489737, "hex": "00c09ee6050000000045de575faf000000000121143c", "p1": 99000000, "p2": 753218870853, "inner": {"amount": 903862645024, "max_sol_cost": 99000001}, "tokens_received": 903862645024}
+      ]
+    },
+    "1a": {
+      "is_sell": 1, "n": 1, "data_len": 22, "quote_asset_user_side": "SOL",
+      "inner_cpi": {"program": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P", "name": "sell", "disc": "33e685a4017f83ad"},
+      "p1": "raw token amount requested. == sell.amount == -signer token delta on 143/145; 2/145 clamped down by FLASH (1 wallet-balance clamp, 1 curve-reserve clamp; see edge_cases.sell_clamp).",
+      "p2": "min SOL lamports out, Axiom-enforced. p2==0 on 58/145 (no floor). Verified p2 <= TradeEvent.sol_amount on 145/145.",
+      "inner_arg_relations": {"sell.amount": "== min(p1, wallet balance, curve-payable)", "sell.min_sol_output": "== 0 always (145/145)"},
+      "axiom_accounts": {"count": "30 or 31", "user": [1, 14], "pump_program": [5, 19], "cpi_accounts_start": 8, "mint": 10, "bonding_curve": 11, "mint_idx_verified": "10 on 145/145"},
+      "samples": [
+        {"sig": "5eMTn7rtvnbrD9YyjCqh5dNgcQDjt96p1jsxYqXfwYckFLPm386K4zUb6S1mp8GeDjssrw6fVD7b3tEErPD7MR3r", "slot": 444488755, "hex": "004a9e230c7b000000000000000000000001011a323c", "p1": 528484638282, "p2": 0, "inner": {"amount": 528484638282, "min_sol_output": 0}, "token_delta": -528484638282, "trade_event_sol": 39394299, "signer_sol_net_exfee": 38463347},
+        {"sig": "5swdwESQsLsu6JexaKVRWWKfq4phkktb7jNUxmmaK1ofw3R5BUgjZFG4JBE9Lb7YybroSVYr67SqzX5SyfXyEiVh", "slot": 444489738, "hex": "0028b3810a4c00000028861f010000000001011a225a", "p1": 326593786664, "p2": 18843176, "inner": {"amount": 326593786664, "min_sol_output": 0}, "token_delta": -326593786664, "signer_sol_net_exfee": 21188573},
+        {"sig": "5HoLqRDP8WXzELcjpCPr4RoDXzqgp6ZZk7TcbAoBbZAGB4J6iXXfy5TvpBAym5dbe1gko116pHDF3eGzrsbLRDPd", "slot": 444489904, "hex": "004b2fcc9e0c000000c8a081000000000001011a143c", "p1": 54203789131, "p2": 8495304, "inner": {"amount": 42250251225, "min_sol_output": 0}, "token_delta": -42250251225, "note": "CURVE-RESERVE CLAMP: wallet held 54203791443 (>= p1), FLASH sold only 42250251225; TradeEvent.real_sol_reserves after trade = 2 lamports"}
+      ]
+    },
+    "1f00_buy": {
+      "is_sell": 0, "n": 2, "route": "1f 00", "data_len": 23, "quote_asset_user_side": "SOL (WSOL wrapped by 0x01 pre-ix)",
+      "inner_cpi": {"program": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA", "name": "buy_exact_quote_in", "disc": "c62e1552b4d9e870"},
+      "p1": "WSOL lamports spent, gross (includes LP 20bps + protocol 5bps + creator fee). == buy_exact_quote_in.spendable_quote_in == BuyEvent.quote_amount_in == wrap_sol_0x01.lamports on 97/97.",
+      "p2": "min base tokens out, Axiom-enforced. Verified p2 <= BuyEvent.base_amount_out == signer token delta on 97/97.",
+      "inner_arg_relations": {"spendable_quote_in": "== p1", "min_base_amount_out": "== 256 constant dummy (97/97); real floor is p2"},
+      "axiom_accounts": {"count": "44 or 45", "user": [1, 10], "amm_program": [5, 25], "cpi_accounts_start": 9, "pool": 9, "global_config": 11, "base_mint": 12, "quote_mint": 13, "user_base_ata": 14, "user_quote_ata(temp WSOL)": 15, "mint_idx_verified": "12 on 97/97"},
+      "samples": [
+        {"sig": "33DUiK5EgdRaY1AKdQokMFqwu96NEMhU4Zc5YA4T8whBZDGD4G7HubpTGkiWv7w2xcmpZP5QXyt3nJZ2knaGwhxk", "slot": 444488755, "hex": "0020a35a000000000029afa3770000000000021f003200", "pre_ix_hex": "0120a35a0000000000fc", "p1": 5940000, "p2": 2007215913, "inner": {"spendable_quote_in": 5940000, "min_base_amount_out": 256}, "buy_event": {"quote_amount_in": 5940000, "user_quote_amount_in": 5875370, "base_amount_out": 2008697007}},
+        {"sig": "43frqvV8ARv8HwGkegGz9eWLyqRirr2tnazRwpNr4iFDswgRnMwiJosqddGYZquja3DoBZnTyiYPnfiPWyuMnP3v", "slot": 444489736, "hex": "008e266c1200000000e706d3024b00000000021f00323c", "p1": 309077646, "p2": 322169931495, "inner": {"spendable_quote_in": 309077646, "min_base_amount_out": 256}, "tokens_received": 418242586867},
+        {"sig": "CQSXsDUHs1ZWmKqa2ePXrvAgWhmUuTRerToArUvzCQXaYSqx9Sj1m3pX63LWt7165ZABzfJrhskCK4ujvU1BtrL", "slot": 444489736, "hex": "0053e1ee1300000000ac3ae1245100000000021f00323c", "p1": 334422355, "p2": 348511091372, "inner": {"spendable_quote_in": 334422355, "min_base_amount_out": 256}, "tokens_received": 450014040596}
+      ]
+    },
+    "1f00_sell": {
+      "is_sell": 1, "n": 2, "route": "1f 00", "data_len": 23, "quote_asset_user_side": "SOL",
+      "inner_cpi": {"program": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA", "name": "sell", "disc": "33e685a4017f83ad"},
+      "p1": "raw base tokens requested. == sell.base_amount_in == SellEvent.base_amount_in == -signer token delta on 96/97; 1/97 wallet-balance clamp (see edge_cases.sell_clamp).",
+      "p2": "min WSOL lamports out, Axiom-enforced against SellEvent.user_quote_amount_out (96/96 unclamped hold; the clamped sample scaled p2 down). p2==0 on 8/97.",
+      "inner_arg_relations": {"base_amount_in": "== min(p1, wallet balance)", "min_quote_amount_out": "== 0 constant (97/97)"},
+      "axiom_accounts": {"count": "42 or 44", "user": [1, 10], "amm_program": [5, 25], "cpi_accounts_start": 9, "pool": 9, "base_mint": 12, "quote_mint": 13, "mint_idx_verified": "12 on 97/97"},
+      "samples": [
+        {"sig": "5G5zwBFaBz6xgwssbSXVnYPNT2VEqYuwHEquVr3VS3dsjRFjf1m6yRbYX5jN2Sjfe36FCni6ZRcAUdeZ7isFzFft", "slot": 444488757, "hex": "00d293833c2713000008a334000000000001021f00183c", "pre_ix_hex": "010000000000000000fd", "p1": 21059239908306, "p2": 3449608, "inner": {"base_amount_in": 21059239908306, "min_quote_amount_out": 0}, "sell_event": {"quote_amount_out": 5743912, "user_quote_amount_out": 5672112}},
+        {"sig": "322fuyayVwLYhxmZzjh2XfuKWNWpTBrNTDMAxQ2jrkyjeS7PpRrVJTJgY9ZaAN8noA6RcFaiGiz1Szj8xeZwL6Yt", "slot": 444489738, "hex": "00aa88ef2582000000000000000000000001021f00143c", "p1": 558982203562, "p2": 0, "inner": {"base_amount_in": 558982203562, "min_quote_amount_out": 0}, "signer_sol_net_exfee": 355987359},
+        {"sig": "2umUGWyQjeXHHKw8cPsUFMDqyHMWdj7QQaAFTjeeYPrnNgafCZGRpri8ARdgLb9ohsUEqGz7n4gBQdomgDLbdBGZ", "slot": 444489626, "hex": "00fb394c6a910800000a58d8c20000000001021f00323c", "p1": 9420646660603, "p2": 3268958218, "inner": {"base_amount_in": 4710323330302, "min_quote_amount_out": 0}, "sell_event": {"user_quote_amount_out": 2368367776}, "note": "WALLET-BALANCE CLAMP: wallet held exactly 4710323330302 (= ceil(p1/2)); FLASH sold the whole balance and the tx succeeded although p2 > received, i.e. FLASH scales p2 by sold/p1."}
+      ]
+    },
+    "0d2500": {
+      "is_sell": 0, "n": 3, "route": "0d 25 00", "data_len": 24, "quote_asset_user_side": "SOL (converted to USDC on Raydium v4, then buy_v2 with USDC)",
+      "inner_cpi": {"program": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P", "name": "buy_v2", "disc": "b817ee6167c5d33d"},
+      "p1": "SOL lamports the user spends on the swap (== wrap_sol_0x01.lamports 27/27). USDC received from the 0x0d hop becomes buy_v2.max_sol_cost (IDL arg name; unit is micro-USDC). Observed max_quote/p1 = 0.10215-0.10218 uUSDC per lamport (~$102.2/SOL).",
+      "p2": "min tokens out (raw). Verified p2 <= buy_v2.amount == tokens received on 27/27.",
+      "inner_arg_relations": {"buy_v2.amount": "== tokens received", "buy_v2.max_sol_cost": "micro-USDC budget from Raydium hop"},
+      "axiom_accounts": {"count": 55, "user": [1, 13, 32], "first_hop_program(Raydium v4 675kPX...)": 5, "pump_program": [15, 45], "cpi_accounts_start": 19, "global": 19, "base_mint": 20, "quote_mint(USDC)": 21, "mint_idx_verified": "20 on 27/27"},
+      "samples": [
+        {"sig": "CncdtmGkybHE5NpeNVfeT5D5fEoEiHxv9S5uAJP35sD3i5W2es8SMP73VVRnjTddmRVsc5PJ1GYZvv8JmNxyk6J", "slot": 444489806, "hex": "0090512d0000000000778a48051f00000000030d25003200", "p1": 2970000, "p2": 133232626295, "inner": {"amount": 304423700069, "max_sol_cost": 303386}, "tokens_received": 304423700069},
+        {"sig": "2E4c4iLU8n8sndAgJYLdmnDyh6XJW4RsCf3B3VbQiKEu9xCqDAmJDifzRk75Gv4ZHeTcb5MR3x9aPwLVnrA9C87H", "slot": 444489826, "hex": "00f0874b0000000000e42c9d6d1000000000030d2500286e", "p1": 4950000, "p2": 70558493924, "inner": {"amount": 111596221510, "max_sol_cost": 505680}, "tokens_received": 111596221510},
+        {"sig": "65r6XcWZRFZP94PJ9BCd4Ms6eLy4zGYVUHcj1tPBfUiqogYZYhRDZr6UanuyLyRsEMsgpQf8X5zgjbApQw3K3Ex7", "slot": 444489835, "hex": "00f0874b00000000003622011d1800000000030d2500286e", "p1": 4950000, "p2": 103565828662, "inner": {"amount": 106633358123, "max_sol_cost": 505662}, "tokens_received": 106633358123}
+      ]
+    },
+    "240d00": {
+      "is_sell": 1, "n": 3, "route": "24 0d 00", "data_len": 24, "quote_asset_user_side": "SOL (sell_v2 pays USDC, Raydium v4 converts USDC->SOL)",
+      "inner_cpi": {"program": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P", "name": "sell_v2", "disc": "5df6823ce7e940b2"},
+      "p1": "raw token amount. == sell_v2.amount == -signer token delta on 7/7.",
+      "p2": "min SOL lamports out AFTER the USDC->SOL hop (7/7 hold vs signer SOL net). Often 0.",
+      "inner_arg_relations": {"sell_v2.amount": "== p1", "sell_v2.min_sol_output": "== 1 constant dummy (7/7)"},
+      "axiom_accounts": {"count": 54, "user": [1, 22, 44], "pump_program": [5, 34], "raydium_v4_program": 36, "cpi_accounts_start": 9, "global": 9, "base_mint": 10, "quote_mint(USDC)": 11, "mint_idx_verified": "10 on 7/7"},
+      "samples": [
+        {"sig": "2YVXUUwxSxgnX91AHLCP2YwK3EcUfUMYVZsTseyfR65ErJwKm2cHDN28Z1KA4sDmTo8mFAvEtytcoaJihn7mdmVg", "slot": 444489820, "hex": "00650611e14600000000000000000000000103240d003200", "p1": 304423700069, "p2": 0, "inner": {"amount": 304423700069, "min_sol_output": 1}, "signer_sol_net_exfee": 7136991},
+        {"sig": "3yUwFhEayssM7dc2CfxVrjZCRSUaDRtu6nh5JAQxbWEj4EecqJC5hgTtSXLVr4dyYccTud5ZMTC9MEe5fzgZVtyg", "slot": 444489935, "hex": "008bb1fbb58600000000000000000000000103240d003200", "p1": 578578788747, "p2": 0, "inner": {"amount": 578578788747, "min_sol_output": 1}, "signer_sol_net_exfee": 3664535},
+        {"sig": "5d9VdymwFDu3W29wUftuzL8Esje1kMx9yzYU8PdML59qT5pnr6js52zSBSeWbCUMbWfsirurxoQQej7qzVmaMkSc", "slot": 444489935, "hex": "001b899450ba000000e4211f00000000000103240d003200", "p1": 800215828763, "p2": 2040292, "inner": {"amount": 800215828763, "min_sol_output": 1}, "signer_sol_net_exfee": 9920341}
+      ]
+    },
+    "1f0d00": {
+      "is_sell": 1, "n": 3, "route": "1f 0d 00", "data_len": 24, "quote_asset_user_side": "SOL (AMM pool quoted in USDC; Raydium v4 converts USDC->SOL)",
+      "inner_cpi": {"program": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA", "name": "sell", "disc": "33e685a4017f83ad"},
+      "p1": "raw base tokens sold == sell.base_amount_in (2/2).",
+      "p2": "min SOL lamports out after the USDC->SOL hop (2/2 hold).",
+      "axiom_accounts": {"count": 54, "user": [1, 10, 44], "amm_program": [5, 25], "raydium_v4_program": 36, "cpi_accounts_start": 9, "base_mint": 12, "quote_mint(USDC)": 13, "mint_idx_verified": "12 on 2/2"},
+      "samples": [
+        {"sig": "51Eh5yNERfjQrHDi3F1Nqh14mTJKCw7EtsTJGwyZ4v3TLLxvJoYyLrm3aBTBpjpr98LnDYYzoenXb2tvAPkZhjY2", "slot": 444488757, "hex": "006602d1dfe536000021be3d000000000001031f0d003200", "p1": 60360930427494, "p2": 4046369, "inner": {"base_amount_in": 60360930427494, "min_quote_amount_out": 0}, "sell_event": {"quote_amount_out_uUSDC": 612971, "user_quote_amount_out_uUSDC": 605308}, "signer_sol_net_exfee": 5689761},
+        {"sig": "2x9W29ZRLQ8UGe866svQuNqsEoTtMiEn7naqK4WidfthhqWAyCLpSqPGgNpvyau5iyYxvYjNUixVB1S7qr8wyjs5", "slot": 444489782, "hex": "003d0341af142600003fce11000000000001031f0d003200", "p1": 41870281474877, "p2": 1166911, "inner": {"base_amount_in": 41870281474877, "min_quote_amount_out": 0}, "signer_sol_net_exfee": 2275708}
+      ],
+      "note": "Only 2 samples in 560 (USDC-quoted PumpSwap pools are rare). Structure identical to 1f00_sell plus the 0x0d hop; mint index unchanged (12)."
+    },
+    "0d1f00_predicted": {
+      "status": "NOT OBSERVED in 560 samples. Predicted USDC-AMM buy route by symmetry (SOL->USDC on 0x0d, then amm.buy_exact_quote_in with USDC). The 0x27 hop id listed in axiom.txt was never observed and is UNVERIFIED."
+    }
+  },
+  "edge_cases": {
+    "sell_clamp": "FLASH sells min(p1, wallet token balance, amount the curve can pay) and scales p2 by the same ratio. Observed 3/251 sells: (1) 5HoLqRDP8WXz... curve-reserve clamp (wallet >= p1, TradeEvent.real_sol_reserves -> 2 lamports); (2) M3h7LQJ1vnYU... wallet-balance clamp on pump.sell (p1=1720770846101, wallet=1290578134576=sold, real_sol_reserves after=7.24 SOL); (3) 2umUGWyQjeXH... wallet-balance clamp on amm.sell (wallet=ceil(p1/2), p2 > received yet success). Engine rule: SELL p1 is an upper bound on tokens sold; BUY p1 is exact (+/-1 lamport).",
+    "extend_account_cpi": "pump.extend_account (ea66c2cb96483ee5) occasionally precedes pump.buy inside the same FLASH ix (3/560). Harmless; does not change the byte layout.",
+    "rounding": "Pump debits p1 or p1+1 lamports on BC buys (fee ceil). max_sol_cost = p1+1 is the headroom.",
+    "min_out_not_forwarded": "All inner min-out args are constants (buy_exact_quote_in.min_base_amount_out=256, amm.sell.min_quote_amount_out=0, pump.sell.min_sol_output=0, sell_v2.min_sol_output=1). p2 cannot be cross-checked against CPI args, only against actual_out >= p2 (held on 537/537 unclamped swaps).",
+    "p2_zero_sells": "p2==0 on 58/145 pump.sell and 8/97 amm.sell. Do not use p2 as a SOL-out estimate for selling pressure; derive expected SOL from p1 tokens x current curve/pool price."
+  },
+  "non_pump_routes_observed": {
+    "29 39": {"count": 9, "data_len": 82, "note": "sell via non-Pump venue, 59-byte hop payload, no Pump CPI"},
+    "29 3f": {"count": 1, "data_len": 88},
+    "29 44": {"count": 1, "data_len": 93},
+    "29 40": {"count": 1, "data_len": 89, "is_sell": 0},
+    "29 31": {"count": 1, "data_len": 74, "is_sell": 0},
+    "09 0d 00": {"count": 3, "data_len": 24},
+    "0d 09 00": {"count": 2, "data_len": 24, "is_sell": 0},
+    "0e 0d 00": {"count": 1, "data_len": 24},
+    "0a 08 00": {"count": 2, "data_len": 34},
+    "12 00": {"count": 1, "data_len": 23, "is_sell": 0},
+    "rule": "Only the 7 route slices in `routes` produce Pump/PumpAMM CPIs. Anything else -> ignore. Do not key on data[19] alone: 0x0d heads both the Pump buy_v2 route (0d 25 00) and non-Pump 0d 09 00."
+  },
+  "decoding_procedure": [
+    "1. For each top-level instruction whose program == FLASHX8DrLbgeR8FcfNV1F5krxYcYMUdBkrP1EPBtxB9: require data.len() >= 22 and data[0] == 0x00 (skip the 10-byte 0x01 wrap ix).",
+    "2. p1 = u64_le(data[1..9]); p2 = u64_le(data[9..17]); is_sell = data[17] == 1; n = data[18]; route = data[19..19+n].",
+    "3. Dispatch on (route, is_sell): [21]/buy -> BC SOL buy; [1a]/sell -> BC SOL sell; [1f,00]/buy -> AMM SOL buy; [1f,00]/sell -> AMM SOL sell; [0d,25,00]/buy -> BC USDC buy_v2; [24,0d,00]/sell -> BC USDC sell_v2; [1f,0d,00]/sell -> AMM USDC sell; anything else -> ignore.",
+    "4. Mint = accounts[10] for [21],[1a],[24,0d,00]; accounts[12] for [1f,00],[1f,0d,00]; accounts[20] for [0d,25,00]. Verified deterministic on 538/538. Sanity: mint != WSOL && mint != USDC. accounts[5] is the FIRST hop's program: 6EF8... for [21],[1a],[24,0d,00]; pAMM... for [1f,00],[1f,0d,00]; Raydium v4 675kPX... for [0d,25,00] (Pump program then at accounts[15]).",
+    "5. Buy volume signal (lamports of SOL entering the Pump venue, fee-inclusive) = p1 for all buy routes. Sell volume signal (raw tokens) = p1 (upper bound; FLASH may clamp to wallet balance / curve reserves). p2 is the user's floor, not an estimate, and is 0 on ~40% of BC sells."
+  ],
+  "discrepancies_vs_axiom_txt": [
+    {"severity": "critical", "rule": "is_valid_token_mint requires the bonding-curve PDA to be in account_keys", "finding": "For AMM routes the PDA is absent (verified: PDA 75W7aqWuiz3ov6JqSnuyDiorYaR5C4KG3NbqtkNnPHbC of mint 4vJ5S6...pump not present in tx 33DUiK...). resolve_target_mint returns None -> every AMM buy/sell (194/538 Pump-routed swaps) is returned as Ignored.", "fix": "Use the fixed per-route index (12 for AMM) and validate by accounts[5] == pAMM program, not by PDA presence."},
+    {"severity": "high", "rule": "route_byte = data[19] as a single byte", "finding": "data[18] is the route length; route is data[19..19+n]. Single-byte read misclassifies multi-hop routes.", "fix": "Parse n then match the full route slice."},
+    {"severity": "high", "rule": "0x24 => USDC bonding curve (buy_v2 / sell_v2), indices [10,11]", "finding": "0x24 heads only the sell_v2 route [24,0d,00]. USDC buys are [0d,25,00]: data[19]=0x0d, so they fall into the 0x0d 'RaydiumMultiHop' arm with protocol=Raydium and mint indices [12,13,22] - all wrong. Mint for buy_v2 is at index 20; hop id 0x25 is missing from the table.", "fix": "Add [0d,25,00] -> BondingCurve/buy_v2, mint idx 20."},
+    {"severity": "high", "rule": "0x0d => RaydiumMultiHop trade", "finding": "0x0d is the Raydium v4 SOL<->USDC hop component, never a standalone trade route in samples. It appears inside [0d,25,00], [24,0d,00], [1f,0d,00] and non-Pump [0d,09,00].", "fix": "Treat 0x0d as a hop, dispatch on the Pump hop id in the same route."},
+    {"severity": "medium", "rule": "0x27 => USDC AMM, indices [22,23]", "finding": "Never observed in 560 txs. USDC-quoted AMM sells are [1f,0d,00] (mint idx 12, USDC at 13).", "fix": "Mark unverified; add [1f,0d,00]."},
+    {"severity": "medium", "rule": "0x1f => QuoteAsset::Wsol", "finding": "Correct for [1f,00]; for [1f,0d,00] the pool quote is USDC while p2 is SOL lamports (post Raydium hop)."},
+    {"severity": "low", "rule": "Sell.token_raw_amount = param_1 (exact)", "finding": "Upper bound; FLASH clamps to wallet balance or curve-payable amount (3/251 sells)."},
+    {"severity": "low", "rule": "preferred_indices [10,11] for bonding curve", "finding": "Index 11 is the bonding_curve PDA, not a mint candidate (harmless because the PDA check rejects it). Index 10 alone is deterministic (308/308)."},
+    {"severity": "info", "rule": "data.len() >= 20", "finding": "Pump routes are exactly 21+n (22/23/24). Non-Pump routes reach 74-93 bytes with the two cfg bytes still last."},
+    {"severity": "info", "rule": "opcode 0x00", "finding": "Correct. 0x01 (len 10) is the WSOL wrap pre-instruction present on every n>=2 route; its u64 == p1 on buys and 0 on sells."}
+  ]
+}

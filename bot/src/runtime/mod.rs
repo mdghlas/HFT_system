@@ -1,0 +1,1133 @@
+//! The run-mode stage [design; bot/SPEC.md §1 names no file for it — `ingest.rs` owns the frame
+//! pipeline and would pass 900 lines with this in it].
+//!
+//! It is the part of the pipeline that turns a detected `Trigger` into a decision, an intent and a
+//! paper position, and that drives every open position's exit loop at the slot boundary.  The same
+//! code runs live (`hft-bot run`) and on a replay of the recorded frames — every input comes from
+//! the record (its clocks, its slot, its bytes, its kind-5 chain reads), so a replay reproduces the
+//! run's `decisions_*.jsonl` and `intents_*.jsonl` line for line (SPEC §11, replay-clean).
+//!
+//! Order inside one transaction, which is what makes the decision honest (SPEC §5, §6.2): the
+//! trigger is decided on the curve state **before** its own buy, and the frame's events are applied
+//! to the cache afterwards.
+
+use std::collections::BTreeMap;
+use std::fs::File;
+use std::io::{BufWriter, Write};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::Arc;
+
+use serde::Serialize;
+use sha2::{Digest, Sha256};
+use solana_keypair::Keypair;
+use solana_pubkey::Pubkey;
+use solana_signer::Signer;
+
+use crate::book::{Book, CurveCache};
+use crate::decide::{decide, Decision, DecideCtx, RiskSnapshot, SkipReason};
+use crate::detector::Trigger;
+use crate::engine_json::EngineConfig;
+use crate::exit_loop::{PosState, Reason, SlotObs};
+use crate::landing::{Landing, NoncePool, ShadowSender, Tips};
+use crate::list::ListSnapshot;
+use crate::metrics::{Event as MetricsEvent, MetricsTx};
+use crate::types::{Lane, Side};
+use crate::wire::layout::{FeeConfig, Global};
+use crate::wire::{self, events::Event as PumpEvent};
+
+// ------------------------------------------------------------------ chain constants read once
+
+/// `SysvarRent111111111111111111111111111111111` — the LIVE rent, never a constant (SPEC §6.1).
+pub const SYSVAR_RENT: Pubkey = wire::pk("SysvarRent111111111111111111111111111111111");
+
+/// pump.fun's programdata alone (`bot/facts/templates.md:39-45` [measured]); the v1 envelope's
+/// `loaded_accounts_data_size_limit` must cover it plus the loaded accounts plus 10,240 B.  It is
+/// a CU-accounting bound, not a money-moving number, and in Phase 2 no v1 transaction is ever
+/// sent — the second record exists so the step-4 sync test can settle the v1 wire length
+/// (`crate_deps.md:69-73`).
+pub const PUMP_PROGRAMDATA_BYTES: u32 = 10_485_715;
+/// The margin the v1 record carries over the programdata (SPEC §6.1).
+pub const V1_LOADED_DATA_MARGIN: u32 = 10_240;
+
+/// Solana's own per-account storage overhead, added to the data length before the rent is
+/// computed (`solana_rent::ACCOUNT_STORAGE_OVERHEAD`).
+pub const ACCOUNT_STORAGE_OVERHEAD: u64 = 128;
+
+/// The rent sysvar's 17 bytes: `lamports_per_byte_year` u64, `exemption_threshold` f64,
+/// `burn_percent` u8.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Rent {
+    pub lamports_per_byte_year: u64,
+    pub exemption_threshold: f64,
+}
+
+impl Rent {
+    pub fn decode(d: &[u8]) -> Option<Rent> {
+        if d.len() < 17 {
+            return None;
+        }
+        let mut a = [0u8; 8];
+        a.copy_from_slice(&d[0..8]);
+        let lamports_per_byte_year = u64::from_le_bytes(a);
+        a.copy_from_slice(&d[8..16]);
+        let exemption_threshold = f64::from_le_bytes(a);
+        if lamports_per_byte_year == 0 || !(exemption_threshold.is_finite() && exemption_threshold > 0.0) {
+            return None;
+        }
+        Some(Rent { lamports_per_byte_year, exemption_threshold })
+    }
+
+    pub fn exempt_minimum(&self, space: u64) -> u64 {
+        (((ACCOUNT_STORAGE_OVERHEAD + space) * self.lamports_per_byte_year) as f64 * self.exemption_threshold) as u64
+    }
+}
+
+// ------------------------------------------------------------------ the run configuration
+
+/// What the runtime needs from `config.json` and the engine, resolved once at start.
+#[derive(Debug, Clone)]
+pub struct RuntimeCfg {
+    pub shadow: bool,
+    pub out_dir: PathBuf,
+    pub relays: Vec<String>,
+    pub tip_accounts: BTreeMap<String, Vec<Pubkey>>,
+    pub tip_placeholder: Pubkey,
+    pub executor: Pubkey,
+    pub v1_record_every: u64,
+    pub list_max_age_s: u64,
+    pub config_risk: crate::config::Risk,
+    pub nonce_pool_size: u32,
+    pub run_id: u64,
+    /// live mode (2026-09-21, `runtime/live.rs`): the real nonce accounts, the service lane for
+    /// tipless RECLAIM / SWEEP sends, and the three cadences of `config.landing`
+    pub nonce_accounts: Vec<Pubkey>,
+    pub service_relay: String,
+    pub sell_verdict_slots: u64,
+    pub reclaim_grace_slots: u64,
+    /// project the lead's typical side-wallet volume (from the list's registry column) behind the
+    /// trigger before the buy's slippage floor (2026-09-22)
+    pub side_volume_from_registry: bool,
+    /// the most side volume projected, lamports
+    pub side_volume_cap_lamports: u64,
+    pub reclaim_wait_slots: u64,
+    pub cu_limit_sweep: u32,
+    /// the process's live stamp clock — the ONLY wall-time read on the send path, and the same
+    /// base `Trigger.recv_mono_ns` was stamped on, so `stamp().1 - recv_mono_ns` is the trigger's
+    /// age in ns at send time (DECISIONS 56(a)).  Never read on the decision path: replay must
+    /// stay deterministic, so the age goes into a counters histogram (not diffed), not a line.
+    pub live_clock: crate::streams::LiveClock,
+}
+
+/// What the run reports (the status line, `run_summary.json`, BUILD_LOG).
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct RuntimeCounters {
+    pub decisions: u64,
+    pub acted: u64,
+    pub skipped: u64,
+    pub by_reason: BTreeMap<String, u64>,
+    pub intents_built: u64,
+    pub intents_by_template: BTreeMap<String, u64>,
+    pub copies_recorded: u64,
+    pub build_refusals: BTreeMap<String, u64>,
+    pub positions_opened: u64,
+    pub positions_closed: u64,
+    pub positions_paused: u64,
+    pub sales_by_reason: BTreeMap<String, u64>,
+    pub loop_transitions: BTreeMap<String, u64>,
+    pub risk_vetoes: BTreeMap<String, u64>,
+    pub curve_cache_len: u64,
+    pub curve_cache_evictions: u64,
+    pub pnl_paper_sol: f64,
+    /// live: realised (net sale − size) over closed LIVE positions, from the fills
+    pub pnl_live_sol: f64,
+    /// live: the lifecycle counters of `runtime/live.rs`
+    pub live: LiveCounters,
+    pub chain_reads: u64,
+    /// §7.5 sweeps run (shadow: recorded, never sent)
+    pub orphan_sweeps: u64,
+    /// sales the paper book could not price because the curve had completed (§8.3 `unpriced`)
+    pub sales_unpriced: u64,
+    /// v1 second records built for the step-4 sync test (§6.1, every `v1_record_every`th intent)
+    pub v1_records: u64,
+    /// how often `book.json`'s finished-history bound pruned it
+    pub book_pruned: u64,
+    /// nonces returned to the pool by a paper landing (§6.7)
+    pub nonces_advanced: u64,
+    /// DECISIONS 56(a): trigger age at SEND time (live clock − `recv_mono_ns`), bucketed
+    /// `"<10ms"`, `"10-25"`, … — the distribution the millisecond budget is set from.  Filled in
+    /// shadow and live alike; meaningless in replay (replay's "now" is unrelated), which is why
+    /// it lives here and not on the intent line.
+    pub trigger_age_ms_hist: BTreeMap<String, u64>,
+    /// BUYs refused live because the trigger was older than `landing.max_trigger_age_ms`
+    pub trigger_too_old: u64,
+    /// positions an earlier run left open, paused at start-up (§7.6)
+    pub positions_carried_paused: u64,
+    /// positions a stream gap voided (§3.4): never priced into `pnl_paper_sol`
+    pub positions_censored: u64,
+    /// what the censored positions WOULD have made, kept apart from the run's P&L
+    pub pnl_censored_sol: f64,
+    /// positions the operator's HALT file paused (§9.4)
+    pub positions_halted: u64,
+    /// checkpoints the writer thread could not complete (§7.6: never a discarded `Result`)
+    pub checkpoint_failures: u64,
+    /// §8.3 paper positions written to `paper_positions_<stamp>.jsonl` (2 per acted trigger:
+    /// one per paper size)
+    pub paper_positions: u64,
+    /// paper positions a broken slot voided (`exits.md:198-200`)
+    pub paper_broken: u64,
+    /// paper positions a stream gap touched (§3.4)
+    pub paper_censored: u64,
+    /// arms that could not price a sale (the pool could not hold the position)
+    pub paper_unpriced_arms: u64,
+    /// (C) DECISIONS 49(b): late-default paper entries opened on discarded triggers
+    pub late_default_opened: u64,
+    /// …discarded buys whose coin the curve cache had never seen, so no fill could be priced
+    pub late_default_uncached: u64,
+    /// …dropped because the queue was full (never allowed to grow)
+    pub late_default_dropped: u64,
+}
+
+/// A paper sale decided at the boundary that OPENED slot `slot`: it lands inside that slot and is
+/// priced on its end reserves (SPEC §7.1, the same convention as `sol_live` for a time tick).
+#[derive(Debug, Clone, Copy)]
+struct PendingSale {
+    position_id: u64,
+    slot: u64,
+    k: usize,
+    tokens: u128,
+    reason: Reason,
+    intent_id: u64,
+}
+
+/// The run-mode stage.
+pub struct Runtime {
+    pub engine: Arc<EngineConfig>,
+    pub cfg: RuntimeCfg,
+    pub book: Book,
+    pub cache: CurveCache,
+    pub landing: Landing,
+    pub hot: Keypair,
+    pub global: Option<Global>,
+    pub rent: Option<Rent>,
+    /// the live pump `FeeConfig`: a lane-C seed reads its tier at `R1`'s market cap — the fee
+    /// basis points are NEVER constants (SPEC §5, §6.2)
+    pub fee_config: Option<FeeConfig>,
+    /// a non-zero `getBalance` on the throw-away key (SPEC §6.5): alarm 4 on every status line,
+    /// **not fatal** — the default build cannot spend it, and a stranger's dust must not stop
+    /// the bot
+    pub shadow_key_funded: bool,
+    pub sender: ShadowSender,
+    /// the `live` feature's relay client, installed by `main` when `mode.shadow` is false; `None`
+    /// in shadow and in every replay, where `sender` records instead (2026-09-21)
+    pub live_sender: Option<Box<dyn crate::landing::Sender>>,
+    /// the paper arms of §8.3: one book of its own, fed by the same backbone events
+    pub paper: crate::paper::PaperBook,
+    /// `pubkey -> (owner, lamports, data)` of the accounts this run READ from chain (§10.11):
+    /// `Global`, `FeeConfig` and the rent sysvar, kept verbatim for the sync test
+    pub raw_accounts: BTreeMap<String, (String, u64, Vec<u8>)>,
+    pub metrics: MetricsTx,
+    pub kill: Arc<AtomicU8>,
+    pub counters: RuntimeCounters,
+    decisions: BufWriter<File>,
+    intents: BufWriter<File>,
+    pub decisions_path: PathBuf,
+    pub intents_path: PathBuf,
+    /// live mode: what was sent and not yet ruled on, the blockhash, the pending reads
+    pub live: LiveState,
+    /// live mode: the reader thread's inbox for chain reads (`main::spawn_chain_reader`)
+    pub chain_reads: Option<std::sync::mpsc::SyncSender<crate::streams::rpc::RpcMethod>>,
+    /// live mode: mints of positions re-armed at start (and orphans booked by the sweep) whose
+    /// bonding-curve account must be read so the sell can be priced; drained by `ask_rearm_reads`
+    pub rearm_reads: Vec<(Pubkey, Pubkey)>,
+    /// live mode: open live positions + buys in flight, for `main`'s drain (2026-09-22)
+    pub live_exposure: Arc<std::sync::atomic::AtomicU64>,
+    live_lines: BufWriter<File>,
+    pub live_path: PathBuf,
+    seq: u64,
+    pending: Vec<PendingSale>,
+    /// (unix ns, SOL) of every BUY that opened in the last hour — the `max_sol_per_hour` meter
+    /// (§5 step 9: "SOL of BUY copies landed err == null + tips, rolling hour"; in shadow every
+    /// paper BUY lands by §7.1, and its tips are the engine's)
+    sol_hour: std::collections::VecDeque<(u64, f64)>,
+    /// live (2026-09-22): base + priority fees paid by landed-but-failed copies of ours, rolling
+    /// hour — the fifth cap's meter, from the chain's own balance deltas
+    failed_fees_hour: std::collections::VecDeque<(u64, u64)>,
+    /// live: the hot key's lamports as last known (start-up read + every landed delta + the
+    /// periodic read), and the value at the run's start for the loss stop
+    pub hot_lamports: Option<u64>,
+    pub hot_lamports_start: Option<u64>,
+    /// slots whose decisions are voided by a gap (§3.4): the gap's own slot and the next
+    gap_through_slot: u64,
+    last_boundary_slot: u64,
+    /// the side thread that does every file write and the status line (§9 item 1;
+    /// `facts/runtime_and_safety.md:81-83`: "checkpoints … never on the [decision] thread")
+    pub writer: crate::writer::Writer,
+    /// HALT (`<out_dir>/HALT`, §9.4) is latched: the positions are paused once, not once a slot
+    halted: bool,
+    /// what HALT paused, so removing the file resumes exactly those positions — never the ones an
+    /// earlier run left `Paused{Operator}` at start-up, which stay for the operator (§7.6)
+    halted_ids: Vec<(u64, PosState)>,
+    /// `(recv_unix_ns of the closing frame, pnl SOL)` of every closed paper position in the last
+    /// 24 h — the status line's "P&L paper per hour/day" (§9.2).  The clock is the RECORD's, never
+    /// the OS's, so a replay reproduces the same line (§3.6).
+    pnl_hist: std::collections::VecDeque<(u64, f64)>,
+    /// (C) DECISIONS 49(b): discarded triggers whose backbone event said BUY, waiting for their
+    /// slot to CLOSE so the paper arm can be priced at the end-of-slot fill — which is the fill an
+    /// undecodable trigger could ever have reached, and it is already −0.0037 ± 0.0017 per SOL at
+    /// a 0.30 win rate before landing costs (`results/18_wallet_luck/gated_hot_by_fill.json`).
+    /// Bounded; never a live path.
+    late_pending: Vec<LateDefault>,
+}
+
+/// One queued late-default paper entry (DECISIONS 49(b)).
+#[derive(Debug, Clone)]
+struct LateDefault {
+    mint: Pubkey,
+    lead: Pubkey,
+    slot: u64,
+    txi: u32,
+    terminal: String,
+    class: String,
+    engine_class: Option<String>,
+    class_ix: usize,
+}
+
+/// How many late-default entries wait for their slot to close.  A slot is 350 ms and the queue
+/// drains on the next boundary, so this is many times the working set; the excess is dropped and
+/// counted rather than allowed to grow.
+const LATE_PENDING_CAP: usize = 4_096;
+
+/// The size a "per-class default size" fallback would have used, in lamports.  **This is not a
+/// money-moving constant**: nothing live ever reads it (DECISIONS 49 rejected the live fallback
+/// outright), it exists only so the paper arm has a size to report, and it is the study's own
+/// reporting size — 1 SOL, the unit every edge figure in `FINAL_MATH_ENGINE.json` is quoted per.
+const LATE_DEFAULT_SIZE_LAM: u64 = 1_000_000_000;
+
+/// The rent of a seeded token account (Token-2022 with the extension, the larger of the two),
+/// paid on the buy and refunded on the close — the cost lines subtract it (2026-09-22).
+pub const SEEDED_RENT_LAMPORTS: u64 = 1_600_000;
+
+impl Runtime {
+    /// The sender in force: the relay client when one is installed (live), else the recorder.
+    pub(crate) fn active_sender(&self) -> &dyn crate::landing::Sender {
+        match self.live_sender.as_deref() {
+            Some(s) => s,
+            None => &self.sender,
+        }
+    }
+
+    pub fn new(
+        out_dir: &Path,
+        stamp: &str,
+        engine: Arc<EngineConfig>,
+        cfg: RuntimeCfg,
+        hot: Keypair,
+        metrics: MetricsTx,
+        kill: Arc<AtomicU8>,
+    ) -> std::io::Result<Runtime> {
+        std::fs::create_dir_all(out_dir)?;
+        let decisions_path = out_dir.join(format!("decisions_{stamp}.jsonl"));
+        let intents_path = out_dir.join(format!("intents_{stamp}.jsonl"));
+        let decisions = BufWriter::with_capacity(1 << 16, File::create(&decisions_path)?);
+        let intents = BufWriter::with_capacity(1 << 16, File::create(&intents_path)?);
+        let live_path = out_dir.join(format!("live_{stamp}.jsonl"));
+        let live_lines = BufWriter::with_capacity(1 << 14, File::create(&live_path)?);
+        let signer = hot.pubkey();
+        // §8.3: the paper arms' landing-cost scenarios come from the engine file, never from a
+        // constant in the bot
+        let engine_scenarios = engine.scenarios.clone();
+        let mut book = Book::load_checked(&cfg.out_dir)?.unwrap_or_else(|| Book::new(cfg.run_id));
+        // SPEC §7.6 / §9.6 step 7: "a restart never assumes continuity".  A live bot resumes each
+        // exit loop from the slot clock and backfills the window; the PAPER book cannot — its
+        // `SlotObs` accumulators are not persisted and there is no backfill to rebuild them from —
+        // so a position carried over from an earlier run is PAUSED for the operator instead of
+        // being silently forgotten [design].  It stays in the book and the orphan sweep keeps
+        // seeing it (§7.5).
+        // 2026-09-22 (pre-flight audit): a LIVE position carried across a restart is NOT paused —
+        // its tokens are real and sit in its seeded account; it is re-armed like an orphan: Open,
+        // exit Tick(0) (sell at the next boundary), protect off, a fresh observation base, and its
+        // curve is read from chain (`rearm_reads`) so the sell can be priced before any market
+        // trade arrives.  Paper positions keep the pause (their accumulators cannot be rebuilt).
+        let mut rearmed: Vec<(Pubkey, Pubkey, u64)> = Vec::new();
+        let carried = book
+            .positions
+            .iter_mut()
+            .filter(|p| matches!(p.state, PosState::Open | PosState::Selling | PosState::SellingAmm))
+            .map(|p| {
+                if cfg.shadow || p.paper {
+                    p.state = PosState::Paused { why: crate::exit_loop::PauseReason::Operator };
+                } else {
+                    p.state = PosState::Open;
+                    p.exit = crate::engine_json::ExitSpecPinned { base: crate::engine_json::Base::Tick(0), lead_sell_lam: u64::MAX, creator_sell_lam: u64::MAX, timeout_k: 0, overlay_flow: None, overlay_green: None, protect: false };
+                    p.sell = crate::exit_loop::SellLoop::start(p.entry_slot);
+                    rearmed.push((p.mint, p.token_program, p.id));
+                }
+                p.id
+            })
+            .count();
+        for (mint, _, id) in &rearmed {
+            let entry_price = book.positions.iter().find(|p| p.id == *id).map(|p| p.entry_price).unwrap_or(0.0);
+            let tokens = book.positions.iter().find(|p| p.id == *id).map(|p| p.tokens).unwrap_or(0);
+            let (lead, launcher, slot) = book.positions.iter().find(|p| p.id == *id).map(|p| (p.lead, p.creator, p.entry_slot)).unwrap_or_default();
+            book.obs.insert(*id, crate::book::SlotObsBuilder::new(slot, 0, lead, launcher, 0, 0, entry_price));
+            book.eval.insert(*id, crate::exit_loop::EvalState::new(tokens as u128, entry_price));
+            let _ = mint;
+        }
+        book.run_id = cfg.run_id;
+        let pool = NoncePool::synthetic(&signer, cfg.nonce_pool_size, cfg.run_id).map_err(|e| std::io::Error::other(format!("{e:?}")))?;
+        let landing = Landing::new(signer, cfg.run_id, book.next_intent_id, book.seeds_used.clone(), pool);
+        let mut rt = Runtime {
+            engine,
+            cfg,
+            book,
+            cache: CurveCache::new(),
+            landing,
+            hot,
+            global: None,
+            rent: None,
+            fee_config: None,
+            shadow_key_funded: false,
+            sender: ShadowSender::new(),
+            live_sender: None,
+            paper: crate::paper::PaperBook::new(out_dir, stamp, engine_scenarios)?,
+            raw_accounts: BTreeMap::new(),
+            metrics,
+            kill,
+            counters: RuntimeCounters::default(),
+            decisions,
+            intents,
+            decisions_path,
+            intents_path,
+            live: LiveState::default(),
+            chain_reads: None,
+            rearm_reads: Vec::new(),
+            live_exposure: Arc::new(std::sync::atomic::AtomicU64::new(0)),
+            live_lines,
+            live_path,
+            seq: 0,
+            pending: Vec::new(),
+            sol_hour: std::collections::VecDeque::new(),
+            failed_fees_hour: std::collections::VecDeque::new(),
+            hot_lamports: None,
+            hot_lamports_start: None,
+            gap_through_slot: 0,
+            last_boundary_slot: 0,
+            writer: crate::writer::Writer::start(),
+            halted: false,
+            halted_ids: Vec::new(),
+            pnl_hist: std::collections::VecDeque::new(),
+            late_pending: Vec::new(),
+        };
+        rt.counters.positions_carried_paused = carried as u64;
+        if carried > 0 {
+            let _ = rt.metrics.push(MetricsEvent::Alarm {
+                level: 4,
+                code: "restart_carried_positions".into(),
+                text: format!("{carried} positions from an earlier run were carried: {} live ones re-armed to sell at the next boundary, the paper ones paused (a restart never assumes continuity)", rearmed.len()),
+                position: None,
+            });
+        }
+        rt.rearm_reads = rearmed.into_iter().map(|(mint, tp, _)| (mint, tp)).collect();
+        Ok(rt)
+    }
+
+    /// A kind-5 RPC record (live or replayed): the two chain constants the BUY builder needs.
+    /// Nothing else is read from RPC in shadow, so a replay of the frames is self-contained.
+    /// The bot's own starting state, written into the frame stream at start-up so a replay begins
+    /// where the run began (SPEC §11, replay-clean) [design: the intent id is bot state, not frame
+    /// state — it comes from `book.json`, which a replay does not share, and the BUY's seed is
+    /// `sha256(signer ‖ id ‖ run_id)`, so a different id changes the signed bytes.  It rides on
+    /// the kind-5 record, whose reader already runs in both paths, under a `bot.` method name that
+    /// no `RpcMethod` can produce].
+    pub const START_STATE_METHOD: &'static str = "bot.runtime_state";
+
+    /// The record `main` feeds at start-up (and a replay reads back).
+    pub fn start_state_record(&self, unix_ns: u64, mono_ns: u64) -> crate::frame::Record {
+        let pair = serde_json::json!({
+            "method": Self::START_STATE_METHOD,
+            "params": [],
+            "response": { "next_intent_id": self.landing.next_intent_id, "run_id": self.cfg.run_id },
+            "latency_ms": 0,
+            "shadow_simulated": true,
+        });
+        crate::frame::Record::new(crate::frame::kind::RPC, unix_ns, mono_ns, 0, serde_json::to_vec(&pair).unwrap_or_default())
+    }
+
+    pub fn on_rpc_record(&mut self, payload: &[u8]) {
+        let Ok(v) = serde_json::from_slice::<serde_json::Value>(payload) else { return };
+        let method = v.get("method").and_then(|m| m.as_str()).unwrap_or("");
+        if method == Self::START_STATE_METHOD {
+            let next = v.get("response").and_then(|r| r.get("next_intent_id")).and_then(|x| x.as_u64()).unwrap_or(0);
+            // never move the counter BACKWARDS: a live run that re-reads its own record keeps its
+            // book's value, and a seed is never reused
+            if next > self.landing.next_intent_id {
+                self.landing.next_intent_id = next;
+                self.book.next_intent_id = next;
+            }
+            return;
+        }
+        // live mode (2026-09-21): the nonce pool is installed from the start-up
+        // `getMultipleAccounts` over `cfg.nonce_accounts` (live or replayed), and every other
+        // reply the live module asked for goes to it — before the shadow-era handlers below
+        if !self.cfg.shadow {
+            let params = v.get("params").cloned().unwrap_or(serde_json::Value::Null);
+            let response = v.get("response").cloned().unwrap_or(serde_json::Value::Null);
+            if method == "getMultipleAccounts" && !self.cfg.nonce_accounts.is_empty() {
+                let keys: Vec<Pubkey> = params.get(0).and_then(|p| p.as_array()).map(|a| a.iter().filter_map(|k| k.as_str().and_then(|k| k.parse().ok())).collect()).unwrap_or_default();
+                if !keys.is_empty() && keys.iter().all(|k| self.cfg.nonce_accounts.contains(k)) {
+                    self.install_live_nonces(&keys, &response);
+                    return;
+                }
+            }
+            if matches!(method, "getLatestBlockhash" | "getSignatureStatuses" | "getTransaction" | "getTokenAccountsByOwner") {
+                self.on_live_rpc_reply(method, &params, &response);
+                return;
+            }
+            if method == "getAccountInfo" {
+                let who = params.get(0).and_then(|p| p.as_str()).and_then(|p| p.parse::<Pubkey>().ok());
+                let ours = who
+                    .map(|w| {
+                        self.landing.nonces.slot_of(&w).is_some()
+                            || self.live.sent.iter().any(|s| matches!(&s.kind, SentKind::Buy(b) if b.seeded == w))
+                            || self.book.positions.iter().any(|p| !p.paper && wire::bonding_curve(&p.mint) == w)
+                    })
+                    .unwrap_or(false);
+                if ours {
+                    self.on_live_rpc_reply(method, &params, &response);
+                    return;
+                }
+            }
+        }
+        if method == "getBalance" {
+            // SPEC §6.5: the shadow key must hold nothing.  A balance raises alarm 4 for the
+            // life of the run and changes nothing else.
+            self.counters.chain_reads += 1;
+            let lamports = v
+                .get("response")
+                .and_then(|r| r.get("result"))
+                .and_then(|r| r.get("value"))
+                .and_then(|x| x.as_u64())
+                .unwrap_or(0);
+            // live (2026-09-22): the read is the hot key's own balance — the floor and the loss
+            // stop read it; the first one is the run's starting point
+            if !self.cfg.shadow {
+                if let Some(n) = self.live.reads_pending.get_mut("getBalance") {
+                    *n = n.saturating_sub(1);
+                }
+                self.hot_lamports = Some(lamports);
+                if self.hot_lamports_start.is_none() {
+                    self.hot_lamports_start = Some(lamports);
+                    let _ = self.metrics.push(MetricsEvent::Alarm { level: 0, code: "hot_balance".into(), text: format!("hot key holds {:.4} SOL at start", lamports as f64 / 1e9), position: None });
+                }
+                return;
+            }
+            if lamports > 0 {
+                self.shadow_key_funded = true;
+                let _ = self.metrics.push(MetricsEvent::Alarm {
+                    level: 4,
+                    code: "shadow_key_funded".into(),
+                    text: format!("the throw-away key holds {lamports} lamports — NEVER FUND it; the run continues"),
+                    position: None,
+                });
+            }
+            return;
+        }
+        if method != "getAccountInfo" {
+            return;
+        }
+        let who = v.get("params").and_then(|p| p.get(0)).and_then(|p| p.as_str()).unwrap_or("");
+        // the recorded `response` is the WHOLE JSON-RPC reply (`streams/rpc.rs` `record`), so the
+        // account sits at `result.value.data[0]`; a bare `value` is accepted too
+        let resp = v.get("response");
+        let value = resp.and_then(|r| r.get("result")).and_then(|r| r.get("value")).or_else(|| resp.and_then(|r| r.get("value")));
+        let data = value.and_then(|r| r.get("data")).and_then(|d| d.get(0)).and_then(|d| d.as_str()).unwrap_or("");
+        use base64::Engine as _;
+        let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(data) else { return };
+        self.counters.chain_reads += 1;
+        // SPEC §10.11: the sync test seeds these three verbatim, so the bytes are kept as read
+        // (a few hundred of them; never a per-trigger read, §4.4)
+        let lamports = value.and_then(|v| v.get("lamports")).and_then(|x| x.as_u64()).unwrap_or(0);
+        let owner = value.and_then(|v| v.get("owner")).and_then(|x| x.as_str()).unwrap_or("").to_string();
+        if who == wire::PUMP_GLOBAL.to_string() {
+            if let Ok(g) = Global::decode(&bytes) {
+                self.global = Some(g);
+            }
+            self.raw_accounts.insert(who.to_string(), (owner, lamports, bytes.clone()));
+        } else if who == SYSVAR_RENT.to_string() {
+            self.rent = Rent::decode(&bytes).or(self.rent);
+            self.raw_accounts.insert(who.to_string(), (owner, lamports, bytes.clone()));
+        } else if who == wire::PUMP_FEE_CONFIG.to_string() {
+            if let Ok(f) = FeeConfig::decode(&bytes) {
+                self.fee_config = Some(f);
+            }
+            self.raw_accounts.insert(who.to_string(), (owner, lamports, bytes.clone()));
+        }
+    }
+
+    /// Live mode: the pool of real nonce accounts from the start-up `getMultipleAccounts` reply
+    /// (`result.value[i]` in the keys' order).  An account that is not an initialised nonce is
+    /// left out and alarmed; a pool below two is fatal for the run (`config::live_rules`) and
+    /// `nonces_ready()` says so.
+    pub fn install_live_nonces(&mut self, keys: &[Pubkey], response: &serde_json::Value) {
+        use base64::Engine as _;
+        let values = response.get("result").and_then(|r| r.get("value")).or_else(|| response.get("value")).and_then(|v| v.as_array()).cloned().unwrap_or_default();
+        let mut pool = Vec::new();
+        for (k, v) in keys.iter().zip(values.iter()) {
+            let data = v.get("data").and_then(|d| d.get(0)).and_then(|d| d.as_str()).and_then(|d| base64::engine::general_purpose::STANDARD.decode(d).ok());
+            match data.as_deref().and_then(crate::landing::nonce_value_from_account) {
+                Some(value) => {
+                    let authority = data.as_deref().and_then(crate::landing::nonce_authority_from_account);
+                    if authority != Some(self.hot.pubkey()) {
+                        let _ = self.metrics.push(MetricsEvent::Alarm { level: 4, code: "nonce_authority".into(), text: format!("{k}: authority is not the hot key — left out of the pool"), position: None });
+                        continue;
+                    }
+                    pool.push((*k, value));
+                }
+                None => {
+                    let _ = self.metrics.push(MetricsEvent::Alarm { level: 4, code: "nonce_state".into(), text: format!("{k}: not an initialised nonce account — left out of the pool"), position: None });
+                }
+            }
+        }
+        self.counters.chain_reads += 1;
+        self.landing.nonces = NoncePool::live(pool, self.cfg.run_id);
+    }
+
+    /// Live: what one buy costs beyond its size, at the engine's tip and priority plus the seeded
+    /// token account's rent (refunded at close), the volume-accumulator PDA (once) and the
+    /// operator's reserve (`risk.min_balance_reserve_sol`, default 0.005 SOL).
+    pub fn fixed_cost_lamports(&self) -> u64 {
+        let l = &self.engine.landing;
+        let reserve = if self.cfg.config_risk.min_balance_reserve_sol > 0.0 { (self.cfg.config_risk.min_balance_reserve_sol * 1e9) as u64 } else { 5_000_000 };
+        l.tips.buy + l.priority_fee.0 + 5_000 + SEEDED_RENT_LAMPORTS + 1_400_000 + reserve
+    }
+
+    /// Live: a landed-but-failed copy's fee, for the rolling-hour fifth cap.
+    pub fn note_failed_fee(&mut self, unix_ns: u64, lamports: u64) {
+        self.failed_fees_hour.push_back((unix_ns, lamports));
+    }
+
+    /// Live mode: at least two real nonces with values from chain.
+    pub fn nonces_ready(&self) -> bool {
+        self.cfg.shadow || self.landing.nonces.slots.iter().filter(|s| !s.synthetic).count() >= 2
+    }
+
+    /// A gap voids the windows it overlaps (§3.4, §5 item 1): every cached mint is stale, a
+    /// decision in the gap's slot is `Skip(Gap)`, **and every position whose window
+    /// `[entry_slot, now]` the gap overlaps is voided** — `SlotObs.broken` on the gap slot and on
+    /// every slot carried forward until the mint's next backbone event, the position flagged
+    /// `censored` and never priced into the run's paper P&L (SPEC.md:194-196; §11's "gap-touched
+    /// windows voided on both sides").
+    ///
+    /// Live (`live` feature, Phase 4) runs §7.4's `GapUnknown` transition here instead: the lead's
+    /// and the creator's token balances are re-read and the position either resumes or sells with
+    /// `Reason::GapUnknown` (`exit_loop::on_gap`).  In shadow there is nothing to read back and
+    /// nothing of ours on chain, so the window is deleted, which is what the study's own tail rule
+    /// does (`facts/exits.md:196-200`).
+    pub fn on_gap(&mut self, slot: u64) {
+        self.cache.mark_all_stale();
+        // §8.3 / §3.4: the same verdict on the paper arms — the window is voided on both sides
+        self.paper.on_gap();
+        self.gap_through_slot = self.gap_through_slot.max(slot.max(self.last_boundary_slot) + 1);
+        let open: Vec<u64> = self
+            .book
+            .positions
+            .iter()
+            .filter(|p| matches!(p.state, PosState::Open | PosState::Selling | PosState::SellingAmm) && !p.censored)
+            .map(|p| p.id)
+            .collect();
+        for id in open {
+            if let Some(b) = self.book.obs.get_mut(&id) {
+                b.mark_gap_broken();
+            }
+            if let Some(p) = self.book.position_mut(id) {
+                p.censored = true;
+            }
+            self.counters.positions_censored += 1;
+            let _ = self.metrics.push(MetricsEvent::Alarm {
+                level: 3,
+                code: "position_censored_by_gap".into(),
+                text: format!("gap at slot {slot}: position {id}'s window is voided, never priced (§3.4)"),
+                position: Some(id),
+            });
+        }
+    }
+
+    /// The frame's events, applied AFTER the decision (the order is the whole point).
+    pub fn apply_events(&mut self, slot: u64, txi: u32, events: &[(u32, PumpEvent)]) {
+        for (_, ev) in events {
+            self.cache.apply(slot, txi, ev);
+            match ev {
+                PumpEvent::Trade(t) => {
+                    self.book.on_trade(&t.mint, slot, txi, t);
+                    self.paper.on_trade(&t.mint, slot, txi, t);
+                }
+                PumpEvent::Complete(c) => {
+                    self.book.mark_complete(&c.mint);
+                    self.paper.on_complete(&c.mint, slot);
+                }
+                PumpEvent::Create(_) => {}
+            }
+        }
+    }
+
+    /// (C) DECISIONS 49(b) — queue a discarded trigger the backbone showed to be a BUY, so the
+    /// late-default PAPER arm can be opened when its slot closes.  **Never a live path**: nothing
+    /// here builds, signs or sends anything, and no live decision reads `late_pending`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn queue_late_default(&mut self, mint: &Pubkey, lead: &Pubkey, slot: u64, txi: u32, terminal: &str, _unix_ns: u64, list: &ListSnapshot) {
+        if self.late_pending.len() >= LATE_PENDING_CAP {
+            self.counters.late_default_dropped += 1;
+            return;
+        }
+        // the lane is W: a discarded trigger is a wallet copy on an existing coin; a launch is
+        // never "undecodable" in this sense (its `create` is pump's own instruction)
+        let entry = list.get_role(lead, crate::list::Role2::Wallet);
+        let class = entry.map(|e| e.class.clone()).unwrap_or_default();
+        let engine_class = entry.and_then(|e| crate::decide::engine_class_of(Lane::W, &e.class, e.consistent)).map(String::from);
+        let class_ix = engine_class.as_deref().and_then(|c| self.engine.row_index(Lane::W, c)).unwrap_or(0);
+        self.late_pending.push(LateDefault {
+            mint: *mint,
+            lead: *lead,
+            slot,
+            txi,
+            terminal: terminal.to_string(),
+            class,
+            engine_class,
+            class_ix,
+        });
+    }
+
+    /// Opens every queued late-default paper entry whose slot has now CLOSED (called from the slot
+    /// boundary).  The fill is the curve's state at the end of the trigger's own slot — the latest
+    /// fill decision 49 measured, and the best an undecodable trigger could ever have reached.
+    fn open_late_defaults(&mut self, slot: u64) {
+        if self.late_pending.is_empty() {
+            return;
+        }
+        let ready: Vec<LateDefault> = self.late_pending.iter().filter(|p| p.slot < slot).cloned().collect();
+        self.late_pending.retain(|p| p.slot >= slot);
+        for p in ready {
+            let Some(curve) = self.cache.get(&p.mint).cloned() else {
+                self.counters.late_default_uncached += 1;
+                continue;
+            };
+            let row = self.engine.classes.get(p.class_ix);
+            let Some(spec) = row.map(|r| self.engine.exit_spec(r)) else {
+                self.counters.late_default_uncached += 1;
+                continue;
+            };
+            if self.paper.open_late_default(
+                &p.mint,
+                &p.lead,
+                p.slot,
+                p.txi,
+                curve.creator,
+                &p.class,
+                p.engine_class.as_deref(),
+                p.class_ix,
+                (curve.vs, curve.vt),
+                LATE_DEFAULT_SIZE_LAM,
+                &spec,
+                &p.terminal,
+            ) {
+                self.counters.late_default_opened += 1;
+            } else {
+                self.counters.late_default_uncached += 1;
+            }
+        }
+    }
+
+    /// One trigger: decide, log, and (on `Act`) build the BUY and open the paper position.
+    #[allow(clippy::too_many_arguments)]
+    pub fn on_trigger(&mut self, t: &Trigger, list: &ListSnapshot, now_slot: u64, list_age_s: u64, sig: &str) -> Decision {
+        // SPEC §5, `program/SPEC.md:605-608`: a launch has no cache entry yet — the lane-C entry
+        // is SEEDED from the cached `Global` (`vs`/`vt`/`real_token` = `initial_*`), the creator
+        // and token program from `LaunchArgs`, `create_slot` = this slot, and the fee basis
+        // points from the live `FeeConfig` tier at the coin's market cap.
+        let curve = match self.cache.get(&t.key.mint).cloned() {
+            // A cache entry the feed built from a `CreateEvent` ALONE carries NO fee tier
+            // (`book.rs:99-101` seeds `fee_bps = creator_fee_bps = 0`; the create does not report
+            // one), so a coin whose first ever buyer is a listed wallet — a launch with no dev buy,
+            // or one whose dev-buy `TradeEvent` we never saw — would otherwise be PRICED AT ZERO
+            // FEES: `min_tokens_out` ~125 bps above what pump delivers, and `R1` mis-projected by
+            // the same amount.  The tier is filled here, at the ONE place the state enters the
+            // decision, so `decide::project_r1`, the decision row's `r1` and `build_buy`'s price
+            // all read the same pair (SPEC §5 item 6 requires they agree; SPEC §6.2: the fee bps
+            // are the last `TradeEvent`'s, else the live `FeeConfig` tier — never constants).
+            // [bot/facts/holder_rewards.md §4(3), where this was flagged open; DECISIONS 52(e)]
+            Some(c) => Some(self.with_fee_tier(c)),
+            None => self.seed_lane_c(t),
+        };
+        let entry = list.get_role(&t.key.lead, if t.key.lane == Lane::C { crate::list::Role2::Creator } else { crate::list::Role2::Wallet });
+        let class = entry.map(|e| e.class.clone()).unwrap_or_default();
+        let engine_class = entry.and_then(|e| crate::decide::engine_class_of(t.key.lane, &e.class, e.consistent)).map(String::from);
+        // the rolling hour of BUY spend (§5 step 9); the failed-copy and credit meters are 0 in
+        // shadow by construction — nothing is sent, so no copy can land failed, and the credit
+        // stop is the run's own watchdog (§3.5)
+        let hour_ago = t.recv_unix_ns.saturating_sub(3_600_000_000_000);
+        while self.sol_hour.front().is_some_and(|(ts, _)| *ts < hour_ago) {
+            self.sol_hour.pop_front();
+        }
+        while self.failed_fees_hour.front().is_some_and(|(ts, _)| *ts < hour_ago) {
+            self.failed_fees_hour.pop_front();
+        }
+        let in_flight_buys = self.live.sent.iter().filter(|s| matches!(s.kind, SentKind::Buy(_))).count() as u32;
+        let open_principal: u64 = self.book.positions.iter().filter(|p| !p.paper && matches!(p.state, PosState::Open | PosState::Selling | PosState::SellingAmm)).map(|p| p.sol_in).sum();
+        let realised_loss_sol = match (self.hot_lamports, self.hot_lamports_start) {
+            // the balance change since the start, with the principal of open positions and the
+            // principal of buys in flight added back (they come home at the sell)
+            (Some(now), Some(start)) => {
+                let in_flight: u64 = self.live.sent.iter().filter_map(|s| match &s.kind { SentKind::Buy(b) => Some(b.size_lamports), _ => None }).sum();
+                (start as f64 - (now as f64 + open_principal as f64 + in_flight as f64)) / 1e9
+            }
+            _ => 0.0,
+        };
+        let risk = RiskSnapshot {
+            effective: Some(self.engine.risk.min_with(&self.cfg.config_risk)),
+            open_positions: self.book.open_positions() as u32,
+            sol_last_hour: self.sol_hour.iter().map(|(_, s)| *s).sum(),
+            failed_fees_last_hour: self.failed_fees_hour.iter().map(|(_, l)| *l as f64 / 1e9).sum(),
+            credits_24h: 0.0,
+            in_flight_buys,
+            hot_lamports: if self.cfg.shadow { None } else { self.hot_lamports },
+            fixed_cost_lamports: self.fixed_cost_lamports(),
+            realised_loss_sol: realised_loss_sol.max(0.0),
+            max_loss_sol: self.cfg.config_risk.max_loss_sol,
+        };
+        let ctx = DecideCtx {
+            engine: &self.engine,
+            list,
+            curve: curve.as_ref(),
+            now_slot,
+            kill_state: self.kill.load(Ordering::Relaxed),
+            gap: t.key.slot <= self.gap_through_slot,
+            list_stale: list_age_s > self.cfg.list_max_age_s,
+            risk,
+            shadow: self.cfg.shadow,
+            nonce_free: self.landing.nonces.free_count() > 0,
+        };
+        let d = decide(t, &ctx);
+        self.seq += 1;
+        let mut line = DecisionLine {
+            seq: self.seq,
+            ev: "decision",
+            lane: t.key.lane,
+            mint: t.key.mint,
+            slot: t.key.slot,
+            lead: t.key.lead,
+            // the SCORER's spelling of the key (`types::join_txi`), so a frame with no
+            // `transactionIndex` still joins in §11 instead of vanishing from every row
+            lead_txi: crate::types::join_txi(t.key.lead_txi),
+            sig: sig.to_string(),
+            first_seen: t.first_seen,
+            terminal: t.terminal.label(),
+            side: t.side,
+            size_lamports: t.size_lamports,
+            size_exact: t.size_exact,
+            class,
+            engine_class,
+            decision: d.name(),
+            reason: None,
+            intent_id: None,
+            risk_veto: None,
+            age_slots: curve.as_ref().and_then(|c| c.create_slot).map(|cs| t.key.slot.saturating_sub(cs)),
+            curve_real_sol: curve.as_ref().map(|c| c.real_sol),
+            mayhem: curve.as_ref().map(|c| c.mayhem).or(t.creator_launch.as_ref().map(|l| l.is_mayhem)),
+            self_buy: curve.as_ref().map(|c| c.creator == t.key.lead),
+            curve_side_lamports: if t.side == Side::Buy { Some(crate::decide::curve_side_amount(t.size_lamports)) } else { None },
+            r1: None,
+            size_floor_source: None,
+            side_sol_lamports: None,
+            provisional: None,
+            txi_known: t.key.lead_txi != crate::types::TXI_UNKNOWN,
+        };
+        self.counters.decisions += 1;
+        match &d {
+            Decision::Skip(r) => {
+                self.counters.skipped += 1;
+                let name = r.name();
+                *self.counters.by_reason.entry(name.clone()).or_insert(0) += 1;
+                if let SkipReason::RiskCap(k) = r {
+                    line.risk_veto = Some(k.name().to_string());
+                }
+                line.reason = Some(name);
+                self.emit_decision(&line);
+            }
+            Decision::Discard { terminal, why } => {
+                let name = format!("discard:{terminal}");
+                *self.counters.by_reason.entry(name).or_insert(0) += 1;
+                line.reason = Some(format!("{why:?}"));
+                self.emit_decision(&line);
+            }
+            Decision::Act(plan) => {
+                self.counters.acted += 1;
+                *self.counters.by_reason.entry("act".into()).or_insert(0) += 1;
+                line.r1 = Some(plan.projected);
+                line.size_floor_source = Some(plan.size_floor_source.clone());
+                line.provisional = Some(plan.keys.provisional);
+                if let Some(k) = plan.risk_veto {
+                    line.risk_veto = Some(k.name().to_string());
+                    *self.counters.risk_vetoes.entry(k.name().to_string()).or_insert(0) += 1;
+                }
+                // the curve entry exists: `decide` refused without one
+                let curve = curve.expect("Act implies a cached curve");
+                // §8.3: the paper arms open on the SAME fill the live paper book takes (`R1`,
+                // position 0) and on the same slot, one position per paper size.  They open on the
+                // DECISION, not on the build: a refused build (no `Global` yet, a seed clash) is a
+                // landing question, and the arms must sample the population the study measured
+                // (§5: "keys missing → no live BUY, the paper position opens").
+                self.paper.open_trigger(t, curve.creator, &line.class, line.engine_class.as_deref(), plan.class_ix, plan.projected, &plan.exit);
+                let side_sol = if self.cfg.side_volume_from_registry { list.side_sol_lamports.get(&t.key.lead).copied().unwrap_or(0).min(self.cfg.side_volume_cap_lamports) } else { 0 };
+                let intent_id = self.build_buy(t, &curve, plan, now_slot, side_sol);
+                line.side_sol_lamports = Some(side_sol);
+                line.intent_id = intent_id;
+                self.emit_decision(&line);
+            }
+        }
+        let _ = self.metrics.push(MetricsEvent::Trigger {
+            lane: format!("{:?}", t.key.lane),
+            mint: t.key.mint.to_string(),
+            slot: t.key.slot,
+            lead: t.key.lead.to_string(),
+            lead_txi: t.key.lead_txi,
+            first_seen: t.first_seen,
+            recv_unix_ns: t.recv_unix_ns,
+            terminal: t.terminal.label(),
+            side: format!("{:?}", t.side),
+            size_lamports: t.size_lamports,
+            class: line.class.clone(),
+            decision: line.decision.clone(),
+            intent_id: line.intent_id,
+            risk_veto: line.risk_veto.clone(),
+        });
+        d
+    }
+
+
+    fn emit_decision(&mut self, line: &DecisionLine) {
+        if let Ok(s) = serde_json::to_string(line) {
+            let _ = self.decisions.write_all(s.as_bytes());
+            let _ = self.decisions.write_all(b"\n");
+        }
+    }
+
+    fn emit_intent(&mut self, line: &IntentLine) {
+        if let Ok(s) = serde_json::to_string(line) {
+            let _ = self.intents.write_all(s.as_bytes());
+            let _ = self.intents.write_all(b"\n");
+        }
+    }
+
+    fn note_refusal(&mut self, what: &str) {
+        *self.counters.build_refusals.entry(what.to_string()).or_insert(0) += 1;
+    }
+
+    /// The orphan sweep (SPEC §7.5, `program/SPEC.md:886-900`): at start-up and every
+    /// `ops.orphan_sweep_interval_s`, `getTokenAccountsByOwner(hot, {programId})` for BOTH token
+    /// programs lists every token account the hot key owns; an account unknown to the book with a
+    /// balance is booked retroactively and exited with the FALLBACK, an empty one is SWEPT, and
+    /// every book position's seeded account must exist.
+    ///
+    /// **In shadow nothing is sent**: the two calls that WOULD be made are returned as kind-5
+    /// records with `shadow_simulated: true` (the same rule as §7.3's close-out), and the sweep
+    /// checks the paper book instead.  The shadow key owns nothing, so anything found would be an
+    /// alarm-4 event exactly like a funded shadow key (§6.5).
+    pub fn orphan_sweep(&mut self, unix_ns: u64, mono_ns: u64) -> Vec<crate::frame::Record> {
+        use solana_signer::Signer;
+        let hot = self.hot.pubkey();
+        let mut out = Vec::with_capacity(2);
+        for program in [wire::TOKEN, wire::TOKEN22] {
+            let pair = serde_json::json!({
+                "method": "getTokenAccountsByOwner",
+                "params": [hot.to_string(), {"programId": program.to_string()}, {"encoding": "base64", "commitment": "processed"}],
+                "response": serde_json::Value::Null,
+                "latency_ms": 0,
+                "shadow_simulated": true,
+            });
+            out.push(crate::frame::Record::new(crate::frame::kind::RPC, unix_ns, mono_ns, 0, serde_json::to_vec(&pair).unwrap_or_default()));
+        }
+        // the reverse check runs on the paper book: every open position must still have its
+        // accumulator and its seeded address
+        let missing = self
+            .book
+            .positions
+            .iter()
+            .filter(|p| matches!(p.state, PosState::Open | PosState::Selling | PosState::SellingAmm))
+            .filter(|p| p.seeded == Pubkey::default())
+            .count();
+        if missing > 0 {
+            let _ = self.metrics.push(MetricsEvent::Alarm {
+                level: 4,
+                code: "orphan_sweep".into(),
+                text: format!("{missing} open positions have no seeded account"),
+                position: None,
+            });
+        }
+        self.counters.orphan_sweeps += 1;
+        out
+    }
+
+    /// How many finished positions / intents `book.json` keeps [design]: the working state is
+    /// what a restart must reconcile, and the EVIDENCE is `decisions_*.jsonl` /
+    /// `intents_*.jsonl`, which are never pruned.  Without a bound a 24-hour run's book grows
+    /// without limit.
+    pub const BOOK_HISTORY: usize = 2_000;
+
+    /// Flushes both logs and the book; called on shutdown and on every checkpoint.
+    pub fn checkpoint(&mut self) {
+        let _ = self.decisions.flush();
+        let _ = self.intents.flush();
+        let _ = self.live_lines.flush();
+        // prune finished positions and intents beyond the history bound, oldest first
+        let closed: Vec<u64> = self.book.positions.iter().filter(|p| matches!(p.state, PosState::Closed { .. })).map(|p| p.id).collect();
+        if closed.len() > Self::BOOK_HISTORY {
+            let drop_to = closed[closed.len() - Self::BOOK_HISTORY];
+            self.book.positions.retain(|p| !matches!(p.state, PosState::Closed { .. }) || p.id >= drop_to);
+            self.counters.book_pruned += 1;
+        }
+        if self.book.intents.len() > Self::BOOK_HISTORY {
+            let cut = self.book.intents.len() - Self::BOOK_HISTORY;
+            self.book.intents.drain(..cut);
+            self.counters.book_pruned += 1;
+        }
+        self.counters.curve_cache_len = self.cache.len() as u64;
+        self.counters.curve_cache_evictions = self.cache.evictions;
+        self.counters.positions_paused = self.book.positions.iter().filter(|p| matches!(p.state, PosState::Paused { .. })).count() as u64;
+        self.queue_book_write();
+    }
+
+    /// Serialises the book and the nonces here (memory, microseconds) and hands the BYTES to the
+    /// writer thread, which does the temp-file + `fsync` + rename (§7.6; the two fsyncs must not
+    /// run on the decision thread, `facts/runtime_and_safety.md:81-83`).  A failed write is
+    /// counted and alarmed, never discarded.
+    pub fn queue_book_write(&mut self) {
+        match serde_json::to_vec_pretty(&self.book.to_file()) {
+            Ok(b) => {
+                self.writer.file(self.cfg.out_dir.join("book.json"), b);
+            }
+            Err(e) => self.note_write_failure(&format!("serialise book.json: {e}")),
+        }
+        match serde_json::to_vec_pretty(&crate::book::NonceFile { slots: self.landing.nonces.slots.clone() }) {
+            Ok(b) => {
+                self.writer.file(self.cfg.out_dir.join("nonces.json"), b);
+            }
+            Err(e) => self.note_write_failure(&format!("serialise nonces.json: {e}")),
+        }
+        // the writer thread's own failures (full disk, read-only `out_dir`, full queue)
+        let failed = self.writer.errors.count();
+        if failed > self.counters.checkpoint_failures {
+            self.counters.checkpoint_failures = failed;
+            let text = self.writer.errors.last_message();
+            self.note_write_failure(&text);
+        }
+    }
+
+    fn note_write_failure(&mut self, what: &str) {
+        let _ = self.metrics.push(MetricsEvent::Alarm {
+            level: 4,
+            code: "checkpoint_failed".into(),
+            text: format!("the book could not be written: {what}"),
+            position: None,
+        });
+    }
+
+    /// Shutdown: the last checkpoint, then the writer thread is drained and joined so every byte
+    /// is on the disk before the run writes its counters and its summary.
+    pub fn finish_writes(&mut self) {
+        // §8.4: every paper position still open is finalised on what it observed (its arms are
+        // censored) and written before the run's counters are
+        self.paper.finish();
+        self.counters.paper_positions = self.paper.written;
+        self.counters.paper_broken = self.paper.broken;
+        self.counters.paper_censored = self.paper.censored;
+        self.counters.paper_unpriced_arms = self.paper.unpriced;
+        self.checkpoint();
+        self.writer.finish();
+        self.counters.checkpoint_failures = self.writer.errors.count();
+    }
+}
+
+/// The associated token account of `(owner, mint)` — the guard's fallback when the trigger's own
+/// instruction did not name one (§4.3, `AtaSource::Derived`).
+pub fn ata(owner: &Pubkey, mint: &Pubkey, token_program: &Pubkey) -> Pubkey {
+    Pubkey::find_program_address(&[owner.as_ref(), token_program.as_ref(), mint.as_ref()], &wire::ATA_PROGRAM).0
+}
+
+/// Shadow's deterministic stand-in for a recent blockhash [design]: nothing is sent, and a
+/// replay must reproduce the same signed bytes, so the value is `sha256("shadow-blockhash" ‖
+/// run_id ‖ slot ‖ intent_id)` rather than a live hash.
+pub fn shadow_blockhash(run_id: u64, slot: u64, intent_id: u64) -> [u8; 32] {
+    let mut h = Sha256::new();
+    h.update(b"shadow-blockhash");
+    h.update(run_id.to_le_bytes());
+    h.update(slot.to_le_bytes());
+    h.update(intent_id.to_le_bytes());
+    h.finalize().into()
+}
+
+fn hex32(b: &[u8; 32]) -> String {
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}
+
+/// The reserves a sale of ours faces, from the MARKET's observed reserves (SPEC §8.3, SPEC.md:550;
+/// `scorer/src/curve.rs:1644-1653`): `vs_live = vs_end_k + s_net − out_gross`,
+/// `vt_live = k_prod / vs_live` with `k_prod = vs_end_k · vt_end_k`.
+///
+/// In shadow nothing of ours is on chain, so the `TradeEvent`s carry reserves that do NOT contain
+/// our fill (`facts/exits.md:196`); this puts it back.  At k = 0 with no trade yet the observation
+/// is `R1` and the transform reconstructs `R2` — which is what `templates::price_sell`'s
+/// "reserves = last processed else `R2`" asks for.
+pub fn live_reserves(vs_end: u128, vt_end: u128, s_net: u64, out_gross: u64) -> (u128, u128) {
+    let k_prod = vs_end.saturating_mul(vt_end);
+    let vs = vs_end.saturating_add(s_net as u128).saturating_sub(out_gross as u128);
+    (vs, k_prod.checked_div(vs).unwrap_or(0))
+}
+
+fn reason_name(r: Reason) -> &'static str {
+    match r {
+        Reason::Scheduled => "scheduled",
+        Reason::Deferred => "deferred",
+        Reason::LeadSell => "lead_sell",
+        Reason::CreatorSell => "creator_sell",
+        Reason::Timeout => "timeout",
+        Reason::FlowStop => "flow_stop",
+        Reason::Complete => "complete",
+        Reason::Censored => "censored",
+        Reason::GapUnknown => "gap_unknown",
+    }
+}
+
+/// The two chain reads the BUY builder needs, as the `RpcMethod`s shadow may make (SPEC §0).
+pub fn startup_reads(shadow_pubkey: Pubkey) -> [crate::streams::rpc::RpcMethod; 4] {
+    [
+        crate::streams::rpc::RpcMethod::GetAccountInfo { pubkey: wire::PUMP_GLOBAL },
+        crate::streams::rpc::RpcMethod::GetAccountInfo { pubkey: SYSVAR_RENT },
+        crate::streams::rpc::RpcMethod::GetAccountInfo { pubkey: wire::PUMP_FEE_CONFIG },
+        // SPEC §6.5 / §9.6: the ONLY chain call shadow makes on its own key, and it must be 0
+        crate::streams::rpc::RpcMethod::GetBalance { pubkey: shadow_pubkey },
+    ]
+}
+
+/// `Tips` from the engine, for callers that build a runtime without one.
+pub fn zero_tips() -> Tips {
+    Tips { buy: 0, sell: 0, jito_sell: 0 }
+}
+
+/// A `SlotObs` vector's last entry, or `None` — used by the status line.
+pub fn last_obs(v: &[SlotObs]) -> Option<&SlotObs> {
+    v.last()
+}
+
+mod boundary;
+mod build;
+mod fees;
+mod lines;
+
+pub use lines::{AccountAtSlot, CopyLine, DecisionLine, IntentLine};
+pub mod live;
+pub use live::{Fill, LiveCounters, LiveState, SentBuy, SentIntent, SentKind};
+
+#[cfg(test)]
+#[path = "tests.rs"]
+mod tests;

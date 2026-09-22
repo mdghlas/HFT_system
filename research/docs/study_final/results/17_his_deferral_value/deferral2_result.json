@@ -1,0 +1,553 @@
+{
+ "n_ticks": 3403,
+ "counts": {
+  "censored": 45,
+  "fetched_ladder_positions": 106
+ },
+ "held_share": 0.3593887746106377,
+ "all": {
+  "held: what his real deferral returned (actual sale vs scheduled tick)": {
+   "mean": 0.018396558498535765,
+   "se": 0.005918321155137304,
+   "n": 1223,
+   "coins": 798,
+   "median": -0.0025492809245917236,
+   "share_pos": 0.4243663123466885
+  },
+  "held & price>=1.10x prev chunk: real deferral": {
+   "mean": 0.024321183496643077,
+   "se": 0.014337952331618107,
+   "n": 421,
+   "coins": 336,
+   "median": -0.02273872050771175,
+   "share_pos": 0.38717339667458434
+  },
+  "held & price<1.10x: real deferral": {
+   "mean": 0.015286499740177687,
+   "se": 0.0052729504516628905,
+   "n": 802,
+   "coins": 606,
+   "median": 0.0,
+   "share_pos": 0.44389027431421446
+  },
+  "held: one-spacing deferral (like for like)": {
+   "mean": 0.020635098039567874,
+   "se": 0.004794646526651953,
+   "n": 1214,
+   "coins": 794,
+   "median": 0.0,
+   "share_pos": 0.47528830313014825
+  },
+  "fired: one-spacing deferral he did NOT take (counterfactual)": {
+   "mean": 0.020327816345087017,
+   "se": 0.0031490963533883443,
+   "n": 2127,
+   "coins": 808,
+   "median": 0.0,
+   "share_pos": 0.4541607898448519
+  },
+  "green (price>=1.10x) ticks, held: one-spacing": {
+   "mean": 0.026029484270047545,
+   "se": 0.008749242089839888,
+   "n": 419,
+   "coins": 336,
+   "median": -0.0031390804307230846,
+   "share_pos": 0.48687350835322196
+  },
+  "green ticks, fired: one-spacing counterfactual": {
+   "mean": 0.10812227104081606,
+   "se": 0.02250104351294571,
+   "n": 163,
+   "coins": 147,
+   "median": 0.026747716268945343,
+   "share_pos": 0.5705521472392638
+  },
+  "not-green ticks, held: one-spacing": {
+   "mean": 0.01779201900740312,
+   "se": 0.005532900072834528,
+   "n": 795,
+   "coins": 600,
+   "median": 0.0,
+   "share_pos": 0.4691823899371069
+  },
+  "not-green ticks, fired: one-spacing counterfactual": {
+   "mean": 0.013041413027671618,
+   "se": 0.0026890536339627337,
+   "n": 1964,
+   "coins": 756,
+   "median": 0.0,
+   "share_pos": 0.4445010183299389
+  },
+  "ALL green ticks (rule: always defer when green): one-spacing": {
+   "mean": 0.049021106681792,
+   "se": 0.009037986525644004,
+   "n": 582,
+   "coins": 430,
+   "median": 0.0015473028086283591,
+   "share_pos": 0.5103092783505154
+  },
+  "ALL ticks (rule: always defer): one-spacing": {
+   "mean": 0.02043947153128868,
+   "se": 0.002682845121261882,
+   "n": 3341,
+   "coins": 1096,
+   "median": 0.0,
+   "share_pos": 0.46183777312181984
+  }
+ },
+ "derive": {
+  "held: what his real deferral returned (actual sale vs scheduled tick)": {
+   "mean": 0.01331423717164271,
+   "se": 0.00983426788042029,
+   "n": 525,
+   "coins": 351,
+   "median": -0.00353190167818751,
+   "share_pos": 0.42095238095238097
+  },
+  "held & price>=1.10x prev chunk: real deferral": {
+   "mean": 0.02285240172831156,
+   "se": 0.025586972166251196,
+   "n": 180,
+   "coins": 149,
+   "median": -0.02199728648950572,
+   "share_pos": 0.38333333333333336
+  },
+  "held & price<1.10x: real deferral": {
+   "mean": 0.008337803489902441,
+   "se": 0.00812786321275921,
+   "n": 345,
+   "coins": 259,
+   "median": 0.0,
+   "share_pos": 0.4405797101449275
+  },
+  "held: one-spacing deferral (like for like)": {
+   "mean": 0.011610796163019896,
+   "se": 0.006403502278345914,
+   "n": 521,
+   "coins": 350,
+   "median": -0.002535270228061104,
+   "share_pos": 0.4510556621880998
+  },
+  "fired: one-spacing deferral he did NOT take (counterfactual)": {
+   "mean": 0.02179008126149689,
+   "se": 0.004019285131682371,
+   "n": 1121,
+   "coins": 389,
+   "median": 0.0,
+   "share_pos": 0.4665477252453167
+  },
+  "green (price>=1.10x) ticks, held: one-spacing": {
+   "mean": 0.009233851450538337,
+   "se": 0.010965739035024239,
+   "n": 179,
+   "coins": 149,
+   "median": -0.020001926936273007,
+   "share_pos": 0.4134078212290503
+  },
+  "green ticks, fired: one-spacing counterfactual": {
+   "mean": 0.10202758636081904,
+   "se": 0.03744653930094275,
+   "n": 63,
+   "coins": 57,
+   "median": 0.00012582128294624795,
+   "share_pos": 0.5238095238095238
+  },
+  "not-green ticks, held: one-spacing": {
+   "mean": 0.012854869565166675,
+   "se": 0.007615905260480217,
+   "n": 342,
+   "coins": 257,
+   "median": 0.0,
+   "share_pos": 0.47076023391812866
+  },
+  "not-green ticks, fired: one-spacing counterfactual": {
+   "mean": 0.017012233604353888,
+   "se": 0.003472907915761795,
+   "n": 1058,
+   "coins": 367,
+   "median": 0.0,
+   "share_pos": 0.46313799621928164
+  },
+  "ALL green ticks (rule: always defer when green): one-spacing": {
+   "mean": 0.033390898142057694,
+   "se": 0.013008872603961054,
+   "n": 242,
+   "coins": 189,
+   "median": -0.0077589033139507935,
+   "share_pos": 0.44214876033057854
+  },
+  "ALL ticks (rule: always defer): one-spacing": {
+   "mean": 0.018560235015268805,
+   "se": 0.0033965466980550377,
+   "n": 1642,
+   "coins": 514,
+   "median": 0.0,
+   "share_pos": 0.46163215590742995
+  }
+ },
+ "confirm": {
+  "held: what his real deferral returned (actual sale vs scheduled tick)": {
+   "mean": 0.02221922138767452,
+   "se": 0.0072756809113669494,
+   "n": 698,
+   "coins": 449,
+   "median": -0.0015412430659449972,
+   "share_pos": 0.4269340974212034
+  },
+  "held & price>=1.10x prev chunk: real deferral": {
+   "mean": 0.02541819892527242,
+   "se": 0.016252483020447506,
+   "n": 241,
+   "coins": 187,
+   "median": -0.023143818538842398,
+   "share_pos": 0.3900414937759336
+  },
+  "held & price<1.10x: real deferral": {
+   "mean": 0.020532233233273876,
+   "se": 0.006939911172862945,
+   "n": 457,
+   "coins": 348,
+   "median": 0.0,
+   "share_pos": 0.44638949671772427
+  },
+  "held: one-spacing deferral (like for like)": {
+   "mean": 0.027419602047766285,
+   "se": 0.006865018002473639,
+   "n": 693,
+   "coins": 446,
+   "median": 0.0,
+   "share_pos": 0.4935064935064935
+  },
+  "fired: one-spacing deferral he did NOT take (counterfactual)": {
+   "mean": 0.018698393908411597,
+   "se": 0.004923545676956349,
+   "n": 1006,
+   "coins": 421,
+   "median": 0.0,
+   "share_pos": 0.4403578528827038
+  },
+  "green (price>=1.10x) ticks, held: one-spacing": {
+   "mean": 0.03855622708126483,
+   "se": 0.012771173822218318,
+   "n": 240,
+   "coins": 187,
+   "median": 0.006998667592561736,
+   "share_pos": 0.5416666666666666
+  },
+  "green ticks, fired: one-spacing counterfactual": {
+   "mean": 0.11196192238921421,
+   "se": 0.028188144404100543,
+   "n": 100,
+   "coins": 90,
+   "median": 0.04613935683947401,
+   "share_pos": 0.6
+  },
+  "not-green ticks, held: one-spacing": {
+   "mean": 0.021519403354522022,
+   "se": 0.007845144639936418,
+   "n": 453,
+   "coins": 344,
+   "median": 0.0,
+   "share_pos": 0.46799116997792495
+  },
+  "not-green ticks, fired: one-spacing counterfactual": {
+   "mean": 0.008404406217373782,
+   "se": 0.004169475521161455,
+   "n": 906,
+   "coins": 391,
+   "median": 0.0,
+   "share_pos": 0.4227373068432671
+  },
+  "ALL green ticks (rule: always defer when green): one-spacing": {
+   "mean": 0.060146137465955825,
+   "se": 0.012266052647850143,
+   "n": 340,
+   "coins": 241,
+   "median": 0.011191109167151936,
+   "share_pos": 0.5588235294117647
+  },
+  "ALL ticks (rule: always defer): one-spacing": {
+   "mean": 0.022255661266017718,
+   "se": 0.004123823325219688,
+   "n": 1699,
+   "coins": 584,
+   "median": 0.0,
+   "share_pos": 0.4620364920541495
+  }
+ },
+ "recorded positions only": {
+  "held: what his real deferral returned (actual sale vs scheduled tick)": {
+   "mean": 0.012191645383822237,
+   "se": 0.004892889737054385,
+   "n": 1100,
+   "coins": 735,
+   "median": -0.0023415111235564057,
+   "share_pos": 0.42818181818181816
+  },
+  "held & price>=1.10x prev chunk: real deferral": {
+   "mean": 0.0025662875242224237,
+   "se": 0.010129331976542357,
+   "n": 362,
+   "coins": 300,
+   "median": -0.02580038713842292,
+   "share_pos": 0.3756906077348066
+  },
+  "held & price<1.10x: real deferral": {
+   "mean": 0.01691302688134952,
+   "se": 0.0053807941376180154,
+   "n": 738,
+   "coins": 562,
+   "median": 0.0,
+   "share_pos": 0.453929539295393
+  },
+  "held: one-spacing deferral (like for like)": {
+   "mean": 0.02109949237146809,
+   "se": 0.004986529760156944,
+   "n": 1099,
+   "coins": 735,
+   "median": 0.0,
+   "share_pos": 0.47770700636942676
+  },
+  "fired: one-spacing deferral he did NOT take (counterfactual)": {
+   "mean": 0.020058412149188666,
+   "se": 0.0032372544119918505,
+   "n": 2008,
+   "coins": 766,
+   "median": 0.0,
+   "share_pos": 0.4506972111553785
+  },
+  "green (price>=1.10x) ticks, held: one-spacing": {
+   "mean": 0.024113172549914085,
+   "se": 0.009480947181108852,
+   "n": 361,
+   "coins": 300,
+   "median": -0.004058157969743181,
+   "share_pos": 0.481994459833795
+  },
+  "green ticks, fired: one-spacing counterfactual": {
+   "mean": 0.11420915514270416,
+   "se": 0.024165119712636494,
+   "n": 150,
+   "coins": 137,
+   "median": 0.02760765680447197,
+   "share_pos": 0.58
+  },
+  "not-green ticks, held: one-spacing": {
+   "mean": 0.019625320902065643,
+   "se": 0.005660381401208226,
+   "n": 738,
+   "coins": 562,
+   "median": 0.0,
+   "share_pos": 0.47560975609756095
+  },
+  "not-green ticks, fired: one-spacing counterfactual": {
+   "mean": 0.012457437203533485,
+   "se": 0.002706461214168186,
+   "n": 1858,
+   "coins": 721,
+   "median": 0.0,
+   "share_pos": 0.4402583423035522
+  },
+  "ALL green ticks (rule: always defer when green): one-spacing": {
+   "mean": 0.050560134172063814,
+   "se": 0.00988547893323064,
+   "n": 511,
+   "coins": 389,
+   "median": 0.00018892109509738297,
+   "share_pos": 0.5107632093933464
+  },
+  "ALL ticks (rule: always defer): one-spacing": {
+   "mean": 0.020426660351404658,
+   "se": 0.002762465791185364,
+   "n": 3107,
+   "coins": 1025,
+   "median": 0.0,
+   "share_pos": 0.4602510460251046
+  }
+ },
+ "fetched (long / uncovered) positions only": {
+  "held: what his real deferral returned (actual sale vs scheduled tick)": {
+   "mean": 0.07388765139434778,
+   "se": 0.037911517707887026,
+   "n": 123,
+   "coins": 70,
+   "median": -0.006684948556386794,
+   "share_pos": 0.3902439024390244
+  },
+  "held & price>=1.10x prev chunk: real deferral": {
+   "mean": 0.15780037573420705,
+   "se": 0.0769971230920909,
+   "n": 59,
+   "coins": 39,
+   "median": -0.004845452849660203,
+   "share_pos": 0.4576271186440678
+  },
+  "held & price<1.10x: real deferral": {
+   "mean": -0.0034693913564599922,
+   "se": 0.02226519200540362,
+   "n": 64,
+   "coins": 49,
+   "median": -0.011418738256209648,
+   "share_pos": 0.328125
+  },
+  "held: one-spacing deferral (like for like)": {
+   "mean": 0.016197103511234535,
+   "se": 0.015477633925624628,
+   "n": 115,
+   "coins": 66,
+   "median": -2.2664570602182188e-05,
+   "share_pos": 0.45217391304347826
+  },
+  "fired: one-spacing deferral he did NOT take (counterfactual)": {
+   "mean": 0.024873729163270904,
+   "se": 0.012677434387561625,
+   "n": 119,
+   "coins": 48,
+   "median": 0.0010416515693645323,
+   "share_pos": 0.5126050420168067
+  },
+  "green (price>=1.10x) ticks, held: one-spacing": {
+   "mean": 0.037956872735016134,
+   "se": 0.022363877566041874,
+   "n": 58,
+   "coins": 39,
+   "median": 0.007759695148810919,
+   "share_pos": 0.5172413793103449
+  },
+  "green ticks, fired: one-spacing counterfactual": {
+   "mean": 0.037888992942107305,
+   "se": 0.03375026122056059,
+   "n": 13,
+   "coins": 10,
+   "median": -0.00752919843209765,
+   "share_pos": 0.46153846153846156
+  },
+  "not-green ticks, held: one-spacing": {
+   "mean": -0.0059444160498063866,
+   "se": 0.02117096576148503,
+   "n": 57,
+   "coins": 43,
+   "median": -0.002594530244416582,
+   "share_pos": 0.38596491228070173
+  },
+  "not-green ticks, fired: one-spacing counterfactual": {
+   "mean": 0.02327751756775323,
+   "se": 0.013845997901598874,
+   "n": 106,
+   "coins": 41,
+   "median": 0.0015179444523469865,
+   "share_pos": 0.5188679245283019
+  },
+  "ALL green ticks (rule: always defer when green): one-spacing": {
+   "mean": 0.037944444040539864,
+   "se": 0.020318370460965532,
+   "n": 71,
+   "coins": 44,
+   "median": 0.00437261415642376,
+   "share_pos": 0.5070422535211268
+  },
+  "ALL ticks (rule: always defer): one-spacing": {
+   "mean": 0.020609575530859865,
+   "se": 0.009944914996707787,
+   "n": 234,
+   "coins": 80,
+   "median": 0.0,
+   "share_pos": 0.4829059829059829
+  }
+ },
+ "ticks 30+ slots after entry": {
+  "held: what his real deferral returned (actual sale vs scheduled tick)": {
+   "mean": 0.003084715575721126,
+   "se": 0.010278157921850356,
+   "n": 263,
+   "coins": 198,
+   "median": -0.0070868870244017446,
+   "share_pos": 0.3916349809885932
+  },
+  "held & price>=1.10x prev chunk: real deferral": {
+   "mean": 0.0031662610668790774,
+   "se": 0.018987014540669197,
+   "n": 112,
+   "coins": 97,
+   "median": -0.020015533668303276,
+   "share_pos": 0.35714285714285715
+  },
+  "held & price<1.10x: real deferral": {
+   "mean": 0.0030242315028092687,
+   "se": 0.01011691479113331,
+   "n": 151,
+   "coins": 122,
+   "median": 0.0,
+   "share_pos": 0.41721854304635764
+  },
+  "held: one-spacing deferral (like for like)": {
+   "mean": 0.0019671509933676,
+   "se": 0.007776952741437012,
+   "n": 259,
+   "coins": 198,
+   "median": -0.004228238990992006,
+   "share_pos": 0.44015444015444016
+  },
+  "fired: one-spacing deferral he did NOT take (counterfactual)": {
+   "mean": 0.010166819241548093,
+   "se": 0.003974265226097446,
+   "n": 1056,
+   "coins": 416,
+   "median": 0.0,
+   "share_pos": 0.4403409090909091
+  },
+  "green (price>=1.10x) ticks, held: one-spacing": {
+   "mean": -0.0061056730484264216,
+   "se": 0.012466394892289788,
+   "n": 110,
+   "coins": 96,
+   "median": -0.016799396419589996,
+   "share_pos": 0.4090909090909091
+  },
+  "green ticks, fired: one-spacing counterfactual": {
+   "mean": 0.07220344545465418,
+   "se": 0.0323987753305663,
+   "n": 62,
+   "coins": 56,
+   "median": 0.01983015588407544,
+   "share_pos": 0.5483870967741935
+  },
+  "not-green ticks, held: one-spacing": {
+   "mean": 0.007926953977242381,
+   "se": 0.009881483175192066,
+   "n": 149,
+   "coins": 121,
+   "median": 0.0,
+   "share_pos": 0.46308724832214765
+  },
+  "not-green ticks, fired: one-spacing counterfactual": {
+   "mean": 0.006297331489825179,
+   "se": 0.0036836319961096723,
+   "n": 994,
+   "coins": 399,
+   "median": 0.0,
+   "share_pos": 0.4336016096579477
+  },
+  "ALL green ticks (rule: always defer when green): one-spacing": {
+   "mean": 0.022122032458497982,
+   "se": 0.013429163814471286,
+   "n": 172,
+   "coins": 140,
+   "median": -0.005170806432604924,
+   "share_pos": 0.45930232558139533
+  },
+  "ALL ticks (rule: always defer): one-spacing": {
+   "mean": 0.008551827548560454,
+   "se": 0.0033999176989169396,
+   "n": 1315,
+   "coins": 474,
+   "median": 0.0,
+   "share_pos": 0.4403041825095057
+  }
+ },
+ "held_delay_slots": {
+  "p50": 7,
+  "p90": 16,
+  "mean": 7.3941128372853635
+ }
+}

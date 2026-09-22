@@ -1,0 +1,356 @@
+[
+ {
+  "summary": "HOW MUCH HISTORY DOES A WALLET/CREATOR NEED BEFORE ITS EDGE PREDICTS ANYTHING?\n\nSETUP. 757,599 rows read from /home/mdghlas/pump_scorer/out/rows (100 triggers_* files, streamed one line at a time); 470,664 in scope. In-scope = venue pump_curve (a row with no `venue` key IS pump_curve, SPEC.md:204) + SOL-quoted + holder-reward excluded. Dropped: launchlab 141,854, pump_curve_custom_quote 90,450, holder-reward 54,631; 1 duplicate row. Lane W 439,775 rows / 61,670 wallets; lane C 30,888 rows / 13,348 creators. Edge = sim[\"1\"][\"1\"].flip (1 SOL, fill position 1), per-mint means first, then mean across mints. T = median slot over IN-SCOPE rows ONLY = 446,261,859 (per-lane medians W 446,260,317, C 446,293,807) \u2014 DAY5 trap #2. History strictly before T, forward edge strictly after. SE = delete-one-mint-block jackknife, 20 blocks. Provisional = <30 entities or <30 post-mint clusters. Equal weight per entity.\n\nLANE W (wallets by lead_u) \u2014 depth = distinct pre-T mints\ndepth | qualify | post_rows | post_mints | mean_fwd \u00b1 SE | pearson \u00b1 SE | spearman | conc/disc\n1   | 13172 | 164770 | 9832 | +0.0175 \u00b1 0.0008 | +0.543 \u00b1 0.046 | +0.517 | 9750/3422\n3   |  7493 | 145467 | 9450 | +0.0196 \u00b1 0.0008 | +0.706 \u00b1 0.049 | +0.631 | 5806/1687\n5   |  5379 | 129473 | 9236 | +0.0205 \u00b1 0.0009 | +0.741 \u00b1 0.076 | +0.668 | 4227/1152\n10  |  2954 | 103236 | 8802 | +0.0218 \u00b1 0.0009 | +0.834 \u00b1 0.011 | +0.715 | 2372/582\n20  |  1341 |  80241 | 8284 | +0.0206 \u00b1 0.0010 | +0.901 \u00b1 0.016 | +0.753 | 1087/254\n30  |   749 |  67140 | 7930 | +0.0146 \u00b1 0.0010 | +0.878 \u00b1 0.015 | +0.752 |  599/150\n50  |   366 |  50818 | 7263 | +0.0122 \u00b1 0.0008 | +0.915 \u00b1 0.009 | +0.770 |  290/76\n100 |   133 |  37899 | 6508 | +0.0001 \u00b1 0.0007 | +0.876 \u00b1 0.023 | +0.792 |  108/25\n\nLANE C (creators by creator) \u2014 depth = distinct pre-T mints (= launches; one row per creator-mint)\n1   | 912 | 6669 | 6669 | +0.0256 \u00b1 0.0062 | +0.480 \u00b1 0.091 | +0.651 | 751/161\n3   | 434 | 5428 | 5428 | +0.0166 \u00b1 0.0023 | +0.726 \u00b1 0.049 | +0.688 | 350/84\n5   | 307 | 4838 | 4838 | +0.0171 \u00b1 0.0029 | +0.711 \u00b1 0.065 | +0.686 | 247/60\n10  | 168 | 3447 | 3447 | +0.0139 \u00b1 0.0038 | +0.764 \u00b1 0.057 | +0.685 | 136/32\n20  |  78 | 2497 | 2497 | +0.0248 \u00b1 0.0055 | +0.785 \u00b1 0.119 | +0.643 |  60/18\n30  |  38 | 1829 | 1829 | +0.0210 \u00b1 0.0040 | +0.614 \u00b1 0.144 | +0.608 |  29/9\n50  |  13 | 1042 | 1042 | +0.0346 \u00b1 0.0100 | +0.342 \u00b1 0.325 | +0.385 |   7/6  PROVISIONAL\n100 |   2 |  133 |  133 | -0.0065 \u00b1 0.0023 |      -         |    -    |   1/1  PROVISIONAL\n\nDEPTH = distinct pre-T ACTIVE DAYS. Cannot be evaluated past 2: max pre-T days is 2 in BOTH lanes, so d>=3 is empty. W: d=1 n=13172 +0.0175\u00b10.0008 r=+0.543; d=2 n=6096 +0.0222\u00b10.0006 r=+0.694\u00b10.065. C: d=1 n=912 +0.0256\u00b10.0062 r=+0.480; d=2 n=315 +0.0219\u00b10.0044 r=+0.486\u00b10.203. The recording is ~4.5 days and T is its midpoint, so pre-T history is ~2.2 days \u2014 the day measure has no range in this dataset.\n\nCONSISTENCY (\"positive in both halves of its own pre-T history\", count-balanced split) \u2014 much the strongest cut\nW >=5 mints:  consistent n=1940 +0.0701 \u00b1 0.0029 (obs 33829, clusters 5774) vs not n=3439 -0.0074 \u00b1 0.0009\nW >=10 mints: consistent n=1203 +0.0644 \u00b1 0.0019 (obs 28467, clusters 5359) vs not n=1751 -0.0074 \u00b1 0.0010\nC >=5 mints:  consistent n=102  +0.0722 \u00b1 0.0062 (obs 1235, clusters 1235)  vs not n=205  -0.0103 \u00b1 0.0020\nC >=10 mints: consistent n=61   +0.0626 \u00b1 0.0067 (obs 1039, clusters 1039)  vs not n=107  -0.0139 \u00b1 0.0037\n\nWHERE THE SIGNAL STARTS \u2014 the honest statement. The correlation is already distinguishable from zero at the FIRST rung of the grid in both lanes (W +0.543 \u00b1 0.046 ~12 SE; C +0.480 \u00b1 0.091 ~5 SE at depth 1). There is no threshold at which prediction \"switches on\". But depth does NOT buy forward money: lane-W mean forward edge peaks at ~10 mints (+0.0218) and then DECAYS to +0.0001 at 100 mints and -0.0045 at 200 triggers. Rising correlation with depth measures estimation precision, not opportunity \u2014 the deepest wallets are high-frequency bots whose per-trade edge is ~0. Going from no floor to 10 mints buys only ~+0.004/SOL; the consistency test buys ~+0.078/SOL. Consistency, not depth, is where the signal is.\n\nREFUTATION (three independent attacks, all failed to break it; refute_result.json). PLACEBO (shuffle entity labels): r collapses to -0.002..+0.046 \u2014 the estimator is sound, the correlation is in the data. NOSHARE (drop post rows on coins the entity already traded pre-T): only 0.4% of lane-W post rows, 0% of lane-C; figures unchanged to 3 dp \u2014 coins straddling T are not the mechanism. COINDEMEAN (subtract each coin's own (mint,half) mean): Pearson barely moves (+0.834 -> +0.814 at d=10) but mean edge falls +0.0218 -> +0.0139, so ~60% of the edge is within-coin timing, not coin selection. Lane C coin-demeaning is structurally degenerate (exactly one lane-C row per coin). Age-0 (creation-slot) exclusion \u2014 the live gates' largest reject category \u2014 changes almost nothing: d=10 +0.0186 \u00b1 0.0010, r +0.813 \u00b1 0.016; consistency >=10 +0.0624 \u00b1 0.0025 vs -0.0081 \u00b1 0.0008.\n\nArtifacts: /tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/strictlist/depth_study/ (extract.py, analyse.py, refute.py, render.py, compact.tsv, depth_result_primary.json, depth_result_noage0.json, refute_result.json). /home/mdghlas/pump_scorer/out and /src untouched; peak memory use left MemAvailable >= 976 MB throughout; no cargo, no network.",
+  "findings": [
+   {
+    "claim": "The correlation between before-T edge and after-T edge is distinguishable from zero at the very first rung of the depth grid, in both lanes \u2014 there is no depth threshold at which prediction 'switches on'.",
+    "evidence": "depth_result_primary.json: lane W depth>=1 Pearson +0.543 \u00b1 0.046 (n=13,172 wallets, 164,770 post rows, 9,832 post-mint clusters), Spearman +0.517, sign concordant/discordant 9,750/3,422. Lane C depth>=1 Pearson +0.480 \u00b1 0.091 (n=912 creators, 6,669 post rows/clusters), Spearman +0.651, 751/161. SEs are delete-one-mint-block jackknife over 20 blocks; both are >=5 SE from zero at the lowest requirement tested.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Raising the depth requirement does NOT monotonically raise forward edge \u2014 lane W peaks near 10 distinct pre-T mints and then decays to zero, so deep history is close to an anti-signal at the top end.",
+    "evidence": "depth_result_primary.json lane W mean forward edge by distinct pre-T mints: 1 -> +0.0175 \u00b1 0.0008, 5 -> +0.0205 \u00b1 0.0009, 10 -> +0.0218 \u00b1 0.0009 (peak), 20 -> +0.0206, 30 -> +0.0146, 50 -> +0.0122 \u00b1 0.0008, 100 -> +0.0001 \u00b1 0.0007 (n=133, 37,899 post rows, 6,508 clusters). By pre-T trigger count the decay goes negative: 100 -> -0.0013 \u00b1 0.0008, 200 -> -0.0045 \u00b1 0.0008 (n=85).",
+    "confidence": "established"
+   },
+   {
+    "claim": "Pearson correlation keeps RISING with depth (to +0.90) while forward edge falls, because correlation there measures estimation precision of a near-zero-dispersion level, not profit opportunity. These two columns must not be read as the same signal.",
+    "evidence": "Lane W: at depth 20 Pearson +0.901 \u00b1 0.016 with mean forward edge +0.0206; at depth 50 Pearson +0.915 \u00b1 0.009 with edge +0.0122; at depth 100 Pearson +0.876 \u00b1 0.023 with edge +0.0001. Cross-sectional SD of post-edge shrinks with depth in refute_result.json (sd_post 0.0837 at d=1 -> 0.0575 at d=30), i.e. the deep population is homogeneous and near zero.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "A consistency test \u2014 positive in BOTH halves of a wallet's/creator's own pre-T history \u2014 separates forward edge roughly 20x more strongly than any depth floor, and it works in both directions (the complement is reliably negative).",
+    "evidence": "depth_result_primary.json consistency block. Lane W >=5 mints: consistent n=1,940 +0.0701 \u00b1 0.0029 (33,829 post rows, 5,774 clusters) vs not-consistent n=3,439 -0.0074 \u00b1 0.0009; gap ~ +0.0775/SOL. Lane W >=10: +0.0644 \u00b1 0.0019 vs -0.0074 \u00b1 0.0010. Lane C >=5: n=102 +0.0722 \u00b1 0.0062 vs n=205 -0.0103 \u00b1 0.0020. Lane C >=10: n=61 +0.0626 \u00b1 0.0067 vs n=107 -0.0139 \u00b1 0.0037. By comparison the entire depth ladder moves lane-W edge only from +0.0175 to +0.0218.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The high correlation is a property of the data, not an artifact of my estimator, of coins straddling the cut, or of coin selection \u2014 three independent refutation attempts all failed.",
+    "evidence": "refute_result.json / refute.out. PLACEBO (entity labels shuffled across rows, row counts preserved): lane W Pearson -0.002, -0.002, +0.005, +0.005, +0.038, +0.046 across depths 1..30 \u2014 estimator validated. NOSHARE (post rows on coins already traded pre-T removed): only 948 of 218,232 lane-W post rows (0.4%) and 0 of 17,099 lane-C post rows are affected; every figure unchanged to 3 dp. COINDEMEAN (each (mint,half) mean subtracted): lane W Pearson +0.498/+0.675/+0.727/+0.814/+0.903/+0.865 vs BASE +0.543/+0.706/+0.741/+0.834/+0.901/+0.878.",
+    "confidence": "established"
+   },
+   {
+    "claim": "About 60% of the forward edge survives removing the coin's own mean, so the edge is substantially within-coin timing rather than purely 'this wallet picks coins that move'.",
+    "evidence": "refute_result.json lane W: mean forward edge BASE vs COINDEMEAN \u2014 depth 1 +0.0175 vs +0.0095, depth 5 +0.0205 vs +0.0128, depth 10 +0.0218 vs +0.0139, depth 20 +0.0206 vs +0.0122. Spearman falls further than Pearson (d=10: +0.715 -> +0.612), indicating coin selection carries part but not most of the rank ordering.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "Distinct-active-days cannot be evaluated as a depth measure on this dataset: the maximum pre-T active-day count is 2 in both lanes, so every rung at 3+ days is empty.",
+    "evidence": "depth_result_primary.json pre_days_dist: lane W p50=1, max=2, entities at day floors {1: 36,465, 2: 8,105, 3: 0, 4: 0, 5: 0}; lane C p50=1, max=2, {1: 6,297, 2: 486, 3: 0, 4: 0, 5: 0}. Cause is structural: the recording spans ~4.5 days (slot->time fit 0.316144 s/slot, residual RMS 73 s) and T is its midpoint, leaving ~2.2 days of pre-T history.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The forward-edge column validates externally against the established out-of-sample baseline, which supports the mean-edge measurements (the correlation column is the one needing the refutation work).",
+    "evidence": "Lane W depth>=10 forward edge +0.0218 \u00b1 0.0009 sits inside the established 'list chosen BEFORE the midpoint, scored after' band of +0.0139..+0.0272 for lane W (docs/study_final/interim_exit_replay/RESULT.md). Note the estimators differ: mine is the 1-SOL flip at position 1, theirs is exit-replay P&L per SOL entered under the target's ladders.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "The result is not driven by creation-slot snipers / bundle wallets, the largest rejection category in the live gates (creation_buyer, 24% of 2,169 rejects).",
+    "evidence": "depth_result_noage0.json (age-0 rows excluded, 402,166 lane-W rows vs 439,775): lane W depth 10 forward +0.0186 \u00b1 0.0010 with Pearson +0.813 \u00b1 0.016 (vs +0.0218 / +0.834 primary); depth 1 +0.0143 \u00b1 0.0011, r +0.525 \u00b1 0.051; consistency >=10 +0.0624 \u00b1 0.0025 vs -0.0081 \u00b1 0.0008. Curve shape, decay and the consistency gap are all preserved.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The existing 5-coin `thin` floor sits below the optimum and buys very little on its own; the untouched weakness is that leader_provisional (170 of 500 live entries) has no depth requirement at all, but a depth floor is a weak instrument regardless.",
+    "evidence": "Lane W mean forward edge rises only +0.0175 -> +0.0205 going from a 1-mint to a 5-mint floor, and +0.0218 at 10 (score::WALLET_GATES_DEF thin = <5 coins, re-derived in /home/mdghlas/pump_scorer/sidecar/crowd_filter.py:52 MIN_MINTS=5). Qualifying counts collapse fast: lane W 36,465 entities at >=1 pre-T mint, 6,941 at >=5, 3,502 at >=10, 802 at >=30; lane C 6,297 at >=1, 464 at >=5, 39 at >=30, 13 at >=50.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "A mint floor does NOT empty lane C in this measurement, confirming the DAY5 trap-1 fix: counting distinct MINTS rather than clusters keeps lane C populated up to a 30-launch floor.",
+    "evidence": "Lane C has exactly one row per (mint, creator) \u2014 11,737 distinct pairs from 11,737 rows in a 200k-row sample \u2014 so mint-clustering and creator-clustering coincide there. Distinct pre-T mints per creator reach p90=3, max=360, with 464 creators at >=5 and 39 at >=30 (non-zero, unlike the cluster-counted version which caps every creator at 1 per DAY5_EXECUTION_PLAN.md section C).",
+    "confidence": "established"
+   },
+   {
+    "claim": "The consistency rule is exploratory under the project's own discipline and may not change the live engine without confirmation on data recorded after the fact.",
+    "evidence": "PRE_REGISTRATION.md \u00a75.7 closes the comparison list and \u00a76.1 states anything outside \u00a72-\u00a74 'may not change the live engine without its own out-of-sample confirmation on data collected afterwards'. The consistency measure is not among the pre-registered W0-W3 tests, so despite holding in both lanes and surviving the age-0 exclusion it is reported as unproven-for-adoption, not adopted.",
+    "confidence": "established"
+   }
+  ],
+  "open_questions": [
+   "Does the consistency rule ('positive in both halves of its own pre-T history') survive on data recorded AFTER the 2026-09-16 17:52 UTC stop? Under PRE_REGISTRATION.md \u00a76.1 that confirmation is required before it may touch the live engine \u2014 it is currently the single most valuable untested candidate this study produced.",
+   "Does the result hold under the house's crowd-adjusted EXCESS definition (flip minus the mean flip of every other wallet's trigger in the same activity x size x age cell) rather than the raw flip used here? The task specified raw edge, but the live gates rank on excess, and the COINDEMEAN arm suggests roughly 40% of the raw edge is coin selection that the crowd adjustment would also remove.",
+   "Why does forward edge decay to zero above ~20-30 pre-T mints? My inference is that deep entities are high-frequency bots with near-zero per-trade edge, but I did not test it \u2014 cross-tabulating the high-depth population against the same_entity clusters, trigger size and pre_uniq_5 activity buckets would settle it.",
+   "Is the equal-weight-per-entity mean the right estimator? A wallet with 1 post mint currently counts as much as one with 500; a size- or precision-weighted version could move the headline means, and the 20-block jackknife may understate correlation uncertainty at the deepest rungs where only 133 (W) and 13 (C) entities remain.",
+   "How much of the lane-C persistence is serial launchers running an identical template (bundle, dev-buy, rug timing) rather than anything a copier can act on? Lane C cannot be coin-demeaned at all (one row per coin), so within-coin skill is unmeasurable there by construction.",
+   "Distinct-active-days is untestable beyond 2 days on this dataset. A recording materially longer than 5 days is needed before 'days active' can be compared against 'distinct mints' as a depth measure."
+  ]
+ },
+ {
+  "summary": "The list is far more stable minute-to-minute than it is day-to-day, and almost all of the day-scale instability comes from two sources that hysteresis cannot fix: a rank-500 cut drawn through a statistical noise band, and structural gate ejections that fire after days of evidence accumulation.\n\nMeasured on the only ranking time series that exists (24 snapshots, ~15.1 min apart, 08:11Z-14:05Z 2026-09-14; `snapshot_keep = 24` at /home/mdghlas/pump_scorer/src/config.rs:992 means no older snapshots survive), per-interval top-N turnover is small: 2.1% of the wallet top-50 and 0.9% of the wallet top-500 per interval; creators 0.2-0.5%. Rank jitter for a surviving entry is p50 = 1, p90 = 4 ranks. A +/-10 rank hysteresis band absorbs ~99% of routine jitter, and gate verdict flips run at 0.14% per interval. So hysteresis against jitter is cheap - and buys little, because jitter is not what is destabilising the list.\n\nThree findings reframe the question. First, \"where does the lower bound stop being positive at 2 SE\" has no answer, because it is a tautology: gate verdict `leader` is *defined* as excess - 1.96 x SE > 0 (/home/mdghlas/pump_scorer/src/score.rs:3751, GATE_Z = 1.96) and creator `confirmed` requires t >= 2.0, so 304/304 listed wallets and 193/193 listed creators pass by construction. The real quantity is the margin, and it is thin: only 55% of listed wallets have a lower bound exceeding two of their own SEs, and the last \"leader\" wallet sits at excess_lb = +0.00043. Second, the ordering is noise almost everywhere: 97.8% of adjacent pairs inside the wallet leader block and 99.4% inside leader_provisional are indistinguishable at 2 SE, and even 100 ranks apart only 37.3% of pairs separate. Third, and most important for the churn question, the established archive split (same_entity 32%, creation_buyer 24%, ...) describes a one-off backfill, not ongoing churn: 1,858 of the 2,197 archived rejections landed in a single minute, 2026-09-13T10:13Z, the gates deployment. The organic rate since is 339 wallet ejections in 27.8 h - 1.50%/hour of the standing 812-wallet registry - and it is 67% same_entity, fires after a median 97 h of accumulated evidence, and is near-permanent (2,091 of 2,209 archived entries never reactivate). Half of those ejected wallets (51.3%) still had a separated edge when the structural gate removed them.\n\nOn depth: the prompt's hypothesis is inverted. Deep entries churn *more*, not less (top-500 exit hazard 0.018 at 100+ coins vs 0.007 at <10). The mechanism is staleness - shallow entries are frozen, not reliable: 78% of sub-10-coin wallets and 93% of sub-10-launch creators have not been seen in over 6 h, fresh entries churn 3.8x stale ones, and 34% of the live 500 has not traded in over 24 h. After removing staleness the three lowest depth buckets form one tie set (0.0117 / 0.0126 / 0.0142) and cannot be separated. Stability in this list is mostly absence of information.\n\nWhere to cut: the 500 boundary falls in the middle of the 359-entry leader_provisional block, where nine consecutive entries span 0.0017 of rank_key and 67.0% of the 594 entries cut below rank 500 are statistically tied with the rank-500 entry itself. The natural boundaries are the tier edges - rank 273 (end of tier 0) or 335 (end of confirmed) - combined with a margin floor, not a rank count.",
+  "findings": [
+   {
+    "claim": "The timestamped snapshots rank by sharpe, not by follow-list order, so they are a different ranking and cannot be read directly as follow-list history.",
+    "evidence": "/home/mdghlas/pump_scorer/src/report.rs RANKING const: \"sharpe = mean(t1_reach) / max(std(t1_reach), 0.02), descending\". Spearman(follow rank, snapshot sharpe rank) = -0.028 for wallets (n=228), +0.286 for creators (n=193). Only 228 of 304 follow-list wallets and 193 of 196 creators appear in the matching 14:05:48Z snapshot's top-500 at all. follow_list.json ranks by tier then rank_key (registry.rs:2015, rank_key at registry.rs:689).",
+    "confidence": "established"
+   },
+   {
+    "claim": "Only 5.8 hours of ranking history exists; no follow_list.json history exists at all. Every interval churn figure is 15-minute churn, and day-scale follow-list membership churn is not directly measurable.",
+    "evidence": "24 wallets_*.json + 24 creators_*.json snapshots spanning 2026-09-14T08:11:48Z to 14:05:48Z, ~15.1 min apart. /home/mdghlas/pump_scorer/src/config.rs:992-993 pins snapshot_keep = 24 and snapshot_top = 500, so older snapshots are pruned. /home/mdghlas/pump_scorer/out/ holds exactly one follow_list.json (generated_at 2026-09-14T14:05:48Z).",
+    "confidence": "established"
+   },
+   {
+    "claim": "Per-interval (~15.1 min) top-N turnover is low: wallets 2.1% at N=50, 1.2% at N=100, 0.9% at N=500; creators 0.2%, 0.5%, 0.3%.",
+    "evidence": "Mean fraction of top-N replaced over 23 consecutive-snapshot intervals, snapshot (sharpe) ranking. Wallets N=50 mean 0.021 (median 0.020, max 0.060); N=100 0.012; N=500 0.009. Creators N=50 0.002; N=100 0.005; N=500 0.003. On a reconstructed follow-list-proxy ordering (wallets with verdict=leader, ~372/snapshot; creators confirmed or stable, ~199/snapshot) the figures are similar: wallets 0.007 / 0.014 / 0.008, creators 0.008 / 0.004 / 0.002.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Survival in the top-N over the observed window: 74.0% of wallet top-50 members and 85.6% of top-500 members are still there 5.8 hours later; creators 96.0% and 95.8%.",
+    "evidence": "Wallet N=50: S(1)=0.979, S(4)=0.937, S(8)=0.890, S(12)=0.843, S(23)=0.740. Wallet N=500: S(1)=0.991, S(8)=0.944, S(23)=0.856. Creator N=50: S(23)=0.960; N=500: S(23)=0.958. k in intervals of ~15.1 min.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Implied mean tenure from the constant-hazard extrapolation is 12.1 h in the wallet top-50 and 26.8 h in the top-500, but this is an extrapolation off a 5.8 h window and the directly observed spell counts are below the 30-row floor.",
+    "evidence": "Per-interval exit hazard 0.021 (wallet top-50) -> 47.9 intervals = 12.1 h; 0.009 (top-500) -> 106.5 intervals = 26.8 h; creators 0.002 -> 144.7 h and 0.003 -> 87.7 h. Uncensored spells (both ends inside the window) number only 10 (wallet top-50, p50 = 6 intervals) and 27 (wallet top-500, p50 = 3 intervals) - provisional, ranks nothing.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "Day-scale tenure is much longer than the snapshot window suggests: median registry tenure of currently listed entries is 97 h (wallets) and 109 h (creators), against a 144 h maximum possible.",
+    "evidence": "/home/mdghlas/pump_scorer/out/registry.csv, tenure = 2026-09-14T14:05:44Z minus first_registered_utc: wallets n=812 p10=15.3 p50=97.0 p90=140.6 max=144.1; creators n=298 p10=35.8 p50=108.6 p90=143.6. days_active distribution: 267 entries at 7 days, 244 at 6, 213 at 5.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Today's top-500 is intermittent rather than continuously present: entries were active on a median of 6 (wallets) or 4 (creators) of the 7 recorded days, and only 53.6% of listed creators were active yesterday.",
+    "evidence": "history.d ring (per-entry [day, n, wins, sum_t1, n_f5_others_ge1], day = days since 1970-01-01; history_definition in /home/mdghlas/pump_scorer/out/registry.json). Of today's 500: 65.0% active 09-08, 82.2% 09-09, 84.2% 09-10, 74.2% 09-11, 74.0% 09-12, 71.2% 09-13, 55.8% 09-14. Distinct active days per listed entry: 7 for 143 entries, 6 for 100, 5 for 88, 4 for 58, 3 for 55, 2 for 39, 1 for 17. Active yesterday: wallets 251/304 = 82.6%, creators 105/196 = 53.6%.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The established archive breakdown (same_entity 32%, creation_buyer 24%, buys_tops 14.5%, thin 14%, dev_side 11%, crowd_rider 5%) is the composition of a single gate-deployment backfill, not of ongoing churn. 1,858 of 2,197 rejections (84.6%) were archived in one minute.",
+    "evidence": "/home/mdghlas/pump_scorer/out/registry_archive.jsonl archived_utc histogram: 2026-09-13T10:13 = 1,858 rows; every other minute in the file is 37 or fewer. That batch alone carries thin 301 (100% of all thin rejections ever) and creation_buyer 504 of 514. Corroborated by file mtimes registry.json.pre-gates.bak (Sep 13 12:57 local) and registry_archive.jsonl.pre-gates2.bak (Sep 13 13:13 local); the box runs UTC+3 (creators_20260914T081148Z.json has mtime Sep 14 11:11), so 13:13 local = 10:13 UTC, matching the batch minute exactly.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "Organic wallet ejection runs at 1.50% per hour of the standing registry (339 wallets in 27.8 h), and is dominated by same_entity at 67%, not by the edge failing.",
+    "evidence": "Restricting /home/mdghlas/pump_scorer/out/registry_archive.jsonl to archived_utc after 2026-09-13T10:20Z: 351 ejections in 27.8 h = 12.6/hour; 339 are wallets = 1.50%/hour against the 812-wallet standing registry. Reasons: same_entity 235 (67.0%), buys_tops 56 (16.0%), crowd_rider 25 (7.1%), dev_side 13 (3.7%), dormant 12 (3.4%), creation_buyer 10 (2.8%).",
+    "confidence": "established"
+   },
+   {
+    "claim": "Half of organically ejected wallets still had a separated edge when they were removed, and a depth floor would not have excluded them - they were removed by a structural gate, not by evidence that they stopped working.",
+    "evidence": "Of the 339 organically ejected wallets: 174 (51.3%) still had gate.excess_lb > 0; 220 were conf=confirmed; 168 were stable=true; 142 demoted. Coins at ejection p10=10 p50=31 p90=48, with 179 (53%) at 30 or more coins. Time from first registration to ejection p10=7 h, p50=97 h, p90=126 h.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Ejection is near-permanent: 2,091 of 2,209 archived entries have never reactivated.",
+    "evidence": "reactivations field across /home/mdghlas/pump_scorer/out/registry_archive.jsonl: 0 for 2,091 rows, 1 for 89, 2 for 13, and a long thin tail to 12.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Ejection hazard rises with tenure rather than falling, because same_entity needs days of co-trading evidence to fire. This is the opposite of the assumption hysteresis is built on.",
+    "evidence": "Median time from first registration to ejection is 97 h, yet the aggregate ejection hazard is 1.50%/hour; a uniform hazard at that rate would put median tenure near 36 h. The gap implies the hazard is concentrated in later tenure. Mechanism is in score.rs WALLET_GATES_DEF: same_entity requires at least 5, and at least half, of a wallet's (coin, slot) triggers to land in the same slot as another listable wallet's, so the evidence accumulates only as the wallet keeps trading.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "Departures from the top-50 are mostly rank drift rather than removal, and most do not come back inside the window.",
+    "evidence": "Wallet top-50: 24 departures over 23 intervals (1.0/interval); 21 (87.5%) were still listed below rank 50, 3 (12.5%) gone from the file; 7 (29.2%) returned to the top-50 later in the window, 17 (70.8%) did not. Wallet top-500: 108 departures (4.7/interval), all leaving the 500-truncated file so the reason is not visible; 19 (17.6%) returned. Creator top-50: 2 departures in 23 intervals, both rank drift.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Gate verdict and confidence flips are rare at 15-minute scale, so verdict-level hysteresis is cheap to add.",
+    "evidence": "Across 11,392 consecutive wallet observations: verdict leader->unseparated 5 (0.04%), unseparated->leader 11 (0.10%), class change 65 (0.57%), stable 6 (0.05%), conf 5 (0.04%). Creators across 11,467 observations: class 6, conf 8, stable 7.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Rank jitter for a surviving entry is small: p50 = 1, p90 = 4 ranks per interval, so a +/-10 rank hysteresis band absorbs roughly 99% of routine movement.",
+    "evidence": "Wallets present in both snapshots (n=11,392): |delta rank| p50=1, p75=3, p90=4, p99=40, max=361; within top-50, p50=0, p90=1, max=115. Creators (n=11,467): p50=0, p90=2, p99=7.",
+    "confidence": "established"
+   },
+   {
+    "claim": "\"Where does the lower bound stop being positive at 2 SE\" has no answer because it is a tautology of the gate: every listed entry passes by construction.",
+    "evidence": "score.rs:3751 sets verdict leader iff excess_lb > 0 where excess_lb = excess - GATE_Z x SE and GATE_Z = 1.96; creators need conf=confirmed which requires CONF_MIN_T = 2.0. Measured: 304/304 listed wallets have excess_lb > 0 and 193/193 listed creators have edge_reach - 1.96 x std_reach/sqrt(launches) > 0, at every rank including 500.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The real answer is the margin, and it is thin: only 55% of listed wallets have a lower bound exceeding two of their own SEs, and the last leader-verdict wallet sits at excess_lb = +0.00043.",
+    "evidence": "Listed wallets (n=304): excess_lb max +0.73170, p50 +0.0502, min +0.00043; median excess_se 0.0228. Lower bound exceeds one own-SE for 242/304 (80%), two own-SE for 167/304 (55%); t = excess/SE >= 4 for 165/304 (54%). Creators (n=193): lb > 1 SE for 154 (80%), > 2 SE for 121 (63%). The leader block's last entry (rank 273) has rank_key = +0.00043.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Evidence quality is not monotone in rank: median t = excess/SE dips to 2.46 at ranks 251-300 and then rises again to 5.16 at 351-400, because the tier ordering places shallow leader_provisional wallets below better-measured entries.",
+    "evidence": "Median t by follow-rank band: 1-50 = 8.05, 51-100 = 4.79, 101-150 = 6.53, 151-200 = 5.32, 201-250 = 2.99, 251-300 = 2.46, 301-350 = 3.62, 351-400 = 5.16, 401-450 = 4.21, 451-500 = 3.51. Median coins by the same bands: 19, 20, 32, 40, 39, 26, 8, 12, 11, 11.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The ordering is statistically empty almost everywhere: 97.8% of adjacent pairs in the wallet leader block and 99.4% in leader_provisional cannot be separated at 2 SE, and even 100 ranks apart only 37.3% of pairs separate.",
+    "evidence": "|z| = |x_i - x_i+1| / sqrt(se_i^2 + se_i+1^2) over the live follow_list.json order. All 500: 78.2% below 1.96, 57.1% below 1.0, median |z| 0.85. Wallets (303 pairs): 98.3% below 1.96, median |z| 0.55. Within homogeneous blocks: leader (>=30 coins) 97.8%, leader_provisional (<30 coins) 99.4%. Separation by rank gap: gap 1 = 11.7%, gap 10 = 15.8%, gap 50 = 29.5%, gap 100 = 37.3%.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The two halves of the list are ranked on incommensurable keys, and the creator key is only weakly related to the creator's measured edge.",
+    "evidence": "registry.rs:689 rank_key returns gate.excess_lb (an edge lower bound in SOL per SOL) for gated wallets and follow_score (a decayed composite of clipped sharpe, p_g_reach_ge1 and a motion flag) for everything else. Over the 193 listed creators with an edge and SE: Spearman(follow_score, edge_reach) = +0.396, Spearman(follow_score, edge lower bound) = +0.513, Spearman(follow_score, launches) = +0.243.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The rank-500 cut is drawn through a homogeneous noise band in the middle of the leader_provisional block: 67.0% of the 594 entries cut below it are statistically tied with the rank-500 entry itself.",
+    "evidence": "Reconstructed full ranking of the 1,094 kept entries (validated against follow_list.json: 492/500 exact rank match, 496/500 set overlap). Group blocks: ranks 1-134 stable, 135-273 leader, 274-335 confirmed, 336-694 leader_provisional, 695-791 provisional, 792-1094 unseparated. rank_key at ranks 495 through 503 runs +0.0340, +0.0339, +0.0335, +0.0333, +0.0327, +0.0326, +0.0323, +0.0323, +0.0323 - nine entries spanning 0.0017. Of the 594 cut entries, 398 (67.0%) are within 2 SE of the rank-500 entry.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The bottom 200 of the list carries no measured entry at all: ranks 301-400 hold 1 entry with 30+ coins and ranks 401-500 hold none.",
+    "evidence": "Depth by rank band in the live 500: ranks 1-100 p50=19 with 35/100 at >=30 coins; 101-200 p50=37 with 77/100; 201-300 p50=36 with 75/100; 301-400 p50=10 with 1/100; 401-500 p50=11 with 0/100. The 165 leader_provisional wallets in the 500 have excess_mints p10=5 p50=11 p90=25, all below the GATE_MEASURED_MINTS = 30 floor by definition.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The prompt's depth hypothesis is inverted: deep entries churn more than shallow ones, at every depth bucket and for both roles.",
+    "evidence": "Exit hazard from top-500 per ~15 min, wallets: depth <10 = 0.007 [95% CI 0.005-0.012, n=2569], 10-29 = 0.008 [0.006-0.011, n=5015], 30-99 = 0.010 [0.007-0.015, n=3078], 100+ = 0.018 [0.011-0.029, n=838]. Creators: 0.002, 0.004, 0.004, 0.009 over the same buckets. Same direction inside rank band 251-500: 0.014 / 0.013 / 0.019 / 0.030.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The mechanism is staleness, not reliability: shallow entries are frozen. Fresh entries churn 3.8x stale ones, and after removing staleness the three lowest depth buckets form one tie set.",
+    "evidence": "Staleness by depth in the current wallet top-500: hours_since_seen p50 = 20.6 (<10 coins, 78% stale beyond 6 h), 18.4 (10-29, 74%), 11.0 (30-99, 60%), 4.5 (100+, 47%); creators sub-10-launch p50 = 76.6 h, 93% stale. Exit hazard by freshness (wallet top-500): fresh <1h = 0.0271 [0.0183-0.0400], 1-6h = 0.0107, 6-24h = 0.0071, >24h = 0.0075. Rank jitter p99 |delta rank| = 141 for fresh <1h against 6 for >24h. Restricted to entries seen within 6 h: <10 = 0.0117 [0.0046-0.0297], 10-29 = 0.0126 [0.0075-0.0210], 30-99 = 0.0142 [0.0086-0.0233] - one tie set - with only 100+ = 0.0352 [0.0202-0.0605] separating.",
+    "confidence": "established"
+   },
+   {
+    "claim": "34% of the live 500 has not traded in over 24 hours, and the wallet ranking key has no staleness decay, so a stale wallet holds its rank indefinitely while a stale creator decays out.",
+    "evidence": "follow_list.json hours_since_seen: wallets p50 = 11.3 h with 67/304 (22%) beyond 24 h and 12 (4%) beyond 72 h; creators p50 = 27.0 h with 104/196 (53%) beyond 24 h and 55 (28%) beyond 72 h; whole list 171/500 (34%) beyond 24 h, against a 168 h dormancy threshold. Spearman(excess_lb, hours_since_seen) = +0.175 for wallets (the key carries no decay term) against Spearman(follow_score, hours_since_seen) = -0.698 for creators (follow_score carries 0.5^(hours_since_seen/48)).",
+    "confidence": "established"
+   },
+   {
+    "claim": "The list has already drifted measurably since the established-facts snapshot, consistent with wallets crossing the 30-coin measured threshold rather than entering or leaving.",
+    "evidence": "Established facts give groups leader_provisional 170 / stable 134 / leader 134 / confirmed 62; the live 2026-09-14T14:05:48Z follow_list.json gives 165 / 134 / 139 / 62, with role split unchanged at 304 wallets + 196 creators. Wallet depth p10/p50/p90 moved from 11/47/159 to 11/49/164.",
+    "confidence": "established"
+   }
+  ],
+  "open_questions": [
+   "Day-scale follow-list membership churn is unmeasured: only one follow_list.json exists and snapshot_keep = 24 caps the ranking series at 5.8 h. Archiving follow_list.json per report round (1.5 MB each) would let the next study measure list turnover directly instead of inferring it from the registry. Should that be requested before the design is fixed?",
+   "same_entity drives 67% of organic ejections and fires after a median 97 h. Can the pairing evidence be accumulated faster, or seeded from the prior run's pair graph, so such a wallet is never listed rather than listed for four days and then ejected? That would remove most of the observed churn at its source.",
+   "The 500 cut is a rank count drawn inside the leader_provisional block. Should it instead be a tier boundary (273 = end of tier 0, or 335 = end of confirmed) plus a margin floor? Choosing between them by scoring our own data would be exactly the best-of-N search the standing rule forbids - it needs a pre-declared candidate set tested on a later slice.",
+   "Wallets' rank key (excess_lb) has no staleness decay while creators' (follow_score) has 0.5^(hours/48). Is that asymmetry deliberate? 22% of listed wallets have not traded in over 24 h and hold their rank unchanged.",
+   "Creators are ranked by follow_score, which correlates only +0.40 with their measured edge and +0.51 with its lower bound. Should lane C be ranked on an edge lower bound like lane W? That needs a crowd baseline for creators, and the known obstacle is that the lane-C cluster is the creator itself (DAY5_EXECUTION_PLAN.md section C).",
+   "The de-confounded exit hazard for 100+ coin wallets (0.0352) separates from the other three depth buckets, but the 341 observations come from roughly 36 distinct wallets inside a 5.8 h window and are not independent. A clustered SE by wallet is needed before acting on that one.",
+   "The 1.50%/hour organic ejection rate is measured over the 27.8 h immediately following the gates deployment and may still include catch-up as the same_entity detector works through a backlog. Whether it settles lower is not established from this data."
+  ]
+ },
+ {
+  "summary": "Complete map of how the follow list is built, from source. Admission is a five-stage funnel (scored \u2192 `listed` \u2192 same-entity survivor \u2192 registry-registered \u2192 follow-list filters \u2192 top-500 cut), and the ranking is a 5-tier order with two different rank keys that never meet because role splits before the key is compared.\n\nThe two findings that most constrain a stricter design:\n\n1. **The gate chain is destructive; the follow-list filter is not.** A `wallet_gate` verdict that is not listable sets `Status::Rejected` (registry.rs:751), which drops the eviction shield, moves the entry to `registry_archive.jsonl` at the next hourly round (registry.rs:1420-1463), and the surviving `IndexRecord` carries **no gate figures at all** (registry.rs:970-987) \u2014 so a wallet re-entering starts from nothing and the archive cap can delete it permanently. The `follow_list` filter loop (registry.rs:2018-2035) is non-destructive: the entry keeps its full record and returns the moment it qualifies. **Hysteresis and depth floors belong in the filter/Group/rank_key layer, not in the gate chain.** That layer is three pure functions over already-stored fields \u2014 the cheapest possible change.\n\n2. **`excess_mints` cannot exceed 50, structurally.** The whole gate is computed over `acc.outcomes`, which `push_capped` caps at `MAX_OUTCOMES = 50` (config.rs:76, score.rs:2190-2197). So the \">= 30 coins = measured\" bar is a bar on a rolling 50-trigger window, not a lifetime record, and `History` (score.rs:1282-1339) carries no excess sums and no per-mint structure. Raising the thin floor 5 \u2192 20 is a one-constant change; requiring depth above ~50 coins, or any lifetime/split-half excess, requires new accumulating state in `History` + `HistorySums` (whose 104-byte size is pinned by a test).\n\nAlso: **creators have no gate whatsoever** \u2014 no `creator_gate` function exists and `CreatorDetail` (registry.rs:335-352) has no gate field. The lane-C depth problem cannot be fixed by tuning an existing creator gate. But `all_time.n_total` is stored, so a launches-per-entry floor in the filter loop is cheap \u2014 and it is not a cluster count, so it sidesteps the trap that empties lane C.",
+  "findings": [
+   {
+    "claim": "CLI thresholds in force (defaults): --min-samples 3, --min-followers 0, --follow-top 500, --registry-dormant-hours 168.0, --registry-bar confirmed, --registry-interval 1h, --report-interval 15m, --registry-archive-cap 2000, --max-wallets 300000, --max-creators 100000.",
+    "evidence": "config.rs:350-351 (min_samples=3, validated >=1 at config.rs:695-696); config.rs:354-355 (min_followers=0); config.rs:625-626 (follow_top=500); config.rs:139 DEFAULT_DORMANT_HOURS=168.0 + config.rs:608-609 (validated positive at config.rs:704-705); config.rs:597-598 + enum config.rs:234-241; config.rs:603-604; config.rs:301-302; config.rs:621-622 (value 2000 per docstring registry.rs:128); config.rs:628-632. Unit test config.rs:996-1004 re-asserts min_followers=0, dormant=168, follow_top=500.",
+    "confidence": "established"
+   },
+   {
+    "claim": "All wallet-gate thresholds sit in one contiguous const block, documented as pre-registered: GATE_MIN_MINTS=5 (the thin floor), GATE_MEASURED_MINTS=30 (the 'measured' threshold), GATE_OWN_MIN_MINTS=3 (buys_tops), GATE_DEV_MIN_MINTS=3 / GATE_DEV_SHARE=0.5 (dev_side), GATE_PAIR_MIN_SHARED=5 / GATE_PAIR_SHARE=0.5 (same_entity), GATE_Z=1.96, OWN_K=20, BUSY_UNIQ_5=3.",
+    "evidence": "score.rs:83-94. The block comment at score.rs:80-82 states: \"Every threshold is fixed in advance and none is tuned on the data it filters: the coin floors are the scorer's own n >= 5 confidence floor and the study's 30-row floor, the shares are 'at least half'.\"",
+    "confidence": "established"
+   },
+   {
+    "claim": "Dormancy is a three-band function of hours_since_seen: active <= 24 h, idle 24 h..168 h, dormant beyond. A bound below 24 h caps the active band too. Rejected is a fourth, non-time status.",
+    "evidence": "registry.rs:111 ACTIVE_HOURS=24.0; Status::of at registry.rs:172-180 uses `hours_since_seen <= ACTIVE_HOURS.min(dormant_hours)`; Status enum registry.rs:157-167; tests registry.rs:3048-3056. is_protected/leaves at registry.rs:192-199: Dormant and Rejected both leave.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The gate chain is checked in a single if/else-if ladder and the verdict names the first failure: creation_buyer, dev_side, thin, buys_tops, crowd_rider, then leader (excess_lb > 0) or unseparated.",
+    "evidence": "score.rs:3741-3755. Exact order: `if creation_buys > 0 {CreationBuyer} else if dev_side {DevSide} else if g.excess_mints < GATE_MIN_MINTS {Thin} else if g.own_mints >= GATE_OWN_MIN_MINTS && om <= 0.0 {BuysTops} else if ex.is_none_or(|m| m <= 0.0) {CrowdRider} else if g.excess_lb > 0.0 {Leader} else {Unseparated}`. same_entity is decided separately, across wallets, afterwards (score.rs:3889-3916).",
+    "confidence": "established"
+   },
+   {
+    "claim": "Admission path, stage 1-2: a wallet must have a live non-empty accumulator and not be an --exclude-wallet key, then satisfy `listed` = n >= min_samples(3) AND at least one non-age-0 retained trigger AND mints >= 2 AND followers_reach_median >= min_followers(0) AND gate verdict listable.",
+    "evidence": "report.rs:197-206 (scoring loop skips empty/excluded); score.rs:4031 is the `listed` expression; `listable` defined score.rs:3996 via `old_enough` score.rs:3987; is_listable = {Ungated, Leader, Unseparated} at score.rs:3540-3542. Note `n` is acc.count, a lifetime saturating counter (score.rs:3957, score.rs:2114), while `mints` is distinct mints in the ring (score.rs:3958).",
+    "confidence": "established"
+   },
+   {
+    "claim": "With the gates ON, every age-0 outcome is removed from the scoring slice before anything is computed, so mints, the class, the gate and the confidence are all measured on the age>=1 subset of the ring.",
+    "evidence": "score.rs:3934-3939: `let os: &[WalletOutcome] = if p.wallet_gates { kept = acc.outcomes.iter().filter(|o| o.age != 0).copied().collect(); &kept } else { acc.outcomes.as_slice() }`. Confirmed by the docstring at score.rs:3926-3928.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Admission stage 3: registration requires `listed && conf.is_confirmed()` under the default bar. Confirmed means n >= 5, t_stat >= 2.0, f5_reach_median >= 1.0, followers_reach_median >= 2.0.",
+    "evidence": "registry.rs:941-947 wallet_qualifies; score.rs:2470-2476 confidence(); constants score.rs:97-100. Called from report.rs:220 which also re-observes anything already tracked (registry.rs:1274-1276 `tracks` = contains || archived).",
+    "confidence": "established"
+   },
+   {
+    "claim": "Admission stage 4: the follow_list filter rejects, in order: --exclude-wallet keys; wallets with status Rejected or (gates on) verdict Ungated; dormant entries; class cold or bad; then confirmed_only failures or followers_reach_median < min_followers. Survivors are ranked and cut to follow_top.",
+    "evidence": "registry.rs:2018-2035 (the five else-if branches, each with its own counter), registry.rs:2058 for the cut. class_is_negative = cold|bad at score.rs:2620-2622.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The tier order is Stable|Leader=0, Confirmed=1, LeaderProvisional=2, Provisional=3, Unseparated=4. Within a tier, creators sort before wallets, then by rank key descending, then by address ascending.",
+    "evidence": "Group::tier registry.rs:1795-1803; the sort comparator registry.rs:2039-2046. Creators-first works because `Role { Wallet, Creator }` derives Ord (registry.rs:141-146) so Wallet=0 < Creator=1, and the comparator uses reversed `b.role.cmp(&a.role)`. With --no-wallet-gates that clause collapses to Ordering::Equal.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The rank key inside a tier is polymorphic: a wallet whose verdict is Leader or Unseparated ranks by gate.excess_lb (SOL per SOL); everything else \u2014 every creator, and every ungated wallet \u2014 ranks by follow_score (a [0,1] composite). The two scales never get compared because role splits first.",
+    "evidence": "RegistryEntry::rank_key registry.rs:689-694: `match self.wallet.as_ref().map(|w| w.gate) { Some(g) if matches!(g.verdict, Leader|Unseparated) => g.excess_lb.unwrap_or(f64::MIN), _ => self.follow_score }`. follow_score formula score.rs:2527-2534, weights score.rs:2497-2502.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Group::LeaderProvisional has no depth requirement beyond the thin floor of 5 coins \u2014 it is exactly 'Leader but excess_mints < 30'. This is why 170 of 500 live entries sit in a tier whose only depth bar is 5.",
+    "evidence": "Group::of registry.rs:1762-1779 returns LeaderProvisional whenever verdict==Leader and !measured(); measured() is `excess_mints >= GATE_MEASURED_MINTS` (score.rs:3575-3577). The only other coin floor on the path is GATE_MIN_MINTS=5 at score.rs:3745.",
+    "confidence": "established"
+   },
+   {
+    "claim": "STRUCTURAL: excess_mints can never exceed 50, because the entire gate is computed over the outcome ring and the ring is hard-capped at MAX_OUTCOMES=50. The '30 coins' bar is therefore a bar on a rolling 50-trigger window, not on a lifetime record.",
+    "evidence": "config.rs:76 `MAX_OUTCOMES: usize = 50`; push_capped score.rs:2190-2197 (`if v.len() >= MAX_OUTCOMES { v.remove(0) }`), called from WalletAcc::record score.rs:2119; test score.rs:5325-5330 asserts outcomes.len()==50 after 70 records while count==70. wallet_gate takes `os` derived from acc.outcomes (score.rs:3686, 3934-3939). History (score.rs:1282-1339) carries no excess sums and no per-mint structure.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Recomputed from scratch every report round (15 min): the crowd baseline over every live book, every wallet's entire WalletGate, the same-entity grouping, and the whole follow list. Nothing about the gate is smoothed or carried.",
+    "evidence": "report.rs:193 builds CrowdBaseline::of(engine.wallets.map.values()) each round (score.rs:3631-3644); report.rs:205 scores every wallet against it; score.rs:4012-4016 recomputes the gate; report.rs:207-209 applies same_entity globally (score.rs:3889-3916); report.rs:331 rebuilds the list. registry.rs:728 `self.wallet = o.wallet` overwrites the stored gate wholesale.",
+    "confidence": "established"
+   },
+   {
+    "claim": "State that already persists per entry: registration dates, first/last seen slots, reactivations, best_class + best_class_slot + demoted, the full lifetime History sums, all_time, the `current` (Common) block, the role detail block including the entire WalletGate, status, hours_since_seen, follow_score, updated_slot, live.",
+    "evidence": "RegistryEntry registry.rs:355-396; WalletDetail (incl. `pub gate: score::WalletGate`) registry.rs:306-329; CreatorDetail registry.rs:333-352; Common registry.rs:249-294; History score.rs:1282-1339. The gate is also published per entry in follow_list.json (FollowEntry.gate, registry.rs:1974-1976).",
+    "confidence": "established"
+   },
+   {
+    "claim": "The only existing hysteresis-shaped mechanisms are the best_class ratchet (best_class / best_class_utc / best_class_slot / demoted) and the shorter-history refusal. Neither protects the gate verdict or the rank key. No streak, consecutive-round or listed-for-k-rounds counter exists anywhere.",
+    "evidence": "Ratchet at registry.rs:701-707 (best_class only moves up); shorter-record refusal at registry.rs:717-726 (guards history/all_time/first_seen_slot only \u2014 `self.current`, `self.wallet` and thus the gate are assigned unconditionally at registry.rs:727-729). A grep for streak|consecutive|rounds_|_rounds|hysteresis|sticky|ever_ across registry.rs, score.rs and report.rs returned only unrelated test-function names.",
+    "confidence": "established"
+   },
+   {
+    "claim": "A wallet whose accumulator was evicted keeps its last gate verdict and excess_lb indefinitely \u2014 it is never re-judged, stays on the list, and only leaves via dormancy. This is an existing silent carry-forward of a stale verdict.",
+    "evidence": "Only live books are scored and observed (report.rs:197-206, 220-222), so `apply` is never called for an entry without an accumulator; `start_round` merely sets live=false (registry.rs:1372-1376) and `refresh` recomputes only hours/status/follow_score (registry.rs:741-760). The follow_list filter tests status and verdict, both of which still read the stale values (registry.rs:2021-2027).",
+    "confidence": "established"
+   },
+   {
+    "claim": "CHEAP TO CHANGE (zero new state, pure functions over already-stored fields): (a) RegistryEntry::rank_key registry.rs:689-694 \u2014 change or shrink the ranking key; (b) Group::of registry.rs:1762-1779 \u2014 add a depth condition so a shallow leader drops to a lower tier; (c) Group::tier registry.rs:1795-1803 \u2014 reorder tiers; (d) the follow_list filter loop registry.rs:2018-2035 \u2014 add an else-if depth floor plus a FollowCounts counter.",
+    "evidence": "All four are small pure functions of `&RegistryEntry` or of ScoreParams. The filter loop already has the exact shape needed: five else-if branches each incrementing a named counter on FollowCounts (registry.rs:1980-2005), so a sixth costs one branch and one field.",
+    "confidence": "established"
+   },
+   {
+    "claim": "STRUCTURAL / EXPENSIVE: tightening a gate in wallet_gate is not equivalent to tightening a filter, because a non-listable verdict is destructive. It sets Status::Rejected, which drops the eviction shield, archives the entry at the next hourly registry round, and the surviving IndexRecord carries no gate figures at all \u2014 so the wallet restarts from nothing and the archive cap can drop it permanently.",
+    "evidence": "registry.rs:751 sets Rejected from rejected() (registry.rs:683-685); Status::leaves() includes Rejected (registry.rs:197-199); dormant_keys/finish_archive move it out of memory (registry.rs:1420-1463); IndexRecord fields registry.rs:970-987 contain only dates, best_class_rank, reactivations, `rejected` and HistorySums \u2014 no gate, no excess. Cap semantics registry.rs:1470-1483 and ARCHIVE_DEF registry.rs:128: 'a dropped key keeps no record and, if it triggers again, starts a fresh history and must pass every gate again'.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Fields already computed AND persisted that a stricter design can use for free: on the gate \u2014 excess_mints, excess_edge, excess_se, excess_lb, own20, own20_se, own_mints, dev_side_mints, dev_side_share, busy_share, creation_buys, same_entity_as; on all_time \u2014 n_total, days_active, days_positive, t_all, sharpe_all, p_g_reach_ge1_all, triggers_per_active_day, days_active_total; on current \u2014 edge_reach, std_reach, t_stat, followers_reach_median, reach_pos_median, plus exit.exit_n_valid / exit_n_gen2 / n_within_1se / capture and the IndexStats block.",
+    "evidence": "WalletGate score.rs:3548-3571; History/all_time score.rs:1282-1339; Common registry.rs:249-294; ExitAdvice score.rs:3240-3262 (n_within_1se is explicitly the tie-set size); IndexStats score.rs:3434-3465. Note busy_share is computed and stored but deliberately never gated on \u2014 the forward check did not separate it (+0.060 vs +0.063, score.rs:95).",
+    "confidence": "established"
+   },
+   {
+    "claim": "history.days is the only per-time-bucket state that persists, and it carries only (day, n, wins, sum_t1, n_f5_others_ge1) over a 30-day ring. It holds no excess and no reach figures, so an in-scorer split-half or walk-forward rule on the crowd-adjusted edge needs new accumulating state.",
+    "evidence": "Day struct score.rs:1156-1162; History.days score.rs:1337-1338; HISTORY_DAYS=30 at config.rs:109. The reach sums in History (r1/r2/rg/rf/rk, score.rs:1318-1330) are lifetime scalars, not bucketed by day.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Creators have no gate at all: no creator_gate function exists, CreatorDetail has no gate field, and creator admission is only class + confidence + min_samples + mints>=2. So lane C cannot be tightened by tuning an existing creator gate \u2014 but a depth floor on launches is cheap in the filter layer, and it is not a cluster count.",
+    "evidence": "score_creator listing expression score.rs:4156: `(launches as usize) >= p.min_samples && mints >= 2 && r.followers_reach_median >= min_followers` \u2014 no gate term, unlike the wallet expression at score.rs:4031. CreatorDetail registry.rs:333-352 has no gate field. creator_qualifies registry.rs:951-957. `launches` is acc.launches, a lifetime counter (score.rs:2144-2146, score.rs:4119), and it is persisted as all_time.n_total.",
+    "confidence": "established"
+   },
+   {
+    "claim": "New hysteresis counters on RegistryEntry would cost roughly 8-32 bytes per entry and are free in practice at 500-2000 entries (well under 1 MB against the scorer's ~712 MB). The serde machinery already tolerates added fields.",
+    "evidence": "WalletDetail and CreatorDetail both carry #[serde(default)] precisely so an older registry.json still loads (registry.rs:304-308, 331-335); RegistryEntry derives Serialize/Deserialize (registry.rs:354). Candidate fields: first_listed_slot (u64), leader_rounds + rounds_observed (2x u32), excess_lb_min_since (f64).",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "But such counters would NOT survive archiving without a second edit: IndexRecord is a fixed 160-byte struct whose size is pinned by a unit test, as is HistorySums at 104 bytes.",
+    "evidence": "registry.rs:4613-4623 index_records_are_compact asserts size_of::<HistorySums>()==104, size_of::<IndexRecord>()==160, keyed <= 200, per_record < 240.0, and size_of::<IndexRecord>() < size_of::<RegistryEntry>()/4.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The follow list is rewritten only when a fingerprint changed, and the fingerprint does NOT include excess_lb \u2014 so a pure reshuffle of the rank key is not by itself a reason to rewrite.",
+    "evidence": "fingerprint registry.rs:661-674 = (history.n_total, last_seen_slot, class_rank, demoted, conf, stable, motion, best_exit, status, verdict). Dirty check registry.rs:1399-1407, consumed at report.rs:809-818. In practice n_total or last_seen_slot moves whenever the ring moved, so this rarely bites \u2014 but a design that ranks on a smoothed key should add that key's inputs to the fingerprint.",
+    "confidence": "established"
+   },
+   {
+    "claim": "RegistryEntry's in-memory size is not pinned anywhere; the only bound in the repo is that it exceeds 640 bytes.",
+    "evidence": "The sole constraint is the test assertion registry.rs:4622 `size_of::<IndexRecord>() < size_of::<RegistryEntry>() / 4` with IndexRecord = 160. No test asserts the entry's own size. Adding heap (5 Strings plus history.days up to 30 x 20 B) puts a realistic entry near 1-1.5 KB, but that figure is an estimate, not a measurement.",
+    "confidence": "inferred"
+   }
+  ],
+  "open_questions": [
+   "Every 'currently in force' threshold above is the DEFAULT read from config.rs. I did not read the live scorer's actual command line (/proc/<pid>/cmdline), so I cannot confirm the running process uses defaults for --min-samples, --min-followers, --follow-top, --registry-dormant-hours or --registry-bar. Worth one cheap check before any of these numbers is quoted as the deployed configuration.",
+   "DEFAULT_ARCHIVE_CAP's numeric value (2000) comes from the ARCHIVE_DEF docstring at registry.rs:128 and main.rs:347, not from reading the const definition itself. Low stakes, but unverified.",
+   "The established selection collapse (rows 2 vs 3 of RESULT.md) is not attributed to a specific mechanism by this reading. Three candidates are visible in the code and are separable offline from out/rows: (a) the rank-500 tail ordered by a 50-trigger-window excess_lb whose SE is larger than the spread; (b) leader_provisional's total absence of a depth bar; (c) the stale-verdict carry-forward for entries whose accumulator was evicted. Deciding among these needs the recorded rows, not more source reading.",
+   "Whether a depth floor should be expressed as excess_mints (ring-window, capped at 50, already stored) or all_time.n_total (lifetime, already stored, unbounded) is a real design fork with different semantics. n_total counts triggers not distinct coins, so it is not a drop-in substitute for a coin floor. Not resolvable from source alone.",
+   "I did not verify how many of the 304 live wallet entries currently have live=false (a stale carried-forward verdict). That is a single read of out/registry.json and would size the carry-forward problem directly."
+  ]
+ }
+]

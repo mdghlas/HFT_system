@@ -1,0 +1,446 @@
+{
+  "_meta": {
+    "name": "math_engine_v2",
+    "purpose": "Machine-readable specification of the copycat-or-better trading engine for pump.fun bonding curves, derived from the reverse-engineered target (math_engine_blueprint.json, docs/verified/target_system.json) plus bonding-curve math and the Helius stream/landing products. Intended to be consumed by the pure-Rust implementation (listener -> signal -> entry -> landing -> exit).",
+    "generated": "2026-09-07",
+    "units": "lamports unless the key ends in _sol; slots are ~400 ms; txi = transaction index inside a block; percentages as fractions unless the key says _pct",
+    "provenance_legend": {
+      "target_proven": "exact on the target's full 48 h dataset or its disassembly; copy as-is",
+      "target_strong": "consistent across the target's dataset; copy, then tune",
+      "curve_math": "follows from the constant-product formula with the observed fee schedule; verified numerically (see curve_tables)",
+      "design": "my proposal, not observed in the target; must be validated by replay before production",
+      "docs": "from Helius documentation fetched 2026-09-07"
+    },
+    "companion_files": [
+      "math_engine_blueprint.json (target's observed constants)",
+      "docs/verified/target_system.json (router opcodes, account maps, tx templates)",
+      "docs/verified/{axiom,padre,dflow,pumpfun_mobile}_verified.json (terminal router decodings for tier-0 flow reading)",
+      "docs/verified/pump_invoker_census.json (share of bonding-curve flow per router)",
+      "MATH_ENGINE_V2.md (design rationale and answers)"
+    ]
+  },
+
+  "verdict_on_the_target": {
+    "wallet_tracking_is_real": {
+      "confidence": "target_proven for the 82 whale wallets, target_strong for creators",
+      "why_it_cannot_be_a_shared_trigger": [
+        "the router's 0x1c instruction carries the whale's pubkey as account 19 and a lamport guard X that equals the whale's balance BEFORE its pending buy in 681 of 685 cases; a system reacting to volume cannot put a specific wallet's identity and pre-balance into its own transaction bytes",
+        "RETRACTED 2026-09-14: 558 copies aborted on the 2801 guard having bought nothing, while 2,098 hit the 481 SLIPPAGE guard, i.e. arrived after the whale's buy; the route fired on both sides of the boundary. The guard input needs only an account subscription, and a pre-confirmation-driven bot reproduces the same signature because a pre-confirmed transaction can still fail to land. Pre-execution sight is NOT established. See docs/final_system/VISIBILITY_LATENCY.md section 4",
+        "the u32 signal id in the ComputeBudget tail is reused across 1-8 mints and, when reused, the same creator (50%) or the same pre-entry buyer (60%) is present on every mint of that id",
+        "creation snipes land behind the creator's own buy in 1,192 of 1,192 covered cases; 77% of creation attempts are on creators who launched >= 2 tokens in 48 h; 3,930 attempted mints against roughly 31,000 launches in the window (census rate 14 create_v2 per 193 blocks) = 12.5% selectivity, and dev-buy size is not the filter (attempted-but-not-entered launches have the same dev-buy distribution)"
+      ],
+      "what_is_not_observable": "whether the identity check is a static list or an on-the-fly score of the wallet in the pending transaction; both look identical on-chain and both reduce to the same component in your build: a wallet scorer",
+      "residual": "35% of cut-ins had no listed wallet within +-1 slot; those are either unlisted tracked wallets or a secondary flow trigger; the engine below treats anonymous flow as confirmation only"
+    },
+    "copy_these": [
+      "stateless router (sell balance-minus-keep, exact-in buy with on-chain slippage guard, deadline guard)",
+      "durable-nonce multicast: one nonce per intent, copies differ only in tail bytes and tip destination, losers cost nothing",
+      "seeded token account per intent (CreateAccountWithSeed + InitializeAccount3), close on keep == 0",
+      "fixed CU budgets per template (1.3x simulated consumption for buys, sells 160k multicast / 100k nonce)",
+      "chunk arithmetic unit = R // 100, keep-based sells, min_sol_out = 0 on chunks",
+      "quick same-slot first chunk after the fill, T+5/6 and T+10/11 checkpoints, 8-slot TWAP with momentum-hold skip",
+      "tips instead of priority fees wherever the tip reverts on failure"
+    ],
+    "do_not_copy": [
+      "priority-fee ladders at 16-21x the competitor p90 (arrival order, not fee, set block position; 47.6% of the target's priority fees were burned on failed copies)",
+      "direct-copy slippage computed from the previous slot's state (6042 failure rate 62-93% for 3-4.5 SOL) -> compute min_tokens_out from the preconf-projected state instead",
+      "the 0x1c whale spray (6.4% intent fill, 5.5 SOL of tips burned)",
+      "a static wallet list (top creator launched 70 tokens in 48 h; serial launchers rotate wallets)",
+      "no stop-loss and no creator-sell reaction (the dump class lost 46 SOL on 590 positions at T+5/6)",
+      "the 1.01x fee lane and the 'outbid +1' tips (no effect on landing)",
+      "the broken 0x22 AMM buy"
+    ],
+    "target_benchmarks_to_beat": {
+      "net_per_position_sol": {"slot0": 0.257, "cutin": 0.228},
+      "net_per_sol_of_size": {"slot0": 0.109, "cutin": 0.083},
+      "gross_per_sol_of_size": {"slot0": 0.224, "cutin": 0.187},
+      "win_rate": {"slot0": 0.453, "cutin": 0.549},
+      "landing_cost_share_of_gross": 0.41,
+      "fee_burn_on_failed_copies_share_of_gross": 0.136,
+      "hold_slots_p50": {"slot0": 10, "cutin": 49},
+      "positions_per_hour": 45.8
+    }
+  },
+
+  "curve_model": {
+    "provenance": "curve_math + target_proven layouts",
+    "programs": {
+      "pump_bonding_curve": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+      "pump_amm": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+      "pump_fee_program": "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+      "mayhem_autotrader": "MAyhSmzXzV1p... (pump.fun's own program; 28% of bonding-curve trade count in the census, only on mayhem-mode coins)"
+    },
+    "bonding_curve_account": {
+      "discriminator_hex": "17b7f83760d8ac60",
+      "offsets": {"virtual_token_reserves": 8, "virtual_sol_reserves": 16, "real_token_reserves": 24, "real_sol_reserves": 32, "token_total_supply": 40, "complete": 48, "creator": 49, "is_mayhem_mode": 81, "is_cashback_enabled": 82, "quote_mint": 83},
+      "genesis": {"virtual_token_reserves": 1073000000000000, "virtual_sol_reserves": 30000000000, "real_token_reserves": 793100000000000, "token_total_supply": 1000000000000000},
+      "graduation": "complete == true when real_token_reserves reaches 0 (about 85 SOL real); then trade on PumpSwap; the engine never enters a curve with complete == true or real_sol_reserves > max_curve_real_sol",
+      "note": "read initial_virtual_* from the pump Global account at startup instead of hardcoding; they are protocol parameters"
+    },
+    "fees": {
+      "observed_in_window_bps": {"protocol": 95, "creator_or_cashback": [0, 30]},
+      "round_trip_factor_phi": 0.97516,
+      "rule": "read the live fee schedule from the pump fee config account at startup and on change (pump.fun uses a market-cap tiered schedule); phi = (1 - f_buy) * (1 - f_sell)",
+      "router_buy_total_paid": "sol_in * 1.0125 (fees on top); direct buy_exact_sol_in is fee-inclusive (3.0 SOL -> 2.963 into the curve)"
+    },
+    "formulas_integer": {
+      "buy_exact_in_tokens": "t = vtok - floor(vsol * vtok / (vsol + s_net)) - 1; t = min(t, real_token_reserves)",
+      "sell_exact_in_sol": "out = vsol - floor(vsol * vtok / (vtok + t))",
+      "max_sol_cost": "s + s / 50 (router); direct buy_exact_sol_in carries the spendable amount",
+      "price_lamports_per_raw_token": "vsol / vtok",
+      "marginal_price_ratio_after_buy": "((vsol + s) / vsol)^2",
+      "round_trip_multiple_closed_form": "m(V, s, F) = (V + s + F)^2 / ((V + s)^2 + s * F) before fees, where V = virtual_sol_reserves at fill, s = own buy, F = net SOL others buy after the fill and before the sell (negative = net selling); net = phi * m",
+      "impact_cap_size": "s_cap(I) = vsol * (sqrt(1 + I) - 1)"
+    },
+    "curve_tables": {
+      "note": "computed with the exact integer formulas and phi = 0.97516; V_real_sol = real SOL already in the curve at fill time",
+      "round_trip_net_multiple_size_1.8": {
+        "V0": {"F-2": 0.859, "F0": 0.975, "F1": 1.035, "F2": 1.096, "F3": 1.159, "F5": 1.291, "F8": 1.499},
+        "V6": {"F-2": 0.877, "F0": 0.975, "F1": 1.026, "F2": 1.077, "F3": 1.130, "F5": 1.239, "F8": 1.412},
+        "V12": {"F-2": 0.886, "F0": 0.975, "F1": 1.022, "F2": 1.068, "F3": 1.114, "F5": 1.207, "F8": 1.360}
+      },
+      "breakeven_follow_through_sol": {
+        "definition": "F* such that phi * m(V, s, F*) * s - s - landing_cost = 0",
+        "size_1.8": {"V0": {"cost0.005": 0.47, "cost0.04": 0.79, "cost0.1": 1.34}, "V6": {"cost0.005": 0.55, "cost0.04": 0.94, "cost0.1": 1.59}, "V12": {"cost0.005": 0.64, "cost0.04": 1.08, "cost0.1": 1.83}, "V20": {"cost0.005": 0.75, "cost0.04": 1.27, "cost0.1": 2.16}, "V30": {"cost0.005": 0.89, "cost0.04": 1.51, "cost0.1": 2.57}},
+        "size_3.0": {"V0": {"cost0.005": 0.47, "cost0.04": 0.68, "cost0.1": 1.03}, "V6": {"cost0.005": 0.55, "cost0.04": 0.80, "cost0.1": 1.21}, "V12": {"cost0.005": 0.64, "cost0.04": 0.91, "cost0.1": 1.39}, "V20": {"cost0.005": 0.75, "cost0.04": 1.07, "cost0.1": 1.62}, "V30": {"cost0.005": 0.88, "cost0.04": 1.27, "cost0.1": 1.92}}
+      },
+      "impact_cap_size_sol": {
+        "I0.10": {"V0": 1.46, "V6": 1.76, "V12": 2.05, "V20": 2.44, "V30": 2.93, "V45": 3.66},
+        "I0.20": {"V0": 2.86, "V6": 3.44, "V12": 4.01, "V20": 4.77, "V30": 5.73, "V45": 7.16},
+        "I0.30": {"V0": 4.21, "V6": 5.05, "V12": 5.89, "V20": 7.01, "V30": 8.41, "V45": 10.51}
+      },
+      "quick_chunk_recovery_size_1.8_q0.40": {
+        "definition": "SOL recovered by selling 40% of the tokens right after G SOL of followers landed behind the fill, as a fraction of the 1.8 SOL cost",
+        "V0": {"G0.5": 0.416, "G1": 0.429, "G2": 0.455, "G3": 0.481, "G5": 0.537},
+        "V6": {"G0.5": 0.412, "G1": 0.422, "G2": 0.444, "G3": 0.466, "G5": 0.512},
+        "V12": {"G0.5": 0.409, "G1": 0.418, "G2": 0.436, "G3": 0.455, "G5": 0.494}
+      },
+      "reading": "the trade is a bet on which side of your fill the next 1-3 SOL lands; with 0.04 SOL landing cost a 1.8 SOL fill on a fresh curve needs 0.8 SOL to land behind it to break even, and every SOL that lands ahead of it instead raises the bar; with F = 3 behind you net +16%, with F = -2 you net -14%"
+    }
+  },
+
+  "feeds": {
+    "provenance": "docs + target_strong (stream architecture evidence)",
+    "tier0_preconfirmations": {
+      "transport": "WebSocket wss://beta.helius-rpc.com, method preconfSubscribe",
+      "frame": "little-endian: version u8 (=1) | slot u64 | transaction_index u64 | status u8 (PreconfStatus: 0 Failed, 1 Success, 2 Unknown) | bincode(VersionedTransaction); 18-byte header",
+      "stage": "scheduled by the leader, before entries and shreds; the transaction is not yet executed on-chain and can still fail or be dropped",
+      "coverage": "only slots whose leader forwards to Helius; not continuous -> the engine must detect per-slot coverage and degrade",
+      "plan_and_cost": "Professional plan or higher; 10 credits per message",
+      "use": ["entry triggers (pending create_v2 / pending buy by a graded wallet)", "competition count and projected state (pending buys ahead on the same mint)", "T+0 quick-chunk decision (pending buys behind our fill)", "creator/whale pending SELL detection for the emergency exit"],
+      "decoding": "top-level pump instructions plus the verified router decodings (Axiom FLASH, Padre term9, DFlow DF1ow, pump mobile 6Vo3) and the Mayhem program; add GMGN next",
+      "decodable_share_of_bonding_curve_trade_count": {"direct": 0.30, "mayhem": 0.28, "axiom": 0.20, "pump_mobile": 0.08, "padre": 0.04, "gmgn": 0.03, "jupiter": 0.02, "dflow": 0.02, "sum_with_verified_decoders": 0.92, "note": "from docs/verified/pump_invoker_census.json, 193 sampled blocks"},
+      "unknown_router_fallback": "if a pending transaction touches a watched bonding curve but cannot be decoded, count it as 'unknown pending' with sign unknown; it still increments the competition count for slippage and is resolved by the tier-1 account update one slot later"
+    },
+    "tier0b_preprocessed": {
+      "transport": "LaserStream preprocessedSubscribe (WebSocket; the gRPC variant is being deprecated), regional endpoints e.g. laserstream-mainnet-ewr.helius-rpc.com",
+      "stage": "shred decoding, about 8 ms ahead of processed; best-effort (target 99.99%), no execution metadata",
+      "use": "fills the slots where preconfirmation coverage is absent; same decoders; treat every transaction as 'landed unless the account update says otherwise'"
+    },
+    "tier1_account_stream": {
+      "transport": "LaserStream gRPC accountSubscribe at commitment processed",
+      "filters": "owner = pump program, datasize = BondingCurve size, memcmp offset 0 = 17b7f83760d8ac60; plus the seeded token accounts and the tracked wallets' system accounts",
+      "use": ["ground-truth reserves for every mint after each slot regardless of router", "hold-phase state machine (price, net flow, stagnation)", "reconcile the tier-0 shadow state (drop pending events that did not land)", "wallet scorer inputs (net inflow after each tracked wallet's buy)"],
+      "replay": "LaserStream can backfill up to 216,000 slots (~24 h) from a start slot; use it for the scorer warm-up and for the backtest"
+    },
+    "tier1b_transaction_stream": {
+      "transport": "LaserStream gRPC transactionSubscribe at processed, accounts_include = [pump program]",
+      "use": "per-trade attribution (who bought/sold how much) for the wallet scorer and for the 400 ms window when tier 0 is absent; one slot late for entries"
+    },
+    "per_mint_window": {
+      "provenance": "design",
+      "structure": "ring buffer of decoded trade events per mint keyed by local receive time (monotonic ns); each event carries {signature, source_tier, slot, txi_or_none, wallet, side, sol, tokens, decoded_from}; dedupe on signature across tiers; the shadow state applies pending events in (slot, txi) order",
+      "window_ms": 400,
+      "cross_slot": "the window is measured in local time, never boxed by slot; 46% of the target's cut-in pre-entry trades sat in the previous slot",
+      "features": ["buy_sol_sum", "sell_sol_sum", "unique_buyers", "unique_sellers", "largest_buy_sol", "largest_buyer_wallet", "graded_wallet_present", "creator_present", "creator_sold", "pending_unknown_count", "buys_ahead_count", "buys_ahead_sol"]
+    }
+  },
+
+  "signal_layer": {
+    "provenance": "design, seeded from target_proven lists",
+    "principle": "the earliest high-yield signal is the identity of the wallet in a pending transaction, because identity predicts the follow-through that lands behind your fill; anonymous flow metrics describe follow-through that has already happened",
+    "wallet_scorer": {
+      "inputs_per_wallet": {
+        "F_after_sol": "median net SOL inflow into the same curve during the 5 slots after this wallet's buy, excluding the wallet itself (from tier-1 account deltas)",
+        "copier_count": "number of distinct wallets that bought the same mint within 2 slots after this wallet in >= 30% of its last 20 buys",
+        "hit_rate": "share of its last 20 buys where the curve price 10 slots later was >= 1.10x",
+        "launch_reach_sol": "creators only: median real SOL reached by slot +10 on its launches",
+        "launch_competition": "creators only: median number of successful buys landing in the create slot before txi +100",
+        "rug_rate": "creators only: share of its last 5 launches where the creator (or its funding cluster) sold >= 50% of dev tokens within 30 slots",
+        "recency_half_life_hours": 24
+      },
+      "grades": {
+        "A": "creators: launch_reach_sol >= 6 and rug_rate <= 0.2 and >= 3 launches scored; whales: F_after_sol >= 3.0 and copier_count >= 3 and hit_rate >= 0.5",
+        "B": "creators: launch_reach_sol >= 3 and rug_rate <= 0.4; whales: F_after_sol >= 1.5 and copier_count >= 1",
+        "C": "known but below B; used only to confirm an impulse trigger, never to size",
+        "blacklist": "rug_rate > 0.4 or sold into its own followers within 3 slots on the last launch"
+      },
+      "seed_lists": {
+        "source": "math_engine_blueprint.json entry_engine.signal_model.tracked_wallets (60 dev wallets, 82 whale wallets, 30 frequent prior buyers)",
+        "policy": "seed as grade B, promote or demote from live data within the first 24 h; never trade a seed wallet that has not been re-scored within 48 h"
+      },
+      "discovery": "every slot, for each bonding curve that reached >= 8 SOL real within 10 slots of creation, record the creator and the first three buyers; for each buy >= 1 SOL followed by >= 2 SOL of inflow within 3 slots, record the buyer; these candidates are scored like any other wallet"
+    },
+    "trigger_types": {
+      "T1_CREATE_BY_GRADED_CREATOR": {
+        "when": "a pending create_v2 (usually bundled with the dev buy) from a grade A/B creator is seen at tier 0 (or 0b)",
+        "earliest_possible": true,
+        "target_evidence": "slot-0 bucket +340.8 SOL net on 1,328 positions; best sub-bucket = almost nobody ahead (largest pre-entry buy < 0.5 SOL: +131 SOL on 173, win 60%; curve < 1 SOL real at fill: +135 SOL on 257)"
+      },
+      "T2_BUY_BY_GRADED_WHALE": {
+        "when": "a pending buy >= 0.75 SOL by a grade A/B whale on an existing curve with 2-40 SOL real",
+        "target_evidence": "cut-in bucket +182.7 SOL net on 800; best sub-buckets: trigger buy 1-2 SOL (+84 SOL on 266, win 58%) and curve 20-40 SOL real (+52 SOL on 244, win 61%); curves > 40 SOL real lose"
+      },
+      "T3_IMPULSE_CONFIRMED": {
+        "when": "within one 400 ms window: >= 2 unique buyers, buy_sol_sum >= 1.5, sell_sol_sum == 0, token age <= 30 slots, curve 1-20 SOL real, and at least one buyer with grade >= C",
+        "default": "disabled for sizing above 1.0 SOL; enabled as a 0.5-1.0 SOL learning trigger only",
+        "why": "by construction it fires after the flow it measures; the target ignored anonymous spikes and 35% of its cut-ins that had no listed wallet could be this class; measure its F distribution before trusting it"
+      }
+    }
+  },
+
+  "entry_engine": {
+    "provenance": "design built on target_strong gates and curve_math",
+    "gates_all_must_pass": {
+      "quote_mint_is_sol": true,
+      "curve_not_complete": true,
+      "curve_real_sol_max": {"T1": 20, "T2": 40, "T3": 20, "evidence": "target PnL turns negative above 20 SOL real on creation snipes and above 40 on cut-ins"},
+      "pending_sells_in_window_sol_max": 0.0,
+      "creator_has_not_sold": true,
+      "creator_not_blacklisted": true,
+      "buys_ahead_count_max": {"T1": 6, "T2": 4, "evidence": "target landed with 1-5 successful buys ahead (p50 3) on creation snipes"},
+      "buys_ahead_sol_max_fraction_of_impact_cap": 1.0,
+      "is_mayhem_mode": "skip by default (pump's own autotrader dominates flow on those coins; enable after measuring)",
+      "token_age_slots_max": {"T2": 3000, "T3": 30},
+      "concurrency": "open_positions < max_open and open_exposure + s <= exposure_cap",
+      "slot_coverage": "if neither tier 0 nor tier 0b covers the current slot, T1 is disabled (a one-slot-late creation snipe is a different, losing trade); T2 continues on tier-1 data with the fallback slippage"
+    },
+    "projected_state": {
+      "rule": "V' = V_confirmed + sum(pending buys ahead of us on this mint, net of fees); tok' accordingly; every pending event with status != Failed counts as ahead until the tier-1 update says otherwise",
+      "why": "the target computed direct-copy slippage from the previous slot's state and burned 155 SOL on 6042 failures; projecting the pending flow removes most of them"
+    },
+    "expected_value": {
+      "formula": "EV(s) = p * s * (phi * m(V', s, F_up) - 1) + (1 - p) * s * (phi * m(V', s, F_down) - 1) - C_land(s)",
+      "parameters_by_grade": {
+        "A": {"p": 0.60, "F_up_sol": "max(3.0, wallet.F_after_sol)", "F_down_sol": -1.0},
+        "B": {"p": 0.50, "F_up_sol": "max(2.0, wallet.F_after_sol)", "F_down_sol": -1.0},
+        "C_or_T3": {"p": 0.45, "F_up_sol": 1.5, "F_down_sol": -1.0}
+      },
+      "C_land": "expected landing cost = tip + priority_fee_on_fee_lanes + P(fail) * fee_lanes_priority_fee + base_fee * copies",
+      "enter_if": "EV(s) >= max(0.02 * s, 0.03) SOL",
+      "calibration": "p, F_up, F_down are placeholders until the replay calibrates them per grade; they are chosen so that the target's realized net (about +0.04-0.05 SOL expected per 1.8 SOL position) is reproduced at grade B"
+    },
+    "sizing": {
+      "rule": "s = round_to_ladder(min(s_cap_impact, s_cap_bankroll, s_cap_grade, s_cap_follow))",
+      "s_cap_impact": "vsol' * (sqrt(1 + I_max) - 1) with I_max = {A: 0.20, B: 0.12, C: 0.08}; on a fresh curve this gives 2.9 / 1.7 / 1.2 SOL, matching the target's 1.2-3.0 SOL creation ladder",
+      "s_cap_bankroll": "half-Kelly: f = 0.5 * (p - (1 - p) / b) with b = phi * m(V', s, F_up) - 1; s <= f * bankroll, and never > 0.05 * bankroll",
+      "s_cap_grade": {"A": 4.0, "B": 2.5, "C": 1.0},
+      "s_cap_follow": "s <= 0.6 * F_up (the first 40% chunk must be absorbable by the expected follow-through)",
+      "ladder_sol": [0.5, 1.0, 1.2, 1.5, 1.8, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0],
+      "note": "a deterministic EV is monotonic in s (larger share of the pool captures more of F); the caps are what make the size finite, so tune I_max and the Kelly fraction, not the EV formula"
+    },
+    "slippage": {
+      "min_tokens_out": "tokens_out(V', s) * (1 - tau)",
+      "tau": {"tier0_covered_slot": 0.04, "tier0b_only": 0.06, "tier1_only_T2": 0.10},
+      "max_sol_cost_router": "s * 1.02",
+      "evidence": "target's router copies used 0.60/0.89/0.96 (p10/p50/p90) of received; direct copies failed 29% at 1.2 SOL up to 93% at 4.5 SOL because the reference state was stale"
+    },
+    "deadline": {
+      "router_buy_deadline_slot": "decision_slot + 1",
+      "lighthouse_or_router_for_non_nonce_copies": "decision_slot + 1 for T1, + 2 for T2",
+      "why": "a creation snipe landing two slots late is a cut-in at a worse price; abort rather than land"
+    },
+    "failure_policy": {
+      "slippage_fail_T1": "do not retry as a creation snipe (target: never); re-arm the mint for T2 only on a fresh graded-wallet buy",
+      "slippage_fail_T2": "one re-price allowed within the same slot if a tier-0 frame explains the miss; otherwise abandon",
+      "nonce_loser": "free; nothing to do"
+    },
+    "usdc_quoted_curves": "off by default (target n = 1 mint); the math is identical with quote decimals 6 and buy_exact_quote_in_v2 / sell_v2"
+  },
+
+  "landing_engine": {
+    "provenance": "target_proven templates and constants; design for the bid policy",
+    "lanes": {
+      "L1_helius_sender_max": {
+        "endpoints": ["http://slc-sender.helius-rpc.com/fast", "http://ewr-sender.helius-rpc.com/fast", "http://lon-sender.helius-rpc.com/fast", "http://fra-sender.helius-rpc.com/fast", "http://ams-sender.helius-rpc.com/fast", "http://sg-sender.helius-rpc.com/fast", "http://tyo-sender.helius-rpc.com/fast"],
+        "params": {"encoding": "base64", "skipPreflight": true, "maxRetries": 0},
+        "tip_accounts": ["4ACfpUFoaSD9bfPdeu6DBt89gB6ENTeHBXCAi87NhDEE", "D2L6yPZ2FmmmTKPgzaMKdhu6EWZcTpLy1Vhx8uvZe7NZ", "9bnz4RShgq1hAnLnZbP8kbgBg1kEmcJBYQq3gQbmnSta", "5VY91ws6B2hMmBFRsXkoAAdsPHBJwRfBht4DXox3xkwn", "2nyhqdwKcJZR2vcqCyrYsaPVdAnFoJjiksCXJ7hfEYgD", "2q5pghRs6arqVjRvT5gfgWfWcHWmw1ZuCzphgd5KfWGJ", "wyvPkWjVZz1M8fHQnMMCDTQDbkManefNNhweYk5WkcF", "3KCKozbAaF75qEU33jtzozcJ29yJuaLJTy2jFdzUY8bT", "4vieeGHPYPG2MmyPRcYjdiDmmhN3ww7hsFNap8pVN3Ey", "4TQLFNWK8AovT1gFvda5jfw2oJeRMKEmw7aH6MGBJ3or"],
+        "tip_min_lamports": {"sender_max_priority_buffer": 1000000, "swqos_only": 5000},
+        "requires_priority_fee": true,
+        "rate_limit_tps": 50,
+        "bundles": "sendBundle up to 4 transactions, one must carry the tip (use for backruns when Jito is unavailable)",
+        "target_evidence": "Helius Sender landed 758 of the target's transactions on a 162-leader set; solo win rate 80%; the target's tip 200,000 (dual-mode minimum) on sells, 1,100,000 on buys, bid-sized on router buys"
+      },
+      "L2_node1_relay": {
+        "tip_accounts": ["node1CVxtFas2Pw5Vcf86Pq89Hqx4jveo1ntY7ARFMK", "node1EoLojAvoUmyDytcvgdXs6GPtY3zpQXPCRVncEA", "node1L7Xat2tSkRNNi6TSuUScMYfj64ovhr2aceJm9g", "node1VwH169UqyJHr5MYCH3EBuwrdvn5KHXAkhEEfav"],
+        "tip_lamports": {"buy": 1100000, "sell": 1000000, "buy_when_priority_fee_ge_0.2_sol": 11000000},
+        "coverage": "97.4% of slots, 560 leaders; won 59.6% of the target's landed direct buys and 62% of sells",
+        "note": "shared multi-customer service; a priority fee is charged on failure here, so send only copies whose slippage was computed from the projected state"
+      },
+      "L3_jito_backrun_bundle": {
+        "use": "when the trigger transaction is seen pending, submit bundle [trigger_tx_bytes, our_buy]; this is the only lane that lands deterministically at trigger_txi + 1 (target's plain lane: 34 of 35 cut-ins, 29 of 31 creation snipes)",
+        "tip_lamports": "bid-sized (target: 35,000,000 on that lane); the bundle is dropped for free if either transaction fails",
+        "coverage": "Jito leaders ~90% of slots"
+      },
+      "L4_direct_tpu": "optional: own staked-connection TPU client from the VPS; no tip, priority fee only; use for sells where a failed duplicate costs 5,000 lamports"
+    },
+    "multicast": {
+      "rule": "one durable nonce per intent; every copy shares the nonce, differs only in the ComputeBudget tail bytes and the tip destination; the first copy to execute advances the nonce and the rest are rejected before execution at zero cost",
+      "buy_copies": {"T1": ["L1 Sender Max", "L2 node1 (projected-state slippage only)", "L3 backrun bundle if the create is pending"], "T2": ["L3 backrun bundle", "L1 Sender Max", "L2 node1"]},
+      "sell_copies": {"quick_chunk": "1 nonce copy on L1 or L2 with a priority tier (target: cu_price 1.7M in 62%)", "scheduled_chunk": "3 no-nonce copies (2 x node1 + 1 x Sender or Jito) at 0 priority fee; duplicates abort with error 170 for 5,000 lamports", "emergency": "all lanes at once, 0 priority fee, tip 1,500,000"},
+      "nonce_pool": {"buys": 6, "sells": 2, "rule": "never two uses of one nonce in one slot; reuse allowed next slot; keep 3 in flight per slot at most (target max)"},
+      "tail_bytes": "buys: u32 intent_id | u8 lane | u8 attempt | u8 grade; sells: u32 position_id | u8 copy_index (semantics are yours; the chain only needs distinct bytes per copy)"
+    },
+    "bid_policy": {
+      "provenance": "design; replaces the target's ladders",
+      "budget": "B = clamp(beta * EV(s), B_min, B_max) with beta = 0.30, B_min = 0.0011 SOL, B_max = {A: 0.06 * s, B: 0.04 * s, C: 0.02 * s}",
+      "split": "tip lanes (L1, L3) carry the whole B as the tip (reverts on failure); fee lanes (L2, L4) carry priority_fee = max(0.001 SOL, 1.5 x competitor p75 priority fee over the last 4 slots of the same leader) and never more than 0.25 * B",
+      "why": "the target paid 20.9x (slot-0) and 16.4x (cut-in) the competitor p90 priority fee and still sat mid-block; block position tracked arrival order; and 47.6% of its priority fees were burned on failures; tips that revert on failure buy the same inclusion without the burn",
+      "compute_unit_price": "cu_price = floor(F_target * 1e6 / cu_limit) so the fee lands on a round lamport target (target_proven identity fee = 5000 * signers + ceil(cu_price * cu_limit / 1e6))",
+      "escalation": "none within an intent (the target's 1.01x lane never landed better); a new intent gets a fresh bid"
+    },
+    "compute_unit_limits": {
+      "direct_buy_exact_sol_in": {"size_le_3_sol": 97290, "size_ge_4_sol": 89790, "consumed_p50": 72773},
+      "router_buy_0x0e": {"size_le_3_sol": 100990, "size_ge_4_sol": 94490, "consumed_p50": 76777},
+      "sell_multicast": 160000,
+      "sell_nonce_quick": 100000,
+      "amm_buy_exact_quote_in": 138500,
+      "standalone_close": 50000,
+      "rule": "simulate each template once per token program at startup and set limit = 1.3 x consumed for buys, 1.7 x for nonce sells, 2.7 x for multicast sells; two of the target's 38,128 transactions failed on CU exhaustion"
+    },
+    "templates": {
+      "direct_buy": ["AdvanceNonceAccount", "SetComputeUnitLimit + tail", "SetComputeUnitPrice + tail", "CreateAccountWithSeed(seed = 12 random hex chars, space 182 / 2,157,600 lamports for Token-2022 mints, 165 / 2,039,290 for legacy)", "Token.InitializeAccount3", "pump.buy_exact_sol_in(spendable, min_tokens_out)", "SystemTransfer tip"],
+      "router_buy": ["AdvanceNonceAccount", "SetComputeUnitLimit + tail", "CreateAccountWithSeed", "ROUTER 0x0e (deadline, sol_in, min_tokens_out) -> InitializeAccount3 + pump.buy inside", "SystemTransfer tip (omitted on a fee-carrier lane)"],
+      "sell_chunk": ["SetComputeUnitLimit 160000 + tail", "ROUTER 0x07 (keep, min_sol_out = 0) / 0x09 for PumpSwap", "Token.CloseAccount iff keep == 0", "SystemTransfer tip"],
+      "sell_quick": ["AdvanceNonceAccount", "SetComputeUnitLimit 100000", "SetComputeUnitPrice", "ROUTER 0x07", "SystemTransfer tip"],
+      "non_nonce_copy_guard": "Lighthouse assert clock.slot <= deadline as instruction 0, or the router's own deadline field",
+      "why_seeded_account": "150 CU + 4-6k CU versus 20-27k CU and six accounts for the ATA program; deterministic per intent so every copy targets the same account and a second landing fails at CreateAccountWithSeed (second dedup layer); a fresh seed per intent gives every re-entry a new account"
+    },
+    "cost_model_per_intent": {
+      "landed": "base 5,000 x signers + priority fee (fee lanes) + tip (winning copy) + rent 2,157,600 (refunded on close)",
+      "not_landed": "tip lanes: 0; fee lanes: full priority fee if the copy executed and failed; nonce losers: 0",
+      "target_actuals_48h_sol": {"priority_fees": 326.7, "of_which_failed": 155.6, "carriers": 71.1, "tips_landed": 146.3, "rent_net": 0.04}
+    }
+  },
+
+  "exit_engine": {
+    "provenance": "target_proven arithmetic and schedule; target_strong checkpoints; design for the new triggers",
+    "chunk_arithmetic": {"unit": "R // 100", "chunk_k": "unit * P_k", "keep_k": "R - unit * cumP_k", "final": "keep = 0 (sell whole balance) + CloseAccount", "R": "raw balance of the seeded account when the ladder starts", "min_sol_out": 0},
+    "state_machine": {
+      "states": ["FILLED", "QUICK_DONE", "HOLD", "MOONBAG", "CLOSED"],
+      "inputs": {"tier0_pending_behind_sol": "sum of pending buys on the mint with slot == our fill slot and not ahead of us", "price_x": "vsol/vtok now divided by at fill", "max_price_x": "running maximum since fill", "net_flow_since_entry_sol": "sum(buys) - sum(sells) from tier-1 deltas", "net_flow_since_last_chunk_sol": "same, reset at each landed chunk", "slots_since_last_buy": "from tier-1", "creator_pending_sell": "tier 0/0b decode of a pending sell by the creator or the trigger wallet", "T": "slots since the fill slot"}
+    },
+    "T0_quick_chunk": {
+      "provenance": "design (deterministic version of the target's flow-conditional quick chunk, which was proven flow-conditional but had an unstable threshold)",
+      "rule": "immediately after the fill, G = tier0_pending_behind_sol (fallback: same-slot buy flow from tier 0b); if G >= max(0.5 * s, 1.0) sell 40%; elif G >= 0.25 * s sell 25%; else nothing; send on the nonce quick lane so it lands in the fill slot or the next",
+      "target_evidence": "quick class 758 positions, +290 SOL, win 62%, sold 35-40% at T+0/1/2 at price 1.00/1.11/1.32x (p10/p50/p90); the 40% ladders outperformed the 35% ladders (40/rest +53 SOL win 65% vs 35/rest +0.06 win 38%)",
+      "recovery": "see curve_tables.quick_chunk_recovery: 45-48% of cost back when 2-3 SOL landed behind a 1.8 SOL fill"
+    },
+    "T5_6_checkpoint": {
+      "provenance": "target_strong (time-split accuracy 0.75-0.78 vs base 0.63)",
+      "no_quick_chunk": "sell 100% if price_x < 1.13 or net_flow_since_entry_sol < 2.0; else hold",
+      "after_quick_chunk": "sell the remainder if price_x < 0.955 (inferred, accuracy 0.81 vs base 0.74); else hold"
+    },
+    "T10_11_checkpoint": {
+      "provenance": "target_strong (accuracy 0.69 vs base 0.61)",
+      "after_quick_chunk": "sell the remainder if price_x < 1.10; else sell 60% of the remainder, keep 5% of the original as moonbag and sell it one tick (+5 slots) later regardless of price",
+      "refuted": "'hold everything when price_x >= 1.5' was below base rate out of sample; do not implement"
+    },
+    "twap_for_older_curves": {
+      "provenance": "target_proven schedule, target_strong skip rule",
+      "applies": "T2 entries on curves older than ~100 slots",
+      "ladder_pct": [30, 17, 17, 17, 17, "rest"],
+      "ticks": "first at T+10, then +8 slots from the previous LANDED chunk (no catch-up)",
+      "momentum_hold_skip": "skip a tick when price_x_vs_prev_chunk >= 1.10 or net_flow_since_last_chunk_sol > 0; re-evaluate at +8; design addition: at most 2 consecutive skips, then fire",
+      "target_result": "+6.8 SOL on 261 positions, win 40% (the weakest class; consider the 40/30/rest or 35/60/rest families instead: +39 SOL win 61% and +53 SOL win 88%)"
+    },
+    "new_triggers_not_in_target": {
+      "creator_or_trigger_wallet_pending_sell": {"provenance": "design", "rule": "if tier 0/0b shows a pending sell by the creator or the trigger wallet of >= 30% of its token balance, sell 100% on all lanes immediately (it lands in the same slot behind theirs, one slot earlier than any account-stream reaction)", "why": "the target's dump-class losses concentrate where global sell volume appeared before T+5"},
+      "drawdown_stop": {"provenance": "design", "rule": "T >= 2 and price_x <= 0.85 * max_price_x and price_x <= 1.0 -> sell 100%", "why": "the target had no stop; its loss tail (p05 -0.49 SOL, min -8.5 SOL per position) is what a stop trims; validate by replay, the curve's fee makes over-trading expensive"},
+      "stagnation": {"provenance": "design (formalises the target's T+5/6 dump: slots_since_last_buy p50 4-6 at the dump)", "rule": "slots_since_last_buy >= 6 and price_x < 1.05 -> sell 100%"},
+      "hard_timeout_slots": {"T1": 90, "T2": 150, "evidence": "target hold p99 = 88 slots; ladders end by themselves at <= T+70"}
+    },
+    "close_policy": "append Token.CloseAccount after the router instruction whenever keep == 0 (token program = owner of the seeded account); sweep any leftover accounts with a standalone close (CU 50,000) 30 slots later",
+    "sell_mechanics": {"copies_per_scheduled_chunk": 3, "priority_fee": 0, "tip_lamports": {"node1": 1000000, "jito": 110000, "helius_dual_mode_min": 200000}, "quick_chunk": "1 nonce copy, cu_price tier 1,700,000 micro-lamports, tip 1,500,000 / 200,000 / 110,000 by relay", "landing": "target: 95% of copies within one slot, winner is the first on-chain copy in 7,699 of 7,714"}
+  },
+
+  "signal_study_calibration": {
+    "provenance": "measured on 745,770 successful bonding-curve trades / 14,299 mints / 6,685 creations in six one-hour windows of 2026-09-01/02 (docs/signal_study/); returns are SOL per 1 SOL of position net of pump fees and tips for a copy landing right behind the trigger unless a position is stated; see SIGNAL_STUDY_AND_EXECUTION.md",
+    "walk_forward_scores": {
+      "creator": {"good": "median net inflow >= 1.0 SOL in the 5 slots after the dev buy over >= 1 prior launch (outcome window closed before the new launch)", "bad": "median < 0.5 SOL", "result_good_dev2_10": {"n": 829, "per_hour": 138, "pos1": 0.34, "pos2": 0.22, "pos3": 0.12, "pos4": 0.05, "win_pos1": 0.96, "P_G_ge1": 0.94, "creator_sells_within_20_slots": 0.89}, "result_bad": {"pos1": 0.02, "win": 0.21}, "result_unknown_creator_dev2_10": {"pos1": 0.26, "win": 0.69, "P_G_ge1": 0.63}},
+      "wallet": {"hot": ">= 2 prior scored buys with outcome window closed, median 5-slot net inflow >= 1.0 SOL, share with price >= 1.10x at +5 >= 0.5", "strict": ">= 3 prior, median >= 1.5, hit >= 0.6", "result_hot_q_ge2_V_le20": {"n": 835, "per_hour": 139, "pos1": 0.26, "win": 0.80, "P_G_ge1": 0.75}, "result_hot_any": {"n": 7970, "per_hour": 1328, "pos1": 0.14, "win": 0.69, "P_G_ge1": 0.57}, "result_cold": {"pos1": -0.01, "win": 0.25}, "distinct_hot_wallets_after_6h": 2521}
+    },
+    "anonymous_rules": {
+      "best": {"rule": "buy >= 3 SOL, curve real SOL <= 20, at least one other buyer in the 400 ms window, trigger wallet not hot", "n": 242, "per_hour": 40, "pos1": 0.36, "win": 0.58, "P_G_ge1": 0.45},
+      "share_of_balance_is_negative": {"ge_0.6": {"pos1": -0.005, "win": 0.24}, "lt_0.05": {"pos1": 0.057, "win": 0.52}},
+      "router_identity": {"axiom": {"pos1": 0.053, "win": 0.55}, "padre": {"pos1": 0.033, "win": 0.51}, "direct": {"pos1": 0.037, "win": 0.35}, "pump_mobile": {"pos1": -0.017, "win": 0.14}, "jupiter_dflow": {"pos1": -0.014, "win": 0.18}},
+      "quiet_vs_crowded": {"quiet": {"pos1": 0.033, "win": 0.38}, "crowded": {"pos1": 0.042, "win": 0.48}},
+      "curve_depth": {"lt2": 0.109, "2_5": 0.100, "5_10": 0.075, "10_20": 0.050, "20_40": 0.017, "ge40": -0.004},
+      "impulse_3buyers_3sol": {"trigger_hot": {"pos1": 0.13, "win": 0.63}, "trigger_not_hot": {"pos1": 0.06, "win": 0.45}},
+      "mayhem_mode": {"pos1": -0.03, "verdict": "exclude"}
+    },
+    "G_rule": {
+      "definition": "G = net SOL (buys - sells) landing on the mint after our fill and before the fill slot ends; observable from Preconfirmation frames with a higher transaction_index than ours",
+      "one_slot_flip_outcome": {"creation": {"G_lt0.5": [-0.013, 0.10], "G_0.5_1": [0.027, 0.95], "G_ge1": [0.42, 0.993]}, "hot_wallet": {"G_lt0.5": [-0.014, 0.24], "G_ge1": [0.26, 0.95]}, "impulse3": {"G_lt0.5": [-0.022, 0.18], "G_ge1": [0.25, 0.94]}},
+      "expected_value": "EV_per_sol = P(G>=1) * R_G + (1 - P(G>=1)) * (-0.02); R_G = 0.42 creation / 0.26 hot / 0.25 impulse at pos1, scaled by the position decay",
+      "exit_policy": {"no_flow": "G < 0.5 at end of fill slot or any pending sell -> sell all, lands next slot", "flow": "hold; sell all on the first slot with net flow <= 0, or price <= 0.90 x peak, or T+10", "creator_or_trigger_pending_sell_ge_0.5_sol": "sell all same slot", "between": "0.5 <= G < 1 -> flow rule with T+3 latest"},
+      "policy_comparison_creation": {"flow": 0.227, "T1": 0.225, "T1hold": 0.227, "half_flow": 0.225, "v2": 0.220, "trail": 0.208, "oracle": 0.398, "v2_late_fill_end_of_slot": -0.014}
+    },
+    "position_value": {
+      "creation_all_devbuys": {"pos1": 0.225, "pos2": 0.140, "pos3": 0.077, "pos4": 0.031, "pos6": -0.002},
+      "creation_devbuy_3_5": {"pos1": 0.270, "pos2": 0.175, "pos3": 0.100, "pos4": 0.045, "pos6": 0.010},
+      "per_position_step_sol_per_sol": [0.06, 0.09],
+      "launches_with_a_buy_at_next_index": 0.63,
+      "contiguous_block_after_create_sol_p50": 2.0,
+      "bid_rule": "backrun-bundle tip = 0.30 x EV at the position you expect, capped at 0.06 x size; the target's 0.035 SOL won +1 in 29/31",
+      "target_reality_check": "target lands at pos4 on average (3 buys ahead); its creation fills replay at +0.036 per SOL, matching pos4 in this table"
+    },
+    "size_sweep_per_sol": {"creation": {"0.5": 0.225, "1": 0.225, "2": 0.222, "3": 0.218}, "note": "flat because follow-through >> size; the replay does not model followers scared off by our impact, keep the impact cap"},
+    "fee_benchmark_successful_buys_ge1sol": {"n": 35539, "priority_fee_sol_p50_p75_p90_p99": [0.000125, 0.001, 0.0038, 0.063], "tip_sol_p50_p75_p90_p99": [0, 0.00016, 0.003, 0.062], "share_zero_tip": 0.67, "by_block_index": {"lt10": 0.001, "10_50": 0.00038, "gt50": 0.00012}, "target": {"priority_p50": 0.006, "tip_p50": 0.0011, "block_index_p50": 673}},
+    "opportunity_rates_per_hour": {"all_creates": 1114, "good_creator_launches": 157, "good_creator_dev2_10": 138, "hot_wallet_triggers": 1328, "hot_q_ge2_V_le20": 139, "anonymous_q_ge3_V_le20_crowded": 40}
+  },
+  "risk_and_capital": {
+    "provenance": "design informed by target throughput",
+    "max_open_positions": 8,
+    "max_open_exposure_fraction_of_bankroll": 0.30,
+    "max_position_fraction_of_bankroll": 0.05,
+    "hourly_loss_stop_fraction": 0.05,
+    "pause_after_loss_stop_minutes": 30,
+    "landing_health_kill_switch": "if fewer than 25% of the last 50 fee-lane intents landed, disable fee lanes (fee burn) until the next hour",
+    "signal_demotion": "3 consecutive losing positions on one wallet -> demote one grade; 5 -> blacklist for 24 h",
+    "treasury_sweep": "sweep above a working balance floor (target kept 90 SOL working, swept 499 SOL in 48 h)",
+    "target_reference": "at most 12 concurrent open positions and 56 SOL open on a 73-110 SOL working balance; 19-86 entries per hour"
+  },
+
+  "validation_plan": {
+    "provenance": "design",
+    "replay": "LaserStream backfill (24 h) of all pump bonding-curve accounts and transactions -> rebuild per-mint event streams -> for every graded-wallet event compute the follow-through distribution F(t) at 1, 3, 5, 10 slots -> calibrate p, F_up, F_down per grade and the tau failure rates",
+    "paper_mode": "run the full engine with tier-0 input and simulated fills at (slot, txi + k) for k in {20, 100, 400} to bound the latency sensitivity; the target's fills sat at txi +27/+93/+379 (p10/p50/p90) after the create",
+    "go_live_gates": ["paper net per position >= +0.15 SOL at 1.8 SOL over >= 500 positions", "fee burn <= 10% of gross", "same-slot landing >= 80% on T1 when tier 0 covers the slot"],
+    "metrics_to_log_per_intent": ["trigger type and wallet grade", "tier of the trigger frame", "V, V', buys_ahead, tau", "bid, lane winner, txi delta from trigger", "fill price, G behind, quick chunk", "every chunk with price_x, net flow, reason", "net PnL and cost breakdown"]
+  },
+
+  "open_items_to_settle_before_production": {
+    "pump_fun": [
+      "live fee schedule: read the fee config / global accounts and confirm the tier boundaries; the 95 + 30 bps in this spec are what applied in the window",
+      "create_v2 instruction layout and the dev-buy bundling (91% of tracked launches had the creator's buy in the create transaction)",
+      "fee_recipient rotation and the creator_vault / cashback accounts required by buy_exact_sol_in and sell (docs/idls has the IDLs)",
+      "Token-2022 extension set on new mints (why the seeded account needs 182 bytes) and whether legacy mints still appear",
+      "mayhem-mode semantics (offset 81) and the MAyhSmz autotrader's behaviour on those coins",
+      "USDC-quoted curves (offset 83) if you want them: buy_exact_quote_in_v2 / sell_v2 and the GsaJ3 0x1f route",
+      "graduation handoff: PumpSwap pool derivation and the 0x09 sell route for positions that graduate mid-hold"
+    ],
+    "infrastructure": [
+      "Helius Professional plan (Preconfirmations), LaserStream region nearest the VPS, Sender regional endpoint nearest the VPS",
+      "measure preconfirmation slot coverage over 24 h before relying on T1",
+      "node1 relay access (its accounts are public; its API is not documented in this repo)",
+      "Jito bundle access for the backrun lane",
+      "durable nonce accounts: create 8 and fund rent"
+    ],
+    "from_you": [
+      "starting bankroll and the per-position cap you are comfortable with (the Kelly caps above assume 100 SOL)",
+      "whether to trade mayhem-mode and USDC-quoted curves at all",
+      "whether you can source a validator-side or relay-side pending-transaction tap; without it, Preconfirmations is the earliest feed and the whale back-run economics of the target will not fully transfer"
+    ]
+  }
+}

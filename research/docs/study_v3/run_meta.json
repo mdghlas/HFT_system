@@ -1,0 +1,443 @@
+{
+ "counts": [
+  {
+   "window": 443300000,
+   "create_records": 1222,
+   "creates_unique": 1222,
+   "hi": 443308969,
+   "creates_in_range_lo_hi": 1221,
+   "creates_valid_rows": 865,
+   "creates_mayhem": 297,
+   "creates_no_trades": 27,
+   "creates_no_reserves": 24,
+   "creates_dev_buy": 832,
+   "rows_C": 865,
+   "rows_W": 4726,
+   "wallet_pool": 11380,
+   "trades": 128454,
+   "mints": 3127,
+   "mints_broken": 114,
+   "broken_trade_records": 2822,
+   "trades_dropped_broken": 6374,
+   "w_mints_dropped_broken": 114,
+   "seconds": 19.8
+  },
+  {
+   "window": 443390000,
+   "create_records": 703,
+   "creates_unique": 703,
+   "hi": 443398969,
+   "creates_in_range_lo_hi": 702,
+   "creates_valid_rows": 511,
+   "creates_mayhem": 154,
+   "creates_no_trades": 24,
+   "creates_no_reserves": 10,
+   "creates_dev_buy": 487,
+   "rows_C": 511,
+   "rows_W": 3492,
+   "wallet_pool": 7730,
+   "trades": 97340,
+   "mints": 2119,
+   "mints_broken": 86,
+   "broken_trade_records": 2896,
+   "trades_dropped_broken": 8537,
+   "w_mints_dropped_broken": 86,
+   "seconds": 14.0
+  },
+  {
+   "window": 443480000,
+   "create_records": 1571,
+   "creates_unique": 1571,
+   "hi": 443488969,
+   "creates_in_range_lo_hi": 1565,
+   "creates_valid_rows": 1099,
+   "creates_mayhem": 278,
+   "creates_no_trades": 152,
+   "creates_no_reserves": 27,
+   "creates_dev_buy": 1039,
+   "rows_C": 1099,
+   "rows_W": 6140,
+   "wallet_pool": 12878,
+   "trades": 166589,
+   "mints": 3368,
+   "mints_broken": 96,
+   "broken_trade_records": 3532,
+   "trades_dropped_broken": 9212,
+   "w_mints_dropped_broken": 96,
+   "seconds": 25.7
+  },
+  {
+   "window": 443570000,
+   "create_records": 1330,
+   "creates_unique": 1330,
+   "hi": 443578969,
+   "creates_in_range_lo_hi": 1323,
+   "creates_valid_rows": 861,
+   "creates_mayhem": 278,
+   "creates_no_trades": 118,
+   "creates_no_reserves": 50,
+   "creates_dev_buy": 711,
+   "rows_C": 861,
+   "rows_W": 5103,
+   "wallet_pool": 11238,
+   "trades": 146816,
+   "mints": 2854,
+   "mints_broken": 169,
+   "broken_trade_records": 4916,
+   "trades_dropped_broken": 39587,
+   "w_mints_dropped_broken": 169,
+   "seconds": 21.6
+  },
+  {
+   "window": 443660000,
+   "create_records": 463,
+   "creates_unique": 463,
+   "hi": 443668969,
+   "creates_in_range_lo_hi": 462,
+   "creates_valid_rows": 336,
+   "creates_mayhem": 106,
+   "creates_no_trades": 17,
+   "creates_no_reserves": 1,
+   "creates_dev_buy": 324,
+   "rows_C": 336,
+   "rows_W": 1454,
+   "wallet_pool": 3752,
+   "trades": 36176,
+   "mints": 1527,
+   "mints_broken": 21,
+   "broken_trade_records": 793,
+   "trades_dropped_broken": 1585,
+   "w_mints_dropped_broken": 21,
+   "seconds": 6.2
+  },
+  {
+   "window": 443750000,
+   "create_records": 1396,
+   "creates_unique": 1396,
+   "hi": 443758969,
+   "creates_in_range_lo_hi": 1392,
+   "creates_valid_rows": 942,
+   "creates_mayhem": 367,
+   "creates_no_trades": 54,
+   "creates_no_reserves": 24,
+   "creates_dev_buy": 895,
+   "rows_C": 942,
+   "rows_W": 6002,
+   "wallet_pool": 12781,
+   "trades": 163710,
+   "mints": 3121,
+   "mints_broken": 122,
+   "broken_trade_records": 11458,
+   "trades_dropped_broken": 19797,
+   "w_mints_dropped_broken": 122,
+   "seconds": 25.6
+  }
+ ],
+ "totals": {
+  "create_records": 6685,
+  "creates_in_range_lo_hi": 6665,
+  "creates_valid_rows": 4614,
+  "creates_mayhem": 1480,
+  "creates_no_trades": 392,
+  "creates_no_reserves": 136,
+  "creates_dev_buy": 4288,
+  "rows_C": 4614,
+  "rows_W": 26917,
+  "wallet_pool": 59759,
+  "trades": 739085,
+  "mints": 16116,
+  "mints_broken": 608,
+  "broken_trade_records": 26417,
+  "trades_dropped_broken": 85092,
+  "w_mints_dropped_broken": 608
+ },
+ "sanity": {
+  "n": 2799,
+  "mean": 0.0059,
+  "win_rate": 0.2369,
+  "expected": {
+   "n": 2799,
+   "mean": 0.0059,
+   "win": 0.2369
+  }
+ },
+ "fixes_applied": [
+  "1a data hygiene: mints with any trade record carrying vs == 0, or q == 0 while t > 0, dropped from both lanes (mints_broken, creates_no_reserves, w_mints_dropped_broken in the counts)",
+  "1b creates with no trade in the window produce no row, enter no table and no creator history (creates_no_trades)",
+  "1c valid range hi = lo + 8999 - max(H, RUG) = lo + 8969, so the 30-slot rug window is never truncated",
+  "2 lane W age dimension (all / ge1 / 0 / 1-300 / >300 / unknown) on main (EVERY size cut and every hot flag), active_sub, alt_quiet, timing and exits_comparison; the lane W headline and the W.1 / W.2 readings are at age >= 1 with no all-ages fallback, age 0 reported separately as lane C's side-wallet population",
+  "3 detector without look-ahead: the sells-with-lead rule is off in the fill-time detector and kept only as hindsight (side_n_hind, last_aff_hind); the contiguous-run flag applies only inside the 8 candidates; the exclusion is per wallet; both documented",
+  "4a the simulator prices our own impact on the constant product: K = vs_end_k x vt_end_k, vs_live = vs_end_k + s_net - out_gross, vt_live = K // vs_live for px, the peak and sell()",
+  "4b flowx_t1 lags every decision by one slot, including the no-flow exit (s + 2) and the quick chunk (s + 1)",
+  "4c costfirst_a50: in the covered phase the bag exits only on 0.85 x peak, a lead sell >= 0.5 SOL or k = 15 (no net-flow exit)",
+  "4d harvest family renamed flowx_harvest_a25/a50/a75 and a pure harvest_a25/a50/a75 added (fill-slot alpha x G trim, no no-flow exit)",
+  "4e flowx_rel added (quick chunk at G >= 0.5 S, immediate exit at G < 0.25 S)",
+  "4f flows carried in integer lamports (buys_lam_k, sells_lam_k, net_lam_k, lead_sell_lam_k, creator_sell_lam_k, G_lam, F5_lam) and every flow test in the simulator reads the integer net",
+  "4g dev_bucket '0' means no dev buy; a separate 'dust' bucket for dev buys under 0.001 SOL",
+  "4h prior_rug_rate counts a prior launch only when s_prior + 30 < s (prior_rug_n records how many)",
+  "4i lane C timing groups carry n",
+  "4j tip sensitivity drops the costfirst column and reports the win rate under the shifted values",
+  "4k position 0 (the fill directly behind the lead, ahead of the side wallets - the old study's '+1') added to every table, to C.1, to the new C.8 decomposition and to the headline",
+  "5 the three contradictory readings replaced: every reading is now generated from the table it sits under, and the position decomposition, the late / end-of-slot identity and the size 1 = size 2 flowx tree are stated",
+  "6 exit_variants.py reads the integer net fields, adds hold_5 / hold_6 with the lead-sell exit and with the 0.85 stop, and runs at sizes 1/2/3 x positions 0/1/2",
+  "7 run_meta.json carries this list, study_v3.json's definitions name every change, STUDY_V3_RESULTS.md keeps the deviations section",
+  "8a (2026-09-09, second pass) the lane W age sub-tables are built for every cut and every hot flag, not only ge1/ge2/ge3 x all/hot: W.2's table and its reading read the `ge1` key with NO all-ages fallback, so the size-bucket rows of a table headed 'age >= 1' are age >= 1 and the rows of one table partition again (before the fix, quiet 1-2 printed n=5882 / +0.024 all ages under that heading against n=4920 / +0.018 at age >= 1). active_sub, alt_quiet, timing and exits_comparison carry all six age keys, which is what fixes_applied[3] claims",
+  "8b the C.6 and W.7 readings no longer name flowx_t1 among the fill-slot rules that collapse to the flip at `late`: fix 4b lags its no-flow exit to s + 2, and flowx_t1 differs from the flip on 15,043 of the 31,531 rows at `late`",
+  "8c the C.1 reading says flowx takes the same DECISIONS at 1 and 2 SOL (the C.6 wording), not that it is identical - the per-SOL results differ through the fill price and the per-SOL tip, as the table above it shows",
+  "8d definitions.flowx_rel corrected: at S = 2 SOL flowx_rel's thresholds coincide with flowx's on BOTH sides, so the size-2 column is the same policy and not an independent entry; at S = 1 it is looser on both, and only at S = 3 stricter on the exit",
+  "8e C.3 reports a label-permutation baseline beside the creator counts (200 shuffles of the same flip values across the same launch counts, seed 1) and drops the causal claim; the observed counts sit at the null median, so no creator-level persistence is detectable at this sample size. exit_variants.py's per-creator reading carries the same baseline",
+  "8f the C.0 look-ahead sentence no longer rests on two equal medians: it reports the mean extra affiliated buys the hindsight rule adds and the share of rows whose last affiliated index moves",
+  "8g exit_variants.py's hold_curve, lane_W_hot_by_G and lane_W_cold_by_G apply the age >= 1 filter that every other lane W table in that file already applied, so one label no longer carries two populations (lane W hot x active >= 2 SOL was n=812 / flip +0.083 in the curve against n=494 / +0.114 in Finding 1)",
+  "8h exit_variants.py's 'best policy' is no longer a bare argmax over 42 policies: every best line carries the paired margin over the runner-up and the number of policies not separated from the winner at one standard error",
+  "9a (2026-09-09, third pass) definitions.flowx_rel no longer says flowx_rel is stricter than flowx on BOTH sides at S = 3 SOL: at 3 SOL the quick-chunk thresholds are identical (0.5 x 3 = 1.5 SOL = max(0.5 S, 1 SOL)) and only the immediate exit is stricter (0.75 against 0.5 SOL), which is what fixes_applied[8d] already said - the definitions block asserted the opposite of the change log about the same policy",
+  "9b C.8's cross-study mapping corrected: position k >= 1 starts behind the LAST affiliated buy, so when the detector flags nothing position 1 IS position 0 - the old study's '+1' - and the position-1 column is a mixture of two depths (51% of the dev-buy >= 0.3 group, 70% of lane C). The reading now states the mixture and only position 0 is offered as a comparable depth",
+  "9c the position decomposition carries a last_aff == 0 / last_aff >= 1 (no run / run) split for the all, dev buy >= 0.3 and good groups, in the C.8 table and in its reading, because the position-0 'creation edge' is not a property of the population: it is worth an order of magnitude more on the launches that HAVE a contiguous affiliated run - the launches where position 0 must be won from that run - than on the ones that do not. The reading now calls it an auction price and restates SIGNAL_STUDY_AND_EXECUTION.md's reachability caveat",
+  "9d every generated reading tags a cell below 30 rows as PROVISIONAL and _rank drops such cells, so no enumerated ranking is decided by fewer than 30 rows (the W.2 reading was enumerating cells down to n = 3 as results); exit_variants.py's headline lines carry the same tag",
+  "9e the lane W >= 2 / >= 3 SOL cuts are taken on size_bucket (computed from the raw trigger size) instead of the 6-decimal-rounded q, so the W.0 / W.2 size buckets partition again and this file publishes the same '>= 3 SOL' population as exit_variants.py, which always cut on size_bucket (one row differed: a trigger just under 3.0 SOL whose q rounds to 3.0)",
+  "9f the sims are compacted as float64 (array('d')) instead of float32 in both study_v3.py and exit_variants.py, so a table cell is the mean of the values the row file actually stores",
+  "9g C.4's reading no longer attributes the +0.009 -> +0.129 move on the no-dev-buy bucket to the dust split: the pre-fix bucket did not contain the dust buys, and on this run's population the same old rule already gives +0.126 - the jump is fix 1's data hygiene",
+  "9h the C.3 permutation-null sentence is built once for the two thresholds instead of joining two fully formed clauses, which printed the same verdict twice",
+  "9i exit_variants.py prints the hold curve for lane_W_all_ge2 (the pooled lane W >= 2 SOL population, the largest lane W group in the study and the one curve where NO horizon beats the flip), which was computed but never emitted, and Finding 2 cites it",
+  "9j run_meta.json and STUDY_V3_RESULTS.md carry a fix_impact table: the pre-fix and post-fix value of a fixed set of headline cells, so a reader can see that lane C's headline moved by 2-4x between the two runs of the same script",
+  "9k exit_variants.json definitions.best_guard counts the advice policies live instead of the stale '~42'",
+  "8i run_meta.json's self_checks and runtime_seconds_breakdown are GENERATED by study_v3.py (write_run_meta) and exit_variants.py, so rerunning the documented reproduce command no longer deletes them; the two figures the shipped rows cannot reproduce are frozen in SELF_CHECKS_FROZEN with their provenance"
+ ],
+ "runtime_seconds": 113.2,
+ "fix_impact": {
+  "note": "fix 9j: the pre-fix column is the same script's run before fixes 1..8 (frozen from that run's study_v3.json); the post-fix column is recomputed from this run's tables. Position 0 has no pre-fix entry because fix 4k created it, and the lane W rows are compared at ALL ages because the pre-fix run had no age dimension (fix 2). Read it as: the fix pass moved lane C's headline by 2-4x on nearly the same launches, so a figure quoted from the pre-fix run is not this run's.",
+  "pre_source": "scratchpad/pre_fix_outputs/study_v3.json (the same script before fixes 1..8)",
+  "cells": [
+   {
+    "cell": "rows: lane C launches",
+    "pre_n": 5143,
+    "post_n": 4614,
+    "pre_mean": null,
+    "post_mean": null,
+    "delta_n": -529
+   },
+   {
+    "cell": "rows: lane W triggers",
+    "pre_n": 29975,
+    "post_n": 26917,
+    "pre_mean": null,
+    "post_mean": null,
+    "delta_n": -3058
+   },
+   {
+    "cell": "lane C, all classes, 1 SOL, position 1, flip",
+    "pre_n": 5143,
+    "post_n": 4614,
+    "pre_mean": 0.0054,
+    "post_mean": 0.0209,
+    "delta_mean": 0.0155,
+    "ratio": 3.87,
+    "delta_n": -529
+   },
+   {
+    "cell": "lane C, all classes, 1 SOL, position 1, hold5",
+    "pre_n": 5143,
+    "post_n": 4614,
+    "pre_mean": 0.0212,
+    "post_mean": 0.0343,
+    "delta_mean": 0.0131,
+    "ratio": 1.62,
+    "delta_n": -529
+   },
+   {
+    "cell": "lane C, class good, 1 SOL, position 1, flip",
+    "pre_n": 584,
+    "post_n": 576,
+    "pre_mean": 0.0595,
+    "post_mean": 0.1117,
+    "delta_mean": 0.0522,
+    "ratio": 1.88,
+    "delta_n": -8
+   },
+   {
+    "cell": "lane C, class good, 1 SOL, position 1, hold5",
+    "pre_n": 584,
+    "post_n": 576,
+    "pre_mean": 0.1004,
+    "post_mean": 0.1418,
+    "delta_mean": 0.0414,
+    "ratio": 1.41,
+    "delta_n": -8
+   },
+   {
+    "cell": "lane C, class unknown, 1 SOL, position 1, flip",
+    "pre_n": 2540,
+    "post_n": 2164,
+    "pre_mean": 0.0083,
+    "post_mean": 0.0244,
+    "delta_mean": 0.0161,
+    "ratio": 2.94,
+    "delta_n": -376
+   },
+   {
+    "cell": "lane C, class bad, 1 SOL, position 1, flip",
+    "pre_n": 1857,
+    "post_n": 1679,
+    "pre_mean": -0.0165,
+    "post_mean": -0.0161,
+    "delta_mean": 0.0004,
+    "ratio": 0.98,
+    "delta_n": -178
+   },
+   {
+    "cell": "lane C, dev bucket '0', 1 SOL, position 1, flip",
+    "pre_n": 794,
+    "post_n": 326,
+    "pre_mean": 0.0086,
+    "post_mean": 0.129,
+    "delta_mean": 0.1204,
+    "ratio": 15.0,
+    "delta_n": -468
+   },
+   {
+    "cell": "lane W, quiet, >= 2 SOL, all ages, position 1, flip",
+    "pre_n": 1930,
+    "post_n": 1757,
+    "pre_mean": 0.0241,
+    "post_mean": 0.0345,
+    "delta_mean": 0.0104,
+    "ratio": 1.43,
+    "delta_n": -173
+   },
+   {
+    "cell": "lane W, quiet x hot, >= 2 SOL, all ages, position 1, flip",
+    "pre_n": 335,
+    "post_n": 304,
+    "pre_mean": 0.0659,
+    "post_mean": 0.0754,
+    "delta_mean": 0.0095,
+    "ratio": 1.14,
+    "delta_n": -31
+   },
+   {
+    "cell": "lane W, active, >= 2 SOL, all ages, position 1, flip",
+    "pre_n": 5091,
+    "post_n": 4522,
+    "pre_mean": 0.0308,
+    "post_mean": 0.0473,
+    "delta_mean": 0.0165,
+    "ratio": 1.54,
+    "delta_n": -569
+   },
+   {
+    "cell": "lane W, active x hot, >= 2 SOL, all ages, position 1, flip",
+    "pre_n": 924,
+    "post_n": 812,
+    "pre_mean": 0.0653,
+    "post_mean": 0.083,
+    "delta_mean": 0.0177,
+    "ratio": 1.27,
+    "delta_n": -112
+   }
+  ]
+ },
+ "self_checks": {
+  "i_exit_measure_sanity": {
+   "n": 2799,
+   "mean": 0.0059,
+   "win_rate": 0.2369,
+   "expected": {
+    "n": 2799,
+    "mean": 0.0059,
+    "win": 0.2369
+   },
+   "exact": true,
+   "note": "exit_measure.py's dev triggers (dev buy >= 0.3 SOL) at its floor-1 fill under flip at 1 SOL, with its own detector (sells-with-lead rule on, contiguous run extended past the 8 candidates), its frozen sell arithmetic (flip_legacy) and its unfiltered population"
+  },
+  "ii_old_plus1_at_position_0": {
+   "old_study_figure": 0.2248,
+   "population": "lane C launches with a dev buy >= 0.3 SOL (SIGNAL_STUDY_AND_EXECUTION.md section 4, n = 2,802)",
+   "old_arithmetic_old_population": {
+    "n": 2766,
+    "mean": 0.2248,
+    "win": 0.6081,
+    "source": "the pre-hygiene run (before fixes 1a / 1b), measured with the old sell arithmetic on lane C launches with a dev buy >= 0.3 SOL; not reproducible from rows_v3.jsonl.gz, whose population already has the decoder-broken mints and the trade-less creates removed - reproducing it needs a rerun of study_v3.py with the hygiene of fix 1 disabled",
+    "reproducible_from_shipped_rows": false
+   },
+   "old_arithmetic_after_data_hygiene": {
+    "n": 2708,
+    "mean": 0.2232,
+    "win": 0.6086,
+    "source": "flip_legacy (the pre-4a sell arithmetic) at position 0 on this run's population; flip_legacy is computed inside process_window for the sanity block only and is not a stored policy, so it is not recomputed here",
+    "reproducible_from_shipped_rows": false
+   },
+   "new_arithmetic_after_data_hygiene": {
+    "n": 2708,
+    "mean": 0.2128,
+    "win": 0.6078
+   },
+   "any_dev_buy_new": {
+    "n": 4288,
+    "mean": 0.166,
+    "win": 0.4139
+   },
+   "note": "the old '+1' reproduces at +0.2248 under the pre-fix sell arithmetic and population; data hygiene costs 0.0016 and the constant-product pricing fix (4a) costs 0.0104. The two 'old arithmetic' lines are frozen with their provenance because flip_legacy is not a stored policy and the pre-hygiene population no longer exists in the rows; the two 'new' lines are recomputed from rows_v3.jsonl.gz on every run"
+  },
+  "iii_row_resimulation": {
+   "rows": 200,
+   "comparisons": 15096,
+   "policies": [
+    "flip",
+    "hold5",
+    "flowx",
+    "harvest_a50"
+   ],
+   "max_abs_deviation_raw": 5e-06,
+   "max_abs_deviation_after_5dp_rounding": 0.0,
+   "source": "re-simulated from the row vectors alone at every size and position; exit_variants.py runs the same check live on every run and writes it into self_checks.exit_variants_reproduction",
+   "reproducible_from_shipped_rows": true
+  },
+  "iv_cells": {
+   "cells_scanned": 92833,
+   "cells_with_n_0": 0,
+   "capture_above_1": 0,
+   "note": "every cell of study_v3.json's generated tables; empty groups are not written at all, and capture is <= 1 everywhere (it is negative where a cell's mean is negative). exit_variants.json's cells are counted by exit_variants.py into the same block"
+  },
+  "exit_variants_reproduction": {
+   "rows": 200,
+   "comparisons": 12600,
+   "seed": 42,
+   "passed": true,
+   "max_abs_deviation_raw": {
+    "flip": 4.996e-06,
+    "hold5": 4.985e-06,
+    "flowx": 4.981e-06,
+    "harvest_a50": 4.999e-06,
+    "flowx_harvest_a50": 4.999e-06,
+    "flowx_rel": 4.981e-06,
+    "costfirst_a50": 4.999e-06
+   },
+   "max_abs_deviation_after_5dp_rounding": {
+    "flip": 0.0,
+    "hold5": 0.0,
+    "flowx": 0.0,
+    "harvest_a50": 0.0,
+    "flowx_harvest_a50": 0.0,
+    "flowx_rel": 0.0,
+    "costfirst_a50": 0.0
+   },
+   "full_pass": {
+    "n": 31531,
+    "hold_5_vs_hold5_mismatches": 0,
+    "hold_10_vs_hold10_mismatches": 0,
+    "max_dev": 5e-06
+   },
+   "cells": {
+    "cells_scanned": 20015,
+    "cells_with_n_0": 0,
+    "capture_above_1": 0
+   },
+   "note": "generated by exit_variants.py on every run (fix 8i); `cells` counts exit_variants.json's own cells, study_v3.json's are in iv_cells"
+  }
+ },
+ "runtime_seconds_breakdown": {
+  "rows": 113.2,
+  "tables": 63.9,
+  "total_regeneration": 352.0,
+  "exit_variants": 174.9
+ }
+}

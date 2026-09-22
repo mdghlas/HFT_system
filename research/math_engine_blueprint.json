@@ -1,0 +1,5359 @@
+{
+ "_meta": {
+  "target_wallet": "2CQgjcdNEo7WtbQLpJTAVcC3Ga61pNvRDTgP5grzctFG",
+  "window_utc": "2026-09-01T00:00:00Z .. 2026-09-02T23:59:59Z",
+  "window_slots": [
+   443282098,
+   443828401
+  ],
+  "dataset": "45,631 transactions referencing the wallet (38,128 wallet-paid), 2,200 positions, 2,200 per-token global replays (every tx on the mint from 3 slots before entry to 12 slots after exit, with block index), creation tx of all 3,930 attempted mints, 546,304 slot leaders, router program disassembly",
+  "units": "lamports unless the key says _sol; slots are ~400 ms; txi = transaction index inside the block",
+  "confidence_legend": "proven = exact on the full dataset / disassembly; strong = consistent across all tested cases; inferred = best explanation (accuracy given); do_not_rely = weak or unexplained",
+  "companion_files": [
+   "ANALYSIS_REPORT.md",
+   "docs/verified/target_system.json"
+  ],
+  "generated": "2026-09-06",
+  "critic_open_gaps": [
+   "no slot-congestion regression (only hour-of-day and competitor-fee tests)",
+   "no continuous cross-slot competitor p50/p75/p99 table (entry-slot medians only)",
+   "no virtual-reserve-shift table per bucket",
+   "USDC-curve rules unanswerable (1 mint)",
+   "origin of the follow list unknown; per-wallet config table (size, slippage, ladder) not derived",
+   "pre-landing feed vendor unidentifiable from chain data",
+   "nonce-lane fan-out unobservable (losers rejected pre-execution)"
+  ]
+ },
+ "programs_and_accounts": {
+  "custom_router": "3hGfVcg87NiS7W1za5fFY35EgB1WfCLoikJki57UjxTA",
+  "custom_router_sibling_usdc_build": "GsaJ3CwKWKHFkN8cSzrzEQ48B4CumHNhjTgGnKVju3eU = the SAME compiled binary (byte-identical in every ELF section) deployed under a second program id / upgrade authority; used for 0x1f and USDC-quoted 0x09 sells. One program suffices for a copycat.",
+  "pump_bonding_curve": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+  "pump_amm": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+  "pump_fee_program": "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+  "lighthouse": "L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95",
+  "durable_nonce_accounts": [
+   "B6hb9TFcRkM873EueXBVmKRu5nDuBvaMkLY5q5PQfMoi",
+   "59YRdATerESghxAzt1sj13mwkknrkC9X6UQUfWCZqyoC",
+   "C6LciTeT8gGcw4jByfwPM89Rfpa5jaKzvgqjBgw39ykY",
+   "BqA2ayyTY2VkjiSM6urtYETn6vtjRRnZiRJp3bMfyPfs"
+  ],
+  "nonce_roles": {
+   "B6hb9TFcRkM873EueXBVmKRu5nDuBvaMkLY5q5PQfMoi": "Engine A direct buys (3159) +1 0x1c",
+   "59YRdATerESghxAzt1sj13mwkknrkC9X6UQUfWCZqyoC": "Engine B direct (759) + 0x0e (364) + 0x1e",
+   "C6LciTeT8gGcw4jByfwPM89Rfpa5jaKzvgqjBgw39ykY": "Engine B direct (731) + 0x0e (375) + 0x1e",
+   "BqA2ayyTY2VkjiSM6urtYETn6vtjRRnZiRJp3bMfyPfs": "sells: 0x07 970, 0x09 30, 0x1f 2"
+  },
+  "treasury_sweep_destinations": {
+   "9BhkaAybG824w5Hk2A1Np22ZwYN74f6kisJtLEK9C6Ns": "main (463 SOL / 35 sweeps of ~11.6 SOL)",
+   "GBXnrHXZENJZrpCHjSX177XR78e9Pmjmawp2ZukiJcv6": "21 SOL / 46 sweeps",
+   "3UEJbmddD8zWDKUKZQieGQwTEXrHhyy3MXbsNk6pZFnq": "15 SOL / 32 sweeps"
+  },
+  "working_balance_floor_sol": 90,
+  "bonding_curve_account_layout_for_grpc": {
+   "discriminator": "17b7f83760d8ac60",
+   "offsets": {
+    "virtual_token_reserves": 8,
+    "virtual_sol_reserves": 16,
+    "real_token_reserves": 24,
+    "real_sol_reserves": 32,
+    "token_total_supply": 40,
+    "complete_bool": 48,
+    "creator_pubkey": 49,
+    "is_mayhem_mode": 81,
+    "is_cashback_coin": 82,
+    "quote_mint": 83
+   },
+   "price_lamports_per_raw_token": "virtual_sol_reserves / virtual_token_reserves",
+   "completion_pct": "real_sol_reserves / 85e9 * 100 (approx.)"
+  },
+  "pump_math": {
+   "pump_buy_price": "floor(vsol*vtok/(vtok-amount)) + 1 - vsol",
+   "router_exact_in_amount": "min(vtok - floor(vsol*vtok/(vsol+sol_in)) - 1, real_token_reserves)",
+   "router_max_sol_cost": "sol_in + sol_in/50",
+   "pump_fee_on_top_bps": {
+    "protocol": 95,
+    "creator_or_cashback": [
+     0,
+     30
+    ]
+   },
+   "router_total_paid_ratio": 1.0125,
+   "direct_buy_exact_sol_in_event_sol": "spendable/(1+(95+creator_bps)/10000)",
+   "amm_router_quote_net": "quote_in*10000/10025",
+   "curve_account_parse": {
+    "offset": 8,
+    "len": 75,
+    "fields": [
+     "virtual_token_reserves u64",
+     "virtual_sol_reserves u64",
+     "real_token_reserves u64",
+     "real_sol_reserves u64",
+     "token_total_supply u64",
+     "complete bool",
+     "creator [32]",
+     "is_mayhem_mode u8",
+     "is_cashback_enabled u8"
+    ]
+   },
+   "token_account_amount_offset": 64
+  },
+  "pump_fees_bps": {
+   "protocol": 95,
+   "creator_or_cashback": [
+    0,
+    30
+   ],
+   "note": "fees are on top of sol_in for router buys (total paid = 1.0125 x sol_in); direct buy_exact_sol_in spendable is fee-inclusive (3.0 SOL -> 2.963 into the curve)"
+  },
+  "treasury_sweep_rule": "only 9Bhka… is balance-restoring: once the wallet exceeds ~96-100 SOL it receives (balance - 90 SOL) (35 sweeps, post p50 89.9998); GBXn…/3UEJ… receive small irregular amounts (p50 0.25-0.32 SOL, 36 SOL total). Sweep txs tip 100,000 lamports to Jito; the 100,000 node1 tips belong to standalone CloseAccount txs."
+ },
+ "strategy_classification": {
+  "definition": "SLOT_0_CREATION_SNIPE = entry lands in the same slot as the token's create; VOLUME_IMPULSE_CUT_IN = entry on an existing bonding curve (renamed WALLET_FOLLOW_CUT_IN below because the trigger is a tracked wallet, not anonymous volume); AMM = PumpSwap pool entry",
+  "buckets": {
+   "SLOT0": {
+    "n": 1328,
+    "pnl_wallet_sol": 340.829275,
+    "pnl_gross_sol": 699.858846,
+    "win_rate": 0.45256,
+    "entry_size_hist_sol": {
+     "1.78": 256,
+     "1.19": 231,
+     "1.8": 219,
+     "1.2": 157,
+     "2.96": 146,
+     "3.0": 119,
+     "4.15": 37,
+     "4.2": 20,
+     "7.0": 20,
+     "6.91": 17,
+     "5.93": 16,
+     "1.48": 16
+    },
+    "route_hist": {
+     "CUSTOM|buy|14": 580,
+     "DIRECT|buy_exact_sol_in|None": 748
+    },
+    "hold_slots_p10_p50_p90": [
+     3.0,
+     10.0,
+     41.0
+    ]
+   },
+   "CUTIN": {
+    "n": 800,
+    "pnl_wallet_sol": 182.708874,
+    "pnl_gross_sol": 412.781465,
+    "win_rate": 0.54875,
+    "entry_size_hist_sol": {
+     "2.96": 234,
+     "1.98": 173,
+     "1.8": 52,
+     "3.46": 45,
+     "1.2": 43,
+     "2.47": 41,
+     "3.95": 40,
+     "3.0": 28,
+     "1.19": 19,
+     "4.25": 19,
+     "4.44": 18,
+     "1.78": 18
+    },
+    "route_hist": {
+     "DIRECT|buy_exact_sol_in|None": 645,
+     "CUSTOM|buy|28": 17,
+     "CUSTOM|buy|14": 137,
+     "CUSTOM|buy_v2|30": 1
+    },
+    "hold_slots_p10_p50_p90": [
+     6.0,
+     49.0,
+     109.8
+    ]
+   },
+   "AMM": {
+    "n": 72,
+    "pnl_wallet_sol": -8.382094,
+    "pnl_gross_sol": 31.729747,
+    "win_rate": 0.0,
+    "entry_size_hist_sol": {
+     "3.0": 32,
+     "2.5": 6,
+     "4.0": 5,
+     "6.0": 5,
+     "4.3": 4,
+     "8.0": 4,
+     "2.0": 3,
+     "3.5": 3,
+     "2.6": 1,
+     "7.0": 1,
+     "30.0": 1,
+     "50.0": 1
+    },
+    "route_hist": {
+     "DIRECT|buy_exact_quote_in|None": 72
+    },
+    "hold_slots_p10_p50_p90": [
+     33.1,
+     57.0,
+     79.9
+    ]
+   }
+  },
+  "totals": {
+   "positions": 2200,
+   "closed": 2199,
+   "pnl_wallet_sol_positions": 515.156055,
+   "pnl_gross_event_sol": 1144.370058,
+   "win_rate": 0.472942,
+   "hold_slots_p10_p50_p90": [
+    5.0,
+    16.0,
+    74.0
+   ]
+  },
+  "wallet_level_48h_lamports": {
+   "net_result_before_sweeps": 503772257169,
+   "swept_to_treasury": 499212165878,
+   "balance_start": 88497688057,
+   "balance_end": 93057779348,
+   "by_category": {
+    "trade_BUY_OK": {
+     "n": 2449,
+     "fee": 99751741321,
+     "tips": 141340819665,
+     "sol_delta": -6231567388526,
+     "prio": 99739496321
+    },
+    "trade_SELL_OK": {
+     "n": 7714,
+     "fee": 463108500,
+     "tips": 4943090000,
+     "sol_delta": 6746059286475,
+     "prio": 424538500
+    },
+    "trade_BUY_FAIL": {
+     "n": 11379,
+     "fee": 155478332948,
+     "tips": 0,
+     "sol_delta": -155478332948,
+     "prio": 155421437948
+    },
+    "trade_SELL_FAIL": {
+     "n": 15608,
+     "fee": 78550000,
+     "tips": 0,
+     "sol_delta": -78550000,
+     "prio": 510000
+    },
+    "bundle_carrier": {
+     "n": 363,
+     "fee": 71114766138,
+     "tips": 0,
+     "sol_delta": -71114766138,
+     "prio": 71112951138
+    },
+    "standalone_close_OK": {
+     "n": 133,
+     "fee": 665000,
+     "tips": 13300000,
+     "sol_delta": 215953842906,
+     "prio": 0
+    },
+    "treasury_sweep": {
+     "n": 113,
+     "fee": 565000,
+     "tips": 11300000,
+     "sol_delta": -499212165878,
+     "prio": 0
+    },
+    "standalone_close_FAIL": {
+     "n": 369,
+     "fee": 1845000,
+     "tips": 0,
+     "sol_delta": -1845000,
+     "prio": 0
+    }
+   }
+  }
+ },
+ "entry_engine": {
+  "signal_model": {
+   "confidence": "proven (wallet identity) / strong (mechanism)",
+   "summary": "Entries are WALLET-FOLLOWING, not anonymous volume detection. The u32 in the ComputeBudget tail is a signal id (470 ids over 2,200 positions); ids map to specific wallets: token creators for creation snipes and whale wallets for cut-ins. 203 creators were sniped >= 2 times (1,391 of 2,200 positions, top creator 70 tokens in 48h); 82 whale wallets are named explicitly in the 0x1c/0x22 router guard (accounts[19]); 364/425 direct-buy positions sharing an id with a 0x1c wallet show that wallet as a pre-entry buyer.",
+   "evidence": {
+    "signal_ids": 470,
+    "multi_token_ids": 256,
+    "same_creator_share_among_multi_token_ids": 0.5,
+    "common_pre_entry_buyer_share": 0.601562,
+    "creators_with_ge2_tokens": 203,
+    "positions_on_repeat_creators": 1391,
+    "whale_wallets_in_router_guard": 82,
+    "direct_positions_with_same_id_whale_as_pre_buyer": {
+     "hit": 364,
+     "of": 425
+    }
+   },
+   "tracked_wallets": {
+    "dev_wallets_top": [
+     {
+      "creator": "6FGsiDL3GAFQ3duWJMakqcjKqC2n69XooYjGU2YpCR5M",
+      "tokens": 70,
+      "slot0": 56,
+      "pnl_sol": -2.411,
+      "also_attempted_not_bought": 10
+     },
+     {
+      "creator": "29yFzeBZgxf5zqrAkKXwgZtQehRf4pL8WbV2nRJikbw8",
+      "tokens": 63,
+      "slot0": 42,
+      "pnl_sol": 11.11,
+      "also_attempted_not_bought": 37
+     },
+     {
+      "creator": "bwamJzztZsepfkteWRChggmXuiiCQvpLqPietdNfSXa",
+      "tokens": 53,
+      "slot0": 1,
+      "pnl_sol": 16.54,
+      "also_attempted_not_bought": 76
+     },
+     {
+      "creator": "D9gQ6RhKEpnobPBUdWY5bPQt2p3zGk3iVz6ChpUi2ArA",
+      "tokens": 52,
+      "slot0": 38,
+      "pnl_sol": 3.502,
+      "also_attempted_not_bought": 17
+     },
+     {
+      "creator": "6gAgy3F1tLxeBWb8UhGEnmXYVRoaz3w1Lzv6APyhfoHk",
+      "tokens": 44,
+      "slot0": 36,
+      "pnl_sol": 3.493,
+      "also_attempted_not_bought": 12
+     },
+     {
+      "creator": "dtrzJPj7yDdvm6eRqBAgxsK2sMJeD9HhBEBB3XMedXy",
+      "tokens": 39,
+      "slot0": 33,
+      "pnl_sol": 0.206,
+      "also_attempted_not_bought": 12
+     },
+     {
+      "creator": "8NJ7Ujpji8uMF2675mqaTSEm2DCbfJA7fiRKtiaqkaLN",
+      "tokens": 38,
+      "slot0": 29,
+      "pnl_sol": 9.228,
+      "also_attempted_not_bought": 28
+     },
+     {
+      "creator": "AcU7BK4Ec6WLx9nxXA4Dtx6E6S2MqCwratn1WjxsX3ae",
+      "tokens": 37,
+      "slot0": 33,
+      "pnl_sol": 0.633,
+      "also_attempted_not_bought": 9
+     },
+     {
+      "creator": "F5XvCe4233m6mHRbkkq2ZsFvqrPAnRrDBExeQy2fwagQ",
+      "tokens": 26,
+      "slot0": 17,
+      "pnl_sol": -7.866,
+      "also_attempted_not_bought": 26
+     },
+     {
+      "creator": "6ePbEvTDFGPembAtY1vwLF4CWbTWKFisUE2G2k53tHHw",
+      "tokens": 25,
+      "slot0": 15,
+      "pnl_sol": 4.161,
+      "also_attempted_not_bought": 12
+     },
+     {
+      "creator": "6ujZxnphRxTqveaQtLAQHFoWz16xhLWZbTijcgZN4fRp",
+      "tokens": 24,
+      "slot0": 15,
+      "pnl_sol": 14.298,
+      "also_attempted_not_bought": 27
+     },
+     {
+      "creator": "ENskGQev2bXPjaCYPV9bUcPLv3635Y18BWzLN95x4soC",
+      "tokens": 24,
+      "slot0": 18,
+      "pnl_sol": 4.83,
+      "also_attempted_not_bought": 19
+     },
+     {
+      "creator": "CzbN6T1gKkKutvuPXcxNmV8FLqzjsDWebWmg9o8e2ZbU",
+      "tokens": 23,
+      "slot0": 16,
+      "pnl_sol": 4.301,
+      "also_attempted_not_bought": 20
+     },
+     {
+      "creator": "8HeDT75s5g4CtCimH5B5nySqCiQhtWii8UnZhxBtFo38",
+      "tokens": 22,
+      "slot0": 17,
+      "pnl_sol": 13.116,
+      "also_attempted_not_bought": 20
+     },
+     {
+      "creator": "7ZAv8MpN4ZucotcpSbj3xmLBwryx4UYJWkygmNUYx5qm",
+      "tokens": 21,
+      "slot0": 19,
+      "pnl_sol": -1.173,
+      "also_attempted_not_bought": 8
+     },
+     {
+      "creator": "B4tWmhfCBLvRYugPcu6bgP36DVweLc457pywc1a3QJju",
+      "tokens": 20,
+      "slot0": 18,
+      "pnl_sol": -1.185,
+      "also_attempted_not_bought": 1
+     },
+     {
+      "creator": "4HXb7ivgvjbHC3TBesmmD9LovH8tmTv9DZsq12GMvEpU",
+      "tokens": 19,
+      "slot0": 16,
+      "pnl_sol": 2.069,
+      "also_attempted_not_bought": 8
+     },
+     {
+      "creator": "GuAKE5EgK7Au7EARH81oHrWjJvvg2Axf9AVNMpt7yEzH",
+      "tokens": 19,
+      "slot0": 18,
+      "pnl_sol": 6.178,
+      "also_attempted_not_bought": 15
+     },
+     {
+      "creator": "Ce8xX6ixypbvDauod3mTGwxowbDpqurpha3rqANpVaTM",
+      "tokens": 18,
+      "slot0": 1,
+      "pnl_sol": -4.415,
+      "also_attempted_not_bought": 13
+     },
+     {
+      "creator": "DRY2uEb6niBnbyN9kUv3HMiDAZKZ4jhjbJDLJv5jna47",
+      "tokens": 16,
+      "slot0": 10,
+      "pnl_sol": 1.299,
+      "also_attempted_not_bought": 5
+     },
+     {
+      "creator": "8AcZBvDXSwayFvAy8sb5ZD3PwqVHbnwNb2F3Fp2pdQmt",
+      "tokens": 15,
+      "slot0": 12,
+      "pnl_sol": 0.381,
+      "also_attempted_not_bought": 1
+     },
+     {
+      "creator": "HF2EGxkKXRhdR93ZN5fY925PpecZDwRfKwhag6mvFMLW",
+      "tokens": 15,
+      "slot0": 11,
+      "pnl_sol": 3.153,
+      "also_attempted_not_bought": 9
+     },
+     {
+      "creator": "4n6XhGZV4itbUwg6yU7xWTqmtH3mzAuQBBD7KK8LFn5s",
+      "tokens": 14,
+      "slot0": 14,
+      "pnl_sol": 2.272,
+      "also_attempted_not_bought": 1
+     },
+     {
+      "creator": "FiwwHe2obYsFoxprUXRWdAgHxMfKwK7ca9YB3g8bmX13",
+      "tokens": 14,
+      "slot0": 8,
+      "pnl_sol": 12.796,
+      "also_attempted_not_bought": 19
+     },
+     {
+      "creator": "BvgE1K46Hd4g5vbeoy1GXfDdvvLZUmELa4WASKjG8skm",
+      "tokens": 13,
+      "slot0": 11,
+      "pnl_sol": -0.411,
+      "also_attempted_not_bought": 7
+     },
+     {
+      "creator": "HXuuXP9ZNn7WGaKKqiAcX5473TeyXb91afB7mKkRvCF8",
+      "tokens": 13,
+      "slot0": 12,
+      "pnl_sol": -1.007,
+      "also_attempted_not_bought": 2
+     },
+     {
+      "creator": "Aqje5DsN4u2PHmQxGF9PKfpsDGwQRCBhWeLKHCFhSMXk",
+      "tokens": 13,
+      "slot0": 8,
+      "pnl_sol": 3.431,
+      "also_attempted_not_bought": 32
+     },
+     {
+      "creator": "C2TFeiRyzzApUxvjrfaXF1RLfad2SfaHvSqGaEPmmxfv",
+      "tokens": 12,
+      "slot0": 10,
+      "pnl_sol": 1.074,
+      "also_attempted_not_bought": 8
+     },
+     {
+      "creator": "8YcbyX92UHTU23HZv3ccP9o13qibErQkKaUjoxqxd7SJ",
+      "tokens": 11,
+      "slot0": 10,
+      "pnl_sol": 2.068,
+      "also_attempted_not_bought": 12
+     },
+     {
+      "creator": "9aztChMYbsF5HRFG2ECkjfEdHHZChB1b3tRHQ2TPgKjv",
+      "tokens": 10,
+      "slot0": 3,
+      "pnl_sol": -2.359,
+      "also_attempted_not_bought": 6
+     },
+     {
+      "creator": "9KPMHW2FuTrHBkPa8YQb2PR58V2KQcBXvyM21AFXvhQV",
+      "tokens": 9,
+      "slot0": 7,
+      "pnl_sol": -0.156,
+      "also_attempted_not_bought": 1
+     },
+     {
+      "creator": "FaBGrHWjcJ8vKnbgUtsdpZjvF7YAAajtQTWmmEHiKtQr",
+      "tokens": 9,
+      "slot0": 7,
+      "pnl_sol": -2.679,
+      "also_attempted_not_bought": 13
+     },
+     {
+      "creator": "GeUnv1jmtviRbR7Gu1JnXSGkUMUgFVBHuEVQVpTaUX1W",
+      "tokens": 9,
+      "slot0": 0,
+      "pnl_sol": 3.38,
+      "also_attempted_not_bought": 7
+     },
+     {
+      "creator": "4devFPRkWUTknomCHr1uMbfJLn111nKB3GDjH811JP4L",
+      "tokens": 9,
+      "slot0": 7,
+      "pnl_sol": 1.135,
+      "also_attempted_not_bought": 2
+     },
+     {
+      "creator": "5pUgxQGgX36GyV5BdsBNRAw9JxJ6Br4UVddJmJ3sumhc",
+      "tokens": 8,
+      "slot0": 6,
+      "pnl_sol": 0.416,
+      "also_attempted_not_bought": 3
+     },
+     {
+      "creator": "FTuqW6J148wdknkPvm2EVSJ1EFt4aDhjAYzv6rdjuCRi",
+      "tokens": 8,
+      "slot0": 4,
+      "pnl_sol": -0.108,
+      "also_attempted_not_bought": 1
+     },
+     {
+      "creator": "AKtRfNN7anBbCiPMr5CwHxAuCiqKgpWem9DhZpu27maR",
+      "tokens": 8,
+      "slot0": 6,
+      "pnl_sol": 1.401,
+      "also_attempted_not_bought": 0
+     },
+     {
+      "creator": "8inTY66csRNgKNtGhqGhd4odAV2VeJBDcRVuF7UE3Eeh",
+      "tokens": 8,
+      "slot0": 7,
+      "pnl_sol": 8.636,
+      "also_attempted_not_bought": 0
+     },
+     {
+      "creator": "DKfDdLy9JYA2gpoSmxzPmmT57FmTe6uzTmpEk6hyjPhR",
+      "tokens": 8,
+      "slot0": 6,
+      "pnl_sol": 0.193,
+      "also_attempted_not_bought": 1
+     },
+     {
+      "creator": "FFdBLYqL9rs5fUT38ArE8GV2L3BziEgG5LJUu6sshfkF",
+      "tokens": 8,
+      "slot0": 2,
+      "pnl_sol": 1.983,
+      "also_attempted_not_bought": 2
+     },
+     {
+      "creator": "ArCHDw5sAhxEiTrdQhzWFVJZZbsEwoJoYV55CmaC5AbY",
+      "tokens": 7,
+      "slot0": 6,
+      "pnl_sol": 0.531,
+      "also_attempted_not_bought": 2
+     },
+     {
+      "creator": "GT5au36AvFTxc4yfRHh1dMWkLtsxDRHz2VW5MmvcKjM7",
+      "tokens": 7,
+      "slot0": 4,
+      "pnl_sol": 2.187,
+      "also_attempted_not_bought": 4
+     },
+     {
+      "creator": "EUA3BRvTAWPKEcxhm7tCEppuNoevSBMCfKLaXAiAPNKA",
+      "tokens": 7,
+      "slot0": 5,
+      "pnl_sol": 0.779,
+      "also_attempted_not_bought": 5
+     },
+     {
+      "creator": "GpTXmkdvrTajqkzX1fBmC4BUjSboF9dHgfnqPqj8WAc4",
+      "tokens": 7,
+      "slot0": 1,
+      "pnl_sol": -2.898,
+      "also_attempted_not_bought": 6
+     },
+     {
+      "creator": "95ZCf3jKMHeFYvPXVZW3Ek6AEPDyjebosqnc7eNioVMo",
+      "tokens": 7,
+      "slot0": 5,
+      "pnl_sol": 0.367,
+      "also_attempted_not_bought": 5
+     },
+     {
+      "creator": "GH9yk8vgFvHnAD8JZqXxr3hBN1Lr1mJ9NPzrP5mVqiJe",
+      "tokens": 6,
+      "slot0": 2,
+      "pnl_sol": -1.324,
+      "also_attempted_not_bought": 12
+     },
+     {
+      "creator": "2griikJDBj2uJnjZ47s86tRn1XVTrLu2hMGS5UZto4sf",
+      "tokens": 6,
+      "slot0": 6,
+      "pnl_sol": -1.103,
+      "also_attempted_not_bought": 4
+     },
+     {
+      "creator": "5htGpHK2oV9g2BcDqLdRBqjCLdy8mc3fsESfR5DU73eM",
+      "tokens": 6,
+      "slot0": 2,
+      "pnl_sol": 3.088,
+      "also_attempted_not_bought": 14
+     },
+     {
+      "creator": "3hWXW8BJoy1awjywwebcRgyLvKqNqjC7yxEMfzu6UYfd",
+      "tokens": 6,
+      "slot0": 4,
+      "pnl_sol": -0.963,
+      "also_attempted_not_bought": 2
+     },
+     {
+      "creator": "G7NvZKjoVqBDWciSYtWWgUPB7DA1iJavdvH5jty2FAmM",
+      "tokens": 6,
+      "slot0": 2,
+      "pnl_sol": -0.985,
+      "also_attempted_not_bought": 2
+     },
+     {
+      "creator": "7moqFjvm2MwAiMtCZoqYoTAPzRBxxMRT2ddyHThQuWjr",
+      "tokens": 6,
+      "slot0": 4,
+      "pnl_sol": 2.855,
+      "also_attempted_not_bought": 16
+     },
+     {
+      "creator": "D6bTtoSgLknJ9KrgDFUtB5WpqomrNEjBJipVVRoFh2DC",
+      "tokens": 6,
+      "slot0": 6,
+      "pnl_sol": 0.099,
+      "also_attempted_not_bought": 3
+     },
+     {
+      "creator": "3F9nCiHHY2wA3LH1Aa1Cedjnh7CRRdTeej8JZtekQMSP",
+      "tokens": 6,
+      "slot0": 4,
+      "pnl_sol": 0.151,
+      "also_attempted_not_bought": 0
+     },
+     {
+      "creator": "SnA2GNnkvqLFvNmQaUHBobfjFHCqA4LdZnUFiP1D15A",
+      "tokens": 6,
+      "slot0": 1,
+      "pnl_sol": 0.157,
+      "also_attempted_not_bought": 15
+     },
+     {
+      "creator": "HhC5HDu5NJKxucYCUjPJqzVi4yEDNune7rg7XnK2QZ8P",
+      "tokens": 6,
+      "slot0": 6,
+      "pnl_sol": -0.039,
+      "also_attempted_not_bought": 2
+     },
+     {
+      "creator": "DJQwtiowTJmAvAu4vhCaFgPiS3nnKD5r5agZgBQEdHK2",
+      "tokens": 5,
+      "slot0": 3,
+      "pnl_sol": -0.377,
+      "also_attempted_not_bought": 0
+     },
+     {
+      "creator": "9PwMQak8LFpPq1pM9udpjZgJAGZe2GuztjVpmhngXg27",
+      "tokens": 5,
+      "slot0": 4,
+      "pnl_sol": -0.749,
+      "also_attempted_not_bought": 0
+     },
+     {
+      "creator": "8BGiMZjg3wLB5DjohecUPaBisCH6GBFrMLi1kb2eSfHS",
+      "tokens": 5,
+      "slot0": 4,
+      "pnl_sol": -0.321,
+      "also_attempted_not_bought": 3
+     },
+     {
+      "creator": "BCyNgSB1njYWrjHubBc56UXqDqzc4ixk8UHPhGbTQ5aQ",
+      "tokens": 5,
+      "slot0": 2,
+      "pnl_sol": 4.697,
+      "also_attempted_not_bought": 11
+     },
+     {
+      "creator": "4QwJ4AXMtSjnCwgM9kiDpsGtXmjEd3hAVRkDg3o3bDQs",
+      "tokens": 5,
+      "slot0": 3,
+      "pnl_sol": 13.122,
+      "also_attempted_not_bought": 5
+     }
+    ],
+    "whale_wallets": [
+     {
+      "wallet": "ardinRsN1mNYVeoJWTBsWeYeXvuR9UUDGMsCDKpb6AT",
+      "attempt_copies": 656,
+      "landed": 0
+     },
+     {
+      "wallet": "4vw54BmAogeRV3vPKWyFet5yf8DTLcREzdSzx4rw9Ud9",
+      "attempt_copies": 423,
+      "landed": 0
+     },
+     {
+      "wallet": "CyaE1VxvBrahnPWkqm5VsdCvyS2QmNht2UFrKJHga54o",
+      "attempt_copies": 397,
+      "landed": 1
+     },
+     {
+      "wallet": "Bi4rd5FH5bYEN8scZ7wevxNZyNmKHdaBcvewdPFxYdLt",
+      "attempt_copies": 256,
+      "landed": 1
+     },
+     {
+      "wallet": "ACTbvbNm5qTLuofNRPxFPMtHAAtdH1CtzhCZatYHy831",
+      "attempt_copies": 248,
+      "landed": 2
+     },
+     {
+      "wallet": "G4ZWrLSqLp5kk8b2KVDafRH3ymv1FvjkpHKiyDbaRp5M",
+      "attempt_copies": 221,
+      "landed": 1
+     },
+     {
+      "wallet": "VJSDW6S74YXR4rRR9P4xwhMvLZJQMhrUb8XMFirUsy1",
+      "attempt_copies": 197,
+      "landed": 1
+     },
+     {
+      "wallet": "4BdKaxN8G6ka4GYtQQWk4G4dZRUTX2vQH9GcXdBREFUk",
+      "attempt_copies": 164,
+      "landed": 0
+     },
+     {
+      "wallet": "suqh5sHtr8HyJ7q8scBimULPkPpA557prMG47xCHQfK",
+      "attempt_copies": 156,
+      "landed": 0
+     },
+     {
+      "wallet": "FxN3VZ4BosL5urG2yoeQ156JSdmavm9K5fdLxjkPmaMR",
+      "attempt_copies": 151,
+      "landed": 0
+     },
+     {
+      "wallet": "2fg5QD1eD7rzNNCsvnhmXFm5hqNgwTTG8p7kQ6f3rx6f",
+      "attempt_copies": 149,
+      "landed": 0
+     },
+     {
+      "wallet": "7NAd2EpYGGeFofpyvgehSXhH5vg6Ry6VRMW2Y6jiqCu1",
+      "attempt_copies": 145,
+      "landed": 0
+     },
+     {
+      "wallet": "831yhv67QpKqLBJjbmw2xoDUeeFHGUx8RnuRj9imeoEs",
+      "attempt_copies": 122,
+      "landed": 1
+     },
+     {
+      "wallet": "8MaVa9kdt3NW4Q5HyNAm1X5LbR8PQRVDc1W8NMVK88D5",
+      "attempt_copies": 104,
+      "landed": 2
+     },
+     {
+      "wallet": "CwUHN4zTn5wiEYoZjsP4FrDvAT9heDWewCTQjhgwhJqS",
+      "attempt_copies": 94,
+      "landed": 1
+     },
+     {
+      "wallet": "7E4iMy954ZK1JNseXNofZPZ99d1KLXtNCHL2UtCNLtmv",
+      "attempt_copies": 93,
+      "landed": 0
+     },
+     {
+      "wallet": "4euyaqBe45J5dniAcNARERUo7B1wG96riG21sEpNndfU",
+      "attempt_copies": 88,
+      "landed": 1
+     },
+     {
+      "wallet": "4k92XBen2ofaTYi5ntXX9TVjMPgFaaZRK5K8UmtLKqez",
+      "attempt_copies": 82,
+      "landed": 0
+     },
+     {
+      "wallet": "B32QbbdDAyhvUQzjcaM5j6ZVKwjCxAwGH5Xgvb9SJqnC",
+      "attempt_copies": 78,
+      "landed": 1
+     },
+     {
+      "wallet": "G41Np2aM5W89h7ygwfu4nhhXjdLsyAmedm4mtwdxTsr5",
+      "attempt_copies": 76,
+      "landed": 0
+     },
+     {
+      "wallet": "6S8GezkxYUfZy9JPtYnanbcZTMB87Wjt1qx3c6ELajKC",
+      "attempt_copies": 72,
+      "landed": 0
+     },
+     {
+      "wallet": "Fyr3eVTySpfyczEzUFcJ3SPtEKRwWKhxsmAWLghwP3FL",
+      "attempt_copies": 70,
+      "landed": 0
+     },
+     {
+      "wallet": "BQVz7fQ1WsQmSTMY3umdPEPPTm1sdcBcX9sP7o6kPRmB",
+      "attempt_copies": 69,
+      "landed": 0
+     },
+     {
+      "wallet": "4yo9CUuTBbds9NFhZd4MzPiZZkUvveXdTnAH8qMsE8ku",
+      "attempt_copies": 68,
+      "landed": 0
+     },
+     {
+      "wallet": "BCagckXeMChUKrHEd6fKFA1uiWDtcmCXMsqaheLiUPJd",
+      "attempt_copies": 64,
+      "landed": 0
+     },
+     {
+      "wallet": "93kk52HkrH5pHEPyb2KM62mP4cWA1N5DaSgBgDzA2uT9",
+      "attempt_copies": 62,
+      "landed": 0
+     },
+     {
+      "wallet": "DYAn4XpAkN5mhiXkRB7dGq4Jadnx6XYgu8L5b3WGhbrt",
+      "attempt_copies": 57,
+      "landed": 0
+     },
+     {
+      "wallet": "HT5EVAzfn1CzBqbWtVKcC9CRdexcemactNQNt7tM7rSc",
+      "attempt_copies": 56,
+      "landed": 0
+     },
+     {
+      "wallet": "8DgVVtnNZQRKu4Cx6xeAMTukUHMTE3f2Cqb1wMzJ9beU",
+      "attempt_copies": 50,
+      "landed": 1
+     },
+     {
+      "wallet": "BAr5csYtpWoNpwhUjixX7ZPHXkUciFZzjBp9uNxZXJPh",
+      "attempt_copies": 50,
+      "landed": 1
+     },
+     {
+      "wallet": "6qudAN2kV8mtCcYJxb5QQ6Vr15itdHHdeVbYm99NKMhy",
+      "attempt_copies": 50,
+      "landed": 0
+     },
+     {
+      "wallet": "Gf2wYM2k5ojfPzN5Uqi3mbP1nWEdZhhzMyDBsKrHA3kC",
+      "attempt_copies": 49,
+      "landed": 0
+     },
+     {
+      "wallet": "Hw5UKBU5k3YudnGwaykj5E8cYUidNMPuEewRRar5Xoc7",
+      "attempt_copies": 41,
+      "landed": 1
+     },
+     {
+      "wallet": "71PCu3E4JP5RDBoY6wJteqzxkKNXLyE1byg5BTAL9UtQ",
+      "attempt_copies": 41,
+      "landed": 1
+     },
+     {
+      "wallet": "F9zT1F46HAoPanR4NC1Yw7TyP8Z9tCavTe48mrzK7aN4",
+      "attempt_copies": 41,
+      "landed": 1
+     },
+     {
+      "wallet": "fkDZvdMfXUyrUTahc2LSdPLpwcVRukS83atNGzGSZJG",
+      "attempt_copies": 41,
+      "landed": 0
+     },
+     {
+      "wallet": "DXUDwz9Wu5sSiomqRYkpiB95MrBuxLDRYSNXvCPDnGCM",
+      "attempt_copies": 41,
+      "landed": 0
+     },
+     {
+      "wallet": "D1qxDozP9EZaZvqwNVyB8pHDTTrSRcTEs1JXkLhpfDAC",
+      "attempt_copies": 40,
+      "landed": 0
+     },
+     {
+      "wallet": "4nwfXw7n98jEQn93VWY7Cuf1jnn1scHXuXCPGVYS9k6T",
+      "attempt_copies": 40,
+      "landed": 0
+     },
+     {
+      "wallet": "BCrTEXmWutwPz8qv6w1S5gDbaLnSLpXKM5kSGVWyyfxu",
+      "attempt_copies": 40,
+      "landed": 0
+     },
+     {
+      "wallet": "Fr9B91h3MrqghrH1pfdw3RTAi34TJckcQMp25EKnXVxo",
+      "attempt_copies": 40,
+      "landed": 0
+     },
+     {
+      "wallet": "FAicXNV5FVqtfbpn4Zccs71XcfGeyxBSGbqLDyDJZjke",
+      "attempt_copies": 40,
+      "landed": 0
+     },
+     {
+      "wallet": "ETRm9JSMa4zCTy6G3XFkvAzAYrEBi9qK85XTmZHTmRyE",
+      "attempt_copies": 40,
+      "landed": 0
+     },
+     {
+      "wallet": "HQMsv1Dxb72zWq1Xn63pzm1RKShjetsguWr87UZuA1wG",
+      "attempt_copies": 40,
+      "landed": 0
+     },
+     {
+      "wallet": "6nJnkchpyL6NCk9HZHEAoRjiWozRpzPLN6XhsRD7nhro",
+      "attempt_copies": 40,
+      "landed": 0
+     },
+     {
+      "wallet": "LDFgr2fiFPFtsdRHLvQAYi1F99EKPHkZLNhPHZQScsk",
+      "attempt_copies": 40,
+      "landed": 0
+     },
+     {
+      "wallet": "GZ1yiJKTq8Mc6RiY2WQrzph8wJcizSLGgyhr4RSgnuUo",
+      "attempt_copies": 37,
+      "landed": 0
+     },
+     {
+      "wallet": "3jdpnZekcUM9qbSUQdRJJTPYH5pktLXFAox68aMZPrsX",
+      "attempt_copies": 25,
+      "landed": 0
+     },
+     {
+      "wallet": "DVMkhiQe1D8yenuEgsW44NjRn9LfVQjGEpZcez5x7Mff",
+      "attempt_copies": 25,
+      "landed": 0
+     },
+     {
+      "wallet": "ApRnQN2HkbCn7W2WWiT2FEKvuKJp9LugRyAE1a9Hdz1",
+      "attempt_copies": 25,
+      "landed": 0
+     },
+     {
+      "wallet": "4kQcRBfWoFugrHUe4pNZtQBvLzNGhmbEAd9EvUHT9mUv",
+      "attempt_copies": 24,
+      "landed": 0
+     },
+     {
+      "wallet": "7Sr5FKdYmHQq2kcXisHMMBU6jbnaKqFwiC7dAtFU7Ux4",
+      "attempt_copies": 24,
+      "landed": 0
+     },
+     {
+      "wallet": "AuPp4YTMTyqxYXQnHc5KUc6pUuCSsHQpBJhgnD45yqrf",
+      "attempt_copies": 21,
+      "landed": 1
+     },
+     {
+      "wallet": "JEBy7VuMsCqZDdprhmUNjB1MHTmt5dUFDeMXytbhTLdR",
+      "attempt_copies": 21,
+      "landed": 1
+     },
+     {
+      "wallet": "9ka4JNe8ExUzfbLhhizUvw6p2FVdppezjmPMcKjbMiMz",
+      "attempt_copies": 21,
+      "landed": 0
+     },
+     {
+      "wallet": "BNnN2MqfWLvgThYBsv6v8JQaYZXYKYahC5YCy27Ct1cX",
+      "attempt_copies": 20,
+      "landed": 0
+     },
+     {
+      "wallet": "3BLjRcxWGtR7WRshJ3hL25U3RjWr5Ud98wMcczQqk4Ei",
+      "attempt_copies": 20,
+      "landed": 0
+     },
+     {
+      "wallet": "G4zaaemvziS1SjCY3EorVDQVAPutFzh619VQmMGkLDEy",
+      "attempt_copies": 20,
+      "landed": 0
+     },
+     {
+      "wallet": "4SbDMrX8Zfj7qZtRKTBSQEavPkc7BP1kiJfT2f3dn8RL",
+      "attempt_copies": 20,
+      "landed": 0
+     },
+     {
+      "wallet": "BU99XYHSueULuTN3V3GuTfmXXWgNCrQXWwNsw9Ku1MPk",
+      "attempt_copies": 20,
+      "landed": 0
+     },
+     {
+      "wallet": "99xnE2zEFi8YhmKDaikc1EvH6ELTQJppnqUwMzmpLXrs",
+      "attempt_copies": 20,
+      "landed": 0
+     },
+     {
+      "wallet": "BZxtqKj99iYqDZFPxiXtEsCq9ffWPLkFuTkbW4LW23EF",
+      "attempt_copies": 20,
+      "landed": 0
+     },
+     {
+      "wallet": "5B79fMkcFeRTiwm7ehsZsFiKsC7m7n1Bgv9yLxPp9q2X",
+      "attempt_copies": 17,
+      "landed": 0
+     },
+     {
+      "wallet": "BprdjjAzFLoS2gVJqUVR1pdJpwCacNK4kctLTiMmcdSh",
+      "attempt_copies": 17,
+      "landed": 0
+     },
+     {
+      "wallet": "J9TYAsWWidbrcZybmLSfrLzryANf4CgJBLdvwdGuC8MB",
+      "attempt_copies": 17,
+      "landed": 0
+     },
+     {
+      "wallet": "CgaA9a1JwAXJyfHuvZ7VW8YfTVRkdiT5mjBBSKcg7Rz5",
+      "attempt_copies": 17,
+      "landed": 0
+     },
+     {
+      "wallet": "8k7XRwWbcgmZXFJ7Fmpa2p4AnPT8za3LC74WySC76Goo",
+      "attempt_copies": 16,
+      "landed": 0
+     },
+     {
+      "wallet": "GijFWw4oNyh9ko3FaZforNsi3jk6wDovARpkKahPD4o5",
+      "attempt_copies": 16,
+      "landed": 0
+     },
+     {
+      "wallet": "2Xjizmu5FwVX36JyVGcWMDaNoQN1VWU25tz1TFk24nd7",
+      "attempt_copies": 16,
+      "landed": 0
+     },
+     {
+      "wallet": "a16ZRRPYzkCgED9ECcFd9vdrFzW775Z2DqmAEsSZDGE",
+      "attempt_copies": 16,
+      "landed": 0
+     },
+     {
+      "wallet": "sAdNbe1cKNMDqDsa4npB3TfL62T14uAo2MsUQfLvzLT",
+      "attempt_copies": 16,
+      "landed": 0
+     },
+     {
+      "wallet": "BsvjGudtAhqR5YyiZ129KwQK2tugm6u78XvgULAJpTic",
+      "attempt_copies": 16,
+      "landed": 0
+     },
+     {
+      "wallet": "Aemby6yXpjA8CzFoq7cDbgPah5iuTgdnmLt8rFHBTUi8",
+      "attempt_copies": 13,
+      "landed": 0
+     },
+     {
+      "wallet": "Hn2MNLTuPyjJdvLusDUV8nMBxykYHez2cjMdBajWmiRJ",
+      "attempt_copies": 12,
+      "landed": 0
+     },
+     {
+      "wallet": "2zBWFYhhi28vSbhPpSjJpQYaceTKxiCL2j6zLq8ockTn",
+      "attempt_copies": 12,
+      "landed": 1
+     },
+     {
+      "wallet": "Cvnk6o8QEBceac3ARf5Wdjj6n9RDuZ1bCDx7gRC4hHWt",
+      "attempt_copies": 12,
+      "landed": 0
+     },
+     {
+      "wallet": "8fSnLTnRViK83dDesivTsPx2wiRhwti9xoafeMGjEyLJ",
+      "attempt_copies": 12,
+      "landed": 0
+     },
+     {
+      "wallet": "5B52w1ZW9tuwUduueP5J7HXz5AcGfruGoX6YoAudvyxG",
+      "attempt_copies": 12,
+      "landed": 0
+     },
+     {
+      "wallet": "EqymVP8KbeByHFiMWb1hfikoSHKxLrz6AsdWH4L17Jp5",
+      "attempt_copies": 12,
+      "landed": 0
+     },
+     {
+      "wallet": "2hN82SXLUffhG3vxpezRmae1sGrCBMqHHBDxjmjpagqk",
+      "attempt_copies": 8,
+      "landed": 0
+     },
+     {
+      "wallet": "CGAZ8ysbcmc6a14uYRqDJfnQvjRF4fVSZBYiTsZgRwcH",
+      "attempt_copies": 8,
+      "landed": 0
+     },
+     {
+      "wallet": "Q4J6vefnKFmg5gAxGwnhthk5sewKDpnC8YNLD7Lv9ng",
+      "attempt_copies": 8,
+      "landed": 0
+     }
+    ],
+    "cutin_largest_prior_buyer_top": [
+     [
+      "57stAMFvwctAjkBS76RXGoK4QKyS1QoxbGMbzFFe4DyZ",
+      35
+     ],
+     [
+      "VJSDW6S74YXR4rRR9P4xwhMvLZJQMhrUb8XMFirUsy1",
+      24
+     ],
+     [
+      "JDd3hy3gQn2V982mi1zqhNqUw1GfV2UL6g76STojCJPN",
+      20
+     ],
+     [
+      "ACTbvbNm5qTLuofNRPxFPMtHAAtdH1CtzhCZatYHy831",
+      19
+     ],
+     [
+      "3h65MmPZksoKKyEpEjnWU2Yk2iYT5oZDNitGy5cTaxoE",
+      14
+     ],
+     [
+      "6FGsiDL3GAFQ3duWJMakqcjKqC2n69XooYjGU2YpCR5M",
+      12
+     ],
+     [
+      "J9TYAsWWidbrcZybmLSfrLzryANf4CgJBLdvwdGuC8MB",
+      12
+     ],
+     [
+      "5hAgYC8TJCcEZV7LTXAzkTrm7YL29YXyQQJPCNrG84zM",
+      12
+     ],
+     [
+      "GG8hd6XKsDjLpviYEyt3EKaZs8WXmZ86uqVto6zVmsjt",
+      10
+     ],
+     [
+      "Hw5UKBU5k3YudnGwaykj5E8cYUidNMPuEewRRar5Xoc7",
+      9
+     ],
+     [
+      "G4ZWrLSqLp5kk8b2KVDafRH3ymv1FvjkpHKiyDbaRp5M",
+      9
+     ],
+     [
+      "2ksQ77e9e5SS6VA6poanRGWfkU3R4R5wZnptbJHb2nx9",
+      9
+     ],
+     [
+      "8DgVVtnNZQRKu4Cx6xeAMTukUHMTE3f2Cqb1wMzJ9beU",
+      8
+     ],
+     [
+      "a16ZRRPYzkCgED9ECcFd9vdrFzW775Z2DqmAEsSZDGE",
+      8
+     ],
+     [
+      "5L7aqweEkQWzogyyqi1xs2oU2ePseSXQnpnxYrg2aBUD",
+      6
+     ],
+     [
+      "9gnJFS3LDgG2Hu9rqt5nA6zwadDNGSiwWBjrqjAhna2X",
+      6
+     ],
+     [
+      "6gAgy3F1tLxeBWb8UhGEnmXYVRoaz3w1Lzv6APyhfoHk",
+      6
+     ],
+     [
+      "29yFzeBZgxf5zqrAkKXwgZtQehRf4pL8WbV2nRJikbw8",
+      5
+     ],
+     [
+      "CwUHN4zTn5wiEYoZjsP4FrDvAT9heDWewCTQjhgwhJqS",
+      5
+     ],
+     [
+      "4vw54BmAogeRV3vPKWyFet5yf8DTLcREzdSzx4rw9Ud9",
+      5
+     ],
+     [
+      "JEBy7VuMsCqZDdprhmUNjB1MHTmt5dUFDeMXytbhTLdR",
+      5
+     ],
+     [
+      "TWiNYzgnpqKYePVgLxZ3W6epLg7FbC4KmGZZ1S93oms",
+      5
+     ],
+     [
+      "3VwmH9qYgqSSunvX1qQ3YNVMGsm4wnB6UYveH15hXK1Q",
+      5
+     ],
+     [
+      "6qudAN2kV8mtCcYJxb5QQ6Vr15itdHHdeVbYm99NKMhy",
+      5
+     ],
+     [
+      "ardinRsN1mNYVeoJWTBsWeYeXvuR9UUDGMsCDKpb6AT",
+      5
+     ],
+     [
+      "Bjx4Re3qCsK9bRAa6tuEHuKWnBvckvZE6JbQmcwaS6Em",
+      5
+     ],
+     [
+      "8X5pJ2J34ShQDZ1MYMEuKg7UpqFgbsymENB2sbxQMDsE",
+      4
+     ],
+     [
+      "CxgPWvH2GoEDENELne2XKAR2z2Fr4shG2uaeyqZceGve",
+      4
+     ],
+     [
+      "3jdpnZekcUM9qbSUQdRJJTPYH5pktLXFAox68aMZPrsX",
+      4
+     ],
+     [
+      "niggerd597QYedtvjQDVHZTCCGyJrwHNm2i49dkm5zS",
+      4
+     ]
+    ],
+    "note": "lists are what the target followed in this window; a copycat must curate its own list (see ANALYSIS_REPORT)"
+   }
+  },
+  "slot0_creation_snipe": {
+   "trigger": "create (create_v2) of a token by a tracked creator, normally bundled with the creator's own buy; the target's buy lands in the SAME slot after the creator's buy in 100% of covered cases (never before it)",
+   "pre_entry_400ms_window": {
+    "buy_volume_sol_p10_p50_p90": [
+     0.066173,
+     6.053373,
+     11.896296
+    ],
+    "largest_single_buy_sol_p10_p50_p90": [
+     0.066173,
+     2.962963,
+     5.943536
+    ],
+    "dev_buy_sol_p25_p50_p90": [
+     0.989825,
+     2.962963,
+     5.0
+    ],
+    "unique_buyers_p10_p50_p90": [
+     1.0,
+     3.0,
+     5.0
+    ],
+    "curve_real_sol_before_entry_p50_p90": [
+     6.053373,
+     11.896296
+    ],
+    "rule_satisfaction": {
+     "pre_buy_sol_ge_1SOL": 0.806476,
+     "pre_largest_buy_ge_1SOL": 0.801205,
+     "pre_largest_buy_ge_0.5SOL": 0.869729,
+     "pre_unique_buyers_le_2": 0.456325,
+     "pre_unique_buyers_le_3": 0.593373,
+     "pre_buy_sol_le_0.05SOL": 0.094127,
+     "first_buyer": 0.07756,
+     "dev_buy_present": 0.910392,
+     "pre_rsol_le_30SOL": 0.993223,
+     "pre_rsol_le_50SOL": 0.999247,
+     "pre_n_zero": 0.07756,
+     "pre_sell_sol_gt_pre_buy_sol": 0.0
+    }
+   },
+   "claude_md_hypothesis_pre_entry_le_0_05_sol": {
+    "verdict": "REJECTED",
+    "share_of_slot0_entries_with_le_0_05_sol_pre_volume": 0.094127,
+    "share_first_buyer": 0.07756
+   },
+   "landing_position": {
+    "txi_after_create_p10_p50_p90": [
+     27.0,
+     93.0,
+     378.6
+    ],
+    "txi_after_trigger_buy_p10_p50_p90": [
+     19.0,
+     88.0,
+     369.0
+    ],
+    "competitor_ok_txs_ahead_p50_p90": [
+     3.0,
+     5.0
+    ],
+    "trigger_is_creator_share": 0.88
+   },
+   "pnl_by_largest_pre_entry_buy_sol": {
+    "0-0.5": {
+     "n": 173,
+     "pnl_sol": 131.217718,
+     "win": 0.601156
+    },
+    "0.5-1": {
+     "n": 91,
+     "pnl_sol": 7.598411,
+     "win": 0.263736
+    },
+    "1-2": {
+     "n": 168,
+     "pnl_sol": 13.828368,
+     "win": 0.327381
+    },
+    "2-3": {
+     "n": 276,
+     "pnl_sol": 28.505926,
+     "win": 0.431159
+    },
+    "3-5": {
+     "n": 376,
+     "pnl_sol": 100.951198,
+     "win": 0.523936
+    },
+    "5-1000000000.0": {
+     "n": 244,
+     "pnl_sol": 58.727654,
+     "win": 0.418033
+    }
+   },
+   "pnl_by_curve_real_sol_before_entry": {
+    "0-1": {
+     "n": 257,
+     "pnl_sol": 135.052157,
+     "win": 0.48249,
+     "entry_sol_p50": 1.777778
+    },
+    "1-5": {
+     "n": 319,
+     "pnl_sol": 47.611675,
+     "win": 0.37931,
+     "entry_sol_p50": 1.7
+    },
+    "5-10": {
+     "n": 511,
+     "pnl_sol": 89.289707,
+     "win": 0.491194,
+     "entry_sol_p50": 1.777778
+    },
+    "10-20": {
+     "n": 210,
+     "pnl_sol": 83.662065,
+     "win": 0.461905,
+     "entry_sol_p50": 1.8
+    },
+    "20-40": {
+     "n": 28,
+     "pnl_sol": -14.417432,
+     "win": 0.25,
+     "entry_sol_p50": 2.981481
+    },
+    "40-85": {
+     "n": 3,
+     "pnl_sol": -0.368897,
+     "win": 0.333333,
+     "entry_sol_p50": 1.777778
+    }
+   },
+   "size_ladder_sol_engine_B": [
+    1.2,
+    1.5,
+    1.7,
+    1.8,
+    3.0,
+    4.2,
+    6.0,
+    7.0,
+    9.2
+   ],
+   "size_selection": {
+    "confidence": "do_not_rely",
+    "note": "size is a per-signal parameter, not a curve function: Spearman(size, curve SOL) = 0.17; 1.2 SOL dominates at curve SOL 0.5-5, 1.8 SOL at 5-20, 3.0 SOL for fresh curves (<0.5 SOL) and larger dev buys",
+    "size_hist_by_curve_sol_bin": {
+     "0-0.5": {
+      "n": 173,
+      "size_hist": {
+       "3.0": 51,
+       "1.8": 36,
+       "1.2": 36,
+       "1.7": 10,
+       "2.0": 10,
+       "6.9": 10
+      }
+     },
+     "0.5-2": {
+      "n": 189,
+      "size_hist": {
+       "1.2": 107,
+       "1.8": 35,
+       "1.5": 17,
+       "3.0": 16,
+       "4.1": 5,
+       "1.7": 4
+      }
+     },
+     "2-5": {
+      "n": 214,
+      "size_hist": {
+       "1.2": 86,
+       "1.8": 68,
+       "3.0": 41,
+       "4.1": 7,
+       "1.7": 3,
+       "6.9": 2
+      }
+     },
+     "5-10": {
+      "n": 511,
+      "size_hist": {
+       "1.8": 248,
+       "1.2": 123,
+       "3.0": 95,
+       "4.1": 10,
+       "5.9": 8,
+       "4.2": 8
+      }
+     },
+     "10-20": {
+      "n": 210,
+      "size_hist": {
+       "1.8": 79,
+       "3.0": 58,
+       "1.2": 34,
+       "4.1": 8,
+       "6.0": 5,
+       "5.9": 4
+      }
+     },
+     "20-40": {
+      "n": 28,
+      "size_hist": {
+       "1.8": 8,
+       "7.0": 4,
+       "3.0": 4,
+       "4.2": 2,
+       "1.2": 2,
+       "6.0": 2
+      }
+     },
+     "40-85": {
+      "n": 3,
+      "size_hist": {
+       "4.1": 1,
+       "1.7": 1,
+       "1.8": 1
+      }
+     }
+    }
+   },
+   "dev_buy_is_not_a_gate": "launches attempted but never entered (690) have the same dev-buy distribution as entered ones (p50 3.0 vs 2.96 SOL; zero dev buy 15.7% vs 11.0%); 302 attempts targeted launches with zero dev buy; entered share falls with dev-buy size (62/81/76/66/61% for 0/(0,1)/[1,3)/[3,6)/>=6 SOL) = competition, not selection. The trigger is the create tx of a followed creator (77% of creation attempts are on creators launching >= 2 tokens in 48h).",
+   "router_deadline": "create_slot + 1 (92%) or create_slot + 8 (Helius lane)"
+  },
+  "wallet_follow_cut_in": {
+   "trigger": "a buy by a tracked wallet on an existing curve; 71% of triggers sit in the entry slot (target lands txi +57 median later), 29% in the previous slot (cross-slot window); largest pre-entry buy is the tracked wallet's",
+   "pre_entry_400ms_window": {
+    "buy_volume_sol_p10_p50_p90": [
+     1.083598,
+     4.42963,
+     8.764323
+    ],
+    "largest_single_buy_sol_p05_p10_p50_p90": [
+     0.640814,
+     0.987654,
+     2.419753,
+     4.444444
+    ],
+    "unique_buyers_p10_p50_p90": [
+     1.0,
+     3.0,
+     6.0
+    ],
+    "curve_real_sol_before_entry_p10_p50_p90": [
+     2.469136,
+     13.585491,
+     36.874191
+    ],
+    "slots_after_create_p25_p50_p75": [
+     3.0,
+     46.0,
+     215.5
+    ],
+    "share_of_pre_entry_trades_in_previous_slot": 0.459196,
+    "rule_satisfaction": {
+     "pre_buy_sol_ge_1SOL": 0.905,
+     "pre_largest_buy_ge_1SOL": 0.87625,
+     "pre_largest_buy_ge_0.5SOL": 0.9525,
+     "pre_unique_buyers_le_2": 0.465,
+     "pre_unique_buyers_le_3": 0.6425,
+     "pre_buy_sol_le_0.05SOL": 0.03875,
+     "first_buyer": 0.02875,
+     "dev_buy_present": 0.2125,
+     "pre_rsol_le_30SOL": 0.81625,
+     "pre_rsol_le_50SOL": 0.97375,
+     "pre_n_zero": 0.03,
+     "pre_sell_sol_gt_pre_buy_sol": 0.02625
+    }
+   },
+   "claude_md_hypothesis_ge_1_sol_in_400ms": {
+    "verdict": "CONSISTENT BUT NOT THE TRIGGER",
+    "share_with_pre_buy_volume_ge_1_sol": 0.905,
+    "share_with_largest_buy_ge_1_sol": 0.87625,
+    "share_with_le_2_unique_buyers": 0.465,
+    "note": "the volume comes from ONE tracked wallet's buy (p50 2.4 SOL); an anonymous 1 SOL spike is not sufficient - the wallet identity is the gate"
+   },
+   "signal_coverage": {
+    "n": 872,
+    "with_W_same_tid": 379,
+    "with_anyW": 387,
+    "with_creator_trade": 193,
+    "with_none": 309
+   },
+   "landing_position": {
+    "trigger_same_slot_share": 0.71447,
+    "txi_after_trigger_same_slot_p10_p50_p90": [
+     2.0,
+     57.0,
+     283.8
+    ],
+    "whale_txi_delta_same_slot_p10_p50_p90": [
+     -284,
+     -66,
+     -1
+    ],
+    "target_lands_before_whale_share": 0.017544
+   },
+   "pnl_by_largest_pre_entry_buy_sol": {
+    "0-0.5": {
+     "n": 38,
+     "pnl_sol": 10.34057,
+     "win": 0.578947
+    },
+    "0.5-1": {
+     "n": 61,
+     "pnl_sol": 21.595048,
+     "win": 0.590164
+    },
+    "1-2": {
+     "n": 266,
+     "pnl_sol": 83.827338,
+     "win": 0.578947
+    },
+    "2-3": {
+     "n": 212,
+     "pnl_sol": 44.535906,
+     "win": 0.566038
+    },
+    "3-5": {
+     "n": 174,
+     "pnl_sol": 16.740965,
+     "win": 0.482759
+    },
+    "5-1000000000.0": {
+     "n": 49,
+     "pnl_sol": 5.669047,
+     "win": 0.469388
+    }
+   },
+   "pnl_by_curve_real_sol_before_entry": {
+    "0-1": {
+     "n": 49,
+     "pnl_sol": 10.64382,
+     "win": 0.469388,
+     "entry_sol_p50": 1.8
+    },
+    "1-5": {
+     "n": 95,
+     "pnl_sol": 30.642225,
+     "win": 0.568421,
+     "entry_sol_p50": 2.469136
+    },
+    "5-10": {
+     "n": 176,
+     "pnl_sol": 54.504304,
+     "win": 0.522727,
+     "entry_sol_p50": 1.975309
+    },
+    "10-20": {
+     "n": 181,
+     "pnl_sol": 39.919843,
+     "win": 0.530387,
+     "entry_sol_p50": 2.962963
+    },
+    "20-40": {
+     "n": 244,
+     "pnl_sol": 51.990971,
+     "win": 0.610656,
+     "entry_sol_p50": 2.962963
+    },
+    "40-85": {
+     "n": 55,
+     "pnl_sol": -4.992289,
+     "win": 0.454545,
+     "entry_sol_p50": 2.962963
+    }
+   },
+   "size_ladder_sol_engine_A": [
+    2.0,
+    2.5,
+    3.0,
+    3.5,
+    4.0,
+    4.3,
+    4.5,
+    5.0,
+    6.0,
+    8.0
+   ],
+   "size_selection": {
+    "confidence": "do_not_rely",
+    "size_hist_by_curve_sol_bin": {
+     "0-0.5": {
+      "n": 29,
+      "size_hist": {
+       "3.0": 10,
+       "1.8": 7,
+       "1.2": 6,
+       "7.0": 2,
+       "2.0": 1,
+       "1.7": 1
+      }
+     },
+     "0.5-2": {
+      "n": 39,
+      "size_hist": {
+       "1.2": 17,
+       "3.0": 10,
+       "1.8": 8,
+       "1.5": 2,
+       "4.2": 1,
+       "1.7": 1
+      }
+     },
+     "2-5": {
+      "n": 75,
+      "size_hist": {
+       "3.0": 25,
+       "1.2": 17,
+       "1.8": 11,
+       "2.0": 6,
+       "4.2": 5,
+       "3.5": 4
+      }
+     },
+     "5-10": {
+      "n": 176,
+      "size_hist": {
+       "3.0": 49,
+       "2.0": 42,
+       "1.8": 32,
+       "1.2": 18,
+       "4.0": 8,
+       "3.5": 7
+      }
+     },
+     "10-20": {
+      "n": 181,
+      "size_hist": {
+       "3.0": 53,
+       "2.0": 51,
+       "4.0": 15,
+       "1.8": 12,
+       "3.5": 11,
+       "4.4": 8
+      }
+     },
+     "20-40": {
+      "n": 244,
+      "size_hist": {
+       "3.0": 100,
+       "2.0": 67,
+       "2.5": 22,
+       "3.5": 20,
+       "4.0": 11,
+       "4.2": 9
+      }
+     },
+     "40-85": {
+      "n": 55,
+      "size_hist": {
+       "3.0": 18,
+       "2.0": 9,
+       "2.5": 6,
+       "3.5": 6,
+       "4.9": 4,
+       "4.0": 3
+      }
+     }
+    },
+    "spearman_size_vs_curve_sol": 0.2701
+   },
+   "router_0x1c_whale_backrun": {
+    "confidence": "proven",
+    "data": "1c | u64 deadline_slot | u64 sol_in | u64 min_tokens_out | u8 0 | u64 X = whale's lamport balance BEFORE its pending buy | u8 1",
+    "guard": "execute only if whale.lamports < X (its buy has landed) else Custom(2801) - the buy is sprayed BEFORE the whale's tx lands",
+    "fanout": "4-30 copies over {LandXXx, J4cL8c22, Helius Sender, Nozomi} x 1,000,000 tip, deadline landing+7/8",
+    "outcome_48h": {
+     "intents": 311,
+     "landed": 20,
+     "custom_481_slippage": 2098,
+     "custom_2801_whale_not_landed_yet": 558,
+     "duplicate_custom_0": 2820
+    },
+    "note": "low hit-rate route; the whale's buy usually moves the price past min_tokens_out first"
+   },
+   "verifier_signal_coverage_603_true_cutins": {
+    "any_listed_whale_buys_in_window": 0.637,
+    "same_id_whale_buys_in_window": 0.614,
+    "same_id_whale_buys_in_window_where_map_known": 0.81,
+    "largest_trigger_buyer_is_listed_whale": 0.405,
+    "note": "cut-ins aged >= 2 slots; the 195 slot+1 entries in the CUTIN bucket are creation snipes that lost the same-slot race"
+   },
+   "backrun_lane": {
+    "confidence": "proven",
+    "rule": "'plain' direct buys (no nonce, no Lighthouse; 67/67 landed) land at trigger_txi + 1 (34/35 cut-ins) and dev-buy-tx + 1 (29/31 creation snipes); priority fee p50 480,000 lamports, tip 35,000,000 to Helius Sender (40) or bloXroute (16); this is a tipped backrun-bundle lane, distinct from the tip-less bundle mode"
+   },
+   "re_entries": "179-195 re-buys after a full exit (p50 329-413 slots later, 1.46-1.49x first entry price) and ~30 add-ons are fresh triggers from a DIFFERENT followed wallet on the same mint (94% carry a different signal id); not price momentum"
+  },
+  "amm_entries": {
+   "n": 72,
+   "route": "direct PumpSwap buy_exact_quote_in (WSOL), CU 138,500, sizes 3.0 SOL typical",
+   "pnl_gross_sol": 31.729747,
+   "note": "SOL cash flow runs through the WSOL ATA (wrap/unwrap), so per-position wallet deltas understate AMM PnL"
+  },
+  "slippage_policy": {
+   "router_0x0e_min_tokens_out_over_received_p10_p50_p90": [
+    0.602,
+    0.889,
+    0.96
+   ],
+   "direct_buy_failures_6042_share_of_direct_copies": 0.426,
+   "direct_min_tokens_out": "~4-11% below expected at send time (implied by 0x0e; direct copies fail with 6042 when the trigger moved the price)",
+   "verified_rule": {
+    "creation": "min_tokens_out = tokens_out(reference_state, size) * (1 - s[id]); s is a per-signal-id constant (within-id spread ~0.02 vs 0.22 across ids; s_fresh p50 0.39 vs the 30-SOL fresh curve); some ids use an absolute floor ~8.1e12 tokens",
+    "cut_in": "min_tokens_out ~ 0.90 x tokens_out(state at end of previous slot + own size), IQR 0.05-0.14 (not a fixed percentage)",
+    "fail_rate_6042_direct_copies_by_size": {
+     "1.2": 0.29,
+     "1.8": 0.35,
+     "2.0": 0.42,
+     "2.5": 0.62,
+     "3.0": 0.62,
+     "3.5": 0.8,
+     "4.0": 0.86,
+     "4.3": 0.91,
+     "4.5": 0.93
+    },
+    "failure_handling": "abandon the mint in 55% of cases; retries are fresh triggers p50 75 slots later with recomputed size (89%) and lower min_out (0.76x); a failed creation snipe is never retried as a creation snipe"
+   }
+  },
+  "route_selection": {
+   "engine_B_slot0": {
+    "nonces": [
+     "59YRdATerESghxAzt1sj13mwkknrkC9X6UQUfWCZqyoC",
+     "C6LciTeT8gGcw4jByfwPM89Rfpa5jaKzvgqjBgw39ykY"
+    ],
+    "routes": "direct buy_exact_sol_in (nonce copy with priority fee) in parallel with ONE 0x0e router copy on the Jito/Helius/bundle lane; whichever lands first wins, the other fails on CreateAccountWithSeed",
+    "landed_split_48h": {
+     "direct": 748,
+     "0x0e": 580
+    }
+   },
+   "engine_A_cut_in": {
+    "nonce": "B6hb9TFcRkM873EueXBVmKRu5nDuBvaMkLY5q5PQfMoi",
+    "routes": "direct buy_exact_sol_in (per-tx simulated CU, low/zero priority fee + Jito outbid tip) plus 0x1c whale back-run sprays and some 0x0e",
+    "landed_split_48h": {
+     "direct": 645,
+     "0x0e": 137,
+     "0x1c": 17
+    }
+   },
+   "usdc_quoted": "buy_exact_quote_in_v2 direct (8 landed) / router 0x1e (2); sells via GsaJ3 0x1f",
+   "leader_dependence_verdict": "the winning lane (router via Jito/Helius/bundle vs direct via node1) correlates with the leader through relay connectivity; a leader lookup table cannot be distinguished from a two-lane race under one nonce and the race fits better (21/59 leaders mixed, 125 winner alternations). Copycat: multicast both lanes under one nonce."
+  },
+  "throughput": {
+   "positions_per_hour_mean": 45.8,
+   "max_concurrent_intents_per_slot": 3
+  },
+  "entry_logic_agent_data": {
+   "note": "independent entry-logic analysis (agent 'entries'); bucket definition differs slightly (CREATION_SLOT1 = entry one slot after the create is split out); its E18 finding stresses that pre-entry buyers are diverse (2,184 wallets / 2,126 positions), see ANALYSIS_REPORT 4.1 for the reconciliation",
+   "pump_constants": {
+    "fresh_virtual_sol_lamports": 30000000000,
+    "fresh_virtual_token": 1073000000000000,
+    "fresh_real_token": 793100000000000,
+    "buy_fee_bps_reserved": 125,
+    "direct_buy_exact_sol_in": "curve_in = spendable / 1.0125; wallet_outlay = spendable + 2157600 rent + tip + tx_fee",
+    "routed_0x0e": "curve_in = sol_in exactly; max_sol_cost = sol_in * 1.02; wallet_outlay = sol_in*(1+fee_bps/10000) + 2157600 + tip + 5000",
+    "tokens_out": "vtok - floor(vsol*vtok/(vsol+net_sol))"
+   },
+   "buckets": {
+    "CREATION_SLOT0": {
+     "n": 1328,
+     "share": 0.625,
+     "pnl_wallet_sol": 340.83,
+     "pnl_gross_sol": 699.86,
+     "win": 0.453,
+     "hold_p10_p50_p90": [
+      3,
+      10,
+      41
+     ],
+     "pnl_per_pos": 0.257
+    },
+    "CREATION_SLOT1": {
+     "n": 195,
+     "share": 0.092,
+     "pnl_wallet_sol": 38.08,
+     "pnl_gross_sol": 71.64,
+     "win": 0.513,
+     "hold_p10_p50_p90": [
+      5,
+      10,
+      27
+     ]
+    },
+    "VOLUME_CUT_IN": {
+     "n": 603,
+     "share": 0.284,
+     "pnl_wallet_sol": 145.81,
+     "pnl_gross_sol": 341.14,
+     "win": 0.562,
+     "hold_p10_p50_p90": [
+      26,
+      52,
+      178
+     ],
+     "pnl_per_pos": 0.242
+    },
+    "AMM": {
+     "n": 72,
+     "quote": {
+      "WSOL": 71,
+      "USDC": 1
+     },
+     "pnl_gross_sol": 31.73,
+     "pnl_wallet_sol_unreliable": -8.38,
+     "win_gross": 0.653,
+     "hold_p50": 57,
+     "sizes_top": [
+      [
+       3,
+       33
+      ],
+      [
+       4,
+       6
+      ],
+      [
+       2.5,
+       6
+      ],
+      [
+       6,
+       5
+      ]
+     ],
+     "attempts": {
+      "OK": 107,
+      "6040_slippage": 89
+     }
+    },
+    "USDC_CURVE": {
+     "positions": 1,
+     "buys_ok": 10,
+     "buys_failed_6042": 14,
+     "sizes_usdc": [
+      174.6,
+      178.2,
+      180,
+      181.8,
+      185.4,
+      245,
+      291,
+      392,
+      784
+     ],
+     "pnl_wallet_sol": -1.1
+    }
+   },
+   "size_rule": {
+    "creation_ladder_counts": {
+     "1.8": 541,
+     "1.2": 449,
+     "3.0": 301,
+     "4.2": 69,
+     "7.0": 40,
+     "6.0": 35,
+     "1.7": 27,
+     "1.5": 25,
+     "2.0": 13,
+     "9.2": 13,
+     "13.5": 4,
+     "15.0": 4,
+     "22.0": 1,
+     "25.0": 1
+    },
+    "cutin_ladder_counts": {
+     "3.0": 229,
+     "2.0": 174,
+     "3.5": 48,
+     "2.5": 41,
+     "4.0": 40,
+     "4.3": 22,
+     "4.5": 18,
+     "5.0": 12,
+     "6.0": 7,
+     "1.8": 3,
+     "3.2": 3,
+     "2.6": 2
+    },
+    "ladder_sets": {
+     "creation_only": [
+      1.2,
+      1.5,
+      1.7,
+      1.8,
+      4.2,
+      6,
+      7,
+      9.2,
+      13.5,
+      15,
+      22
+     ],
+     "cutin_only": [
+      2,
+      2.5,
+      2.6,
+      3.2,
+      3.5,
+      3.8,
+      4,
+      4.3,
+      4.5,
+      5,
+      8
+     ],
+     "shared": [
+      3
+     ]
+    },
+    "crossovers": 25,
+    "creation_size_p50_by_dev_buy_sol": {
+     "[0,0.5)": 1.8,
+     "[0.5,1)": 1.5,
+     "[1,2)": 1.2,
+     "[2,3)": 1.8,
+     "[3,5)": 1.8,
+     "[5,8)": 1.8,
+     "[8,inf)": 3
+    },
+    "creation_step_rule_accuracy": 0.392,
+    "no_dev_buy_launches": {
+     "n": 133,
+     "sizes": {
+      "3.0": 50,
+      "1.8": 33,
+      "1.2": 26,
+      "7.0": 16
+     }
+    },
+    "cutin_size_p50": 3,
+    "cutin_size_by_age": {
+     "[2,10)": 2.5,
+     "[10,30)": 3,
+     "[30,inf)": 3
+    },
+    "per_creator_modal_size_share": 0.672,
+    "no_dependence_on": [
+     "wallet balance (73-110 SOL)",
+     "hour",
+     "day",
+     "previous position outcome",
+     "open position count",
+     "token program space 182 vs 165",
+     "creator fee bps 0 vs 30"
+    ],
+    "pnl_by_size": {
+     "1.2": [
+      450,
+      13.09,
+      0.311
+     ],
+     "1.5": [
+      25,
+      1.23,
+      0.32
+     ],
+     "1.8": [
+      545,
+      56.71,
+      0.473
+     ],
+     "2.0": [
+      191,
+      4.43,
+      0.408
+     ],
+     "2.5": [
+      47,
+      12.59,
+      0.617
+     ],
+     "3.0": [
+      563,
+      176.61,
+      0.561
+     ],
+     "3.5": [
+      51,
+      14.98,
+      0.549
+     ],
+     "4.0": [
+      46,
+      29.73,
+      0.587
+     ],
+     "4.2": [
+      69,
+      32.09,
+      0.58
+     ],
+     "4.3": [
+      26,
+      2.72,
+      0.308
+     ],
+     "4.5": [
+      19,
+      22.89,
+      0.842
+     ],
+     "5.0": [
+      13,
+      0.8,
+      0.538
+     ],
+     "6.0": [
+      47,
+      28.53,
+      0.553
+     ],
+     "7.0": [
+      41,
+      35.1,
+      0.683
+     ],
+     "9.2": [
+      13,
+      18.01,
+      0.769
+     ],
+     "15.0": [
+      5,
+      36.67,
+      0.8
+     ]
+    }
+   },
+   "routes": {
+    "CUSTOM_0x0e_nonce": {
+     "positions": 718,
+     "share": 0.326,
+     "attempts": 739,
+     "ok": 733,
+     "bucket_mix": {
+      "slot0": 580,
+      "slot1": 137,
+      "cutin": 0
+     },
+     "tx_fee": 5000,
+     "priority_fee_share": 0,
+     "tips": {
+      "DttWaMuV_jito": 329,
+      "4ACfpUFo_helius_sender": 182,
+      "none": 199
+     },
+     "deadline_minus_landing": {
+      "0": 137,
+      "1": 543,
+      "7-8": 59
+     },
+     "cu_limit": {
+      "94490": 77,
+      "100990": 651
+     },
+     "cu_used_p50": 75876,
+     "n_keys": [
+      24,
+      23
+     ],
+     "landed_copies_per_intent_mode": 1,
+     "errors": {
+      "481": 5,
+      "2006": 1
+     },
+     "data_layout": "0e | u64 deadline_slot | u64 sol_in | u64 min_tokens_out"
+    },
+    "DIRECT_buy_exact_sol_in_nonce": {
+     "positions": 1303,
+     "share": 0.592,
+     "attempts": 4503,
+     "ok": 1486,
+     "bucket_mix": {
+      "slot0": 695,
+      "slot1": 58,
+      "cutin": 550
+     },
+     "tx_fee_p50_p90": [
+      25309630,
+      113886258
+     ],
+     "share_no_priority_fee": 0.206,
+     "tips": {
+      "node1CVx": 953,
+      "DttWaMuV": 132,
+      "4ACfpUFo": 92,
+      "LandXXxD": 69,
+      "b1oomst2": 45,
+      "ste111J5": 28
+     },
+     "deadline": "none (durable nonce)",
+     "cu_limit": {
+      "89790": 85,
+      "97290": 670
+     },
+     "cu_used_p50": 72626,
+     "n_keys": [
+      22,
+      21
+     ],
+     "errors": {
+      "2006": 147,
+      "6042": 2769,
+      "0_dup": 77,
+      "IncorrectProgramId": 13
+     }
+    },
+    "DIRECT_buy_exact_sol_in_lighthouse": {
+     "positions": 23,
+     "attempts": 2477,
+     "ok": 26,
+     "bucket_mix": {
+      "slot0": 22,
+      "cutin": 1
+     },
+     "deadline_minus_landing": {
+      "7": 1517,
+      "8": 840,
+      "<=6": 112,
+      "-1": 8
+     },
+     "errors": {
+      "2006": 114,
+      "6042": 253,
+      "0_dup": 1934,
+      "IncorrectProgramId": 142,
+      "6001_lighthouse": 8
+     },
+     "tips": {
+      "4ACfpUFo": 11,
+      "LandXXxD": 6,
+      "J4cL8c22": 5,
+      "TEMPaMeC": 4
+     },
+     "sizes": [
+      1.2,
+      1.8,
+      3,
+      1.5
+     ]
+    },
+    "DIRECT_buy_exact_sol_in_plain_bundle": {
+     "positions": 66,
+     "attempts": 67,
+     "ok": 67,
+     "bucket_mix": {
+      "slot0": 31,
+      "cutin": 35
+     },
+     "placement": "create_txi+1 (10/10) or trigger_txi+1 (12/13)",
+     "tx_fee_p50": 480000,
+     "tips": {
+      "4ACfpUFo": 40,
+      "b1ooMngj": 16
+     },
+     "cu_limit": {
+      "150000": 30,
+      "300000": 11,
+      "500000": 11
+     }
+    },
+    "CUSTOM_0x1c_nonceless": {
+     "positions": 17,
+     "attempts": 5417,
+     "ok": 20,
+     "bucket_mix": {
+      "cutin": 17
+     },
+     "age_p50": 51,
+     "copies_per_intent": "17-25+",
+     "deadline_minus_landing": {
+      "7": 3313,
+      "8": 1878
+     },
+     "errors": {
+      "101": 9,
+      "2801": 546,
+      "0_dup_seed": 2781,
+      "custom_481_slippage": 2061
+     },
+     "data_layout": "1c | u64 deadline | u64 sol_in | u64 min_tokens_out | u64 f4(unresolved) | u8 0",
+     "mints_touched": 157,
+     "of_which_entered_by_other_routes": 92
+    },
+    "CUSTOM_0x22_nonceless": {
+     "attempts": 308,
+     "ok": 0,
+     "errors": {
+      "0": 96,
+      "102": 88,
+      "3201": 124
+     }
+    },
+    "DIRECT_buy_exact_quote_in_AMM": {
+     "positions": 72,
+     "attempts": 198,
+     "ok": 107,
+     "cu_limit": 138500,
+     "tips": {
+      "node1CVx": 37,
+      "DttWaMuV": 22,
+      "4ACfpUFo": 21
+     },
+     "errors": {
+      "6040": 89
+     }
+    },
+    "USDC_v2": {
+     "direct_buy_exact_quote_in_v2": {
+      "attempts": 24,
+      "ok": 8
+     },
+     "routed_0x1e_buy_v2": {
+      "attempts": 2,
+      "ok": 2,
+      "data_layout": "1e | u64 deadline | u64 quote_in_usdc | u64 min_tokens_out",
+      "cu_limit": 153000
+     }
+    },
+    "leader_dependence": {
+     "leaders_0x0e": 152,
+     "leaders_direct": 348,
+     "overlap": 109,
+     "leaders_ge8_buys": 74,
+     "never_0x0e": 18,
+     "mostly_0x0e_ge60pct": 25,
+     "per_leader_0x0e_share_hist": {
+      "0.0": 20,
+      "0.1": 12,
+      "0.2": 8,
+      "0.4": 3,
+      "0.5": 2,
+      "0.6": 10,
+      "0.7": 8,
+      "0.8": 8,
+      "0.9": 3
+     }
+    },
+    "route_mix_per_hour": "stable: 0x0e 25-45%, direct nonce 50-70%, LH 0-5, AMM 0-6 (entry_blueprint.json route_mix_per_hour)"
+   },
+   "slippage": {
+    "s_pre_creation": {
+     "p05": 0.022,
+     "p10": 0.04,
+     "p25": 0.068,
+     "p50": 0.111,
+     "p75": 0.18,
+     "p90": 0.404
+    },
+    "s_pre_cutin": {
+     "p05": 0.005,
+     "p10": 0.009,
+     "p25": 0.025,
+     "p50": 0.056,
+     "p75": 0.106,
+     "p90": 0.157
+    },
+    "s_pre_cutin_nothing_landed_same_slot_n44": {
+     "p25": 0.026,
+     "p50": 0.048,
+     "p75": 0.101
+    },
+    "s_post_creation": {
+     "p25": -0.033,
+     "p50": 0.012,
+     "p75": 0.076
+    },
+    "implied_extra_sol_creation": {
+     "p25": 1.354,
+     "p50": 2.207,
+     "p75": 3.617
+    },
+    "implied_extra_over_own_size_creation_p50": 1.113,
+    "implied_extra_sol_cutin": {
+     "p25": 0.674,
+     "p50": 1.595,
+     "p75": 2.808
+    },
+    "implied_extra_over_own_size_cutin_p50": 0.55,
+    "recommended_approximation": "min_out = tokens_out(vsol_seen + own_net_sol, vtok_seen - tokens_at_seen, own_net_sol) [inference]",
+    "intent_outcomes": {
+     "OK": 2399,
+     "FAIL_6042": 2747,
+     "FAIL_other": 260
+    },
+    "by_ladder": {
+     "creation": {
+      "intents": 1771,
+      "ok": 0.69,
+      "fail6042": 0.25
+     },
+     "shared_3.0": {
+      "intents": 1512,
+      "ok": 0.4,
+      "fail6042": 0.56
+     },
+     "cutin": {
+      "intents": 1921,
+      "ok": 0.24,
+      "fail6042": 0.75
+     }
+    },
+    "fail6042_rate_by_size": {
+     "1.2": 0.294,
+     "1.8": 0.354,
+     "2.0": 0.439,
+     "2.5": 0.63,
+     "3.0": 0.625,
+     "3.5": 0.804,
+     "4.0": 0.867,
+     "4.2": 0.5,
+     "4.3": 0.912,
+     "4.5": 0.92,
+     "5.0": 0.78,
+     "6.0": 0.66,
+     "7.0": 0.47
+    },
+    "actual_over_min_when_failed_p50": {
+     "1.2": 0.908,
+     "1.8": 0.914,
+     "2.0": 0.916,
+     "3.0": 0.885,
+     "3.5": 0.853,
+     "4.0": 0.828
+    },
+    "virtual_sol_at_execution_p50": {
+     "creation_ok": 36,
+     "creation_fail": 42.3,
+     "cutin_ok": 50.7,
+     "cutin_fail": 53.3
+    },
+    "retry_policy": {
+     "after_6042": {
+      "gave_up_on_mint": 1525,
+      "next_also_6042": 619,
+      "next_ok": 289,
+      "position_already_open": 289
+     },
+     "slots_to_next_intent": {
+      "p10": 14,
+      "p50": 75,
+      "p90": 1730
+     },
+     "share_next_within_5_slots": 0.041,
+     "size_recomputed": {
+      "smaller": 455,
+      "larger": 382,
+      "same": 101
+     },
+     "min_out_next_over_prev_same_size_p50": 0.756,
+     "mints_tried_never_entered": 1540,
+     "failed_intents_before_first_ok": {
+      "0": 1961,
+      "1": 173,
+      "2": 42,
+      "3+": 23
+     },
+     "creation_fail_next_ladder": {
+      "cutin": 91,
+      "3.0": 48,
+      "creation": 0
+     }
+    }
+   },
+   "triggers": {
+    "creation": {
+     "n": 1523,
+     "dev_bought_share": 0.903,
+     "dev_buy_inside_create_tx_share": 0.9,
+     "dev_buy_sol": {
+      "p10": 0,
+      "p25": 0.99,
+      "p50": 2.963,
+      "p75": 3.5,
+      "p90": 5,
+      "p95": 7.9
+     },
+     "share_dev_buy_ge_1": 0.731,
+     "largest_prebuyer_is_creator": 0.8,
+     "curve_real_sol_before": {
+      "p10": 0.051,
+      "p25": 1.762,
+      "p50": 5.929,
+      "p75": 8.84,
+      "p90": 12,
+      "p95": 15.9
+     },
+     "share_rsol_le_0.05": 0.097,
+     "unique_prebuyers": {
+      "p25": 1,
+      "p50": 3,
+      "p75": 4,
+      "p90": 5
+     },
+     "txi_after_create": {
+      "p05": 17,
+      "p10": 28,
+      "p25": 51,
+      "p50": 93,
+      "p75": 193,
+      "p90": 382
+     },
+     "other_buyers_between_create_and_target": {
+      "0": 478,
+      "1": 130,
+      "2": 180,
+      "3": 364,
+      "4": 92,
+      "5+": 84
+     },
+     "share_first_after_dev": 0.36,
+     "failed_competitor_txs_before_p50": 0,
+     "txs_on_token_in_slot_p50_p90": [
+      16,
+      65
+     ],
+     "prev_slot_trades": 0
+    },
+    "cutin": {
+     "n": 603,
+     "age_slots": {
+      "p05": 7,
+      "p10": 13,
+      "p25": 31,
+      "p50": 83,
+      "p75": 556,
+      "p90": 6291
+     },
+     "curve_real_sol_before": {
+      "p05": 3.9,
+      "p10": 5.7,
+      "p25": 9.7,
+      "p50": 19.2,
+      "p75": 29.6,
+      "p90": 39.1,
+      "p95": 44.7,
+      "max": 68.3
+     },
+     "w400_buy_sol": {
+      "p05": 1.01,
+      "p10": 1.94,
+      "p25": 2.95,
+      "p50": 4.4,
+      "p75": 5.82,
+      "p90": 7.98,
+      "p95": 9.76
+     },
+     "share_w400_ge_1": 0.95,
+     "largest_single_buy": {
+      "p05": 0.98,
+      "p10": 1.03,
+      "p25": 1.5,
+      "p50": 2.15,
+      "p75": 2.96,
+      "p90": 4.3
+     },
+     "share_largest_ge_1": 0.912,
+     "unique_buyers": {
+      "p10": 1,
+      "p25": 2,
+      "p50": 3,
+      "p75": 4,
+      "p90": 6
+     },
+     "share_le2_buyers_and_largest_ge_1": 0.385,
+     "top2_share_of_volume_p50": 0.969,
+     "w400_sell_sol_p50_p90": [
+      0,
+      2.34
+     ],
+     "share_buy_gt_sell": 0.96,
+     "trigger_same_slot": 0.891,
+     "trigger_prev_slot": 0.101,
+     "target_txi_minus_trigger_txi": {
+      "p05": 1,
+      "p10": 2,
+      "p25": 18,
+      "p50": 58,
+      "p75": 165,
+      "p90": 286
+     },
+     "same_slot_trades_before_p50_p90": [
+      2,
+      5
+     ],
+     "prev_slot_trades_p50_p90": [
+      1,
+      5
+     ],
+     "largest_buyer_is_creator": 0.007,
+     "failed_competitor_txs_before_p50_p90": [
+      2,
+      49
+     ],
+     "txs_on_token_in_slot_p50_p90": [
+      32,
+      117
+     ]
+    },
+    "copy_trade_test": {
+     "distinct_prebuyers": 2184,
+     "positions": 2126,
+     "top_wallet_share": 0.032,
+     "largest_prebuyer_in_top10_share": 0.112
+    },
+    "blueprint_thresholds": {
+     "creation_entry": "enter in create slot when the create tx carries a dev buy (>= ~1 SOL in 73%, >= 0.5 in 83%); no upper bound on pre-entry SOL observed below 16 SOL (p95); size from creator table else {1.2,1.8,3.0}",
+     "cutin_entry": "enter when >= 1.0 SOL of net buys (p50 4.4) with a single order >= 1.0 SOL (p50 2.15) appears within the current slot (89%) or previous slot (10%), curve real SOL < 45 (p95) and age >= 2 slots; size {2.0,3.0,3.5,...}"
+    }
+   },
+   "re_entries": {
+    "positions_with_gt1_buy": 189,
+    "n_buys_hist": {
+     "2": 162,
+     "3": 19,
+     "4": 4,
+     "5": 2,
+     "6": 1,
+     "10": 1
+    },
+    "rebuy_after_full_exit": {
+     "n": 179,
+     "slots_since_entry_p10_p50_p90": [
+      41,
+      329,
+      7491
+     ],
+     "price_over_entry_p10_p50_p90": [
+      0.774,
+      1.487,
+      2.887
+     ],
+     "share_above_entry": 0.67
+    },
+    "addon_after_partial_sell": {
+     "n": 29,
+     "slots_p50": 23,
+     "price_over_entry_p50": 1.705
+    },
+    "addon_no_sell": {
+     "n": 8,
+     "slots_p50": 5,
+     "price_over_entry_p50": 1.428
+    },
+    "multi_buy_pnl_sol": 99.14,
+    "multi_buy_win": 0.603
+   },
+   "cadence": {
+    "positions_per_hour": [
+     52,
+     43,
+     41,
+     40,
+     34,
+     28,
+     21,
+     25,
+     38,
+     43,
+     38,
+     41,
+     52,
+     59,
+     61,
+     55,
+     48,
+     55,
+     67,
+     83,
+     52,
+     60,
+     63,
+     54,
+     46,
+     57,
+     44,
+     31,
+     41,
+     32,
+     30,
+     29,
+     28,
+     19,
+     33,
+     26,
+     28,
+     34,
+     49,
+     54,
+     69,
+     86,
+     57,
+     58,
+     57,
+     66,
+     32,
+     41
+    ],
+    "day1": 1153,
+    "day2": 1047,
+    "hours_with_no_entry": [],
+    "entry_gap_slots": {
+     "p05": 10,
+     "p10": 21,
+     "p50": 167,
+     "p90": 593
+    },
+    "same_slot_double_entries": 5,
+    "max_idle_seconds": 956,
+    "concurrent_open_at_entry": {
+     "p50": 3,
+     "p90": 6,
+     "max": 11
+    },
+    "max_concurrent_open": 12,
+    "open_exposure_sol": {
+     "p50": 11,
+     "p90": 21.7,
+     "max": 56
+    },
+    "wallet_balance_sol": [
+     73.4,
+     109.6
+    ],
+    "sol_deployed_per_hour_range": [
+     41.7,
+     260.8
+    ]
+   },
+   "creator_recurrence": {
+    "distinct_creators": 1047,
+    "repeat_creators": 190,
+    "positions_on_repeat_creators": 1270,
+    "creators_ge10_launches": 29,
+    "positions_on_creators_ge10": 711,
+    "modal_size_share": 0.672,
+    "pnl_repeat_sol": 222.3,
+    "pnl_one_off_sol": 301.4,
+    "creation_entries_on_repeat_creators_share": 0.68,
+    "consecutive_launch_gap_slots_p10_p50_p90": [
+     1182,
+     10222,
+     146489
+    ],
+    "top_creators": [
+     [
+      "6FGsiDL3GAFQ3duWJMakqcjKqC2n69XooYjGU2YpCR5M",
+      70,
+      1.2,
+      0.7,
+      -2.41,
+      0.1
+     ],
+     [
+      "29yFzeBZgxf5zqrAkKXwgZtQehRf4pL8WbV2nRJikbw8",
+      56,
+      1.8,
+      0.75,
+      8.89,
+      0.48
+     ],
+     [
+      "D9gQ6RhKEpnobPBUdWY5bPQt2p3zGk3iVz6ChpUi2ArA",
+      46,
+      1.2,
+      0.46,
+      4.02,
+      0.41
+     ],
+     [
+      "6gAgy3F1tLxeBWb8UhGEnmXYVRoaz3w1Lzv6APyhfoHk",
+      43,
+      1.8,
+      0.56,
+      3.56,
+      0.44
+     ],
+     [
+      "dtrzJPj7yDdvm6eRqBAgxsK2sMJeD9HhBEBB3XMedXy",
+      38,
+      1.8,
+      0.92,
+      0.31,
+      0.37
+     ],
+     [
+      "8NJ7Ujpji8uMF2675mqaTSEm2DCbfJA7fiRKtiaqkaLN",
+      37,
+      1.8,
+      0.86,
+      6.78,
+      0.43
+     ],
+     [
+      "AcU7BK4Ec6WLx9nxXA4Dtx6E6S2MqCwratn1WjxsX3ae",
+      37,
+      1.2,
+      0.76,
+      0.63,
+      0.32
+     ],
+     [
+      "F5XvCe4233m6mHRbkkq2ZsFvqrPAnRrDBExeQy2fwagQ",
+      26,
+      3,
+      0.38,
+      -7.93,
+      0.19
+     ],
+     [
+      "bwamJzztZsepfkteWRChggmXuiiCQvpLqPietdNfSXa",
+      25,
+      3,
+      0.44,
+      12.58,
+      0.6
+     ],
+     [
+      "8HeDT75s5g",
+      22,
+      3,
+      0.73,
+      13.12,
+      0.77
+     ]
+    ],
+    "top_creators_columns": [
+     "creator",
+     "n_launches_entered",
+     "modal_size",
+     "modal_share",
+     "pnl_wallet_sol",
+     "win"
+    ]
+   },
+   "needs_confirmation": [
+    "min_out formula (approximation only; exact seen-state unknown)",
+    "0x1c field f4 semantics",
+    "leader-to-route mapping rule (which leaders take the 0x0e/Jito path)",
+    "pre-confirmation data source (inferred from txi latency)",
+    "why 0x0e failures never land (simulating relay hypothesis)"
+   ]
+  }
+ },
+ "landing_engine": {
+  "fee_identity": {
+   "rule": "fee_lamports == 5000*n_signers + ceil(cu_price_microlamports * cu_limit / 1e6)",
+   "checked_txs": 14062,
+   "mismatches": 0
+  },
+  "cu_price_construction": {
+   "rule": "cu_price = floor(F_target*1e6/cu_limit) [regime m1, fee lands exactly on round F_target] OR floor(...)+111 [regime p110, fee = F_target+11 lamports; only ever observed on node1-landed copies]",
+   "regime_counts_direct_nonce": [
+    [
+     -1,
+     1559
+    ],
+    [
+     110,
+     1450
+    ],
+    [
+     "far",
+     1150
+    ],
+    [
+     111,
+     4
+    ],
+    [
+     0,
+     4
+    ],
+    [
+     151,
+     3
+    ],
+    [
+     40,
+     2
+    ],
+    [
+     164,
+     1
+    ],
+    [
+     192,
+     1
+    ],
+    [
+     2,
+     1
+    ]
+   ],
+   "p110_by_relay": {
+    "node1": {
+     "p110": 1450,
+     "m1": 520,
+     "other": 737
+    },
+    "helius_sender": {
+     "m1": 133,
+     "other": 56
+    },
+    "bloom": {
+     "m1": 153,
+     "other": 68
+    },
+    "LandXXx": {
+     "other": 88,
+     "m1": 187
+    },
+    "Sp1x": {
+     "other": 50,
+     "m1": 105
+    },
+    "ste11": {
+     "other": 36,
+     "m1": 108
+    },
+    "DiTm": {
+     "other": 38,
+     "m1": 97
+    },
+    "J4cL8c22": {
+     "other": 54,
+     "m1": 135
+    },
+    "nozomi": {
+     "other": 39,
+     "m1": 121
+    }
+   }
+  },
+  "compute_unit_limits": {
+   "engineB_direct_buy": {
+    "limits": {
+     "88000": 15,
+     "89790": 223,
+     "97290": 1259
+    },
+    "consumed_ok": {
+     "p50": 72773,
+     "max": 96773
+    },
+    "ratio_p50": 1.284,
+    "ratio_min": 1.048,
+    "token2022_consumed_p50": 72625,
+    "legacy_consumed_p50": 68412
+   },
+   "engineA_direct_buy": "simulated per tx: limit = consumed_sim * ~1.05-1.08 (limit-used p50 6030)",
+   "routed_0x0e": {
+    "limits": {
+     "94000": 5,
+     "94490": 77,
+     "100990": 651
+    },
+    "consumed_p50": 76777,
+    "consumed_max": 99279,
+    "ratio_p50": 1.313
+   },
+   "sell_0x07": {
+    "limit": 160000,
+    "consumed_p50": [
+     56944,
+     59749
+    ],
+    "consumed_max": 85250,
+    "ratio_p50": 2.7
+   },
+   "sell_0x07_nonce": {
+    "limit": 100000,
+    "consumed_p50": 58645,
+    "consumed_max": 76745,
+    "ratio_p50": 1.705
+   },
+   "sell_0x09": {
+    "limit": 160000,
+    "consumed_p50": [
+     83738,
+     86326
+    ],
+    "consumed_max": 107324
+   },
+   "sell_0x1f_gsaj3": {
+    "limit": 160000,
+    "consumed_p50": [
+     94045,
+     96698
+    ],
+    "consumed_max": 112967
+   },
+   "amm_buy_exact_quote_in": {
+    "limit": 138500,
+    "consumed_p50": 90339,
+    "consumed_max": 111183,
+    "ratio_p50": 1.53
+   },
+   "buy_exact_quote_in_v2": {
+    "limits": [
+     150000,
+     148475,
+     136360,
+     123037
+    ],
+    "consumed_p50": 97202
+   },
+   "multicast_copies": [
+    500000,
+    300000,
+    150000,
+    400000,
+    218285,
+    546000,
+    220000,
+    213603,
+    209089,
+    520000
+   ],
+   "0x1c": [
+    150000,
+    300000,
+    159580,
+    400000
+   ],
+   "0x22": [
+    275000,
+    400000,
+    321767,
+    229095
+   ],
+   "carrier": 304,
+   "sweep": [
+    600,
+    1000
+   ],
+   "standalone_close": 50000,
+   "cu_exhaustion_failures": 2,
+   "stable_across_days": true,
+   "stable_across_token_program": true,
+   "determinant": "size class: direct buys 97,290 for sizes <= 3.0 SOL and 89,790 for >= 4.2 SOL (0/1,479 mints carry both); router 0x0e 100,990 / 94,490 by the same split; sells 160,000 multicast (2.7x consumption) / 100,000 nonce lane; the '~1.3x headroom' holds for buys only (0x0e 1.33x, direct 1.34x, AMM 1.53x)"
+  },
+  "user_hypothesis_fixed_cu_budgets": "CONFIRMED for engine B buys (97,290 / 89,790), router 0x0e (100,990 / 94,490), sells (160,000 multicast / 100,000 nonce), AMM buys (138,500): constants set ~1.3x (buys) and ~2.7x (sells) above consumption, unchanged over 48h. Engine A instead uses per-transaction simulated limits (limit - consumed p50 6,030 CU, ratio 1.077). CU exhaustion caused 2 failures out of 38,128.",
+  "priority_fee_model_direct_buys": {
+   "A": {
+    "nonce": "B6hb9TFcRkM873EueXBVmKRu5nDuBvaMkLY5q5PQfMoi",
+    "cb_tail_byte4": 16,
+    "txs": 2951,
+    "ok_rate": 0.247,
+    "sizes_lamports_top": [
+     3000000000,
+     2000000000,
+     4000000000,
+     3500000000,
+     4500000000,
+     4300000000,
+     2500000000,
+     5000000000,
+     6000000000,
+     8000000000
+    ],
+    "entry_type": "existing curves (pre-entry SOL p10/p50/p90 6.4/21.5/41.7; slot0 27/201)",
+    "cu_limit": "per-tx simulated: limit-used p10/p50/p90 3308/6030/24798; ratio p10/p50 1.046/1.077",
+    "priority_fee_lanes": {
+     "zero_with_jito_or_bundle_tip": true,
+     "low_lane": [
+      2280000,
+      3100000,
+      3680000,
+      3800000
+     ],
+     "high_lane": [
+      23000000,
+      32800000,
+      56000000,
+      58446000,
+      63805000,
+      115000000
+     ],
+     "OK_p50": 3856004,
+     "OK_p90": 69000000,
+     "FAIL_p50": 21606000
+    },
+    "tips": {
+     "node1": 1100000,
+     "node1_big_size": 11000000,
+     "jito_outbid_examples": [
+      31050001,
+      32000001,
+      31000001,
+      60001201,
+      106806001,
+      264000001
+     ]
+    },
+    "landed_relay_share": {
+     "node1": 1634,
+     "helius_sender": 221,
+     "bloom": 186,
+     "J4cL8c22": 141,
+     "jito": 132,
+     "nozomi": 129,
+     "LandXXx": 129,
+     "Sp1x": 112,
+     "DiTm": 102,
+     "ste11": 93,
+     "bundle": 72
+    }
+   },
+   "B": {
+    "nonces": [
+     "59YRdATerESghxAzt1sj13mwkknrkC9X6UQUfWCZqyoC",
+     "C6LciTeT8gGcw4jByfwPM89Rfpa5jaKzvgqjBgw39ykY"
+    ],
+    "cb_tail_byte4": [
+     1,
+     0
+    ],
+    "txs": 1552,
+    "ok_rate": 0.487,
+    "sizes_lamports": [
+     1200000000,
+     1800000000,
+     3000000000,
+     4200000000,
+     6000000000,
+     7000000000,
+     1500000000,
+     1700000000,
+     9200000000
+    ],
+    "entry_type": "slot-0 (195/210 with ctx); pre-entry SOL p10/p50/p90 0.01/6.12/11.85",
+    "cu_limit": {
+     "primary": 97290,
+     "secondary": 89790,
+     "consumed_ok_p50": 72773,
+     "consumed_ok_max": 96773,
+     "ratio_p50": 1.284
+    },
+    "priority_fee_ladder_lamports": {
+     "1200000000": [
+      10500000,
+      10605000
+     ],
+     "1500000000": [
+      7800000
+     ],
+     "1700000000": [
+      7300000,
+      7800000
+     ],
+     "1800000000": [
+      36000000,
+      36360000
+     ],
+     "3000000000": [
+      68500000,
+      69185000
+     ],
+     "4200000000": [
+      127500000,
+      128775000,
+      115000000
+     ],
+     "6000000000": [
+      115000000,
+      105000000
+     ],
+     "7000000000": [
+      115000000
+     ],
+     "8000000000": [
+      115000000
+     ],
+     "lane_rule": "lane1 = lane0 * 1.01, chosen ~50/50 per intent at first send (not escalation); lane1 OK-rate not higher (1.2 SOL: 0.549 vs 0.602; 4.2 SOL: 0.208 vs 0.529); 115M is a flat lane for sizes >= 3 SOL, not a cap (6 SOL -> 664M/765M, 7 SOL -> 957M, 9.2 SOL -> 1.30B, 13.5 SOL -> 2.4B, max 6.94 SOL)",
+     "OK_p50": 36360000,
+     "OK_p90": 127500005,
+     "FAIL_p50": 68298900
+    },
+    "tips": {
+     "node1": 1100000,
+     "node1_size_ge_6SOL": 11000000,
+     "others": 1100000
+    },
+    "landed_relay_share": {
+     "node1": 1076,
+     "LandXXx": 146,
+     "helius_sender": 60,
+     "bloom": 59,
+     "ste11": 51,
+     "J4cL8c22": 48,
+     "Sp1x": 43,
+     "nozomi": 36,
+     "DiTm": 33
+    }
+   },
+   "routed_0x0e": {
+    "nonces": {
+     "59YRdA": 364,
+     "C6LciT": 375
+    },
+    "intents": 739,
+    "landed": 733,
+    "cu_limit": [
+     100990,
+     94490,
+     94000
+    ],
+    "consumed_p50": 76777,
+    "priority_fee": 0,
+    "deadline": "decision_slot + 1 (680 intents) or +8 (59, mostly Helius)",
+    "channels_landed": {
+     "jito": 329,
+     "bundle_notip": 199,
+     "helius_sender": 182,
+     "bloom": 19,
+     "node1": 5,
+     "nozomi": 4
+    },
+    "same_slot_landing": {
+     "bundle": 0.945,
+     "helius_sender": 0.871,
+     "jito": 0.678,
+     "all": 0.799
+    }
+   },
+   "LH_multicast": {
+    "intents": {
+     "direct-lh": 50,
+     "direct-plain": 66,
+     "0x1c": 311,
+     "0x22": 19
+    },
+    "fanout": "3 copies x 4 relays {J4cL8c22, LandXXx, Helius Sender, Nozomi} (+ optional node1 nonce copy + Helius 35M plain copy)",
+    "tip_per_copy": 1000000,
+    "priority_fee_per_copy_typical": [
+     4750,
+     11000,
+     950000
+    ],
+    "cu_limits": [
+     500000,
+     300000,
+     150000,
+     400000,
+     218285,
+     546000
+    ],
+    "deadline": "first landing + 8 or + 7 (Lighthouse assert slot <= deadline); 0x1c/0x22 same",
+    "landing_rate": {
+     "direct-lh": 0.54,
+     "0x1c": 0.064,
+     "0x22": 0
+    }
+   }
+  },
+  "routed_0x0e_bid": {
+   "definition": "same value as Jito tip / Helius tip / bundle carrier priority fee",
+   "n": 692,
+   "p50_lamports": {
+    "jito": 54540000,
+    "bundle": 54540000,
+    "helius_sender": 62640000
+   },
+   "ladder_base_values_by_size": {
+    "1200000000": [
+     14910000,
+     15059100,
+     15750000,
+     15907500,
+     19300000,
+     11076000,
+     11700000
+    ],
+    "1500000000": [
+     10950000
+    ],
+    "1700000000": [
+     11076000,
+     10950000
+    ],
+    "1800000000": [
+     51120000,
+     51631200,
+     54000000,
+     54540000,
+     150000000,
+     63275100,
+     104408700
+    ],
+    "3000000000": [
+     97270000,
+     98242700,
+     102750000,
+     103777500,
+     375000000,
+     120381900,
+     48635000
+    ],
+    "4200000000": [
+     95625000,
+     96581250,
+     90525000
+    ],
+    "6000000000": [
+     986250000,
+     996112500
+    ],
+    "7000000000": [
+     1580000000,
+     237000000,
+     316000000,
+     790000000
+    ],
+    "9200000000": [
+     2325000000
+    ]
+   },
+   "escalation_step": null,
+   "bid_over_size_p50_by_size_pre": {
+    "1.2|<=8": 0.01312,
+    "1.8|<=8": 0.0303,
+    "1.8|<=16": 0.0303,
+    "3.0|<=8": 0.03766,
+    "3.0|<=16": 0.058,
+    "4.2|<=8": 0.06951,
+    "6.0|<=0": 0.02689,
+    "6.0|<=16": 0.16602,
+    "7.0|<=0": 0.03386,
+    "7.0|<=16": 0.22571,
+    "9.2|<=16": 0.25272
+   },
+   "ratio_to_size_percentiles": {
+    "p10": 0.0065,
+    "p25": 0.0125,
+    "p50": 0.0295,
+    "p75": 0.0431,
+    "p90": 0.0833,
+    "p99": 0.2527,
+    "max": 0.72
+   },
+   "max_observed": {
+    "helius": 18000000000,
+    "jito": 2325000000,
+    "bundle": 9438450000
+   },
+   "lanes": "two coexisting first-send lanes X and 1.01X (~50/50 per intent, lane constant within an intent, no retry escalation: only 2 same-mint retries in the window, ratio 1.0); base ladder rebased x0.9467 on day 2 (1.2 SOL 15.75M -> 14.91M, 1.8 SOL 54.0M -> 51.12M, 3.0 SOL 102.75M -> 97.27M) -> operator config, not a derived formula",
+   "single_copy_single_channel": "739/739 intents = 1 copy: Jito tip 328, bundle carrier 185, Helius tip 167, other 26, no bid 29"
+  },
+  "tip_table_lamports": {
+   "node1": {
+    "sell_0x07": {
+     "110000": 183,
+     "1000000": 17680,
+     "1500000": 80
+    },
+    "sell_0x09": {
+     "1000000": 1916
+    },
+    "buy_direct_nonce": {
+     "1100000": 2669,
+     "11000000": 131
+    },
+    "sweep_tx": 100000
+   },
+   "jito": {
+    "sell_0x07": {
+     "110000": 2399,
+     "1500000": 29
+    },
+    "sell_0x09": {
+     "110000": 271
+    },
+    "buy_0x0e": "bid",
+    "buy_direct_nonce_engineA": "competitor+1 (e.g. 31050001), 11000000, up to 1811000000",
+    "sweep_tx": 100000
+   },
+   "helius_sender": {
+    "sell_0x07": {
+     "200000": 264,
+     "1000000": 14,
+     "1500000": 92
+    },
+    "sell_0x09": {
+     "200000": 11,
+     "1500000": 4
+    },
+    "buy_direct_nonce": {
+     "1100000": 196,
+     "11000000": 5,
+     "big": "286007000 x4, 125000001 x4, max 5300000000"
+    },
+    "buy_direct_plain": 35000000,
+    "buy_0x0e": "bid (p50 62.6M, max 18 SOL)",
+    "buy_multicast_copy": 1000000
+   },
+   "LandXXx": {
+    "multicast_copy": 1000000,
+    "direct_nonce": {
+     "1000000": 55,
+     "1100000": 211,
+     "11000000": 13
+    }
+   },
+   "nozomi": {
+    "multicast_copy": 1000000,
+    "direct_nonce": {
+     "1100000": 165,
+     "11000000": 10
+    },
+    "sell": {
+     "1000000": 6,
+     "1500000": 15
+    }
+   },
+   "J4cL8c22": {
+    "multicast_copy": 1000000,
+    "direct_nonce": {
+     "1100000": 189,
+     "11000000": 10
+    }
+   },
+   "Sp1x": {
+    "direct_nonce": {
+     "1100000": 153,
+     "11000000": 9
+    }
+   },
+   "ste11": {
+    "direct_nonce": {
+     "1100000": 141,
+     "11000000": 10
+    },
+    "sell": {
+     "1000000": 4,
+     "1020000": 6,
+     "1500000": 28
+    }
+   },
+   "DiTm": {
+    "direct_nonce": {
+     "1100000": 142,
+     "11000000": 3
+    }
+   },
+   "bloom": {
+    "direct_nonce": {
+     "1100000": 246,
+     "11000000": 9
+    },
+    "direct_plain": 35000000,
+    "sell": {
+     "110000": 19,
+     "1500000": 12
+    },
+    "buy_0x0e": {
+     "1100000": 13,
+     "11000000": 3
+    }
+   },
+   "astralane": {
+    "sell": {
+     "110000": 64,
+     "1000000": 4,
+     "1500000": 28
+    }
+   },
+   "BNA": {
+    "sell": {
+     "110000": 9,
+     "1500000": 3
+    }
+   },
+   "rule_11M": "node1 direct-buy tip = 11,000,000 (instead of 1,100,000) when the copy's priority fee is >= ~0.2 SOL: 100% at >= 200M lamports, 14% at 100-200M, 0% below 100M; a fee-tier rule in both engines, independent of buy size",
+   "jito_outbid_claim": "REFUTED: large Engine-A tips ending in ...001 (31,050,001 x8, 32,000,001 x6, 60,001,201 x4) are constant ladder values with a '+1' marker; 0/92 have any competitor within 3 lamports on the same mint or in the same block"
+  },
+  "dynamic_scaling_verdict": {
+   "confidence": "proven",
+   "summary": "Tips are FLAT per relay (1,000,000 node1 sells / 1,100,000 node1 buys; 110,000 Jito sells; 200,000 Helius dual-mode sells (70%) or 1,500,000; 1,000,000 per multicast copy). The only dynamic values are (a) the 0x0e bid (per-size ladder, two lanes X/1.01X, rises with curve SOL within a size, rebased once during the window) and (b) node1 buy tip 1.1M -> 11M when the copy's priority fee >= ~0.2 SOL. Priority fees on direct buys are a per-size ladder (engine B; 115M is a flat lane for >= 3 SOL, fees reach 6.94 SOL for 13.5 SOL buys) or lanes (engine A), NOT a function of pre-entry volume, competitor fees, or congestion. No competitor-outbid logic exists.",
+   "spearman_target_priority_fee_vs": {
+    "SLOT0": {
+     "pre_buy_sol": 0.0446,
+     "pre_largest_buy": 0.0244,
+     "pre_dev_buy_sol": 0.0338,
+     "comp_prio_p90": 0.1447,
+     "comp_n_same_slot": 0.1648,
+     "comp_ok_before_target": -0.0003,
+     "entry_sol": 0.0119,
+     "pre_rsol": 0.045,
+     "slots_after_create": null
+    },
+    "CUTIN": {
+     "pre_buy_sol": -0.039,
+     "pre_largest_buy": -0.0626,
+     "pre_dev_buy_sol": -0.1853,
+     "comp_prio_p90": 0.1903,
+     "comp_n_same_slot": 0.0302,
+     "comp_ok_before_target": 0.1078,
+     "entry_sol": 0.22,
+     "pre_rsol": 0.1023,
+     "slots_after_create": 0.1989
+    }
+   },
+   "spearman_target_tip_vs": {
+    "SLOT0": {
+     "pre_buy_sol": -0.0254,
+     "comp_tip_p90": 0.0754,
+     "entry_sol": 0.1952,
+     "comp_n_same_slot": -0.0458
+    },
+    "CUTIN": {
+     "pre_buy_sol": 0.0446,
+     "comp_tip_p90": 0.0507,
+     "entry_sol": -0.0165,
+     "comp_n_same_slot": -0.0055
+    }
+   }
+  },
+  "competitor_benchmark_entry_slot": {
+   "SLOT0": {
+    "n": 1328,
+    "target_priority_fee_p50_p90": [
+     7800005.5,
+     80260403.3
+    ],
+    "target_tip_p50": 1100000.0,
+    "competitor_priority_fee_p90_median": 1124184.0,
+    "competitor_tip_p90_median": 7375000.0,
+    "priority_multiplier_vs_comp_p90_p25_p50_p75_p90": [
+     5.291702,
+     20.857511,
+     98.846679,
+     376.671703
+    ],
+    "tip_multiplier_vs_comp_p90_p25_p50_p75_p90": [
+     0.121547,
+     0.733333,
+     4.584565,
+     24.275685
+    ],
+    "overpaid_gt_3x_comp_p90_share": 0.804054,
+    "priority_fee_zero_share": 0.4375
+   },
+   "CUTIN": {
+    "n": 800,
+    "target_priority_fee_p50_p90": [
+     1100000.0,
+     62178667.0
+    ],
+    "target_tip_p50": 1100000.0,
+    "competitor_priority_fee_p90_median": 1003999.2,
+    "competitor_tip_p90_median": 11000000.0,
+    "priority_multiplier_vs_comp_p90_p25_p50_p75_p90": [
+     3.100003,
+     16.428574,
+     102.554614,
+     541.376984
+    ],
+    "tip_multiplier_vs_comp_p90_p25_p50_p75_p90": [
+     0.073769,
+     0.475249,
+     4.314002,
+     21.4725
+    ],
+    "overpaid_gt_3x_comp_p90_share": 0.755245,
+    "priority_fee_zero_share": 0.46375
+   },
+   "AMM": {
+    "n": 72,
+    "target_priority_fee_p50_p90": [
+     0.0,
+     72600016.0
+    ],
+    "target_tip_p50": 1100000.0,
+    "competitor_priority_fee_p90_median": 1618999.0,
+    "competitor_tip_p90_median": 2812000.0,
+    "priority_multiplier_vs_comp_p90_p25_p50_p75_p90": [
+     4.251472,
+     17.357863,
+     57.048617,
+     118.284463
+    ],
+    "tip_multiplier_vs_comp_p90_p25_p50_p75_p90": [
+     0.55,
+     8.00855,
+     131.999803,
+     1084.342858
+    ],
+    "overpaid_gt_3x_comp_p90_share": 0.806452,
+    "priority_fee_zero_share": 0.569444
+   }
+  },
+  "cheaper_competitor_landed_ahead": {
+   "SLOT0": {
+    "n": 1328,
+    "share_with_any_cheaper_landed_ahead": 0.528614,
+    "n_ahead": {
+     "n": 1328,
+     "min": 1.0,
+     "p05": 1.0,
+     "p10": 1.0,
+     "p25": 1.0,
+     "p50": 3.0,
+     "p75": 4.0,
+     "p90": 5.0,
+     "p95": 5.0,
+     "max": 18.0,
+     "mean": 2.839608
+    },
+    "n_cheaper_ahead": {
+     "n": 1328,
+     "min": 0.0,
+     "p05": 0.0,
+     "p10": 0.0,
+     "p25": 0.0,
+     "p50": 1.0,
+     "p75": 3.0,
+     "p90": 4.0,
+     "p95": 4.0,
+     "max": 17.0,
+     "mean": 1.417169
+    }
+   },
+   "CUTIN": {
+    "n": 800,
+    "share_with_any_cheaper_landed_ahead": 0.39375,
+    "n_ahead": {
+     "n": 800,
+     "min": 0.0,
+     "p05": 0.0,
+     "p10": 0.0,
+     "p25": 1.0,
+     "p50": 2.0,
+     "p75": 4.0,
+     "p90": 5.0,
+     "p95": 8.0,
+     "max": 61.0,
+     "mean": 2.66375
+    },
+    "n_cheaper_ahead": {
+     "n": 800,
+     "min": 0.0,
+     "p05": 0.0,
+     "p10": 0.0,
+     "p25": 0.0,
+     "p50": 0.0,
+     "p75": 2.0,
+     "p90": 4.0,
+     "p95": 5.0,
+     "max": 52.0,
+     "mean": 1.27125
+    }
+   }
+  },
+  "bundle_mode": {
+   "carrier_shape": "[SetComputeUnitPrice, SetComputeUnitLimit 304]",
+   "n": 363,
+   "paired_with_prev_notip_trade": 339,
+   "prev_kind": {
+    "BUY_0x0e": 185,
+    "BUY_direct_nonce": 83,
+    "BUY_direct_plain": 5,
+    "SELL_0x07": 66,
+    "unpaired": 24
+   },
+   "carrier_fee_lamports": {
+    "p10": 1025000,
+    "p50": 51636200,
+    "p75": 117737679,
+    "p90": 285892970,
+    "p99": 2521855000,
+    "max": 9438455000,
+    "total_sol": 71.115
+   },
+   "sell_carrier_fees": [
+    115000,
+    1025000,
+    1505000
+   ],
+   "buy_carrier_fee_p50_by_size": {
+    "1200000000": 15755000,
+    "1800000000": 54005000,
+    "2000000000": 53688668,
+    "3000000000": 113143014,
+    "4200000000": 262957609,
+    "6000000000": 996117500,
+    "7000000000": 1580005000,
+    "9200000000": 2557505000,
+    "22000000000": 9438455000
+   },
+   "leaders": {
+    "distinct": 54,
+    "slot_share": 0.2226,
+    "also_jito_leaders": 52,
+    "top": [
+     [
+      "JUPiTERrZqgf1jUyR7dSkhMx4Kn2qJyekWsg3LT1h4b",
+      40
+     ],
+     [
+      "CAo1dCGYrB6NhHh5xb1cGjUiu86iyCfMTENxgHumSve4",
+      29
+     ],
+     [
+      "BtsmiEEvnSuUnKxqXj2PZRYpPJAc7C34mGz8gtJ1DAaH",
+      20
+     ],
+     [
+      "5ZqveVffQPiUbkjBg4KD9kib1MKHLqiFno4ke9jSq9qk",
+      18
+     ],
+     [
+      "FNKgX9dYUhYQFRTM9bkeKoRpsyEtZGNMxbdQLDzfqB8a",
+      17
+     ],
+     [
+      "FBKFWadXZJahGtFitAsBvbqh5968gLY7dMBBJUoUjeNi",
+      17
+     ],
+     [
+      "A1vqhA2fS6K7CvHsJKX1ACcHJFEmyRg4KuR5pctHANy4",
+      13
+     ],
+     [
+      "Hz5aLvpKScNWoe9YZWxBLrQA3qzHJivBGtfciMekk8m5",
+      13
+     ],
+     [
+      "9UM8wQ8F5oMiRcP5YdqD6Lr4krpBWCD8LtgQYoisJd9i",
+      12
+     ],
+     [
+      "3psxMyr7rQzywVp1MXKd1XFmFz33NjydzCoJx9t2sMQW",
+      12
+     ],
+     [
+      "shftkxnsXmqAkmLgz9Mn7bNB5Fr6mKgFc58kFHfVikj",
+      11
+     ]
+    ],
+    "full_list": "landing_blueprint.json bundle_mode.leaders"
+   },
+   "leader_aware_routing": {
+    "0x0e_ok_on_bundle_leaders": {
+     "bundle": 199,
+     "jito": 134,
+     "bloom": 5,
+     "helius": 4
+    },
+    "0x0e_ok_elsewhere": {
+     "jito": 195,
+     "helius": 178,
+     "bloom": 10,
+     "node1": 5
+    },
+    "direct_nonce_ok_on_bundle_leaders": {
+     "bundle": 86,
+     "jito": 53,
+     "node1": 7,
+     "bloom": 6
+    },
+    "direct_nonce_ok_elsewhere": {
+     "node1": 986,
+     "helius": 125,
+     "jito": 101,
+     "LandXXx": 69,
+     "bloom": 49
+    },
+    "sell_0x07_ok_on_bundle_leaders": {
+     "jito": 664,
+     "node1": 642,
+     "helius": 109,
+     "bundle": 71
+    },
+    "verdict": "ROUTE-level preference only (router/bundle/Jito favoured on bundle-capable leaders, z = +15.6; Lighthouse multicast and 0x1c used less there); NOT copy-level withholding: direct-nonce copies still landed on those leaders via node1 130 / Helius 101 / Nozomi 100 / J4cL 97 times; mixed leaders (21/59) and winner alternations favour a two-lane race under one nonce"
+   },
+   "hypothesis": "REFUTED as a fee-priced atomic bundle stage: pair contiguous in 93.7% only (gaps 2-13 in 23/363), carrier fee does not buy block position (r = -0.011); it is a two-transaction submission (tip-less/fee-less trade + 304-CU carrier) accepted by a fixed 54-leader subset (the three largest leaders Fd7btgyS/HEL1USMZ/DRpbCBMx carried 393/414/303 target trades but 0 bundles); leader-side software unverifiable"
+  },
+  "relays": {
+   "node1": {
+    "accounts": [
+     "node1CVxtFas2Pw5Vcf86Pq89Hqx4jveo1ntY7ARFMK",
+     "node1EoLojAvoUmyDytcvgdXs6GPtY3zpQXPCRVncEA",
+     "node1L7Xat2tSkRNNi6TSuUScMYfj64ovhr2aceJm9g",
+     "node1VwH169UqyJHr5MYCH3EBuwrdvn5KHXAkhEEfav"
+    ],
+    "identity": "shared multi-customer tx-landing service (6-7 distinct fee payers per tip account in the last 100 landed txs); the target sends ALL direct buys to node1CVxt only (2,803/2,803) and sells to 3 of the 4 accounts per intent",
+    "landed": 5401,
+    "distinct_leaders": 560,
+    "slot_coverage": 0.974,
+    "copies_sent_onchain": 22742,
+    "won": 5326
+   },
+   "jito": {
+    "accounts": 8,
+    "landed": 3369,
+    "distinct_leaders": 385,
+    "slot_coverage": 0.903,
+    "note": "losing copies never on-chain; the Jito copy of a sell wins because it is scheduled earlier in the block than the node1 copies (txi gap p50 160), but it is NOT at block top (Jito sell txi p50 548, buy p50 345)"
+   },
+   "helius_sender": {
+    "accounts": 10,
+    "landed": 758,
+    "distinct_leaders": 162,
+    "slot_coverage": 0.702,
+    "top_leaders": [
+     [
+      "HEL1USMZKAL2",
+      0.168
+     ],
+     [
+      "Fd7btgySsrju",
+      0.178
+     ],
+     [
+      "E1r4Psq84tHf",
+      0.096
+     ]
+    ],
+    "tip_rules_docs": {
+     "dual_mode_min": 200000,
+     "swqos_only_min": 5000,
+     "sender_max_priority_buffer_min": 1000000
+    }
+   },
+   "nozomi_temporal": {
+    "accounts": [
+     "TEMPaMeCRFAS9EKF53Jd6KpHxgL47uWLcpFArU1Fanq",
+     "noz3jAjPiHuBPqiSPkkugaJDkJscPuRhYnSpbi8UvC4",
+     "noz6uoYCDijhu1V7cutCpwxNiSovEwLdRHPwmgCGDNo",
+     "noz9EPNcT7WH6Sou3sr3GGjHQYVkN3DNirpbvDkv9YJ"
+    ],
+    "landed": 54,
+    "distinct_leaders": 40,
+    "slot_coverage": 0.301
+   },
+   "astralane": {
+    "accounts": 12,
+    "landed": 103,
+    "distinct_leaders": 67,
+    "slot_coverage": 0.385
+   },
+   "bloom_b1oom": {
+    "accounts": [
+     "b1oomst2baE3FqxFPHaA9JwhXgFG9HdTLmbNKDen1kK",
+     "b1ooMngj7WbNPMZpWpnYRjxQ96RcDZ9ZFpRfjw1g7tg",
+     "B1ooMZfUJmAvppzc5cr7eYG8Cenig4FbQGBytr4DGCh",
+     "B1ooMsWjc4SUVVuLyCu1ig2RdomQnHKgMzBMfmSo3DK"
+    ],
+    "identity": "guess: 'Bloom' relay (12 payers, ~1 SOL balances, swept)",
+    "landed": 122,
+    "distinct_leaders": 56,
+    "slot_coverage": 0.366
+   },
+   "LandXXx": {
+    "account": "LandXXxDXaSS8MjrqG9nri51htrfM6V4R3zXDVCeV8R",
+    "identity": "unidentified (0.52 SOL, 3 payers)",
+    "landed": 85,
+    "sent": 2432,
+    "slot_coverage": 0.193
+   },
+   "J4cL8c22": {
+    "account": "J4cL8c22KNLHwheuWxK1SCYBWASWPGhEi6xvcGyf6o3S",
+    "identity": "unidentified (0.045 SOL, 2 payers)",
+    "landed": 35,
+    "sent": 2224,
+    "slot_coverage": 0.173
+   },
+   "Sp1x": {
+    "account": "Sp1x2AqpQckPLaWnWCJUNg8k6qQexfaEWcSRKf5JcDV",
+    "identity": "unidentified (165 SOL balance, 1 payer)",
+    "landed": 23,
+    "sent": 162,
+    "slot_coverage": 0.121
+   },
+   "ste11": {
+    "accounts": 6,
+    "identity": "unidentified (~200 SOL balances, 7-17 payers)",
+    "landed": 66,
+    "sent": 189,
+    "slot_coverage": 0.253
+   },
+   "DiTm": {
+    "account": "DiTmWENJsHQdawVUUKnUXkconcpW4Jv52TnMWhkncF6t",
+    "identity": "unidentified public relay (41 payers, tips 100037/100029)",
+    "landed": 16,
+    "sent": 145,
+    "slot_coverage": 0.113
+   },
+   "BNA": {
+    "accounts": [
+     "BNAcDKtUhn1wtGDTjUh4j8Ahna35PQz67R2FThgh9aSt",
+     "BnaRMjoDWpEr49x1MDB2wuwNC6jSds51Cg68BVwhoaST"
+    ],
+    "identity": "unidentified (21 payers)",
+    "landed": 13,
+    "slot_coverage": 0.152
+   },
+   "treasury": {
+    "9BhkaAybG824w5Hk2A1Np22ZwYN74f6kisJtLEK9C6Ns": {
+     "sweeps": 35,
+     "total_sol": 463.17,
+     "p50_sol": 11.6
+    },
+    "GBXnrHXZENJZrpCHjSX177XR78e9Pmjmawp2ZukiJcv6": {
+     "sweeps": 46,
+     "total_sol": 21.04,
+     "p50_sol": 0.25
+    },
+    "3UEJbmddD8zWDKUKZQieGQwTEXrHhyy3MXbsNk6pZFnq": {
+     "sweeps": 32,
+     "total_sol": 14.99,
+     "p50_sol": 0.32
+    },
+    "floor_balance_sol": 90,
+    "post_sweep_balance_p50": 89.9998,
+    "sweep_gap_slots_p50": 3093
+   }
+  },
+  "relay_win_rates": {
+   "jito": {
+    "sent": 3198,
+    "won": 3198,
+    "sent_buy": 483,
+    "won_buy": 483,
+    "sent_sell": 2715,
+    "won_sell": 2715,
+    "solo_sent": 944,
+    "solo_won": 944,
+    "win_rate": 1.0,
+    "solo_win_rate": 1.0
+   },
+   "node1": {
+    "sent": 22742,
+    "won": 5326,
+    "sent_buy": 2812,
+    "won_buy": 1002,
+    "sent_sell": 19930,
+    "won_sell": 4324,
+    "solo_sent": 15997,
+    "solo_won": 5307,
+    "win_rate": 0.2342,
+    "solo_win_rate": 0.3317
+   },
+   "no_tip": {
+    "sent": 363,
+    "won": 363,
+    "sent_buy": 292,
+    "won_buy": 292,
+    "sent_sell": 71,
+    "won_sell": 71,
+    "solo_sent": 358,
+    "solo_won": 358,
+    "win_rate": 1.0,
+    "solo_win_rate": 1.0
+   },
+   "helius_sender": {
+    "sent": 2980,
+    "won": 758,
+    "sent_buy": 2588,
+    "won_buy": 367,
+    "sent_sell": 392,
+    "won_sell": 391,
+    "solo_sent": 907,
+    "solo_won": 724,
+    "win_rate": 0.2544,
+    "solo_win_rate": 0.7982
+   },
+   "Gq21dP": {
+    "sent": 1,
+    "won": 1,
+    "sent_buy": 1,
+    "won_buy": 1,
+    "sent_sell": 0,
+    "won_sell": 0,
+    "solo_sent": 1,
+    "solo_won": 1,
+    "win_rate": 1.0,
+    "solo_win_rate": 1.0
+   },
+   "Sp1x": {
+    "sent": 162,
+    "won": 23,
+    "sent_buy": 162,
+    "won_buy": 23,
+    "sent_sell": 0,
+    "won_sell": 0,
+    "solo_sent": 162,
+    "solo_won": 23,
+    "win_rate": 0.142,
+    "solo_win_rate": 0.142
+   },
+   "J4cL8c22": {
+    "sent": 2224,
+    "won": 35,
+    "sent_buy": 2224,
+    "won_buy": 35,
+    "sent_sell": 0,
+    "won_sell": 0,
+    "solo_sent": 199,
+    "solo_won": 26,
+    "win_rate": 0.0157,
+    "solo_win_rate": 0.1307
+   },
+   "ste11": {
+    "sent": 189,
+    "won": 66,
+    "sent_buy": 151,
+    "won_buy": 29,
+    "sent_sell": 38,
+    "won_sell": 37,
+    "solo_sent": 189,
+    "solo_won": 66,
+    "win_rate": 0.3492,
+    "solo_win_rate": 0.3492
+   },
+   "LandXXx": {
+    "sent": 2432,
+    "won": 85,
+    "sent_buy": 2432,
+    "won_buy": 85,
+    "sent_sell": 0,
+    "won_sell": 0,
+    "solo_sent": 227,
+    "solo_won": 69,
+    "win_rate": 0.035,
+    "solo_win_rate": 0.304
+   },
+   "nozomi": {
+    "sent": 2267,
+    "won": 54,
+    "sent_buy": 2243,
+    "won_buy": 30,
+    "sent_sell": 24,
+    "won_sell": 24,
+    "solo_sent": 203,
+    "solo_won": 46,
+    "win_rate": 0.0238,
+    "solo_win_rate": 0.2266
+   },
+   "astralane": {
+    "sent": 103,
+    "won": 103,
+    "sent_buy": 0,
+    "won_buy": 0,
+    "sent_sell": 103,
+    "won_sell": 103,
+    "solo_sent": 103,
+    "solo_won": 103,
+    "win_rate": 1.0,
+    "solo_win_rate": 1.0
+   },
+   "bloom": {
+    "sent": 331,
+    "won": 122,
+    "sent_buy": 295,
+    "won_buy": 86,
+    "sent_sell": 36,
+    "won_sell": 36,
+    "solo_sent": 323,
+    "solo_won": 114,
+    "win_rate": 0.3686,
+    "solo_win_rate": 0.3529
+   },
+   "DiTm": {
+    "sent": 145,
+    "won": 16,
+    "sent_buy": 145,
+    "won_buy": 16,
+    "sent_sell": 0,
+    "won_sell": 0,
+    "solo_sent": 145,
+    "solo_won": 16,
+    "win_rate": 0.1103,
+    "solo_win_rate": 0.1103
+   },
+   "BNA": {
+    "sent": 13,
+    "won": 13,
+    "sent_buy": 0,
+    "won_buy": 0,
+    "sent_sell": 13,
+    "won_sell": 13,
+    "solo_sent": 13,
+    "solo_won": 13,
+    "win_rate": 1.0,
+    "solo_win_rate": 1.0
+   }
+  },
+  "multicast_fanout": {
+   "sell_0x07_dump": "3 node1 copies (+1 Jito bundle copy in 32%), no nonce; Helius/Astralane/ste11 single copies for some",
+   "sell_0x07_first_chunk": "1 nonce copy",
+   "sell_0x09": "1-3 node1 copies or 1 Jito",
+   "buy_direct_nonce": "1 nonce copy visible (fan-out unobservable); landed relay share node1 59.6%",
+   "buy_0x0e": "1 copy: bundle (P3-set leader) | Jito | Helius",
+   "buy_LH_0x1c_0x22": "3 copies x 4 relays (12) + optional nonce copy + Helius 35M plain copy"
+  },
+  "retry_rules": {
+   "direct_nonce_buy": "no retry in 2882/2968 failed intents; 80 re-sent once (14 OK), 6 twice; gaps 1-12 slots",
+   "0x0e": "no retry (6 fails)",
+   "0x1c": "re-sent within same slot (gap 0: 119, gap 1: 10) up to 12 intents",
+   "0x07": "14 retried once, all OK",
+   "0x09": "re-send every 8-9 slots up to 9 times; chain span p50 17, p90 41, max 52 slots; all end in Custom(170)"
+  },
+  "nonce_policy": {
+   "accounts": {
+    "B6hb9TFcRkM873EueXBVmKRu5nDuBvaMkLY5q5PQfMoi": "Engine A direct buys (3159) +1 0x1c",
+    "59YRdATerESghxAzt1sj13mwkknrkC9X6UQUfWCZqyoC": "Engine B direct (759) + 0x0e (364) + 0x1e",
+    "C6LciTeT8gGcw4jByfwPM89Rfpa5jaKzvgqjBgw39ykY": "Engine B direct (731) + 0x0e (375) + 0x1e",
+    "BqA2ayyTY2VkjiSM6urtYETn6vtjRRnZiRJp3bMfyPfs": "sells: 0x07 970, 0x09 30, 0x1f 2"
+   },
+   "max_distinct_nonces_per_slot": 3,
+   "slots_with_1_2_3": [
+    5172,
+    603,
+    5
+   ],
+   "reuse_gap_slots": {
+    "same_slot": 0,
+    "next_slot_B6hb9T": 17,
+    "le3_B6hb9T": 82,
+    "p50": {
+     "B6hb9T": 91,
+     "59YRdA": 327,
+     "C6LciT": 324,
+     "BqA2ay": 371
+    }
+   },
+   "transition_top": [
+    [
+     "B6hb9T",
+     "B6hb9T",
+     1708
+    ],
+    [
+     "B6hb9T",
+     "59YRdA",
+     566
+    ],
+    [
+     "C6LciT",
+     "B6hb9T",
+     531
+    ],
+    [
+     "59YRdA",
+     "B6hb9T",
+     465
+    ],
+    [
+     "BqA2ay",
+     "B6hb9T",
+     456
+    ]
+   ],
+   "nonce_sells": {
+    "intents": 1002,
+    "copies": 1,
+    "keep_gt0": 959,
+    "keep0": 11,
+    "chunk0_of_multichunk": {
+     "2": "401/524",
+     "3": "188/280",
+     "4": "102/182",
+     "5": "76/121",
+     "6": "23/311"
+    },
+    "single_chunk_dumps": "0/590",
+    "channels": {
+     "helius_sender": 392,
+     "node1": 287,
+     "astralane": 103,
+     "bundle": 71,
+     "jito": 38,
+     "ste11": 38
+    }
+   },
+   "non_nonce_sells": {
+    "keep0": {
+     "node1x3": 1305,
+     "jito+node1x3": 791,
+     "jito": 63,
+     "node1x2": 40,
+     "node1": 34
+    },
+    "keep_gt0": {
+     "node1x3": 2104,
+     "jito+node1x3": 1327,
+     "jito": 367,
+     "tip1.5M_single": 274,
+     "helius200k": 261
+    }
+   }
+  },
+  "deadlines": {
+   "0x0e": {
+    "N": 1,
+    "deadline_minus_landing": {
+     "0": 137,
+     "1": 543,
+     "7": 3,
+     "8": 56
+    },
+    "decision_slot": "deadline-1",
+    "same_slot_share": 0.799,
+    "anchor": "deadline_slot = create/signal slot + 1 in 677/739 (91.6%, lane class 0x09) or + 8 in 59 (lane class 0x0b, Helius Sender tips); the two 0x0e entries at age 11/30 use observed slot + 1; 'landing + 0/+1' is the same rule seen from the landing side"
+   },
+   "direct_lh": {
+    "N_assumed": 8,
+    "deadline_minus_first_landing": {
+     "7": 19,
+     "8": 31
+    },
+    "deadline_plus1_copies_failed_6001": 8
+   },
+   "0x1c": {
+    "deadline_minus_first_landing": {
+     "6": 4,
+     "7": 158,
+     "8": 149
+    }
+   },
+   "0x22": {
+    "7": 9,
+    "8": 10
+   },
+   "0x1c_and_lighthouse": "deadline = signal/send slot + 8; copies landing one slot late show +7"
+  },
+  "compute_budget_tail_tag": {
+   "format_5B": "u32 tag (14-bit) | u8 copy_index",
+   "format_7B": "u32 tag | u8 engine_marker {0x10 EngineA/multicast, 0x00/0x01 EngineB} | u8 x (0..22) | u8 y in {7,9,15,18}",
+   "counts": {
+    "5B": 23322,
+    "7B": 13828
+   },
+   "tag": {
+    "bits": 14,
+    "max": 14014,
+    "distinct": 580,
+    "top": [
+     [
+      "0000204c",
+      2531,
+      197
+     ],
+     [
+      "00000290",
+      1467,
+      105
+     ],
+     [
+      "00002aee",
+      1380,
+      301
+     ],
+     [
+      "00000f76",
+      1213,
+      126
+     ],
+     [
+      "000036a3",
+      1133,
+      107
+     ]
+    ],
+    "tags_per_mint": {
+     "1": 2926,
+     "2": 645,
+     "3": 232,
+     "4": 92,
+     "5": 27
+    },
+    "semantics": "unknown; not per-intent, not trigger wallet, not restart hash, not slot/blockhash"
+   },
+   "copy_index_sells": {
+    "0": 6548,
+    "1": 7128,
+    "2": 7025,
+    "3": 335
+   },
+   "copy_index_vs_node1_endpoint": "uniform (independent)",
+   "verified_semantics": "u32 id: groups every copy/route of one signal, reused across 1-6 mints; each 0x1c/0x22 whale maps to one id (75/75) but 19/40 ids cover 2-5 whales; 'attempt' byte = re-send round counter; 'lane'/'class' bytes are labels without a verified meaning (lane 16 also on nonce-lane buys). A copycat needs only distinct bytes per copy."
+  },
+  "seeded_token_account": {
+   "chars": 12,
+   "hex": true,
+   "random_per_intent": true,
+   "same_across_copies": true,
+   "count_12": 13828,
+   "count_13": 19,
+   "token2022": {
+    "space": 182,
+    "lamports": 2157600,
+    "n": 13650
+   },
+   "legacy": {
+    "space": 165,
+    "lamports": 2039290,
+    "n": 197
+   }
+  },
+  "latency": {
+   "positions_with_ctx": 590,
+   "slot0_share": 0.602,
+   "slot0_txi_gap_after_create": {
+    "min": 1,
+    "p10": 36,
+    "p50": 100,
+    "p90": 417
+   },
+   "trades_between_create_and_entry": {
+    "p50": 2,
+    "max": 5
+   },
+   "same_slot_as_last_other_trade": 0.924,
+   "dtxi_from_last_trade": {
+    "p10": 3,
+    "p50": 64,
+    "p90": 340
+   },
+   "x0e_same_slot_landing": 0.799,
+   "custom481_vs_create": {
+    "sampled_copies": 213,
+    "after_create_slot": 201,
+    "same_slot_after_create": 12,
+    "before_create": 0
+   }
+  },
+  "spend_48h_lamports": {
+   "base_fees": 190640000,
+   "priority_fees_total": 326698933907,
+   "bundle_carrier_fees": 71112951138,
+   "fees_on_failed_txs": 155558727948,
+   "fees_on_failed_share": 0.476,
+   "tips_paid_landed": 146308509665,
+   "tips_by_relay": {
+    "jito": 64164237558,
+    "helius_sender": 73358697384,
+    "node1": 6612034369,
+    "bloom": 1685450354,
+    "LandXXx": 131500000,
+    "ste11": 92420000,
+    "nozomi": 87950000,
+    "astralane": 57930000,
+    "J4cL8c22": 47500000,
+    "Sp1x": 45100000,
+    "DiTm": 17600000,
+    "BNA": 6990000,
+    "Gq21dP": 1100000
+   },
+   "tips_reverted_on_failed": 28800610001,
+   "rent_paid_seeded": 5318686370,
+   "seeded_accounts_ok": 2468,
+   "closes_ok": 2452,
+   "treasury_sweeps": 499200300878,
+   "wallet_net_delta": 4560080891,
+   "fees_plus_tips_total_sol": 473.2
+  },
+  "fee_efficiency": {
+   "definition": "same_slot_inclusion = share of entries landing in the trigger's slot; overpay = share of entries whose priority fee > 3x the competitor p90 in that slot; burn = priority fees paid on failed copies / all priority fees; net_per_cost = 48h net result / (priority fees + tips)",
+   "same_slot_inclusion": {
+    "slot0": 1.0,
+    "cutin": 0.71447,
+    "router_0x0e_decision_slot": 0.799
+   },
+   "overpay_share": {
+    "slot0": 0.804054,
+    "cutin": 0.755245
+   },
+   "burn_share_of_priority_fees": 0.476,
+   "direct_nonce_buy_intent_landing_rate": 0.344,
+   "router_0x0e_intent_landing_rate": 0.992,
+   "net_per_cost": 1.065,
+   "score_0_to_1": {
+    "value": 0.563,
+    "formula": "mean(same_slot_inclusion, 1-overpay_slot0, 1-burn, min(1, net_per_cost/2))"
+   },
+   "intent_level_fill_rates": {
+    "creation_intents": 0.67,
+    "direct_nonce_buy_intents": 0.344,
+    "router_0x0e_landed_copies_that_traded": 0.97,
+    "router_0x0e_no_trade_token_not_initialized": 16,
+    "x1c_intents": 0.064,
+    "x22_intents": 0.0,
+    "note": "nonce-lane losing copies never reach the chain, so per-landed-copy rates (99.2%) overstate what a copycat will see"
+   }
+  }
+ },
+ "exit_engine": {
+  "chunk_arithmetic": {
+   "unit": "R // 100 (u64)",
+   "chunk_k": "unit * P_k",
+   "keep_k": "R - unit * cumP_k",
+   "final": "keep = 0 -> sell whole account balance",
+   "R": "raw balance of the seeded token account at ladder start (per buy)",
+   "opcode_data": "0x07/0x1f: op | u64 keep | u64 min_sol_out(0); 0x09: op | u64 keep",
+   "verified": "5068/5068 non-final, 2433 final"
+  },
+  "ladders_pct_of_original": [
+   {
+    "P": [
+     100
+    ],
+    "positions": 590,
+    "instances": 633,
+    "pnl_sol": -46.37,
+    "win": 0.19
+   },
+   {
+    "P": [
+     30,
+     17,
+     17,
+     17,
+     17,
+     "rest"
+    ],
+    "positions": 242,
+    "instances": 359,
+    "pnl_sol": -2.16,
+    "win": 0.37
+   },
+   {
+    "P": [
+     35,
+     "rest"
+    ],
+    "positions": 223,
+    "instances": 236,
+    "pnl_sol": 0.06,
+    "win": 0.38
+   },
+   {
+    "P": [
+     40,
+     "rest"
+    ],
+    "positions": 212,
+    "instances": 219,
+    "pnl_sol": 53.28,
+    "win": 0.65
+   },
+   {
+    "P": [
+     35,
+     60,
+     "rest"
+    ],
+    "positions": 105,
+    "instances": 116,
+    "pnl_sol": 53.36,
+    "win": 0.88
+   },
+   {
+    "P": [
+     40,
+     30,
+     "rest"
+    ],
+    "positions": 93,
+    "instances": 104,
+    "pnl_sol": 39.05,
+    "win": 0.61
+   },
+   {
+    "P": [
+     60,
+     "rest"
+    ],
+    "positions": 80,
+    "instances": 82,
+    "pnl_sol": 23.03,
+    "win": 0.74
+   },
+   {
+    "P": [
+     35,
+     30,
+     30,
+     "rest"
+    ],
+    "positions": 63,
+    "instances": 78,
+    "pnl_sol": 41.34,
+    "win": 0.83
+   },
+   {
+    "P": [
+     40,
+     20,
+     20,
+     "rest"
+    ],
+    "positions": 58,
+    "instances": 69,
+    "pnl_sol": 4.67,
+    "win": 0.4
+   },
+   {
+    "P": [
+     35,
+     30,
+     17,
+     17,
+     "rest"
+    ],
+    "positions": 26,
+    "instances": 44
+   },
+   {
+    "P": [
+     40,
+     40,
+     "rest"
+    ],
+    "positions": 32,
+    "instances": 38
+   },
+   {
+    "P": [
+     20,
+     20,
+     20,
+     20,
+     "rest"
+    ],
+    "positions": 22,
+    "instances": 25,
+    "pnl_sol": 16.35
+   },
+   {
+    "P": [
+     17,
+     17,
+     17,
+     17,
+     17,
+     "rest"
+    ],
+    "positions": 17,
+    "instances": 24
+   },
+   {
+    "P": [
+     35,
+     17,
+     17,
+     17,
+     "rest"
+    ],
+    "positions": 15,
+    "instances": 21
+   },
+   {
+    "P": [
+     35,
+     40,
+     "rest"
+    ],
+    "positions": 15,
+    "instances": 15
+   },
+   {
+    "P": [
+     40,
+     30,
+     17,
+     "rest"
+    ],
+    "positions": 9,
+    "instances": 13
+   },
+   {
+    "P": [
+     35,
+     20,
+     20,
+     20,
+     "rest"
+    ],
+    "positions": 9,
+    "instances": 12
+   },
+   {
+    "P": [
+     50,
+     35,
+     "rest"
+    ],
+    "positions": 8,
+    "instances": 10
+   },
+   {
+    "P": [
+     30,
+     30,
+     30,
+     "rest"
+    ],
+    "positions": 6,
+    "instances": 9
+   },
+   {
+    "P": [
+     50,
+     "rest"
+    ],
+    "positions": 7,
+    "instances": 8
+   }
+  ],
+  "exit_classes": {
+   "quick": {
+    "n": 766,
+    "share": 0.3807,
+    "pnl_sol": 294.4,
+    "win": 0.624,
+    "P0": {
+     "35": 0.59,
+     "40": 0.37,
+     "other": 0.04
+    },
+    "slot_rel_hist": {
+     "0": 483,
+     "1": 217,
+     "2": 66
+    },
+    "nonce_path_share": 0.933,
+    "same_slot_txi_delta": {
+     "min": 26,
+     "p10": 58,
+     "p50": 167,
+     "p90": 539
+    },
+    "price_x_at_sell": {
+     "p10": 1.0,
+     "p50": 1.13,
+     "p90": 1.37
+    },
+    "sol_out_over_cost_p50": 0.39,
+    "slot0_share": 0.7,
+    "_corrected": "2026-09-12: this block held the superseded PRE-VERIFICATION recount (n 758, pnl 290.27, win 0.62, P0 35:0.70/40:0.28, price_x 1.00/1.11/1.32). ANALYSIS_REPORT.md section 7 carries the verifier-corrected figures and is authoritative; this block now matches it."
+   },
+   "dump": {
+    "n": 590,
+    "share": 0.293,
+    "pnl_sol": -46.37,
+    "win": 0.19,
+    "slot_rel_hist": {
+     "2": 28,
+     "3": 95,
+     "5": 184,
+     "6": 250,
+     "7": 18
+    },
+    "price_x_at_exit": {
+     "p10": 0.92,
+     "p50": 1.01,
+     "p90": 1.08
+    },
+    "gross_pnl_over_cost_p50": 0.005,
+    "slot0_share": 0.87
+   },
+   "twap": {
+    "n": 261,
+    "share": 0.13,
+    "pnl_sol": 6.78,
+    "win": 0.4,
+    "offsets_p50": [
+     10,
+     19,
+     28,
+     39,
+     49,
+     58
+    ],
+    "gap_p25_p50_p75": [
+     8,
+     8,
+     9
+    ],
+    "price_x_chunk0_p50": 1.03,
+    "slot0_share": 0.01,
+    "slots_after_create_p50": 333,
+    "_corrected": "2026-09-12: slots_after_create_p50 was 102, the value the adversarial verifier REFUTED (see verifier_corrections_log X7); the corrected value 333 had been applied only to the log, not to this field. Full distribution p10/p50/p90 = 22 / 333 / 2790466; the create tx predates the fetched window for 241 of 242 TWAP tokens, which is why the tail is unbounded."
+   },
+   "late60": {
+    "n": 87,
+    "pnl_sol": 31.53,
+    "win": 0.76,
+    "offsets_p50": [
+     11,
+     15.5
+    ],
+    "slot0_share": 0.9
+   },
+   "40late": {
+    "n": 129,
+    "pnl_sol": 36.25,
+    "win": 0.4,
+    "offsets_p50": [
+     7,
+     13,
+     18.5,
+     28
+    ]
+   },
+   "other": {
+    "n": 187,
+    "pnl_sol": 97.47,
+    "win": 0.65,
+    "20x5_offsets_p50": [
+     13,
+     20,
+     28.5,
+     35,
+     41.5
+    ],
+    "17x5_15_offsets_p50": [
+     18,
+     27,
+     35,
+     43,
+     51,
+     60
+    ]
+   }
+  },
+  "schedule_after_quick_chunk": {
+   "rest_all_early_slot_p10_p50_p90": [
+    5,
+    10,
+    15
+   ],
+   "sell60_keep5_slot_p10_p50_p90": [
+    10,
+    11,
+    17.6
+   ],
+   "moonbag_gap_slots_p10_p50_p90": [
+    5,
+    5,
+    13.8
+   ],
+   "hold_then_30_30_rest_offsets_p50": [
+    19,
+    29,
+    39
+   ],
+   "40_then_30_30_offsets_p50": [
+    14,
+    22
+   ]
+  },
+  "tick_schedule": {
+   "confidence": "proven (verifier-corrected)",
+   "rule": "ticks are chained from the PREVIOUS LANDED chunk: +8 slots for the 30/17x4/rest ladder, +5/6 for 5-slot ladders, first tick at T+10 (TWAP) / T+5-6 (dump-or-hold) / T+0-1 (quick); landing jitter <= 1 slot; consecutive gaps are uncorrelated (r = -0.03, n = 712), no catch-up after a 9-slot gap",
+   "absolute_offsets_from_entry_p50_for_reference": [
+    10,
+    19,
+    28,
+    39,
+    49,
+    58
+   ]
+  },
+  "momentum_hold_skip_rule": {
+   "confidence": "strong (verifier finding)",
+   "rule": "a scheduled tick is SKIPPED (no tx sent) when price_at_tick >= ~1.1 x previous_chunk_price or net_buy_flow_since_previous_chunk > 0; re-evaluated at the next tick (+8)",
+   "evidence": {
+    "twap_intervals_with_skipped_tick": "186 / 1,210 (15.4%) are 15-18 slots with zero sell attempts in between",
+    "skip_rate_by_price_over_prev_chunk": {
+     "<0.9": "0/72",
+     "0.9-1.0": "12/248",
+     "1.0-1.1": "48/295",
+     ">=1.1": "41/71 (57.7%)"
+    },
+    "net_flow_since_prev_chunk_sol_p50": {
+     "skipped": 1.63,
+     "fired": "<= 0"
+    }
+   },
+   "note": "the only conditional element in the hold phase is a HOLD; there is never an early sell"
+  },
+  "decision_thresholds_inferred": {
+   "quick_T0": {
+    "post_entry_same_slot_buy_sol_ge": 2.73,
+    "acc": 0.773,
+    "base": 0.712,
+    "alt_max_price_x_ge": 1.092,
+    "alt_acc": 0.764
+   },
+   "dump_T5_small_buys": {
+    "T4_price_x_lt": 1.152,
+    "acc": 0.881,
+    "base": 0.812,
+    "alt_T4_net_flow_sol_lt": 2.56,
+    "alt_acc": 0.884
+   },
+   "rest_all_T5_after_quick": {
+    "T4_price_x_lt": 0.955,
+    "acc": 0.807,
+    "base": 0.742
+   },
+   "T10_after_quick": {
+    "sell_all_if_price_x_lt": 1.074,
+    "acc": 0.7,
+    "base": 0.532,
+    "hold_if_price_x_ge": 1.537,
+    "hold_acc": 0.786,
+    "hold_base": 0.731,
+    "hold_alt_net_flow_sol_ge": 8.68
+   },
+   "off_schedule_chunks": {
+    "n": 46,
+    "of": 1782,
+    "seg_sell_sol_p50": 1.27,
+    "normal_seg_sell_sol_p50": 2.81
+   },
+   "completion_pct_at_final_chunk_p10_p50_p90": [
+    2,
+    13.6,
+    42.1
+   ],
+   "price_stop_loss": null
+  },
+  "decision_thresholds_verified": {
+   "confidence": "strong for T+5/6 and T+10 remainder rules; do_not_rely for the exact T+0 threshold and the T+10 hold rule",
+   "T5_6_without_quick_chunk_sell_100pct_if": {
+    "price_over_entry_lt": [
+     1.13,
+     1.15
+    ],
+    "or_net_flow_since_entry_sol_lt": [
+     1.9,
+     2.6
+    ],
+    "accuracy": [
+     0.75,
+     0.78
+    ],
+    "base_rate": 0.63,
+    "time_split_cv": "stable"
+   },
+   "T10_11_after_quick_chunk": {
+    "sell_remainder_if_price_over_entry_lt": [
+     1.07,
+     1.16
+    ],
+    "else": "sell 60%, keep 5% moonbag, sell moonbag one tick later (price-independent)",
+    "accuracy": 0.69,
+    "base_rate": 0.61
+   },
+   "T0_quick_chunk_trigger": {
+    "rule": "same-slot post-entry buy flow >= ~2.5 SOL or max price >= ~1.09-1.13x",
+    "accuracy": 0.73,
+    "base_rate": 0.65,
+    "time_split_cv": "threshold moves 1.6..4.4 SOL between halves -> do_not_rely on the exact value; the direction (flow-conditional, decided after the fill: keep is exact vs actual balance in 758/758) is proven"
+   },
+   "T10_hold_if_price_ge_1_5x_or_inflow_ge_8_7_sol": {
+    "verdict": "REFUTED out of sample (accuracy below base rate in both time halves); do not copy"
+   },
+   "quick_chunk_pct_35_vs_40": {
+    "verdict": "per-profile constant tied to the quick sell's priority-fee tier (cu_price 202,500 -> 40% 66/66; 4.8M -> 35% 55/55; 4.5M -> 35% 48/48; 12M/17M/11M -> 40%; multicast quick -> 40% 48/48; 1.7M tier mixed 344/103); regime drifts over time (P0=40 share per 3h block 0.11..0.68)"
+   }
+  },
+  "profiles": {
+   "confidence": "strong",
+   "summary": "several strategy profiles / engine instances share the wallet: the buy's nonce account partitions the sell priority-fee tiers (after B6hb9T buys: 1.7M 77, 4.5M 50, 11M 14, 6.875M 12; after C6LciT: 1.7M 219, 4.8M 38, 202.5k 34, 12M 14, 17M 9; after 59YRdA: 1.7M 206, 202.5k 32, 11M 18, 4.8M 17), and the tier co-determines first-chunk size, tip amount and ladder family"
+  },
+  "close_account_determinant": {
+   "confidence": "proven (verifier finding)",
+   "rule": "positions bought WITHOUT a durable nonce (Lighthouse or bundle-mode buy) get no CloseAccount in the final sell (111/120) and are swept by the standalone close ~30-33 slots later; nonce-path buys append the close (3 exceptions of 2,294); AMM finals 0/79 no-close"
+  },
+  "nonce_path_sell_tips_corrected": {
+   "confidence": "proven (verifier recount of 1,002 attempts)",
+   "tip_lamports_hist": {
+    "1500000": 292,
+    "110000": 291,
+    "200000": 275,
+    "1000000": 47,
+    "1020000": 26,
+    "none": 71
+   },
+   "destinations": "rotating: node1 x4, Jito x8, astra*, b1oom*, Helius Sender accounts (2q5pghRs, D2L6yPZ2, 4vieeGHP, 2nyhqdwK, 4TQLFNWK, 5VY91ws6, wyvPkWjV, 3KCKozbA, 9bnz4RSh)",
+   "cu_price_tiers_microlamports": {
+    "1700000": 617,
+    "4500000": 91,
+    "4800000": 59,
+    "11000000": 57,
+    "12000000": 24,
+    "6875000": 19,
+    "202500": 74
+   },
+   "cu_limit": {
+    "0x07": 100000,
+    "0x09": 160000,
+    "0x1f": 150000
+   }
+  },
+  "global_flow_features_at_chunks": {
+   "SLOT0": {
+    "single_full_dump": {
+     "slot_rel_p10_p50_p90": [
+      3.0,
+      5.0,
+      6.0
+     ],
+     "price_ratio_at_exit_p10_p50_p90": [
+      0.821238,
+      0.927708,
+      0.975709
+     ],
+     "global_sell_volume_since_entry_sol_p50_p90": [
+      0.0,
+      4.289845
+     ],
+     "global_buy_volume_since_entry_sol_p50_p90": [
+      0.427933,
+      3.451202
+     ],
+     "completion_pct_p50_p90": [
+      4.868175,
+      12.569738
+     ],
+     "slots_since_last_global_buy_p50_p90": [
+      4.0,
+      6.0
+     ],
+     "R_hold_lt1_share": 0.198135
+    },
+    "multi_chunk_first": {
+     "slot_rel_p10_p50_p90": [
+      0.0,
+      1.0,
+      10.0
+     ],
+     "price_ratio_at_chunk_p10_p50_p90": [
+      0.945026,
+      1.073155,
+      1.338278
+     ],
+     "R_hold_lt1_share": 0.059818
+    },
+    "multi_chunk_last": {
+     "slot_rel_p10_p50_p90": [
+      6.0,
+      16.0,
+      75.0
+     ],
+     "completion_pct_p10_p50_p90": [
+      1.278812,
+      10.107638,
+      29.043642
+     ],
+     "price_ratio_before_p10_p50_p90": [
+      0.816843,
+      1.066853,
+      2.450105
+     ]
+    }
+   },
+   "CUTIN": {
+    "single_full_dump": {
+     "slot_rel_p10_p50_p90": [
+      3.0,
+      5.0,
+      6.0
+     ],
+     "price_ratio_at_exit_p10_p50_p90": [
+      0.831288,
+      0.926903,
+      0.992889
+     ],
+     "global_sell_volume_since_entry_sol_p50_p90": [
+      0.098773,
+      3.348457
+     ],
+     "global_buy_volume_since_entry_sol_p50_p90": [
+      0.611519,
+      3.282401
+     ],
+     "completion_pct_p50_p90": [
+      3.581176,
+      10.476719
+     ],
+     "slots_since_last_global_buy_p50_p90": [
+      3.0,
+      5.0
+     ],
+     "R_hold_lt1_share": 0.184615
+    },
+    "multi_chunk_first": {
+     "slot_rel_p10_p50_p90": [
+      0.0,
+      7.0,
+      11.0
+     ],
+     "price_ratio_at_chunk_p10_p50_p90": [
+      0.904049,
+      1.032212,
+      1.296314
+     ],
+     "R_hold_lt1_share": 0.214286
+    },
+    "multi_chunk_last": {
+     "slot_rel_p10_p50_p90": [
+      16.0,
+      51.0,
+      135.1
+     ],
+     "completion_pct_p10_p50_p90": [
+      2.912103,
+      21.335093,
+      51.255261
+     ],
+     "price_ratio_before_p10_p50_p90": [
+      0.595788,
+      0.902862,
+      1.530836
+     ]
+    }
+   }
+  },
+  "R_hold_and_sell_pressure_verdict": {
+   "confidence": "strong",
+   "summary": "No R_hold decay, sell-pressure or curve-completion trigger exists: only 2.6% of chunks fire off-schedule and those segments show LESS preceding sell volume (1.27 vs 2.81 SOL); final chunks land at completion 2-42%. Exits are a slot schedule (T+0/1 quick chunk, T+5/6 dump or hold checkpoint, T+10/11 checkpoint, 8-slot TWAP) with price/flow checkpoints of 0.70-0.88 accuracy."
+  },
+  "stop_loss": {
+   "exists": false,
+   "note": "single full sells (590, -46 SOL) are T+5/6 follow-through timeouts at price p50 1.01x; multi-chunk finals fire on schedule down to 0.70x"
+  },
+  "timeout": {
+   "hold_slots_per_instance": {
+    "p10": 5,
+    "p50": 17,
+    "p90": 61,
+    "p99": 88,
+    "max": 461
+   },
+   "instances": 2393,
+   "explicit_timeout": null,
+   "final_chunk_p50_p90_max": {
+    "30/17/17/17/17/2": [
+     58,
+     69,
+     97
+    ],
+    "35/65": [
+     10,
+     15,
+     21
+    ],
+    "40/60": [
+     11,
+     16,
+     37
+    ],
+    "35/60/5": [
+     19,
+     30,
+     54
+    ],
+    "35/30/30/5": [
+     39,
+     55,
+     65
+    ],
+    "40/30/30": [
+     22,
+     31,
+     44
+    ],
+    "60/40": [
+     16,
+     21,
+     26
+    ],
+    "40/20/20/20": [
+     28,
+     36,
+     80
+    ],
+    "20/20/20/20/20": [
+     42,
+     52,
+     59
+    ],
+    "17/17/17/17/17/15": [
+     60,
+     69,
+     76
+    ]
+   },
+   "hold_p50_winners_losers": [
+    24.5,
+    10
+   ],
+   "re_entries": 141,
+   "mid_ladder_adds": 20
+  },
+  "close_account_policy": {
+   "append_close_when": "keep == 0",
+   "keep0_with_close": 2319,
+   "keep0_without_close": 114,
+   "keep_gt0_with_close": 0,
+   "token_program": "owner of seeded account (space 182 -> Token-2022, 165 -> Token)",
+   "rent_lamports": {
+    "token2022_182": 2157600,
+    "legacy_165": 2039290
+   },
+   "standalone_close_sweep": {
+    "delay_slots_p50": 32,
+    "copies": "4-5",
+    "cu_limit": 50000,
+    "tip_lamports": 100000,
+    "net_lamports": 2052600,
+    "ok": 133,
+    "IncorrectProgramId_losing_copies": 365
+   },
+   "failed_copy_errors": {
+    "Custom_170_no_close": 10153,
+    "ProgramFailedToComplete_with_close": 5359
+   }
+  },
+  "sell_mechanics": {
+   "attempts": 23322,
+   "landed": 7714,
+   "multicast": {
+    "sells": 6715,
+    "template": [
+     "SetComputeUnitLimit 160000 + tail(u32 position id, u8 copy idx)",
+     "CUSTOM 0x07|0x09 / GSAJ3 0x1f|0x09",
+     "CloseAccount if keep==0",
+     "SystemTransfer tip"
+    ],
+    "priority_fee": 0,
+    "fee_lamports": 5000,
+    "cu_limit": 160000,
+    "cu_consumed_p50": {
+     "0x07": 58345,
+     "0x09": 84905,
+     "0x1f": 96698
+    },
+    "copies_per_sell": {
+     "1": 957,
+     "2": 464,
+     "3": 3700,
+     "4": 2254,
+     "5+": 56
+    },
+    "copy_indices": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "node1_accounts": [
+     "node1CVxtFas2Pw5Vcf86Pq89Hqx4jveo1ntY7ARFMK",
+     "node1EoLojAvoUmyDytcvgdXs6GPtY3zpQXPCRVncEA",
+     "node1L7Xat2tSkRNNi6TSuUScMYfj64ovhr2aceJm9g",
+     "node1VwH169UqyJHr5MYCH3EBuwrdvn5KHXAkhEEfav"
+    ],
+    "node1_tip_lamports": 1000000,
+    "jito_tip_lamports": 110000,
+    "jito_share": 0.27,
+    "winner_first_copy": "7699/7714",
+    "loser_slot_offset": {
+     "0": 10722,
+     "1": 2246,
+     "2": 383,
+     "3": 243
+    },
+    "copies_within_1_slot_share": 0.95,
+    "resend_same_copy_idx_sells": 2265
+   },
+   "nonce_path": {
+    "sells": 999,
+    "attempts": 1002,
+    "nonce_account": "BqA2ayyTY2VkjiSM6urtYETn6vtjRRnZiRJp3bMfyPfs",
+    "template": [
+     "AdvanceNonceAccount",
+     "SetComputeUnitLimit 100000 (0x07) / 160000 (0x09)",
+     "SetComputeUnitPrice",
+     "CUSTOM 0x07",
+     "SystemTransfer tip (optional)"
+    ],
+    "cu_price_tiers": {
+     "202500": 74,
+     "1700000": 617,
+     "4500000": 91,
+     "4800000": 59,
+     "6875000": 19,
+     "11000000": 57,
+     "12000000": 24
+    },
+    "fee_lamports": [
+     175000,
+     455000,
+     25250,
+     485000,
+     1105000,
+     1205000
+    ],
+    "tips": {
+     "node1_1000000": 287,
+     "other_200000": 200,
+     "astralane": 54,
+     "none": 70
+    },
+    "bundle_mode_sells": 66,
+    "carrier_fee_p10_p50_p90": [
+     115000,
+     1025000,
+     1505000
+    ],
+    "copies_on_chain": 1,
+    "chunk0_share": 0.87
+   },
+   "latency_proxy": {
+    "same_slot_quick_sell": true,
+    "schedule_gap_iqr": [
+     8,
+     9
+    ],
+    "decision_to_landing_slots": "<=1"
+   }
+  },
+  "post_exit_price_within_12_slots": {
+   "SLOT0": {
+    "n": 1161,
+    "min": 0.318359,
+    "p05": 0.904936,
+    "p10": 0.947887,
+    "p25": 0.996441,
+    "p50": 1.036447,
+    "p75": 1.194172,
+    "p90": 1.463993,
+    "p95": 1.72302,
+    "max": 5.110891,
+    "mean": 1.147103
+   },
+   "SLOT0_last": {
+    "n": 1161,
+    "min": 0.173596,
+    "p05": 0.683367,
+    "p10": 0.76338,
+    "p25": 0.886753,
+    "p50": 0.99647,
+    "p75": 1.088814,
+    "p90": 1.31367,
+    "p95": 1.531127,
+    "max": 5.097003,
+    "mean": 1.030003
+   },
+   "CUTIN": {
+    "n": 695,
+    "min": 0.519317,
+    "p05": 0.948331,
+    "p10": 0.973896,
+    "p25": 0.998836,
+    "p50": 1.026591,
+    "p75": 1.122987,
+    "p90": 1.269604,
+    "p95": 1.381065,
+    "max": 3.162747,
+    "mean": 1.089936
+   },
+   "CUTIN_last": {
+    "n": 695,
+    "min": 0.288569,
+    "p05": 0.723264,
+    "p10": 0.801316,
+    "p25": 0.92512,
+    "p50": 0.996799,
+    "p75": 1.067175,
+    "p90": 1.207671,
+    "p95": 1.315843,
+    "max": 2.649142,
+    "mean": 1.010436
+   }
+  }
+ },
+ "stream_architecture_evidence": {
+  "entries_require_pre_landing_visibility": {
+   "confidence": "strong",
+   "evidence": [
+    "0x1c copies are sprayed before the whale's buy lands (guard X == whale pre-balance exactly in 681/685; 558 copies executed BEFORE the whale's buy and aborted with 2801) -> the bot sees tracked wallets' transactions before they execute",
+    "slot-0 buys land 27-379 tx indices after the creator's buy within the same slot in 100% of covered cases",
+    "0x0e deadline = decision slot + 1 and 80% land in the decision slot (bundle lane 94.5%)",
+    "92% of entries land in the same slot as the last preceding trade (txi gap p50 64)"
+   ],
+   "interpretation": "a pre-execution / pre-propagation transaction feed for tracked wallets (Helius Preconfirmations-class or a validator/relay pending-tx tap) plus direct-to-leader submission; processed-commitment gRPC alone would land one slot later"
+  },
+  "holding_phase": {
+   "confidence": "strong",
+   "evidence": [
+    "chunk schedule with 8-slot gaps and T+5/T+10 checkpoints",
+    "2.6% off-schedule chunks",
+    "quick T+0 chunk is decided from same-slot post-entry buy flow >= 2.7 SOL or price >= 1.09x (acc 0.77)"
+   ],
+   "interpretation": "a processed-commitment account stream on the bonding curve (LaserStream accountSubscribe on the BondingCurve account: reserves at offsets 8/16/24/32) is sufficient; no per-transaction decoding of third-party routers is needed; only the T+0 quick chunk benefits from sub-slot data"
+  }
+ },
+ "copycat_defaults": {
+  "note": "starting parameters for a Rust engine; keep what is proven, replace the do_not_rely items with your own policy",
+  "entry": {
+   "signal": "curated wallet list (dev wallets with repeat launches; whale wallets), pre-landing tx feed",
+   "size_sol": {
+    "slot0": 1.8,
+    "cutin": 3.0
+   },
+   "max_curve_real_sol_at_entry": 30,
+   "skip_if_pre_entry_sell_volume_gt_buy_volume": true,
+   "min_tokens_out_ratio": 0.89,
+   "router_max_sol_cost_multiplier": 1.02
+  },
+  "landing": {
+   "nonce_pool": 4,
+   "direct_buy_priority_fee_ladder_lamports": {
+    "1.2": 10500000,
+    "1.8": 36000000,
+    "3.0": 68500000,
+    "4.2": 127500000,
+    "6+": 115000000
+   },
+   "router_bid_pct_of_size": {
+    "1.2": 0.013,
+    "1.8": 0.03,
+    "3.0": 0.04,
+    "6+": 0.17
+   },
+   "tip_lamports": {
+    "node1_like_relay_sell": 1000000,
+    "relay_buy": 1100000,
+    "jito_sell": 110000,
+    "helius_dual_mode_sell": 200000,
+    "multicast_copy": 1000000
+   },
+   "cu_limits": {
+    "direct_buy": 97290,
+    "router_buy": 100990,
+    "sell_multicast": 160000,
+    "sell_nonce": 100000,
+    "amm_buy": 138500
+   },
+   "deadline_slots": {
+    "router_buy": 1,
+    "lighthouse": 8
+   },
+   "sell_copies": 3
+  },
+  "exit": {
+   "quick_chunk_pct": 35,
+   "quick_trigger": "decide after the fill from same-slot post-entry flow: sell 35-40% if post-entry buy flow >= ~2.5 SOL or price >= ~1.1x (exact threshold is not stable; tune)",
+   "checkpoint_T5_6": "if no quick chunk: sell 100% if price < ~1.14x entry or net flow since entry < ~2.5 SOL",
+   "checkpoint_T10_11": "after a quick chunk: sell remainder if price < ~1.1x; else sell 60%, keep 5% moonbag and sell it at the next tick",
+   "twap_existing_curves": "30% at T+10 then 17% every +8 slots from the previous landed chunk; skip a tick while price >= 1.1x previous chunk price or net buy flow since previous chunk > 0",
+   "no_stop_loss": true,
+   "no_R_hold_or_completion_trigger": true,
+   "close_account_when": "keep == 0 (append Token.CloseAccount at custom_ix+1)"
+  }
+ },
+ "verifier_corrections_log": [
+  "R17 GsaJ3 is the same binary, not a rebuild",
+  "R13 CloseAccount appended iff keep==0 AND nonce-lane entry; other entries use the standalone close sweep",
+  "R16 '1.3x CU headroom' holds for buys only; sells 2.7x",
+  "R12 tail bytes: id->whale not unique (19/40 ids cover 2-5 whales); lane/class semantics unverified",
+  "L2 115M is a lane not a cap; x1.01 = coexisting lane, not escalation",
+  "L3 bid = one value per intent; base rebased x0.9467 on day 2",
+  "L5 no competitor-outbid tips; 11M node1 tip = priority-fee tier >= 0.2 SOL, not size",
+  "L12 node1 is a shared service; Jito copies are scheduled earlier but mid-block",
+  "L13 fee-priced bundle stage refuted",
+  "L14 only 9Bhka restores 90 SOL; sweeps tip Jito",
+  "L4 leader awareness is route-level only",
+  "E3 dev buy is not a gate",
+  "E6 6042 rates like-for-like: creation sizes 37%, 3.0 SOL 62%, cut-in sizes 76%",
+  "E9 0x0e deadline = create slot + 1 (92%) / + 8 (Helius lane)",
+  "E10 leader-decided routing not supported; race fits",
+  "E11 plain buys = tipped backrun lane at trigger_txi+1 (34/35, 29/31)",
+  "E12 0x1c deadline = signal slot + 8; X = whale pre-balance",
+  "E13 creation min_out = per-id constant slippage",
+  "E15 re-entries = different signal wallet",
+  "E17 latency: p05 gap 3 (cut-in nonce lane) / 17 (slot-0); inference not proof",
+  "E18 cut-in engine IS wallet-following (61-64% same-id whale in window)",
+  "X4 TWAP ticks chained from previous landed chunk with a momentum-hold skip (57.7% skip at >= 1.1x)",
+  "X8 T+10 hold rule fails cross-validation; T+5 dump rule robust",
+  "X13 nonce-path sell tips 1.5M/110k/200k, not 1.0M",
+  "X16 35% vs 40% = per-profile constant tied to the sell fee tier",
+  "X7 TWAP entries are old tokens (p50 333 slots after create), AMM entries only half TWAP",
+  "C5 F7hM 60-slot expiry is client config (u16 @0x19 = 59)",
+  "C6 copier fills are pullback buys after a tracked wallet sells >= 3 SOL, not dips below the target's entry",
+  "C7 copier tip paths are campaign phases (hunting vs position mode)",
+  "C11 copier fills absorb only 3-22% of the target's first chunk",
+  "C3 tracked set = target + creator (when dev buy > 0.9 SOL) + 1-3 create-slot buyers"
+ ]
+}

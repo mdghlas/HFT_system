@@ -1,0 +1,670 @@
+[
+ {
+  "topic": "How target wallet 2CQgjcdNEo7WtbQLpJTAVcC3Ga61pNvRDTgP5grzctFG's on-chain router works, and how it lands transactions, tips and fees",
+  "summary": "The target runs a small stateless router program (3hGfVcg8\u2026) that has a byte-identical twin (GsaJ3Cw\u2026) deployed under a different upgrade key. The router is written in the no_std pinocchio style. Its job is to make every copy of a trade decide for itself on chain whether to run:\n- Buys re-price themselves from live curve reserves. They abort if a slot deadline has passed, if slippage is too high, or (opcode 0x1c) if a followed whale's buy has not landed yet.\n- Sells sell \"balance minus keep\". A duplicate copy therefore finds nothing to sell and aborts for the 5,000-lamport base fee, and its tip reverts.\n\nLanding is a multi-relay spray. Copies share a durable nonce, direct buys carry large priority fees on a per-size ladder, tips are flat constants, and router buys carry their \"bid\" as a tip or as the fee on a separate 304-CU carrier transaction. Over 48 h the target paid 473.2 SOL in fees and tips against a +503.8 SOL net result. Of that, 155.5 SOL was burned by 11,379 failed direct buy copies, which pay the full priority fee even when they fail.\n\n**Block position:**\n- Creation snipes land in the create's own slot 100% of the time, a median 93 transactions after it.\n- Cut-ins land a median 57 transactions after the trigger. The trigger is in the same slot 71% of the time.\n- A tipped backrun lane lands exactly at trigger index + 1 (34/35 and 29/31).\n\n**Server region:** no document establishes where the target's server is, or its round-trip time. The only latency evidence is block position and slot distance.\n\n**Matching it** needs three things: a pre-landing transaction feed, multi-relay landing that reaches about 90%+ of leaders, and the nonce + seeded-account + guarded-router design. **Beating it** is mainly about cost:\n- Send every copy through a guarded router, so a failure costs 5,000 lamports.\n- Pay the bid as a tip, which reverts on failure.\n- Drop the 16\u201321\u00d7 competitor-fee overpay, the \u00d71.01 fee lane and the 0x1c spray.\n\n**Glossary:**\n- **Relay:** a paid service that forwards your signed transaction straight to the current block producer (the \"leader\") instead of through public gossip.\n- **Tip:** a plain SOL transfer to the relay's account inside your transaction. It is paid only if the transaction executes; a failed transaction reverts it.\n- **Bundle:** a group of transactions a Jito-style block engine promises to run back-to-back, all or nothing.\n- **Shred:** the small packets a leader splits a block into while producing it. Reading shreds early is how fast bots see what landed.\n- **Durable nonce:** a stored one-time value used instead of a recent blockhash. The transaction never expires, and only one of several copies sharing the nonce can ever execute. The losing copies are rejected before execution and cost nothing.\n- **Priority fee:** compute-unit price \u00d7 compute-unit limit. It is charged on any transaction that executes, even one that then fails.\n- **Compute units (CU):** the metered execution budget of a transaction.\n- **ALT (address lookup table):** an on-chain list of addresses that a v0 transaction can reference by 1-byte index, so it fits more accounts into the 1,232-byte size limit.\n- **Colocation:** renting a server in the same data centre as validators and relays to cut network round-trip time.",
+  "findings": [
+   {
+    "claim": "The two router ids are one compiled program deployed twice. 3hGfVcg87NiS7W1za5fFY35EgB1WfCLoikJki57UjxTA (authority FiRQmgoTPT4Zct1WRNjKfBW2xW4DCzswT1XnLcsPXC2W) and GsaJ3CwKWKHFkN8cSzrzEQ48B4CumHNhjTgGnKVju3eU (authority 3v9wF6tfdJLnuu5mnQr4LPb3rvyv676f8z4q2ftS6BJ8) have byte-identical ELF sections. The 48 h study used the build deployed 2026-08-12 (30,644-line disassembly). 3hGf was upgraded alone on 2026-09-07. Both were then upgraded to the current build on 2026-09-09, 72 s apart (slots 445597163 / 445597392), 8 h 14 m before pump.fun redeployed its bonding curve. GsaJ3 now carries all non-SOL-quoted sells (0x1f, 0x0c, 0x12) and some 0x09.",
+    "evidence": "docs/custom_pairs/D3_ROUTER_LAUNCHLAB_INVENTORY.md \u00a71 lines 9-22; docs/verified/target_system.json _meta.verifier_corrections line 140 and program_ids line 149; recovered/session2/scripts/DATA_README.md lines 16-22; docs/custom_pairs/TARGET_CUSTOM_PAIRS.md \u00a74 line 309",
+    "confidence": "established"
+   },
+   {
+    "claim": "Binary size of the current build, for both ids: ELF 292,912 bytes (sha256 e64ee459\u2026). Sections: .text 253,864 B, .rodata 4,471 B, .data.rel.ro 12,432 B, .rel.dyn 20,704 B. The disassembly listing is 30,837 lines, about 193 instructions more than the 2026-08-12 build's 30,644. The entrypoint's handler moved from instruction 1402 to 1566. No document records the ELF or .text byte size of the older 2026-08-12 build.",
+    "evidence": "docs/custom_pairs/D3_ROUTER_LAUNCHLAB_INVENTORY.md \u00a71 lines 24-33; docs/verified/target_system.json _meta.method line 6",
+    "confidence": "established"
+   },
+   {
+    "claim": "No document gives an exact instruction count. Arithmetic only: SBF instructions take 8-byte slots, so 253,864 B of .text is about 31,733 slots. The true count is somewhat lower because lddw takes two slots. That is consistent with the ~30.8k-line listing.",
+    "evidence": "derived from the .text size in docs/custom_pairs/D3_ROUTER_LAUNCHLAB_INVENTORY.md line 27; listing line counts at lines 29-31",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "Programming style: no_std, stateless, no PDAs, no signer seeds (all 15 sol_invoke_signed_c sites pass signers_len=0). It exports only entrypoint and custom_panic and uses the syscalls sol_log_, sol_invoke_signed_c, sol_get_clock_sysvar, sol_memcpy_, sol_memset_ and abort. Its strings are src/lib.rs, src/logger.rs, 'too fast', 'a: -', 'token not initialized', 'unknown action' and '** PANICKED **'. The docs call it 'pinocchio-style'. The framework is identified from this symbol pattern, not from any build metadata.",
+    "evidence": "recovered/session2/scripts/DATA_README.md lines 16-19; docs/verified/target_system.json custom_program_dispatch.entry line 293; recovered/scratchpad/PHASE1_FINDINGS.md line 8",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "Dispatch table:\n- The router accepts 19 opcodes: 01 07 08 09 0b 0c 0e 0f 10 11 12 13 14 1b 1c 1e 1f 20 22.\n- An unknown byte logs 'unknown action' and returns Custom(999). The 09-09 rebuild added no opcode.\n- 0x07, 0x09 and 0x0e require the exact data length; the others take a minimum length.\n- In use during the 48 h window: 0x07, 0x09, 0x0e, 0x1c, 0x1e, 0x1f, 0x22.\n- In use since 09-09: 0x0c (LaunchLab sell, 341 ok / 631 fail), 0x12 (Raydium CPMM sell, 16 / 306) and 0x0b (LaunchLab trigger-guarded buy, 0 / 111; panics after 863 CU).",
+    "evidence": "docs/verified/target_system.json custom_program_dispatch lines 292-380; docs/custom_pairs/D3_ROUTER_LAUNCHLAB_INVENTORY.md \u00a71 lines 34-72",
+    "confidence": "established"
+   },
+   {
+    "claim": "0x0e guarded buy. Data is 25 B: 0e | u64 deadline_slot | u64 sol_in | u64 min_tokens_out. Guard order:\n1. clock.slot <= deadline, else Custom(101).\n2. If the mint has 0 lamports, log 'token not initialized' and return Ok (16 txs; the tip is still paid).\n3. Parse the curve and compute amount = min(vtok - floor(vsol*vtok/(vsol+sol_in)) - 1, real_token_reserves). This is exact on 717/717.\n4. amount >= min_tokens_out, else 481.\n5. CPI InitializeAccount3, then CPI pump.buy with max_sol_cost = sol_in + sol_in/50.\n6. Re-check the balance after the CPI (481).\nResults: 733 ok / 6 fail, consumed CU p50 75,876. Deadline = signal slot + 1 in 91.6% of cases, or + 8 on the Helius lane.",
+    "evidence": "docs/verified/target_system.json custom_program_routes[0x0e] lines 383-471; math_engine_blueprint.json landing_engine.deadlines lines 4157-4167; ANALYSIS_REPORT.md \u00a76 line 196",
+    "confidence": "established"
+   },
+   {
+    "claim": "0x1c trigger-wallet guarded buy. Data is 35 B: \u2026 | u8 0 | u64 X | u8 1. Account 19 is the followed whale W. The buy proceeds only if lamports(W) < X. X is W's balance before its pending buy in 681/685 cases, so the copy runs only after the whale's buy has landed; otherwise Custom(2801). Results: 20 ok / 5,485 fail (2,820 duplicates at CreateAccountWithSeed, 2,098 slippage 481, 558 \u00d7 2801, 9 \u00d7 deadline 101). That is 311 intents at a 6.4% fill, over 82 whale wallets with a p50 balance of 254 SOL. Two sibling routes are broken:\n- 0x22 (PumpSwap): 0/313, because its 32-byte payload is rejected (Custom 102).\n- 0x0b (LaunchLab): panics 111/111.",
+    "evidence": "docs/verified/target_system.json lines 549-748; ANALYSIS_REPORT.md \u00a74.4 line 143; math_engine_blueprint.json entry_engine router_0x1c_whale_backrun lines 1722-1735; docs/custom_pairs/D3_ROUTER_LAUNCHLAB_INVENTORY.md lines 64-72",
+    "confidence": "established"
+   },
+   {
+    "claim": "Sells are 'balance minus keep'. The sell opcodes 0x07, 0x09, 0x1f, 0x0c and 0x12 take op | u64 tokens_to_keep [| u64 min_out]. The router reads the token account amount at data offset 64 and CPIs a sell of balance - keep. If keep >= balance it returns Custom(170). Reading an already-closed account panics (ProgramFailedToComplete), or returns 3102 on 0x1f. min_out is always 0 and is never re-checked. The router never closes accounts itself: the bot appends a top-level Token.CloseAccount when keep == 0 and the position was opened on a nonce-lane copy (2,300/2,309). Proven on 6,974/6,974 (0x07), 718/718 (0x09), 22/22 (0x1f) and 31/31 custom-pair chunks.",
+    "evidence": "docs/verified/target_system.json lines 750-961; docs/custom_pairs/TARGET_CUSTOM_PAIRS.md \u00a74.3 lines 361-377; docs/custom_pairs/D3_ROUTER_LAUNCHLAB_INVENTORY.md lines 53-63; ANALYSIS_REPORT.md \u00a75.1 line 169",
+    "confidence": "established"
+   },
+   {
+    "claim": "Duplicate-abort layers and what each costs:\n1. A shared durable nonce. Losing copies are rejected before execution, cost nothing and never appear on chain.\n2. A seeded token account with the same random 12-hex seed on every copy. The second copy fails at CreateAccountWithSeed (AccountAlreadyInUse, Custom(0)).\n3. Sells return 170, or panic once the winner has closed the account.\n4. The Lighthouse deadline (6001) and the router deadline (101).\nRouter aborts cost the 5,000-lamport base fee, and the tip transfer reverts. 15,608 failed sell copies cost 0.1 SOL in total.",
+    "evidence": "ANALYSIS_REPORT.md \u00a75.1 lines 166-169 and \u00a73.1 reconciliation table lines 62-71; docs/verified/target_system.json error_codes lines 1160-1185",
+    "confidence": "established"
+   },
+   {
+    "claim": "Lighthouse assertion (program L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95). Instruction 0 carries data '0f 00 00 <u64 deadline> 05', which asserts clock.slot <= deadline. It replaces the nonce on 2,477 direct-buy copies: 26 landed, 1,934 failed as duplicates and 8 failed the assertion (6001). Deadline = signal/send slot + 8; copies that land a slot late show + 7.",
+    "evidence": "recovered/session2/scripts/DATA_README.md lines 25-26; math_engine_blueprint.json routes.DIRECT_buy_exact_sol_in_lighthouse lines 2169-2201 and deadlines lines 4169-4188",
+    "confidence": "established"
+   },
+   {
+    "claim": "Nonce lanes. Four nonce accounts, each tied to an engine:\n- B6hb9T\u2026: Engine A cut-ins, 3,159 direct buys.\n- 59YRdA\u2026 and C6LciT\u2026: Engine B slot-0 direct buys plus 0x0e (364 / 375).\n- BqA2ay\u2026: sells (970 \u00d7 0x07, 30 \u00d7 0x09, 2 \u00d7 0x1f).\nA nonce is never used twice in one slot, and at most 3 distinct nonces are used per slot (5,172 / 603 / 5 slots with 1 / 2 / 3). Reuse can come as early as the next slot (B6hb9T, 17 times); the reuse gap p50 is 91-371 slots. Custom-pair buys use nonce 59YRdA on 100/100; custom-pair sells ride a recent blockhash on 349/361.",
+    "evidence": "math_engine_blueprint.json landing_engine.nonce_policy lines 4066-4116; docs/custom_pairs/TARGET_CUSTOM_PAIRS.md \u00a73.1 line 169 and \u00a74.1 line 322",
+    "confidence": "established"
+   },
+   {
+    "claim": "Transaction templates:\n- Direct buy: AdvanceNonce | SetComputeUnitLimit + 7-byte tail | SetComputeUnitPrice + 7-byte tail | CreateAccountWithSeed (182 B / 2,157,600 lamports for Token-2022, 165 B / 2,039,290 for legacy) | InitializeAccount3 | pump.buy_exact_sol_in (24 B) | tip.\n- 0x0e buy: AdvanceNonce | CU limit 100,990 | CreateAccountWithSeed | 0x0e | tip.\n- Sell: CU limit 160,000 + 5-byte tail | 0x07 | CloseAccount (conditional) | tip.\n- Bundle carrier: CU price | CU limit 304.\nThe ComputeBudget tail is ignored by the runtime. It carries u32 signal_id | lane | attempt | class on buys and u32 signal_id | lane on sells.\nALT: only one example is documented, the custom-pair buy 4EjbtBQA\u2026 (1,044 bytes, 30 accounts, lookup table FC7J2SLX\u2026). Lookup-table use across the SOL book is not established.",
+    "evidence": "docs/verified/target_system.json tx_templates lines 61-101 and compute_budget_tail lines 1187-1194; docs/custom_pairs/TARGET_CUSTOM_PAIRS.md \u00a73 lines 159-163",
+    "confidence": "established"
+   },
+   {
+    "claim": "Relays and tip accounts. 'Leader coverage' is the blueprint's slot_coverage; its exact definition is not spelled out.\n- node1: 4 accounts (node1CVxt\u2026, node1EoLo\u2026, node1L7Xa\u2026, node1VwH1\u2026). A shared multi-customer service with 6-7 payers per tip account. 5,401 landed, 560 leaders, 97.4% coverage. Every direct buy is tipped to node1CVxt only (2,803/2,803); sells go to 3 of the 4 accounts.\n- Jito: 8 accounts, 3,369 landed, 385 leaders, 90.3% coverage.\n- Helius Sender: 10 accounts, 758 landed, 162 leaders, 70.2% coverage.\n- Smaller relays: Nozomi/Temporal (30.1%), Astralane (38.5%), b1oom* (36.6%), LandXXx (19.3%), J4cL8c22 (17.3%), ste11 (25.3%), Sp1x (12.1%), DiTm (11.3%), BNA (15.2%). The smaller ones are unidentified.",
+    "evidence": "math_engine_blueprint.json landing_engine.relays lines 3740-3859; ANALYSIS_REPORT.md \u00a75.3 line 184",
+    "confidence": "established"
+   },
+   {
+    "claim": "Tips are flat constants, not bids against competitors.\n- node1: sells 1,000,000 lamports (17,680 cases). Buys 1,100,000 (2,669), or 11,000,000 (131) whenever that copy's priority fee is at least ~0.2 SOL.\n- Jito: sells 110,000 (2,399).\n- Helius Sender: sells 200,000 (264) or 1,500,000 (92).\n- 1,000,000 per multicast copy; 35,000,000 on the plain backrun lane.\n- Engine-A tips ending in \u2026001 (31,050,001 etc.) are fixed ladder values; 0 of 92 match a competitor.\n- The one priced value is the 0x0e 'bid', paid as a Jito or Helius tip or as the carrier's fee. p50 is 54.54M (Jito) / 62.64M (Helius) lamports; as a share of size, p10/p50/p90 = 0.65% / 2.95% / 8.3%; max 18 SOL. It was rebased \u00d70.9467 on day 2.\nOn custom pairs, buys tip 1,100,000 (93/100) and sells tip 1,000,000 / 110,000 / 1,500,000 (243 / 106 / 12). Correlation of tips with competitor tips: Spearman at most 0.08.",
+    "evidence": "math_engine_blueprint.json tip_table_lamports lines 3311-3436, routed_0x0e_bid lines 3218-3309, dynamic_scaling_verdict lines 3438-3478; docs/custom_pairs/TARGET_CUSTOM_PAIRS.md \u00a73.4 line 287 and \u00a74.1 line 320",
+    "confidence": "established"
+   },
+   {
+    "claim": "Priority fees and CU limits per route. Every fee satisfies fee = 5000 \u00d7 signers + ceil(cu_price \u00d7 cu_limit / 1e6) (14,062/14,062). cu_price = floor(F \u00d7 1e6 / cu_limit) for a round lamport target F; a +111 \u00b5lamport variant appears only on node1-landed copies.\n- Engine B slot-0 direct buys: a per-size fee ladder. 1.2 SOL \u2192 10.5M lamports, 1.8 \u2192 36M, 3.0 \u2192 68.5M, 4.2 \u2192 127.5M, plus a flat 115M lane at sizes of 3 SOL and up; 6-13.5 SOL buys pay 0.66-2.4 SOL (max 6.94 SOL). Each value has a \u00d71.01 twin lane that does not land better. CU limit 97,290 (\u22643 SOL) or 89,790 (\u22654.2 SOL); consumed p50 ~72.8k.\n- Engine A: priority fee 0 with a Jito/bundle tip, or a low lane of 2.28-3.8M, or a high lane of 23-115M. CU limits are simulated per transaction (limit minus used, p50 6,030).\n- 0x0e: priority fee 0; CU 100,990 / 94,490; consumed ~76.8k.\n- Sells: no priority fee (fee 5,000). CU 160,000 on multicast copies, 2.7\u00d7 the ~58k used. The nonce quick chunk uses 100,000 CU at 1.7M \u00b5lamports/CU (62%), or 4.5M / 4.8M / 11M / 12M / 202.5k.\n- Other limits: 0x1c 150k-500k, AMM 138,500, carrier 304, standalone close 50,000.\n- Custom-pair buys: 150,000 CU at ~6.67M \u00b5lamports/CU, about 1.0-1.1M lamports of fee.\nOnly 2 of 38,128 transactions failed on CU exhaustion.",
+    "evidence": "math_engine_blueprint.json landing_engine lines 2806-3217; ANALYSIS_REPORT.md \u00a75.2 lines 172-178 and \u00a75.4 line 188, \u00a77 line 212; docs/custom_pairs/TARGET_CUSTOM_PAIRS.md \u00a73.4 lines 271-274",
+    "confidence": "established"
+   },
+   {
+    "claim": "The target overpays priority fees and underpays tips compared with the rest of its block. Its priority fee p50 is 20.9\u00d7 the competitor p90 in the entry slot for slot-0 entries (n=1,328) and 16.4\u00d7 for cut-ins (n=800). 80% / 76% of entries pay more than 3\u00d7 the competitor p90. Its tip p50 is 0.73\u00d7 / 0.48\u00d7 the competitor p90. Even so, 53% / 39% of entries had a cheaper competitor land ahead in the same block. The carrier fee does not predict block position (r = -0.011); the docs read this as block position tracking arrival order rather than fee.",
+    "evidence": "math_engine_blueprint.json competitor_benchmark_entry_slot lines 3480-3553, cheaper_competitor_landed_ahead lines 3554-3614, bundle_mode.hypothesis line 3738; ANALYSIS_REPORT.md \u00a73.3 lines 86-100",
+    "confidence": "established"
+   },
+   {
+    "claim": "How many copies it sprays per trade:\n- Multicast sells: 3 node1 copies, plus a Jito copy in 32-40%.\n- Quick first chunk: 1 nonce copy.\n- 0x09 sells: 1-3 node1 copies, re-sent every 8-9 slots up to 9 times.\n- 0x0e: exactly 1 copy on one channel (739/739).\n- Engine B slot-0: one direct nonce copy plus one 0x0e copy per intent.\n- Lighthouse / 0x1c / 0x22: 3 copies \u00d7 4 relays (J4cL8c22, LandXXx, Helius Sender, Nozomi) = 12 per round, plus an optional nonce copy and a 35M-tip Helius plain copy. 0x1c sends 4-30 copies per intent.\n- Custom pairs: buys are a single transaction (250/251); sells are usually 3 copies (204 of 361 landed intents).\n- Direct nonce buys: the true fan-out cannot be observed, because losing nonce copies never reach the chain.",
+    "evidence": "math_engine_blueprint.json multicast_fanout lines 4051-4058, retry_rules lines 4059-4065, _meta.critic_open_gaps line 24; ANALYSIS_REPORT.md \u00a74.5 line 147 and \u00a77 line 212; docs/custom_pairs/TARGET_CUSTOM_PAIRS.md \u00a74.1 lines 325-343",
+    "confidence": "established"
+   },
+   {
+    "claim": "Win rate per on-chain copy, by relay:\n- node1: 23.4% (5,326/22,742; 33.2% when it is the only relay).\n- Helius Sender: 25.4% (758/2,980; 79.8% solo).\n- bloom: 36.9%. ste11: 34.9%.\n- LandXXx 3.5%, Nozomi 2.4%, J4cL8c22 1.6%.\n- Jito shows 100%, but that is not comparable: its losing copies never reach the chain.\nnode1 wins 59.6% of landed direct buys and 62% of sells. On sells, the Jito copy beats the node1 copies because it is scheduled earlier in the block (index gap p50 160). It is still mid-block: Jito sells sit at index p50 548, Jito buys at p50 345.",
+    "evidence": "math_engine_blueprint.json relay_win_rates lines 3881-4049, relays.jito.note line 3760; ANALYSIS_REPORT.md \u00a75.3 line 184",
+    "confidence": "established"
+   },
+   {
+    "claim": "Landed vs failed. Overall, 2,449 of 13,828 buy attempts landed (17.7%) and 7,714 of 23,322 sell attempts (33.1%). By route:\n- 0x0e: 733/739 copies (99.2%); 16 landed without trading. Same-slot landing by channel: bundle 94.5%, Helius 87.1%, Jito 67.8%, all 79.9%.\n- Direct nonce: 1,486/4,503 copies; 34.4% of intents land.\n- Lighthouse: 26/2,477.\n- Plain backrun: 67/67.\n- 0x1c: 20 of ~5,400-5,500 copies (6.4% of 311 intents).\n- 0x22: 0/308.\n- AMM direct: 107/198.\nBy engine, Engine A lands 24.7% of copies and Engine B 48.7%. Creation intents fill 67%.",
+    "evidence": "ANALYSIS_REPORT.md \u00a72 table lines 24-25 and \u00a73.3 line 94; math_engine_blueprint.json entry_engine routes lines 2091-2268, routed_0x0e.same_slot_landing lines 3181-3186, fee_efficiency lines 4321-4348, priority_fee_model A/B ok_rate lines 3010/3081",
+    "confidence": "established"
+   },
+   {
+    "claim": "What failures cost. 11,379 failed buy copies burned 155.5 SOL, which is 47.6% of all 326.7 SOL of priority fees. A failed direct buy still pays its full priority fee. The main cause is pump error 6042 (slippage after the trigger wallet moved the price): 2,769 of the direct-nonce failures. Its rate rises with size: 1.2 SOL 29%, 3.0 SOL 62%, 4.5 SOL 93%. Failed sells cost only 0.1 SOL over 15,608 copies. Tips that reverted on failed transactions total 28.8 SOL.\n48 h totals:\n- Priority fees 326.7 SOL, including 71.1 SOL of bundle carriers.\n- Tips on landed transactions 146.3 SOL (Helius 73.4, Jito 64.2, node1 6.6).\n- Base fees 0.19 SOL.\n- All fees and tips 473.2 SOL, against +503.8 SOL net.\nThe custom-pair book is far cheaper: 0.681 SOL in total (0.205 SOL of it on 1,137 failures).",
+    "evidence": "ANALYSIS_REPORT.md \u00a73.1 lines 62-71 and \u00a73.2 lines 75-82; math_engine_blueprint.json spend_48h_lamports lines 4291-4320, slippage_policy.fail_rate_6042 lines 1766-1776, routes.DIRECT_buy_exact_sol_in_nonce.errors lines 2162-2167; docs/custom_pairs/TARGET_CUSTOM_PAIRS.md \u00a75.2 lines 435-444",
+    "confidence": "established"
+   },
+   {
+    "claim": "Bundle mode is 363 two-transaction submissions. The trade itself carries no tip and no priority fee. A 304-CU carrier transaction pays the bid as its priority fee: p50 51.6M lamports, max 9.44 SOL, 71.1 SOL in total. Only a fixed subset of 54 leaders accepted it (22% of slots; 52 of them are also Jito leaders; the top one is JUPiTERrZqgf\u2026 with 40). The pair sits next to each other in the block 93.7% of the time. The carrier fee does not buy block position, so a fee-priced atomic bundle stage was refuted. What software those leaders run cannot be verified from chain data.",
+    "evidence": "math_engine_blueprint.json landing_engine.bundle_mode lines 3616-3738; ANALYSIS_REPORT.md \u00a75.3 line 184",
+    "confidence": "established"
+   },
+   {
+    "claim": "Backrun lane: 67 'plain' direct buys (no nonce, no Lighthouse), all landed. They land at trigger index + 1 on 34/35 cut-ins, and at dev-buy transaction + 1 on 29/31 creation snipes. They pay a priority fee of p50 480,000 lamports plus a 35,000,000-lamport tip to Helius Sender (40) or b1oom* (16), with CU limits of 150k-500k. The docs read this as a tipped backrun bundle, which needs the trigger transaction's bytes before it lands.",
+    "evidence": "math_engine_blueprint.json entry_engine.backrun_lane lines 1743-1746 and routes.DIRECT_buy_exact_sol_in_plain_bundle lines 2203-2222; ANALYSIS_REPORT.md \u00a74.5 line 151",
+    "confidence": "established"
+   },
+   {
+    "claim": "Block position and slot distance to the trigger:\n- Slot-0 snipes: in the create's own slot 100% of the time. Tx-index gap after the create p10/p50/p90 = 27/93/379, and 19/88/369 after the creator's buy. 1-5 other successful buys land ahead (p50 3).\n- Cut-ins: the trigger is in the entry slot 71% of the time (n=800), or 89% on the 603 'true' cut-ins. The target lands 2/57/284 indices after the trigger, and before the whale in only 1.8%.\n- 0x0e: deadline = signal slot + 1; 80% land in the decision slot.\n- Quick first sell: lands in the buy's own block 26-1,095 indices later (p50 167).\n- Custom-pair example 4Ejbt\u2026: index 1222 of 1261, 189 positions after the create.\n- Smallest gaps (verifier item E17, marked 'inference not proof'): p05 = 3 on cut-ins, 17 on slot-0.",
+    "evidence": "math_engine_blueprint.json landing_position lines 1303-1318 and 1543-1556, entry-logic block lines 2456-2542, latency lines 4264-4290, quick sell same_slot_txi_delta lines 4591-4596, verifier_corrections_log E17 line 5346; ANALYSIS_REPORT.md \u00a74.2-4.3 lines 126 and 134; docs/custom_pairs/TARGET_CUSTOM_PAIRS.md \u00a73.4 lines 288-296",
+    "confidence": "established"
+   },
+   {
+    "claim": "The entry side sees transactions before they land. This is strong inference, not proof:\n- 558 0x1c copies executed before the whale's buy landed. The guard's X equals the whale's pre-buy balance (681/685).\n- Backrun copies land at exactly trigger + 1.\n- 92% of entries land in the same slot as the last preceding trade.\nA processed-commitment gRPC stream would land one slot later. Which feed vendor is used (a Helius Preconfirmations-class feed or a relay pending-transaction tap) cannot be identified from chain data.",
+    "evidence": "math_engine_blueprint.json stream_architecture_evidence lines 5246-5255 and _meta.critic_open_gaps line 23; ANALYSIS_REPORT.md \u00a78 line 222",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "Server region, colocation and millisecond latency: not established. No source gives the target's data centre, round-trip time or timing in milliseconds. The only latency proxies are block index and slot distance, and the blueprint itself labels them inference. The Frankfurt / Amsterdam / Newark options in LIVE_SYSTEM_DESIGN.md are proposals for our own VPS, not evidence about the target.",
+    "evidence": "math_engine_blueprint.json _meta.critic_open_gaps lines 17-25 and verifier log E17 line 5346; LIVE_SYSTEM_DESIGN.md \u00a72 line 46 and \u00a712 line 243",
+    "confidence": "not_established"
+   },
+   {
+    "claim": "The target is leader-aware only at the route level. On bundle-capable leaders it favours router / bundle / Jito (z = +15.6), but direct-nonce copies still land there via node1 (130), Helius (101), Nozomi (100) and J4cL (97). 21 of 59 frequent leaders are mixed, with 125 changes of winning lane. A two-lane race under one nonce fits the data better than a lookup table keyed by leader.",
+    "evidence": "math_engine_blueprint.json bundle_mode.leader_aware_routing lines 3704-3737 and route_selection.leader_dependence_verdict line 1802; ANALYSIS_REPORT.md \u00a74.5 line 152",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "What it takes to match the target:\n1. A pre-landing transaction feed on the followed wallets. The design proposes Helius Preconfirmations on the Professional plan ($999/mo). Its coverage is limited to slots whose leader forwards to Helius, and that coverage is unmeasured.\n2. Landing that reaches roughly 90%+ of leaders. The target gets there through node1 (97%) + Jito (90%) + Sender (70%). What coverage Sender + Jito alone would reach is not computed in any document.\n3. The durable-nonce multicast, seeded token account and fixed CU tables.\n4. A pinocchio router; the design needs 3 opcodes.\n5. Jito backrun bundles [trigger tx, our buy] to land at index + 1. The target won that spot 29/31 times at a 0.035 SOL tip.\n6. Capital comparable to the target's: a 73-110 SOL working balance, up to 56 SOL open exposure, and about 9.9 SOL/h of fees and tips.",
+    "evidence": "LIVE_SYSTEM_DESIGN.md \u00a74 lines 99-113, \u00a75.1 line 131, \u00a76 lines 151-161, \u00a78 lines 181-193, \u00a712 lines 243-249; ANALYSIS_REPORT.md \u00a711 line 253; math_engine_blueprint.json relays.*.slot_coverage lines 3751/3759/3766; docs/custom_pairs/TARGET_CUSTOM_PAIRS.md \u00a75.5 table lines 522-535",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "What it takes to beat the target, mostly on cost:\n- Send every buy copy through a guarded router. A failure then costs 5,000 lamports instead of a full priority fee; this addresses the 155.6 SOL burn.\n- Carry the bid as a tip, which reverts on failure, instead of as a priority fee.\n- Stop overpaying fees at 16-21\u00d7 the competitor p90. Block position did not follow fee.\n- Drop the \u00d71.01 fee lane. It lands no better: 1.2 SOL 0.549 vs 0.602; 4.2 SOL 0.208 vs 0.529.\n- Drop the 0x1c spray (6.4% fill). Fix or omit the broken 0x22 / 0x0b routes.\n- Add a reserve guard against flow that landed ahead.\n- Skip curves holding 30 SOL or more (those entries lose).\nThe custom-pair book shows what landing costs without competition: 204,654 lamports of priority + base fee per landed trade, against ~10M on the SOL book, at a comparable fill rate.",
+    "evidence": "ANALYSIS_REPORT.md \u00a711 line 253 and \u00a73.2; LIVE_SYSTEM_DESIGN.md \u00a76 lines 153-161 and \u00a710 table lines 219-226; math_engine_blueprint.json priority_fee_ladder lane_rule line 3136; docs/custom_pairs/TARGET_CUSTOM_PAIRS.md \u00a75.5 lines 532 and 554-556",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "Stale or conflicting statements found while reading. All were left unedited, per the read-only rule:\n1. docs/decoding/targetsystem.json still carries the router-id typo ('ffY' instead of 'fFY'), a wrong pump program id, and a 0x0e layout without the deadline field. docs/verified/target_system.json supersedes it.\n2. target_sell_path.md \u00a75 still prints 0.705830 SOL for the custom-pair burn; TARGET_CUSTOM_PAIRS.md \u00a75.2 corrected it to 0.681363 SOL.\n3. The b1oom* tip accounts are called 'bloXroute' in ANALYSIS \u00a74.5 but 'guess: Bloom' in the blueprint.\n4. Signal ids: ANALYSIS says 470; target_system.json and the blueprint count 580 distinct tags.\n5. The blueprint's routes block gives an older 0x1c layout ('u64 f4 unresolved | u8 0'), not the verified '| u8 0 | u64 X | u8 1'.\n6. node1 is a 'shared multi-customer' service in the blueprint, but 'private, not available to you' in LIVE_SYSTEM_DESIGN \u00a76.",
+    "evidence": "docs/decoding/targetsystem.json lines 3-5 and 12-29 vs docs/verified/target_system.json lines 9-24; docs/custom_pairs/target_sell_path.md line 300 vs docs/custom_pairs/TARGET_CUSTOM_PAIRS.md lines 440-444; ANALYSIS_REPORT.md line 151 vs math_engine_blueprint.json line 3811; ANALYSIS_REPORT.md line 110 vs docs/verified/target_system.json line 1190; math_engine_blueprint.json line 2242 vs docs/verified/target_system.json lines 549-606; math_engine_blueprint.json line 3748 vs LIVE_SYSTEM_DESIGN.md line 155",
+    "confidence": "established"
+   }
+  ],
+  "open_questions": [
+   "Where is the target's server (region, colocation, round-trip time in ms)? No source on disk addresses it; only block-index proxies exist.",
+   "Which pre-landing feed does the target use (Preconfirmations-class or a relay/validator pending-transaction tap)? The docs say chain data cannot tell them apart.",
+   "How many relays does each direct nonce buy go to? Losing nonce copies are rejected before execution, so this is unobservable on chain.",
+   "How big was the 2026-08-12 build the 48 h study used (ELF and .text bytes, instruction count), and which handlers changed in the 09-07 and 09-09 redeploys? The deploy buffers were closed.",
+   "Who operates node1, and can a third party buy access? Who are LandXXx, J4cL8c22, Sp1x, ste11, DiTm, BNA, and is b1oom* Bloom or bloXroute?",
+   "What software runs on the 54 leaders that accepted bundle mode (tip-less trade plus 304-CU carrier)?",
+   "What leader coverage would Helius Sender + Jito alone reach without node1? Not computed in any document.",
+   "ANALYSIS \u00a711 says the 0x1c spray burned '5.5 SOL of tips', but failed transactions revert their tips and only 20 \u00d7 0x1c landed. The figure may be priority fees mislabelled as tips; it is not reconciled.",
+   "Do the 2026-09-01/02 landing statistics (fee ladders, tip constants, relay mix) still hold after the 09-09 router redeploy and pump.fun's curve redeploy? The 09-09/10 custom-pair window shows a different, far cheaper fee regime.",
+   "What do the lane and class bytes in the ComputeBudget tail mean? Unverified.",
+   "What are Preconfirmations coverage per leader and the accountInclude address cap? Listed as day-0 measurements in LIVE_SYSTEM_DESIGN \u00a74 and not yet measured."
+  ]
+ },
+ {
+  "topic": "How the live system should listen for followed wallets' buys: (a) a pre-confirmation feed, (b) a processed-commitment transactionSubscribe filtered to the wallets, or (c) program and router subscriptions filtered by account keys",
+  "summary": "Short answer: use two listeners with separate jobs, and do not build option (b) as its own subscription.\n\n**Recommended design.**\n1. **Entries: option (a).** A `preconfSubscribe` stream whose `accountInclude` filter is the follow list's 500 addresses (309 wallets and 191 creators in the live file of 2026-09-13), not the programs and not the routers. Frames are decoded by program id plus the verified router layouts, with an ALT cache warmed before a frame is emitted, and we send the moment a frame decodes.\n2. **Scoring, ground truth and exits: option (c) at processed commitment.** This is the program-level stream the scorer already runs (pump.fun and LaunchLab on one socket), filtered by account keys on our side. It already carries every landed trade of every followed wallet for no extra credits.\n\n**Why not (b) for entries.**\n- A processed-commitment frame arrives after the transaction has executed (ROUTING.md \u00a74.3 item 1).\n- A fill at the end of the trigger slot instead of right behind the trigger costs \u22120.038 to \u22120.159 SOL per SOL (MATH_ENGINE_V3 \u00a71.5).\n- A fill one slot late is negative on every class (\u22120.014 to \u22120.024, SIGNAL_STUDY \u00a75).\n- By contrast, running exits one slot late costs only \u00b10.004 per SOL. So the pre-confirmation feed is an entry cost, and the per-position curve subscription (sub B) can wait.\n\n**Why not routers as filters.**\n- Creators launch directly through the pump.fun program on 99.9% of their launches, so a router filter would miss nearly every creator trigger.\n- Wallets trade direct on 10.6% of triggers, which a router filter would also miss.\n- The program filter already delivers every routed trade. Routers decide which decoder to use, not what to subscribe to.\n\n**How fast we must be.**\n- 307 of the 309 followed wallets have `land_at_position` = 1. Their `first_gap_p50` (block positions between the trigger and the first outside buyer) has a median of 18 across wallets (p25 7, p75 63).\n- The target wallet had a pre-landing view, yet its non-bundle copies landed a median 57 block positions behind the trigger (p10 2, p90 284). It hit position +1 only through a backrun bundle, 34 of 35 times.\n- So position 1 behind a followed wallet realistically needs a bundle that carries the trigger's bytes. Whether that can be done from a pre-confirmation frame is not established.\n- Creators give more room: land positions run 2 to 9, and the median `first_gap_p50` is 119 positions.\n\n**Not established:**\n- the share of slots the pre-confirmation feed covers;\n- how many addresses its `accountInclude` accepts;\n- its lead time over the processed stream;\n- whether it matches keys loaded from ALTs;\n- whether its frames arrive in time to bundle behind the trigger.\n\nThese are the Phase-0 gate. If coverage turns out small, there is no viable listening path for entries, and falling back to processed commitment is not one.\n\n**Terms used below:**\n- **Shred:** a fragment of a block that the leader streams out while building it.\n- **Leader:** the validator producing the current slot.\n- **Relay:** a private service that forwards transactions to leaders.\n- **Tip:** a SOL transfer to a relay or Jito account that pays for inclusion.\n- **Bundle:** an ordered group of transactions (for example, the trigger followed by our buy) that lands atomically through Jito.\n- **Durable nonce:** a nonce account that lets one signed intent be sent many times and execute only once.\n- **Priority fee:** compute-unit price \u00d7 compute-unit limit, paid to the leader.\n- **Compute units (CU):** the execution budget of a transaction.\n- **ALT (address lookup table):** an on-chain list of keys that a v0 transaction references by index instead of carrying the keys.\n- **Colocation:** running the bot in the same data centre as the feed and the send endpoints.\n- **Processed commitment:** the transaction has executed in the leader's block but is not yet voted on.",
+  "findings": [
+   {
+    "claim": "The measured fill position for followed wallets requires landing within a few dozen block positions of the trigger in the trigger's own slot. 307 of the 309 wallet entries in the live follow list have land_at_position = 1 (2 have 2). The per-wallet first_gap_p50 (block positions from the trigger to the first buy not affiliated with the trigger wallet) has p25 7 / p50 18 / p75 63 across wallets. The sampled blocks held 1,441 to 2,158 transactions, so 18 positions is about 1% of a block.",
+    "evidence": "pump_scorer/out/follow_list.json (generated 2026-09-13 22:37; entries[].bot_hints.land_at_position and first_gap_p50, n = 309 wallets). The first_gap definition is in pump_scorer/README.md, bot_hints table ('first_gap_p50 = the median transaction-index distance from the trigger to the first non-affiliated buy'). Block sizes are from hft_system_decoded/docs/launchlab/ROUTING.md \u00a75.3 (slots 446,061,284 / 446,060,608 / 446,061,244). The wallet bundle floor defaults to 0 (README flags table, --wallet-bundle-floor).",
+    "confidence": "established"
+   },
+   {
+    "claim": "Creator triggers allow more room. Live creator land_at_position is 2 (59), 3 (39), 4 (63), 5 (15), 6 (7), 7 (5), 8 (1), 9 (2). first_gap_p50 across creators is p25 89 / p50 119 / p75 159.5. On the six-hour study, reach_pos with the detector and dev floor 1 had median 2 and mean 3.20, and the flip at that fill was +0.0059 per SOL (win 23.7%, n = 2,799), against +0.2247 at position 1: most of the position-1 edge is the launcher's own bundle.",
+    "evidence": "pump_scorer/out/follow_list.json (n = 191 creators). pump_scorer/docs/exit_measure.json dev_triggers.reach (reach_pos_median_new 2, reach_pos_mean_new 3.199, flip_mean_at_new_reach_detector_floor1 0.0059). pump_scorer/README.md 'What the reach figures mean'.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Lateness at entry is the whole trade; lateness at exit is not measurable. Moving the fill from position 1 to the end of the trigger slot changes the flip at 1 SOL as follows: lane C all +0.0209 to \u22120.0173 (n = 4,614); lane C good +0.1117 to \u22120.0044 (n = 576); lane W active \u2265 2 SOL +0.0563 to \u22120.0122 (n = 3,288); lane W quiet \u00d7 hot +0.1620 to +0.0027 (n = 120, provisional). A fill one slot late loses on every class (v2_late \u22120.014 to \u22120.024). Every exit decision one slot late (flowx_t1) moves the result by only \u00b10.004 per SOL. The pre-confirmation feed is therefore an entry cost, not an exit cost.",
+    "evidence": "hft_system_decoded/MATH_ENGINE_V3.md \u00a71.5 and \u00a74.3 ('Budget tier 0 as an entry cost, not an exit cost'). hft_system_decoded/SIGNAL_STUDY_AND_EXECUTION.md \u00a75 (v2_late).",
+    "confidence": "established"
+   },
+   {
+    "claim": "Benchmark from the target wallet: even with a pre-landing view, arrival order alone did not reach position 1. Its backrun-bundle lane landed at exactly trigger index + 1 on 34 of 35 cut-ins and 29 of 31 creation snipes. Its other cut-in lanes landed p10 2 / p50 57 / p90 284 block positions after the trigger (p05/p10/p50 3/6/65 in another cut). The p50 of 57 is well behind the median followed wallet's first competitor at 18. Position 1 behind a wallet therefore effectively needs a bundle that carries the trigger's bytes.",
+    "evidence": "hft_system_decoded/ANALYSIS_REPORT.md line 134 (2/57/284), line 151 and line 222 (trigger_txi + 1 on 34/35 and 29/31; 3/6/65). The comparison with first_gap_p50 18 is my inference from the two files.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "Option (b), processed transactionSubscribe with accountInclude = the wallets, sees every landed buy with exact side and size, but only after execution. It cannot serve entries. For pump.fun it is redundant: the scorer's program-level stream already contains every landed trade of every followed wallet, so it adds nothing but cost. It also never sees failed or pending copies when failed:false is set.",
+    "evidence": "Post-execution: ROUTING.md \u00a74.3 item 1 ('A processed-commitment transactionSubscribe frame is post-execution'). The scorer's stream is transactionSubscribe on the pump program, processed, failed:false, and it reads the fee payer and route of every trade (pump_scorer/README.md 'What it does' items 1 and 3). Helius matches ALT-resolved keys on transactionSubscribe: 207 of 244 frames carried LaunchLab only in meta.loadedAddresses (LAUNCHLAB_STONKFUN.md \u00a73.2 item 1, 45 s live test). 'One slot late' is stated in MATH_ENGINE_V2.md \u00a71.3 and inferred in ANALYSIS_REPORT.md line 222; the actual lead time was never measured (LIVE_SYSTEM_DESIGN.md \u00a712 Phase 0 lists it as a day-0 measurement).",
+    "confidence": "established"
+   },
+   {
+    "claim": "Option (c) at processed commitment is what the scorer already runs, at a measured cost of about 27,500 credits/h for pump.fun (19.8M per 30 days) plus about 6,800 to 15,000 credits/h for LaunchLab: 42,500/h, or 30.6M per 30 days, for both. The same program-level filter on the pre-confirmation feed would be about 125 scheduled transactions per slot (failures included), 2.7M messages or 27M credits a day. That is unaffordable against the Professional plan's 200M credits a month.",
+    "evidence": "pump_scorer/README.md 'What changed in v4' (credit budget row: 27,500/h pump, ~15,000/h LaunchLab, 42,500/h together). LAUNCHLAB_STONKFUN.md \u00a73.2 item 1 (LaunchLab measured at 340 MB/h \u2248 6,800 credits/h over 45 s). README 'What it does' item 2 (20 credits per MB). LIVE_SYSTEM_DESIGN.md \u00a74 (125 per slot, 2.7M messages/day, 27M credits/day, Professional $999/mo with 200M credits). SIGNAL_STUDY \u00a76 'Cost'.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Routers belong in the decoder, not in the subscription filter. Live route mix of followed-wallet triggers (256 of 309 wallets matched, n = 13,789): Axiom 45.7%, Padre 20.0%, pump mobile 15.1%, direct 10.6%, GMGN 4.8%, the remaining 3.8% spread over small routers (DhpyNWkd 1.5%, BBRouter 0.6%, Jupiter 0.6%, DFlow 0.1%, and others). Followed creators launch direct on 4,732 of 4,737 launches (99.9%). A router-only filter would miss almost every creator trigger and 10.6% of wallet triggers. Photon, BullX and OKX are negligible: in the 48-hour pump census Photon had 4 of 17,053 SOL-paired trades, BullX was absent, and proVF4p (labelled OKX there) had 33. None of them is a dominant route of any followed wallet.",
+    "evidence": "pump_scorer/out/wallets_20260913T193736Z.json and creators_20260913T193736Z.json (routes / launch_routes histograms joined to the follow-list addresses). hft_system_decoded/docs/verified/pump_invoker_census.json invokers_ranked_by_sol_paired_trades (DIRECT 15,086 of 17,053 = 88.5%; Axiom 501; Photon BSfD6S 4; proVF4p 33; no H9JwZm or 6m2CDd entry). The scorer's program subscription already labels axiom, padre and other routed trades (README 'What it does' item 3).",
+    "confidence": "established"
+   },
+   {
+    "claim": "On pump.fun, side and SOL size are readable before execution for the routes that carry about 91% of followed-wallet triggers. Axiom: the bonding-curve buy p1 is the exact fee-inclusive SOL (163/163), side is data[17], and a sell p1 is an upper bound (clamped 3 of 251). Padre: a1 is the exact SOL in lamports (207/207) and side comes from the discriminator. Pump mobile: a1 is exact when the settle byte is 0; a settle byte of 1 means USDC and needs a conversion. Side is byte 24, and the trader is not the fee payer in 95 of 322. Direct pump.fun: side comes from the discriminator; buy_exact_sol_in carries the SOL, while buy carries a token amount plus max_sol_cost, which is only a cap. GMGN's pump.fun layout is not verified in these sources.",
+    "evidence": "docs/verified/axiom_verified.json routes.21 and decoding_procedure step 5, edge_cases.sell_clamp. docs/verified/padre_verified.json padre_instructions.V2BuyExactInPumpFun and decoding_procedure. docs/verified/pumpfun_mobile_verified.json instructions.BondingCurveV3, shared_conventions.user_account and byte25_settle_asset. pump.buy(tokens, max_sol_cost): LIVE_SYSTEM_DESIGN.md \u00a78. buy_v2 cap about 2% above the spend: ROUTING.md \u00a74.3 item 3. MATH_ENGINE_V2.md \u00a71.3 ('GMGN at 3% is the next one to add'). The 91.4% is Axiom + Padre + pump mobile + direct from the live route mix; that combination is my arithmetic.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "A pre-confirmation feed carries noise that a failed:false stream hides. 62.3% of 1,000 Padre signatures failed: 536 were duplicate copies of one intent rejected by its nonce (NonceAlreadyExists), and about 19% of unique Padre intents fail at execution. In a LaunchLab burst, more than 80% of signatures mentioning the program are arbitrage bots that abort before any trade. The entry path must deduplicate on (fee payer, nonce) and signature, and filter on 'a trade discriminator is present', not on 'the program is in the keys'.",
+    "evidence": "docs/verified/padre_verified.json failure_census_1000_signatures and decoding_procedure step 1. LAUNCHLAB_STONKFUN.md \u00a73.3. ROUTING.md \u00a71 'The failed traffic'.",
+    "confidence": "established"
+   },
+   {
+    "claim": "LaunchLab is much harder to read before execution. 70% to 92% of trades are inner instructions under a router (the top-level share was 7.7% to 29.3% across four windows); 88% to 92% use an ALT; and the LaunchLab program id itself is ALT-loaded in 76.8% of census transactions and 84.8% of live frames. With a bytes-only decoder: pool, base and quote 97.0% correct, side 83.5%, size 51.3% (buy size only on top-level buys, 5% to 37%). A live audit of one scorer hour (n = 3,959 LaunchLab trigger rows, provisional, one hour of correlated rows, correctness against the executed legs not checked by me) gave side = buy on 80.3% and unknown on 19.7%, and size exact on 17.2% and unavailable on 82.8%. LaunchLab is rows-only today, so the current follow list is pump.fun-only.",
+    "evidence": "LAUNCHLAB_STONKFUN.md \u00a73 (window table, design effect about 4.2), \u00a73.2 item 2, \u00a74.3 table. Live audit: zcat of pump_scorer/out/rows/triggers_20260913T172627Z.jsonl.gz counting preconf_side and preconf_size_status (3,178 buy / 781 unknown; 680 exact / 3,279 unavailable). Rows-only valve: pump_scorer/README.md 'What changed in v4'.",
+    "confidence": "established"
+   },
+   {
+    "claim": "A pre-confirmation decoder must resolve ALTs itself, and a cold cache fails silently. Frames are raw bincode VersionedTransaction bytes, and ALT-referenced keys are unknown until resolved. 336 distinct tables appeared in 316 s on LaunchLab. Tables must be fetched on first sight, before a row is emitted, and re-fetched on an index out of range. alt_unknown_table, alt_stale and alt_index_out_of_range must be counted separately from not_launchlab.",
+    "evidence": "Frame layout: SIGNAL_STUDY \u00a76 and MATH_ENGINE_V2.md \u00a71.3. Key resolution: LAUNCHLAB_STONKFUN.md \u00a74.1 and \u00a74.4 ('The decode-failure buckets, and the cold-ALT-cache case'). ROUTING.md \u00a73.1.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Option (a)'s latency and coverage are quoted from Helius documentation, not measured by us. The feed carries leader-scheduled, not-yet-executed transactions with slot, transaction_index and a status of Failed, Success or Unknown. It is reported as 5 to 50 ms ahead of shreds; preprocessedSubscribe (the shred stage) as about 8 ms ahead of processed. Frames exist only in slots whose leader forwards to Helius. The coverage share, the accountInclude address cap and the lead over processed are all unmeasured, and they are the Phase-0 gate: LIVE_SYSTEM_DESIGN reads 30% coverage as 30% of opportunities, and at 5% the creation lane is not worth building first.",
+    "evidence": "ANALYSIS_REPORT.md line 222 (5 to 50 ms ahead of shreds). MATH_ENGINE_V2.md \u00a71.3 (tier 0 / 0b, about 8 ms). LIVE_SYSTEM_DESIGN.md \u00a74 ('Coverage is the feasibility number', address cap unknown) and \u00a712 Phase 0. No coverage-probe result exists on disk (grep for coverage_probe or preconfSubscribe found design documents only).",
+    "confidence": "not_established"
+   },
+   {
+    "claim": "Option (a)'s credit cost with a wallet filter is small but unmeasured. At 10 credits per message, the follow list's own trigger rates (3,594 wallet and 1,230 creator triggers per active day, summed) put a floor of about 48,000 credits a day. Every transaction of those addresses matches, including sells, small buys, failed copies and Padre duplicates, so the real figure is higher. The design estimate is about 100,000 messages or 1M credits a day, plus about 1M a day for the per-position curve subscription (sub B), which MATH_ENGINE_V3 \u00a74.3 suggests deferring.",
+    "evidence": "pump_scorer/out/follow_list.json entries[].triggers_per_active_day (my sum). LIVE_SYSTEM_DESIGN.md \u00a74 'Two tier-0 subscriptions' (sub A about 100k messages/day, sub B about 1M credits/day). SIGNAL_STUDY \u00a76 'Cost' (10 credits per message).",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "A raw shred feed, or preprocessedSubscribe (tier 0b), fills slots the pre-confirmation feed does not cover. It carries no execution metadata, and by the shred stage the leader has already placed the trigger. The design gives cut-ins from it a deadline of frame slot + 2 and forbids creation snipes on it, so it is an exit and learning-size lane, not a position-1 entry lane.",
+    "evidence": "MATH_ENGINE_V2.md \u00a71.3 (tier 0b). LIVE_SYSTEM_DESIGN.md \u00a76 ('Deadline from the frame: frame.slot + 2 for a tier-0b cut-in; never a creation snipe on 0b') and \u00a74 table. SIGNAL_STUDY \u00a77.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "Whether a trigger seen in a pre-confirmation frame can be re-bundled so our buy lands at trigger index + 1 is not established. The frame means the leader has already scheduled the transaction. The target's 0x1c copies executed before the whale's buy 558 times, which the analysis reads as a source earlier than pre-confirmations (a pending-transaction tap on a relay such as its private node1). That tap is not available to us.",
+    "evidence": "ANALYSIS_REPORT.md line 143 and line 222 ('On-chain data cannot tell those two apart'). LIVE_SYSTEM_DESIGN.md \u00a75.1 step 5 and \u00a76 ('The target's private node1 relay is not available to you').",
+    "confidence": "not_established"
+   },
+   {
+    "claim": "Three inconsistencies in the sources need resolving before the bot relies on them. (1) The scorer README says wallet triggers have 'reach 2 for 89.2%, median 2', but the live follow list puts 307 of 309 wallets at land_at_position 1, and the README itself says 89.6% have reach 1 at the default wallet floor of 0. (2) 16 followed wallets route mainly through pump mobile, 15.1% of followed-wallet triggers, although SIGNAL_STUDY measured pump-mobile buyers at \u22120.017 per SOL (win 14%) and LIVE_SYSTEM_DESIGN \u00a75.3 says 'no pump-mobile triggers'. (3) proVF4p is labelled OKX DEX Router in the pump census and in the scorer, but 'name not established' in the LaunchLab documents.",
+    "evidence": "pump_scorer/README.md 'What the reach figures mean' (both paragraphs) against follow_list.json. SIGNAL_STUDY \u00a73 table ('Via pump mobile'). LIVE_SYSTEM_DESIGN.md \u00a75.3. pump_invoker_census.json proVF4p label against ROUTING.md \u00a72.7 and LAUNCHLAB_STONKFUN.md \u00a73.1.",
+    "confidence": "established"
+   }
+  ],
+  "open_questions": [
+   "Pre-confirmation coverage: what share of slots, per leader, carries preconfSubscribe frames? No 24-hour coverage probe has been run (LIVE_SYSTEM_DESIGN \u00a712 Phase 0).",
+   "What is the accountInclude address cap on preconfSubscribe? The live follow list has 500 addresses (309 wallets, 191 creators).",
+   "What is the real lead of a pre-confirmation frame over the processed stream, and does a frame for a followed wallet's buy arrive before the first competitor? The median gap is 18 block positions for wallets and 119 for creators.",
+   "Does preconfSubscribe's accountInclude match keys loaded from ALTs, as transactionSubscribe does (measured in LAUNCHLAB \u00a73.2)? Is the pump-mobile trader at accounts[13] a signer (static key) in the relayer pattern (95 of 322 transactions)?",
+   "Can a transaction seen in a pre-confirmation frame be bundled through Jito so our buy lands at trigger index + 1, or does position 1 behind a wallet require an earlier pending-transaction source, which we do not have?",
+   "For wallet triggers, how does the edge decay beyond position 1? The per-position decay was measured for creations only (SIGNAL_STUDY \u00a74: 0.06 to 0.09 SOL per SOL per position); the hot-wallet +2/+3 cells are n/a.",
+   "What is GMGN's pump.fun pre-execution layout (4.8% of followed-wallet triggers)? It is not verified in these sources.",
+   "How many credits does a wallet-filtered subscription actually use once sells, small buys, failed copies and Padre nonce duplicates are included? Only a floor of about 48k credits/day and a design estimate of about 1M/day exist.",
+   "Which bundle floor was exit_measure.json run with for wallet triggers? The README's 'reach 2 for 89.2%' contradicts the live land_at_position of 1.",
+   "When the pre-confirmation audit fields (preconf_side, preconf_size) are compared with the executed legs over the full study week, how often are they correct? I counted availability in one hour only and did not check correctness."
+  ]
+ },
+ {
+  "topic": "What the math says about profit, trade size and capital for the Solana copy-trading system, and what is still pending",
+  "summary": "The only well-supported edges are narrow. Figures are SOL of profit per 1 SOL traded. The six-hour study behind MATH_ENGINE_V3 measured, in sample: +0.11 per SOL for \"good\" creators' launches when we land at position 1 (right behind the launcher's own side wallets), and +0.11 to +0.17 when we copy a \"hot\" tracked wallet's buy of at least 2 SOL at position 1. The \"bad\" class never pays, whatever the exit. Landing one slot late wipes out the whole trade.\n\nThe only independent check of the levels is RATIO_TEST.md: 13.4 hours of live recorded rows on 2026-09-10. It is a different window and not the pre-registered test. There the hot-wallet cells held up (+0.10 to +0.125). The good-creator cell fell to +0.04 (n = 1,127, against +0.11 on n = 576), and cold-wallet cells fell to about zero. No exit policy is separated from the others anywhere. In v3, every leader is tied with its runner-up at one standard error. On live rows, 0 of 10 separate cells have a leader separated at 2 clustered standard errors (standard errors that allow for rows from the same coin or creator being correlated).\n\nSize: at 1 to 3 SOL, each extra SOL costs only about 0.002 to 0.005 of edge per SOL. Nothing above 3 SOL was measured. The simulation assumes followers behave the same when we buy bigger, so the error grows with size.\n\nCosts: a round trip with no price move costs 2.68% at 1 SOL and 2.54% at 3 SOL. That is the pump fee of 1.25% each side plus a flat 0.0011 SOL tip on the buy and about 0.001 SOL per sell. A tip is a payment to a relay or block builder (the services that forward transactions to the validator and order them) to get our transaction included. The study assumes that cheap landing. The target wallet actually spent 0.182 SOL per position on its SOL trades (6 to 10% of size), and the study cannot measure what winning position 1 would cost us.\n\nCustom-quote pairs (coins priced in USDC or tokenised stocks such as SPYx/NVDAx): the doc says do not build now. The pump-curve half returned +0.035 per SOL, and its confidence interval includes zero. Most of the profit came from Raydium LaunchLab, a venue our sniper design does not trade. It also needs 14.3 to 31.7 SOL-equivalent of unhedged token-stock inventory, which is most or all of our 15 SOL.\n\nCapital: the docs give design caps (5% of bankroll per position, 30% open, a 5% hourly loss stop, half-Kelly at most 5%) that assume 100 SOL. They set no bankroll for us. No document anywhere computes risk of ruin (the chance of losing the whole bankroll).\n\nThe five-day recording ends about 2026-09-16 17:52 UTC. On a single primary cell, it decides whether the target's skip-the-sale rule has a real mechanism and whether one deferral beats a pure hold. It re-checks the class and hot gates as descriptive confirmations. It will not settle size, landing cost, capital, custom-quote or LaunchLab economics.",
+  "findings": [
+   {
+    "claim": "Units and cost model behind every v3 figure: SOL profit per 1 SOL of position, net of the 1.25% pump fee each side, a 0.0011 SOL buy tip and 0.001005 SOL per sell, with our own fill's price impact carried into later prices. Data: six one-hour windows on 2026-09-01/02 (4,614 launches in lane C, 26,917 wallet triggers in lane W).",
+    "evidence": "/home/mdghlas/hft_system_decoded/MATH_ENGINE_V3.md lines 7 and 11. /home/mdghlas/hft_system_decoded/docs/study_v3/RATIO_TEST.md \u00a76 line 2330: FEE 0.0125, TIP_BUY 0.0011, TIP_SELL 0.001, BASE 0.000005.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Break-even per SOL-lane trade: a round trip where the price does not move loses -0.0268 per SOL at 1 SOL and -0.0254 at 3 SOL. So the price must rise about 2.75% at 1 SOL (about 2.60% at 3 SOL) before a trade breaks even. The flat-trade loss appears directly as the floor (the p10 value) of the flip in the live tables. V2 states the same thing in SOL of follow-through: 0.8 SOL of buying must land behind a 1.8 SOL fill on a fresh curve (1.5 SOL at 30 SOL real) at 0.04 SOL landing cost.",
+    "evidence": "RATIO_TEST.md line 51 (flip p10 -0.0268 at 1 SOL) and line 138 (-0.0254 at 3 SOL). The percentages are my arithmetic from the constants in line 2330. /home/mdghlas/hft_system_decoded/MATH_ENGINE_V2.md \u00a71.4 line 54.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The study's cost model is far cheaper than what landing actually cost the target. v3 assumes about 0.0021 SOL per round trip (0.21% of a 1 SOL trade). On its SOL book the target spent 0.182 SOL per position (607 to 1,013 bps of a 1.8 to 3.0 SOL size), and landing costs ate 41% of its gross. Paying 6 to 10% of size would cancel most or all of lane C good's +0.11 at position 1. v3 itself says the offline data cannot measure landing rate, the cost of losing the auction for a position, or competitors. The design caps the bid for a backrun bundle (a pair of transactions that lands our buy right behind the trigger transaction, or not at all) at 0.30 x EV and at most 6% of size.",
+    "evidence": "/home/mdghlas/hft_system_decoded/docs/custom_pairs/TARGET_CUSTOM_PAIRS.md \u00a75.5 table line 531. MATH_ENGINE_V2.md \u00a71.2 line 32. MATH_ENGINE_V3.md \u00a76.5 line 338 and \u00a72.3 line 149.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "Lane C (new launches), flip exit at 1 SOL, in sample. Class good (n = 576): position 0 +0.3668 / 90% win, position 1 +0.1117 / 65%, position 2 +0.0545 / 50%, position 3 +0.0265 / 37%, end of slot -0.0044 / 23%. Unknown (n = 2,164): position 1 +0.0244 / 24%. Mid (n = 195): position 1 +0.0321 / 54%. All launches (n = 4,614): position 1 +0.0209 / 25%. Bad (n = 1,679): position 1 -0.0161 / 9%, and the best of 45 exit policies is still -0.0063.",
+    "evidence": "MATH_ENGINE_V3.md \u00a71.1 table lines 25-31 and \u00a72.1 rule 1 line 128.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The position-0 figure is an auction price, not a return we can count on. Launches where the launcher has a run of side wallets pay +0.576 / 98% (n = 1,404). Launches without one pay +0.008 / 17% (n = 3,210). The side-wallet run alone costs -0.160 (all launches) to -0.255 (good class) between positions 0 and 1. The doc's instruction is to target position 1.",
+    "evidence": "MATH_ENGINE_V3.md \u00a71.2 lines 44-54 and \u00a76.5 line 338. /home/mdghlas/hft_system_decoded/docs/study_v3/STATUS.md lines 63-69.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Lane W (copying tracked-wallet buys), trigger of at least 2 SOL, coin at least 1 slot old, position 1, 1 SOL, flip. Quiet x hot +0.1620 / 68% (n = 120; its standard error is about \u00b10.03 to \u00b10.04). Active x hot +0.1143 / 62% (n = 494). Hot wallets with triggers of at least 3 SOL +0.1705 (n = 189). Hot minus cold, paired within context: +0.139 \u00b1 0.036 on quiet coins (n = 1,262) and +0.068 \u00b1 0.015 on active coins (n = 3,288). By trigger size: 3-5 SOL +0.129 (active, n = 1,034) and +0.097 (quiet, n = 285); 1-2 SOL +0.020 and +0.018, which is inside the fee; 5 SOL or more +0.022 (n = 161). Age-0 triggers (buys in the creation slot) are launch side wallets: +0.025 (n = 1,729).",
+    "evidence": "MATH_ENGINE_V3.md \u00a71.3 lines 60-77, \u00a73.2 lines 199-201, \u00a76.1 line 334.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Timing: at entry, one slot late costs the whole trade. At exit it costs nothing measurable. Landing at the end of the slot instead of position 1 costs -0.038 (lane C all), -0.116 (good), -0.069 (lane W active) and -0.159 (lane W quiet x hot). Running every exit decision one slot late moves results by about \u00b10.004 per SOL.",
+    "evidence": "MATH_ENGINE_V3.md \u00a71.5 lines 105-109 and \u00a74.3 line 247.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Exit tie sets in v3: every row's leader is the largest of 45 correlated means and none is separated from its runner-up at one standard error. Policies tied with the leader: good 6 of 45, unknown 4, all 1, mid 29, bad 9, W quiet x hot 16, W active x hot 12, W at least 3 SOL active x hot 9, W at least 2 SOL active x cold 3, W at least 3 SOL active x cold 8, W pooled 3. Only family-level claims are separated. Fixed holds beat the flow rules by +0.010 to +0.030 in lane C good, unknown and all, but not mid. Flow beats holds by +0.005 to +0.009 in cold lane W at 2-3 SOL only.",
+    "evidence": "MATH_ENGINE_V3.md \u00a71.4 table lines 83-95 and line 99; \u00a74.1 line 235.",
+    "confidence": "established"
+   },
+   {
+    "claim": "On the first independent live rows (13.36 h, 2026-09-10, 56,229 rows), only the hot lane W cells kept their level. Lane C good at 1 SOL, position 1: hold_5 +0.0450, flip +0.0394 (n = 1,127), against the study's +0.1418 / +0.1117. Unknown: hold_6_lead +0.0201, flip +0.0117 (n = 785). Mid: flip -0.0022 (n = 221). Bad: -0.0205 (n = 716). W hot 2-3 SOL: flip +0.1252 / 79% (n = 372). W hot 3-5 SOL: flip +0.0980 (n = 149), against the study's +0.2197. W cold 2-3 SOL: flow +0.0019 (n = 2,167), against +0.0477. W cold 3-5 SOL: flip +0.0007 (n = 716). The doc blames a quieter stretch of the day, but that explanation was never tested.",
+    "evidence": "RATIO_TEST.md line 3; cell tables at lines 44/51, 412/428, 249, 591, and 932-1650; comparison table \u00a77 lines 2387-2400.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Live tie sets at 2 clustered standard errors: 0 of 10 separate cells (0 of all 36 reported) have a separated leader. Good 25 of 31 policies tied, unknown 15, bad 28, mid 6, W hot 2-3 14, W hot 3-5 18, W cold 2-3 11, W cold 3-5 3. In hot lane W the plain flip beats hold_5 by more than one clustered standard error (hot, all sizes: +0.0186 \u00b1 0.0058, n = 551). Even so, the study's pick is still inside the live tie set in 7 of 9 cells.",
+    "evidence": "RATIO_TEST.md \u00a70.1 line 32, the Leader lines under each cell, line 1650 region (hot, all sizes), and \u00a77 line 2402.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Size decay: 1 to 3 SOL costs little per SOL, and total profit still grows up to 3 SOL. Study: lane C good +0.1117 / +0.1065 / +0.1011 at 1 / 2 / 3 SOL (-0.005 per extra SOL, total +0.112 / +0.213 / +0.303 SOL). Lane W active x hot +0.1143 / +0.1104 / +0.1060. Live, 1 to 3 SOL: good flip +0.0394 to +0.0356, hot 2-3 SOL flip +0.1252 to +0.1168. Nothing above 3 SOL is measured. The binding limit is V2's price-impact cap: 20% of the curve's virtual SOL, about 2.9 SOL on a fresh curve. The 3 SOL figures assume followers do not react to our size, a bias that grows with size.",
+    "evidence": "MATH_ENGINE_V3.md \u00a71.1 line 21, \u00a72.2 lines 135-145, \u00a73.2 line 201, \u00a76.5 line 338. RATIO_TEST.md lines 51/138 and 1290-1380 region. MATH_ENGINE_V2.md \u00a72 line 77.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Standard errors of absolute cell means (as opposed to differences between policies) are barely published. MATH_ENGINE_V3 gives only '\u00b10.03 to \u00b10.04 per SOL at n = 120'. RATIO_TEST prints clustered standard errors for paired differences only; it says a per-cell 'se' exists in the JSON, but no table shows it.",
+    "evidence": "MATH_ENGINE_V3.md \u00a76.1 line 334. RATIO_TEST.md \u00a76 line 2334.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The target's realised custom-pair book (26.23 h, 84 positions) made +38.03 SOL-eq on 297.55 notional (+12.78%): +37.344 after gas, +0.4446 SOL per position. Almost all of it came from Raydium LaunchLab: 39 positions, +31.70 (+18.69%), bootstrap 95% CI [+0.39, +1.28] SOL per position. The pump curve made 43 positions, +4.25 (+0.0348 per SOL, +0.0320 after gas): CI [-0.03, +0.27] per position, P(mean \u2264 0) = 0.09, median -2.37%, and -0.75 SOL once its top three positions are removed. The conversion to SOL uses fixed 2026-09-09 quote prices, so the P&L is not marked to market.",
+    "evidence": "TARGET_CUSTOM_PAIRS.md \u00a75.3 lines 458-478, \u00a75.4 lines 500-515, \u00a75.5 lines 558-563, \u00a78 line 776.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Custom-pair break-evens (price move needed to clear fees). Pump curve: 251.9 bps from venue fees alone, 274.8 bps adding the 22.90 bps of SOL-side cost. If the cashback leg can be claimed (14 of 43 coins, and claimability is not established): 191.8 / 214.7. LaunchLab: 228.8 / 251.7. CPMM: 152.0 / 174.9. Add (1 + number of sell chunks) x the coin's Token-2022 transfer fee, which is 1 to 3% on some quotes. SOL-side cost is 0.00811 SOL per position, i.e. priority fee (a per-compute-unit fee paid to the validator even if the trade fails) plus relay tips. On the target's SOL book it was 0.182. These break-evens must not be subtracted from realised returns, which already include the fees.",
+    "evidence": "TARGET_CUSTOM_PAIRS.md \u00a75.1 lines 396-402, \u00a75.2 lines 435-451, \u00a75.4 lines 486-498.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Custom-pair inventory is mandatory. The program rejects SOL-in on a non-SOL curve (error 6063), and 98 of the wallet's buy failures were missing quote accounts. Measured requirement: 31.72 SOL-eq for the whole book (the maximum drawdown of each quote balance). The WBTC/SPYx/NVDAx/TSLAx subset needs 14.34 SOL-eq and carries +33.96 of the +38.03, with peak concurrent exposure of 12.89. Under one position at a time, 77 of 84 positions survive, carrying +36.24.",
+    "evidence": "TARGET_CUSTOM_PAIRS.md \u00a71 lines 49-57, \u00a76.1 lines 571-611, \u00a75.5 lines 545-552.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The 'four best quotes' subset contradicts its own table and was chosen in sample. TSLAx returns 0.06x its requirement (+0.233 on 4.167 SOL-eq), while the excluded QQQx returns 0.53x (+3.533 on 6.630). WBTC+SPYx+NVDAx alone would need 10.17 SOL-eq and carry +33.72 (my arithmetic from the \u00a76.1 table). Because the subset was picked on the same 84 positions, its 89.3% capture is optimistic by construction.",
+    "evidence": "TARGET_CUSTOM_PAIRS.md \u00a76.1 table lines 595-604 and \u00a75.5 lines 548-552.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "Is custom-quote trading worth it for us? The doc says do not build it now. Add the decoding (observability), re-run the census at +7 days, and build only if: a second 24 h census holds at least 1 bankroll-turn per day on at most 15 SOL-eq; priority fees stay under about 1M lamports for a week; LaunchLab keeps paying (then the right build is a LaunchLab cut-in lane, not a pump custom-pair sniper); and we accept holding tokenised stocks unhedged. It is off regardless if we won't hold stocks. My inference: 14.34 to 31.72 SOL-eq of stock inventory would absorb most or all of a 15 SOL bankroll, so we could not run it alongside a SOL lane. In the five-day study the custom-quote and LaunchLab arms are exploratory only.",
+    "evidence": "TARGET_CUSTOM_PAIRS.md \u00a77 lines 694-750 and \u00a76.1 lines 616-618. /home/mdghlas/hft_system_decoded/docs/study_final/PRE_REGISTRATION.md \u00a74.1 lines 230-236.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Capital and risk rules in the docs are design proposals sized for 100 SOL: half-Kelly bankroll cap of at most 5% per position; grade size caps 4.0 / 2.5 / 1.0 SOL; impact caps 20 / 12 / 8%; at most 8 open positions; 30% of bankroll open; 5% per position; 5% hourly loss stop with a 30-minute pause; a lane kill switch below 25% landed of the last 50; wallet demotion after 3 losers. The bankroll and per-position cap are still listed as the user's decision. The target's SOL book ran on 73.4-109.6 SOL of balance (a 90 SOL working floor in the blueprint), 3 concurrent positions at the median and up to 56 SOL open. At 15 SOL and one position at a time, the doc calls that book not reproducible.",
+    "evidence": "MATH_ENGINE_V2.md \u00a74 line 109, \u00a77 line 147, \u00a78 line 159. /home/mdghlas/hft_system_decoded/LIVE_SYSTEM_DESIGN.md \u00a712 lines 243 and 251, \u00a713 line 261. /home/mdghlas/hft_system_decoded/math_engine_blueprint.json (wallet_balance_sol [73.4, 109.6], working_balance_floor_sol 90). TARGET_CUSTOM_PAIRS.md \u00a75.5 lines 519-543.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Risk of ruin is not computed anywhere. A search of every .md and .json in the repository for 'ruin' returns nothing. The half-Kelly cap is stated, but no Kelly fraction, per-trade loss distribution, maximum-loss tail or drawdown series is computed. The only distribution data are scattered percentiles: live good hold_5 p10 -0.094 / p90 +0.248 per SOL, 53% win; live hot 2-3 SOL flip p10 -0.027 / p90 +0.337, 79% win; custom-pair median position -2.37% with the top 3 positions making a third of the P&L.",
+    "evidence": "grep -rli 'ruin' over /home/mdghlas/hft_system_decoded (no files). MATH_ENGINE_V2.md \u00a74 line 109. RATIO_TEST.md lines 44 and the hot 2-3 SOL flip row. TARGET_CUSTOM_PAIRS.md \u00a75.3 line 478 and \u00a75.4 line 508.",
+    "confidence": "not_established"
+   },
+   {
+    "claim": "The docs' own caps collide with a 15 SOL bankroll. At 5% per position, 15 SOL allows 0.75 SOL per trade. The study's 1 SOL size needs a 20 SOL bankroll under that cap, and its 3 SOL size needs 60 SOL. No document reconciles the 15 SOL constraint with the 1-3 SOL size rule in MATH_ENGINE_V3 \u00a72.2 and \u00a73.2 (3 SOL on good creators and hot wallets with triggers of at least 3 SOL, 1 SOL elsewhere, 0 on bad).",
+    "evidence": "LIVE_SYSTEM_DESIGN.md line 251 (5% per position). MATH_ENGINE_V3.md \u00a72.2 line 145 and \u00a73.2 line 201. TARGET_CUSTOM_PAIRS.md \u00a75.5 line 520 ('15 SOL and one position at a time'). The percentages are my arithmetic.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "A defensible start is my inference, not something the docs establish. Hold SOL inventory only, with no stock inventory. Follow the phase gates: paper trading first, then live landing tests at 0.05-0.10 SOL, then at most 0.75 SOL per position (5% of 15). Trade only lane C good/unknown and hot lane W, at position 1, and abort rather than land late. Size toward 1-3 SOL only as the bankroll grows to 20-60 SOL. At the learning size, fixed tips are 2.1% of a 0.1 SOL trade, so a flat round trip loses about 4.6%. That phase measures landing, not profit.",
+    "evidence": "LIVE_SYSTEM_DESIGN.md \u00a712 lines 247-251 (phase gates, 0.05-0.10 SOL learning size). MATH_ENGINE_V3.md \u00a72.3 line 152 and \u00a73.3 line 206. The fixed-cost figure is my arithmetic from RATIO_TEST.md line 2330.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "The Phase 2 paper gate (at least +0.10 per SOL at one position worse than the scorer's predicted landing position, over 500 positions) is not met by lane C on current evidence. v3's good class one position worse (position 2) is +0.0545 (n = 576), and live position 1 is +0.039 to +0.045. Only hot lane W is near +0.10, and that is at position 1: study +0.114 to +0.170, live +0.098 to +0.125. Lane W position-2 figures are not published.",
+    "evidence": "LIVE_SYSTEM_DESIGN.md line 247. MATH_ENGINE_V3.md \u00a71.1 table line 27. RATIO_TEST.md \u00a77 table lines 2391-2397.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "What the five-day study will settle, and when. The recording ends about 2026-09-16 17:52 UTC. The primary test, H1, asks whether net flow > 0 and a +10% price move predict the next 4 slots' return. It is judged on one pre-named cell: lane C, class good, pump_curve, 1 SOL, position 1. A rule is adopted only if the effect is positive in the earlier half, clears a sign-flip permutation test at family-wise \u03b1 = 0.05 in the held-out half, and rests on at least 30 rows where the two arms differ. H2 tests one +1 slot deferral against the pure hold_6 (lane C good and unknown) and hold_7 (W hot x active, at least 2 SOL). H3-H5 re-check the G rule, the class gate and the hot flag. W0-W3 re-check the wallet follow list. H3-H5 and W0-W3 are confirmations only and cannot change the live engine on their own.",
+    "evidence": "PRE_REGISTRATION.md header lines 3-5, \u00a72 lines 92-107, \u00a72.2 lines 139-145, \u00a73 lines 157-163, \u00a73.1, \u00a74 line 216, \u00a76 lines 296-306. /home/mdghlas/hft_system_decoded/recovered/RESUME_STATE.md line 515.",
+    "confidence": "established"
+   },
+   {
+    "claim": "What the five-day study will not settle: every other size, position and class, and both non-pump venues (all exploratory). Landing rate, auction cost, competitors and our own effect on followers: the rows record only successful transactions and measure the market, not us. The target's long sell ladders beyond H = 20 slots cannot be tested, and the 90-slot tail records are exploratory. Capital, Kelly and ruin. H2 may simply lack power: the unconditional hold curve moves +0.000 \u00b1 0.005 from k = 5 to k = 6 on n = 576, and the pre-registration counts a tie as a valid outcome.",
+    "evidence": "PRE_REGISTRATION.md \u00a74 line 225, \u00a74.1, \u00a76.1 lines 313-318, \u00a77.1 lines 350-357, \u00a78.1 lines 399-406, \u00a72.1 lines 125-131. MATH_ENGINE_V3.md \u00a76.5 line 338 and \u00a75.1 line 277.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The confirmatory dataset is smaller than five days of rows. Holder-reward coins are excluded: from 15:24 UTC on 2026-09-12 they are 28.5% of launch rows and 39.6% of wallet-trigger rows on pump_curve, and 19,215 pre-fix rows were quarantined. Interim looks are disclosed: W2 was seen at -0.034 \u00b1 0.006, and H1 point estimates were printed once and then redacted. The all-wallet flow definition was corrected before any confirmatory analysis.",
+    "evidence": "PRE_REGISTRATION.md \u00a74.2 lines 240-267, \u00a78.1 lines 371-387, \u00a71.2 lines 79-83.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The skip rule the study tests has thin support. Its evidence is a skip frequency on the target's TWAP arm only (186 of 1,210 intervals; skip rate 57.7% at 1.1x or above), with no P&L attached. TWAP was the target's weakest class: +6.78 SOL on 261 positions, 40% win. The overlay is built (exit_engine.rs, 308 tests), but it stays off and runs in shadow until H1/H2 decide.",
+    "evidence": "PRE_REGISTRATION.md \u00a71 lines 48-53. /home/mdghlas/hft_system_decoded/docs/EXIT_ENGINE_SKIP_OVERLAY.md lines 72-74, 84-94 and 106-125. /home/mdghlas/hft_system_decoded/docs/study_final/redteam_findings.md [12] line 376.",
+    "confidence": "established"
+   },
+   {
+    "claim": "State of the audits. The red team found 14 confirmed problems (3 fatal), which forced the v2 pre-registration. The self-audit found 17. The three that hit PRE_REGISTRATION are fixed in the current text: tie-set width now 2 clustered SE (line 34), clustering on creator/mint (lines 100-103), and the power wording (lines 125-131). Audit [7]: the credit ceiling is 9,000,000 with about 8 days of headroom, so the operator, not the budget, ends the run. Audits [15]-[17] flag stale quick-class and TWAP numbers in the blueprint. V2 line 137 now carries the corrected +294 SOL on 766. I did not verify whether the blueprint's own fields were corrected.",
+    "evidence": "/home/mdghlas/hft_system_decoded/docs/study_final/audit_findings.md [1] line 11, [2] line 39, [3] line 69, [7] lines 215-219, [15] line 496. redteam_findings.md header. PRE_REGISTRATION.md \u00a77 table.",
+    "confidence": "established"
+   },
+   {
+    "claim": "No creator list beats random labels. Creator-level persistence is indistinguishable from randomly shuffled labels: 35 of 190 creators with at least 5 launches clear +0.05, against a shuffled-label expectation of 33.3 [26-41]. The docs' instruction is to trade the class, never a hand-picked creator list.",
+    "evidence": "MATH_ENGINE_V3.md \u00a72.5 line 185. STATUS.md lines 117-121.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The benchmark from the target's realised SOL book (48 h): +0.26 SOL per creation snipe and +0.23 per cut-in (buying into an existing coin) at 2.4 and 2.8 SOL average size, 47% win. Landing costs were 41% of gross and failed copies alone 14%. Per position after gas: +0.2342 SOL.",
+    "evidence": "MATH_ENGINE_V2.md \u00a71.2 line 32. TARGET_CUSTOM_PAIRS.md \u00a75.5 table line 530.",
+    "confidence": "established"
+   }
+  ],
+  "open_questions": [
+   "Standard errors of absolute per-cell means (not just paired differences) are not printed in any listed source. The per-cell 'se' field that RATIO_TEST.md \u00a76 says exists in its JSON would need to be read, or recomputed with clustering, before any edge can be quoted with an interval.",
+   "Why did live lane C good fall from +0.11 to +0.04 per SOL (flip) while hot lane W held? A quieter window, regime drift, or a difference between the live scorer's class labels and the study's? RATIO_TEST's 'quieter stretch' explanation is untested.",
+   "What will it actually cost us to land at position 1 (tips and priority fees, failed copies, the bundle auction)? It is unmeasured until Phase 3; the study assumes about 0.0021 SOL per round trip, while the target paid 0.182 SOL per position.",
+   "No per-trade loss distribution, maximum-loss tail, drawdown series, Kelly fraction or risk-of-ruin figure exists. Can the five-day rows supply one without breaking the pre-registration's closed comparison list?",
+   "Which governs at 15 SOL: the design's 5%-per-position cap (0.75 SOL) or the study's 1-3 SOL size rule? The bankroll and per-position cap are still open decisions for the user (LIVE_SYSTEM_DESIGN.md \u00a713).",
+   "Does claim_cashback_v2 work on a quote mint? It moves the pump-curve custom-pair break-even between 191.8 and 251.9 bps.",
+   "The custom-pair P&L uses fixed 2026-09-09 quote/SOL prices and was never marked to market. The second 24 h census at +7 days that the recommendation depends on has not been reported in the sources read.",
+   "Why is TSLAx (0.06x P&L to requirement) in the 'four best quotes' subset instead of QQQx (0.53x)?",
+   "No date is set for the confirmatory analysis after the run ends (~2026-09-16 17:52 UTC). 'GATE L' (the yes/no on trading StonkFun) is mentioned in RESUME_STATE.md but is not defined in the listed sources.",
+   "Lane W position-2 figures (what the Phase 2 gate's 'one position worse' test needs) are not published for lane W."
+  ]
+ },
+ {
+  "topic": "How the live bot should track the pump_scorer follow list dynamically (hot reload, promotion and demotion, churn caps, per-wallet exit spec)",
+  "summary": "The scorer side is built and running. The bot side does not exist yet. /home/mdghlas/pump_scorer writes out/follow_list.json atomically, at most once per report round (default 15 minutes), and only when the registry changed since the last write. It does not follow the hourly cadence LIVE_SYSTEM_DESIGN.md states. The file holds up to 500 ranked entries (--follow-top), sorted into five tiers by how well each entry is measured:\n- tier 0: stable creators and wallets that are 'leader' on 30 or more coins\n- tier 1: confirmed creators\n- tier 2: 'leader_provisional' wallets\n- tier 3: provisional creators\n- tier 4: 'unseparated' wallets\n\nInside a tier, creators come first, ranked by follow_score; wallets follow, ranked by the lower bound of their crowd-adjusted edge (gate.excess_lb). Each entry carries bot_hints: trigger, guard, landing position, expected inflow, side-wallet layout, a size table, size hint, and an exit policy described in words.\n\nHow entries arrive and leave:\n- A wallet enters the first round it is listed and confirmed and passes every wallet gate.\n- It leaves the same round a gate rejects it, when it goes dormant (168 h without a trigger), when its class turns cold or bad, or when it falls below rank 500.\n- An archived wallet comes straight back once it qualifies again.\n\nNo hysteresis exists anywhere. There is no rule like \"must hold for N rounds\". The only stabilisers are sample-size floors (n >= 5 and t >= 2 for confirmed; 5 coins; 30 coins for 'measured'; 30 rows before an exit override), the 2-day rule for 'stable', and follow_score's 3-day activity ramp and 48-hour half-life.\n\nMeasured churn (24 snapshots, 2026-09-13 14:00-19:37 UTC): verdict and confidence flips run at 0.04-0.18% per entry per round. The top-50 wallets by excess_lb lose 0.57 members per round (max 4). The rank-500 cut falls inside tier 2, where the last excess_lb (0.017) is smaller than the median standard error (0.027), so the list's tail is ordered by noise. The largest churn event on record was a rule change, not the market: 3,068 wallets left at the first gated round.\n\nThe file has no schema version, and no machine-readable exit spec yet. ExitSpec exists in src/exit_engine.rs but is not emitted.\n\nProposed design (my proposal, not built):\n- **Hot reload:** the bot polls the file and validates it, keeping the last good list on any error. It diffs the new list against the armed set, which is the set of wallets the bot will actually copy, and swaps it in atomically.\n- **Promotion:** only after K consecutive file versions (about 1 h) plus new triggers since the wallet was first listed. Tier sets the size: tier 0 full size; tiers 2-3 at 0.25x or paper; tier 4 paper only.\n- **Demotion:** immediate for identity or safety facts (creation_buyer, dev_side, same_entity, our own wallets, cold or bad class, idle or dormant). Two rounds of persistence, or a size step-down, for statistical verdict changes.\n- **Rank band:** arm the top N, and keep an armed wallet until it drops below about 1.25N.\n- **Churn caps:** a per-hour cap on promotions, with safety demotions exempt. If one reload would change more than about 20% of the armed set, freeze promotions and raise an alert.\n- **Exit:** build a frozen per-position ExitSpec from bot_hints.exit, with the skip overlay in shadow. Keep the class-default exit unless the entry's own evidence is separated.\n\nThe W0-W3 checks, due about 2026-09-16, decide whether the list is used at all and which gates stay.",
+  "findings": [
+   {
+    "claim": "follow_list.json is the bot's only input. It holds the in-memory registry entries (active and idle only), filtered, ranked and cut to --follow-top (default 500). Exclusions, in order: our own --exclude-wallet keys; wallets a gate rejected; with gates on, wallets no live book has judged ('ungated'); dormant entries; class cold or bad; and --confirmed-only / --min-followers when set.",
+    "evidence": "/home/mdghlas/pump_scorer/src/registry.rs lines 2015-2059 (fn follow_list); README.md 'Registry and follow list' lines 908-922; config.rs line 625-626 (follow_top default 500).",
+    "confidence": "established"
+   },
+   {
+    "claim": "The tiers, top to bottom. Tier 0: creator 'stable' plus wallet 'leader' (crowd-adjusted edge minus 1.96 SE above 0, on 30 or more coins). Tier 1: creator 'confirmed'. Tier 2: wallet 'leader_provisional' (leader on fewer than 30 coins). Tier 3: creator 'provisional'. Tier 4: wallet 'unseparated' (edge above 0 but within 1.96 SE of 0). Inside a tier, creators come before wallets. Creators rank by follow_score; wallets rank by gate.excess_lb, the lower bound of the crowd-adjusted edge.",
+    "evidence": "registry.rs Group::of / Group::tier lines 1749-1803; FOLLOW_RANKING const line 129; rank_key lines 687-694; score.rs GATE_MEASURED_MINTS = 30, GATE_Z = 1.96 (lines 84, 90).",
+    "confidence": "established"
+   },
+   {
+    "claim": "Live composition at 2026-09-13T19:37:36Z (slot 446784434). 985 entries passed the filters, 500 were written and 485 were cut. The written 500 are 121 stable creators, 100 leader wallets, 70 confirmed creators and 209 of 316 leader_provisional wallets. No unseparated wallet and no provisional creator made the cut. By role: 191 creators and 309 wallets. By status: 315 active and 185 idle. By confidence: 481 confirmed and 19 provisional. Exit policy: 332 flip; the rest spread over flow, the hold family, trail and ladder. 290 of 500 entries have exit_n_valid below 30. None has a non-positive edge.",
+    "evidence": "out/follow_list.json counts block and grep tallies of role, group, status, conf and policy run this session; script /tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/churn_check.py.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The 500 cut falls in the middle of tier 2, where ranking is noise. The last written wallet has excess_lb 0.017, while the median excess_se in that tier is 0.027 on a median of 11 coins. Rank 500 therefore cannot be told apart from many of the 107 tier-2 wallets cut below it. The within-tier ordering behaves like an argmax, which the standing memory rule says not to trust.",
+    "evidence": "churn_check.py output (ranks 496-500: excess_lb 0.0177-0.0170, SE 0.012-0.033, 5-22 coins); memory file wide-search-finds-confident-noise.md ('Report tie sets, not argmaxes').",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "Update cadence. follow_list.json/.csv is rebuilt every report round (--report-interval, default 15m) and written only when the registry's change counter moved since the last write. It is always written on shutdown, and written atomically. registry.json is written hourly (--registry-interval 1h). A change is any movement of the entry fingerprint: n_total, last_seen_slot, class rank, demoted, conf, stable, motion, best_exit, status or gate verdict. Because every new trigger by any listed entry changes n_total and last_seen_slot, the file is in practice rewritten nearly every round. LIVE_SYSTEM_DESIGN.md says the list is written 'every hour'; that is inaccurate for the follow list.",
+    "evidence": "README.md lines 919-922 and 899-900; registry.rs fingerprint lines 659-674, observe lines 1333-1368, follow_dirty lines 1399-1407; config.rs report_interval default '15m' (line 301), registry_interval '1h' (line 603); LIVE_SYSTEM_DESIGN.md \u00a71 line 21 and \u00a710 line 221 ('every hour', 'refreshed hourly').",
+    "confidence": "established"
+   },
+   {
+    "claim": "Per-entry fields: rank, address, role, group, class, conf, stable, motion, follow_score, edge (at land_at_position), edge_pos1, best_exit, exit_edge, exit_win, capture, exit_n_valid, exit_n_gen2, exit_means, sharpe_all, t_all, n_total, days_active, days_positive, triggers_per_active_day, hours_since_seen, status, last_seen_utc, bot_hints, and for wallets the gate object. bot_hints holds trigger, guard, land_at_position, affiliated_buys_p50, expected_g_sol_p50, side_wallets_p50, side_sol_p50, run_share, first_gap_p50, edge_by_size[1,2,3 SOL], deadline_slots = 1, size_hint_sol, rug_rate, and exit. The exit block holds policy, expected_edge, default_policy, overrode_default, n_within_1se, quick_chunk_rule, checkpoints, stops and hard_deadline_slots. Definitions: a slot is one block interval, about 0.4 s. The guard is the on-chain check the copy transaction carries. For a wallet (the target's 0x1c guard) the copy aborts if the tracked wallet's balance in lamports (1e-9 SOL) has not yet dropped, i.e. if our copy lands before the wallet's own buy. For a creator it is clock.slot <= create_slot + 1.",
+    "evidence": "registry.rs FollowEntry lines 1938-1977 and bot_hints() lines 884-922; README.md table lines 934-939; the live file's first entry.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The file has no schema version field. LIVE_SYSTEM_DESIGN.md \u00a73 has the bot 'validate the schema version' and calls the file 'already versioned', but FollowFile has only generated_at, slot, the definition strings, units, counts and entries. registry.json does carry a version.",
+    "evidence": "registry.rs struct FollowFile lines 2231-2244 versus RegistryHead lines 2117-2135 (version: u32); LIVE_SYSTEM_DESIGN.md line 81.",
+    "confidence": "established"
+   },
+   {
+    "claim": "How a new wallet enters. At any report round, a wallet is registered when it is 'listed' and 'confirmed' (default --registry-bar confirmed). Listed means at least --min-samples outcomes (default 3) on at least 2 mints, not all triggers at mint age 0, and a listable gate verdict. Confirmed means n >= 5, t_stat >= 2, f5_reach median >= 1 SOL and followers_reach median >= 2. The gates also require at least 5 coins, no creation-slot buys, not a dev side wallet, own entries not under water at s+20, a crowd-adjusted edge above 0, and not a non-representative same-entity member. The follow list takes the entry the same round. There is no waiting period beyond these sample floors.",
+    "evidence": "registry.rs wallet_qualifies lines 939-947; score.rs line 4031 (listed), confidence() lines 2466-2475, WALLET_GATES_DEF line 95, GATE_MIN_MINTS = 5 line 83; README.md lines 550-552, 696-698, 705-721, 747-750; config.rs min_samples default 3 (line 350).",
+    "confidence": "established"
+   },
+   {
+    "claim": "How an old wallet leaves:\n(a) A gate rejects it: status becomes 'rejected' at that same round and it leaves the list at once; it is moved to registry_archive.jsonl at the next hourly registry round.\n(b) No trigger for 168 h (--registry-dormant-hours): it goes dormant and is archived.\n(c) Its class turns cold or bad.\n(d) It falls below rank 500.\n(e) Its key is in --exclude-wallet.\n'Idle' entries (24-168 h since the last trigger) stay on the list, but the bot design never triggers on them.",
+    "evidence": "registry.rs refresh() line 751 (Rejected overrides the age status), Status::of lines 170-178, dormant_keys lines 1418-1426; README.md lines 734-737, 789-791, 797-803; LIVE_SYSTEM_DESIGN.md \u00a73 line 84.",
+    "confidence": "established"
+   },
+   {
+    "claim": "How a wallet comes back. When an archived wallet triggers again, its new accumulator inherits the archived all-time sums. When it qualifies again (passing every gate), it re-registers with reactivations + 1 and keeps its original registration date and best class. The running process shows 57 reactivated and 59 archived. Records the archive cap dropped (1,120 this run) start with a fresh history.",
+    "evidence": "registry.rs observe lines 1354-1361, RegistryEntry::new lines 641-654; README.md lines 820-828, 872-876; out/registry.json counts header ('reactivated':57, 'archived':59, 'archive_capped':1120).",
+    "confidence": "established"
+   },
+   {
+    "claim": "There is no hysteresis, confirmation window or minimum time in state for list membership. Gate verdicts and the crowd baseline are recomputed from scratch every report round, and a wallet rejected in one round re-enters as soon as a later round passes it. A grep of src/*.rs for hysteresis, debounce, sticky or consecutive-round logic finds only the Ctrl-C signal debounce in main.rs.",
+    "evidence": "score.rs WALLET_GATES_DEF ('rebuilt every report round'); registry.rs refresh() line 751 recomputes status from the verdict each round; grep result: only src/main.rs:71 SIGNAL_DEBOUNCE.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Stabilisers that do exist (sample floors and smoothing, not time-based confirmation):\n- confirmed: n >= 5 and t >= 2.\n- stable: confirmed plus days_active >= 2, days_positive >= 2 and t_all >= 2.5.\n- 'thin': fewer than 5 coins.\n- leader counts as 'measured' only on 30 or more coins.\n- An exit override needs --exit-min-rows 30 and --exit-margin 0.005 over the class default.\n- size_hint is never raised without measured 2 and 3 SOL columns, and only on the flip.\n- follow_score = (0.5*clip(sharpe_all,0,5)/5 + 0.3*P(g_reach>=1) + 0.2*motion) * min(1, days_active/3) * 0.5^(hours_since_seen/48).\n- The registry never accepts a shorter history.\n- A wallet that turns cold after being hot keeps demoted = true and best_class.",
+    "evidence": "score.rs lines 2466-2531 (confidence, stable, motion, follow_score and their constants); DEFAULT_EXIT_MIN_ROWS = 30 (score.rs 106); DEFAULT_EXIT_MARGIN = 0.005 (config.rs 168); registry.rs apply() lines 700-734, size_hint_sol lines 856-880; README.md lines 579-591.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Measured churn at the 15-minute cadence (24 wallet and 24 creator snapshots, 2026-09-13 14:00-19:37 UTC, one restart in the window). Over 12,495 wallet-round pairs: leader/unseparated flips 0.18% per wallet-round, flips across the 30-coin 'measured' bar 0.06%, confidence flips 0.10%. Creators: confidence flips 0.07%, stable flips 0.04% (12,609 pairs). Top-50 wallets by excess_lb: 0.57 replaced per round (max 4). Top-100: 1.09 (max 6). The 500-row snapshot table (drawn from 1,346 listed wallets) turned over 6.2 in and out per round (max 15), from mixed causes. Scope limits: 5.6 hours of one day. The pairwise method cannot see gate rejections, because rejected wallets drop out of the snapshot table. These are lower bounds on verdict flicker.",
+    "evidence": "Scripts run this session over /home/mdghlas/pump_scorer/out/wallets_2026*.json and creators_2026*.json (churn_check.py plus an inline turnover pass); snapshot counts: wallets_listed 1346, leader 472, unseparated 874.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The biggest churn event on record came from a rule change, not the market: 3,068 wallets left the registry at the first round after the wallet gates went live. A gate or threshold change can empty a large share of the list in one round.",
+    "evidence": "README.md 'What changed after v4' line 264; README.md lines 867-872 (a gate change rejects in bulk, 'same_round' warning).",
+    "confidence": "established"
+   },
+   {
+    "claim": "How LIVE_SYSTEM_DESIGN.md has the bot consume the list:\n- Poll the file's mtime every 30 s, parse, validate, and swap the in-memory map under a lock.\n- Keep tracking an address while we hold an open position on one of its mints, even if it leaves the list.\n- Never trigger on idle or dormant entries, or on class bad or cold.\n- Trade provisional entries at a 0.25x size multiplier.\n- Merge a hand-edited overrides.json on top.\n- Re-subscribe Preconfirmation 'sub A' when the list changes. Preconfirmations is Helius's stream of transactions before they are confirmed; accountInclude is its filter by listed addresses, and its address cap is unknown.\n- Feed back realized.jsonl, and from it a calibrate step producing calibration.json that multiplies size by realized/expected, clamped to 0.25-1.0.\n- Phase-4 risk rule: demote a wallet after 3 losers.",
+    "evidence": "LIVE_SYSTEM_DESIGN.md \u00a73 lines 81-91, \u00a74 lines 108-111, \u00a712 phase 4 line 251.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The bot, loader and feedback loop are not built. ~/pump_sniper does not exist. pump_scorer is a binary-only crate (no src/lib.rs, a single [[bin]]), so the planned code sharing through a lib crate has not happened. realized.jsonl, calibrate, calibration.json, overrides.json and any hot-reload code do not exist.",
+    "evidence": "'ls /home/mdghlas/pump_sniper' failed with 'No such file or directory'; pump_scorer/Cargo.toml has only [[bin]] name = 'pump-scorer' and src/lib.rs is missing; LIVE_SYSTEM_DESIGN.md \u00a73 line 93 ('The scorer becomes pump_scorer lib + bin').",
+    "confidence": "established"
+   },
+   {
+    "claim": "The per-wallet exit spec exists as code but is not emitted. src/exit_engine.rs defines a serde ExitSpec {base, overlay, protect} with deny_unknown_fields. The base is Hold{k} (the flip is k = 1), HoldLead{k, lead_sell_lam}, HoldStop{k, peak_stop} or Ladder{chunks}. The SkipOverlay defaults to enabled: false. 'flow' and 'trail' are not in the engine; they stay in curve.rs. follow_list.json still gives the exit in words, and the spec is planned for bot_hints.exit in a 'day-5 build'. The design says the bot builds one spec per position at entry and never changes it mid-position, running the overlay in shadow until H1/H2 decide.",
+    "evidence": "exit_engine.rs lines 136-178 and 225-300; README.md lines 1100-1115; EXIT_ENGINE_SKIP_OVERLAY.md lines 58-75 and 106-125.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The scorer's per-entry exit override is weaker than the study's standard. overrode_default is true on 156 of 500 entries, and n_within_1se counts ties at 1 iid (unclustered) standard error. PRE_REGISTRATION says 1 iid SE is neither a tie-set width nor an adoption bar; ties are read at 2 clustered SEs. Separately, 290 of 500 entries rest on fewer than 30 exit rows. The bot should therefore treat the class-default family as the exit, and a per-wallet best_exit as advisory.",
+    "evidence": "PRE_REGISTRATION.md \u00a70 lines 27 and 34-37; live tallies (overrode_default true 156; exit_n_valid below 30: 290); EXIT_ENGINE_SKIP_OVERLAY.md lines 77-82.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "W0-W3 govern the list and are evaluated only at the end of the five-day run (~2026-09-16 17:52 UTC):\n- W0: registration carries forward excess (look value +0.065 +/- 0.002, n = 1,744). If it fails, the list is not used.\n- W1: busy share costs nothing. If crowd-entry wallets sit separated below, a busy-share gate is added.\n- W2: own entries under water predict less excess (+0.019 vs +0.038). If it fails, that gate is removed.\n- W3: creation-slot history predicts less excess (+0.036 vs +0.069). If it fails, that gate is removed.\nNone may change the live engine on its own. An interim look at W2 (-0.034 +/- 0.006, wallet-level SE) was logged but changed no gate.",
+    "evidence": "docs/study_final/PRE_REGISTRATION.md \u00a73.1 lines 165-204, \u00a78.1 lines 376-381; header lines 3-5.",
+    "confidence": "established"
+   },
+   {
+    "claim": "[design] Hot-reload mechanics:\n- Watch the file and parse each new version into an immutable map.\n- Validate: generated_at and slot move forward; counts.written equals the number of entries; required fields are present; none of our own keys appear.\n- On any parse or validation failure, keep the last good map. Alert if generated_at is older than about 2x the report interval plus a margin.\n- Diff against the armed set, run the promotion and demotion state machine below, and swap an Arc pointer.\n- Rebuild the sub-A address filter only when the armed set actually changes, batched to at most once every few minutes, because every re-subscribe costs time and credits.\n- A new version never alters an open position: its frozen ExitSpec and size stand, and the address stays streamed until the position closes.\n- Add a 'version' field to FollowFile before the bot is written.",
+    "evidence": "Built on: atomic writes (registry.rs write_follow_list line 2247 / write_atomic); LIVE_SYSTEM_DESIGN.md \u00a73 lines 81-86 and \u00a74 line 108; FollowFile without a version (registry.rs 2231-2244).",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "[design] Promotion only after confirmation. A wallet becomes armed only after it has stayed in an eligible group for K consecutive file versions spanning at least 1 h (K = 4 at 15-minute rounds). It must also have at least m new triggers since first listing, so confirmation uses data the listing did not see (the split-half idea applied live), and must pass the bot-side hard rules: status active, class not cold or bad, edge above 0, and a decodable route. Size by tier:\n- tier 0 (stable creator, measured leader): full size_hint times the calibration factor\n- tier 1 (confirmed creator): 0.5x\n- tiers 2-3 (leader_provisional, provisional creator): 0.25x or paper only\n- tier 4 (unseparated): paper only\nThe 0.1-0.2% per-round flip rates mean a 4-round persistence filter delays few real promotions while removing one-round flickers. The K value itself is not tuned and must be re-derived on the five-day registry history.",
+    "evidence": "Measured flip rates (churn_check.py); tiers (registry.rs 1795-1803); provisional multiplier 0.25 (LIVE_SYSTEM_DESIGN.md line 85); memory rule: split-half, wait for the complete dataset.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "[design] Demotion is asymmetric: fast for safety, slow for noise.\n- Disarm at the next reload for identity or safety facts: creation_buyer, dev_side, a non-representative same_entity member, our own key, class cold or bad, idle or dormant, route not decodable.\n- For statistical changes (leader to unseparated, measured to provisional, confidence falling to provisional), step the size down one tier at once, and fully disarm only if the drop persists 2 consecutive versions, or if excess_edge falls to 0 or below.\n- On the bot's own ledger, replace 'demote after 3 losers' with a sequential test of realized vs expected per wallet (CUSUM-style, or the calibration ratio clamped at 0.25 with disarm below it on at least 20 trades). At a ~60% win rate, three losses in a row happen by chance often enough to demote good wallets.",
+    "evidence": "Verdict classes in score.rs WalletVerdict lines 3506-3543; LIVE_SYSTEM_DESIGN.md \u00a73 lines 84-91 and \u00a712 line 251. The 3-loss chance figure is simple arithmetic: 0.4^3 = 6.4% for any given run of three trades.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "[design] Caps on list churn:\n(1) Rank band: arm the top N by tier, and keep an armed entry until it drops below about 1.25N or leaves its eligible group. This damps top-50/100 turnover of 0.57-1.09 per round and the noise-ordered rank-500 boundary.\n(2) At most max(3, 5% of armed) promotions per hour; safety demotions are exempt.\n(3) Bulk-change freeze: if one reload would change more than about 20% of the armed set, or the file's definition strings change (a gate or rule change such as the 3,068-wallet exit), apply only demotions, hold promotions and raise an alert.\n(4) Treat membership in a separated group as the unit of decision, never within-tier rank.",
+    "evidence": "churn_check.py (top-K turnover; boundary excess_lb 0.017 vs SE 0.027); README.md line 264 (3,068 wallets); README.md lines 946-954 ('a bot that arms a few dozen entries'); memory rule wide-search-finds-confident-noise.md.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "[design] Per-wallet exit spec from the exit engine. At entry, map bot_hints.exit.policy to an ExitSpec:\n- flip -> Hold{k:1}\n- holdK -> Hold{k:K}\n- hold_k_lead -> HoldLead{k:6, lead_sell_lam:500000000}\n- hold_k_stop -> HoldStop{k:6, peak_stop:0.85}\n- ladder -> Ladder{chunks}\nflow and trail have no ExitSpec base (38 and 21 of today's entries), so they need either a curve.rs implementation in the bot or a fall-back to the class default. Keep overlay.enabled = false (shadow logging) until H1/H2 pass. Set protect from hard_deadline_slots and a 0.5 SOL lead or creator sell, with timeouts of 90 (creation) and 150 (cut-in) slots. Use the class default unless overrode_default is backed by at least 30 rows and a tie set narrow at 2 clustered SEs, which the scorer does not report yet. Freeze the spec for the life of the position.",
+    "evidence": "exit_engine.rs BaseExit docs lines 144-176; README.md lines 1100-1102 (flow and trail stay in curve.rs); LIVE_SYSTEM_DESIGN.md \u00a77 lines 169-175; EXIT_ENGINE_SKIP_OVERLAY.md lines 63-75; live policy tallies.",
+    "confidence": "inferred"
+   }
+  ],
+  "open_questions": [
+   "What is the accountInclude address cap on Helius preconfSubscribe? It bounds how many armed addresses one subscription can watch, and how costly each re-subscribe on a list change is (LIVE_SYSTEM_DESIGN.md \u00a74 calls it a day-0 measurement; not established).",
+   "How often do gate rejections flicker, i.e. rejected in one round and passing the next? The snapshot method cannot see rejections, and the scorer does not log verdict transitions per round. A per-round transition log, or the dry-run gates.dry_run.jsonl (main.rs lines 791-833) run periodically, would measure it.",
+   "What should K (persistence rounds), m (new triggers) and the 1.25N rank band be? 5.6 hours of snapshots from one day cannot fit them. The full five-day registry history is needed, and the scorer keeps only recent snapshots.",
+   "What do W0-W3 conclude at the end of the run (~2026-09-16)? W0 failing means the list is not used at all; W1-W3 add or remove gates, and each such change is itself a bulk churn event the bot must freeze through.",
+   "How many entries will the bot arm (N)? Bankroll and per-position caps are not set (LIVE_SYSTEM_DESIGN.md \u00a712-13 assume 100 SOL and 8 open positions, pending the user's number).",
+   "When will the scorer emit a machine-readable ExitSpec and a schema version in follow_list.json? Planned for a 'day-5 build', but not scheduled in code.",
+   "Should the scorer report exit tie sets at 2 clustered SEs rather than n_within_1se at 1 iid SE, so per-wallet exit overrides meet PRE_REGISTRATION \u00a70?",
+   "Two statements in LIVE_SYSTEM_DESIGN.md are stale: 'written every hour' and 'already versioned'. Under the propagate-corrections rule they should be fixed; this reader was read-only and did not edit."
+  ]
+ },
+ {
+  "topic": "How big the build is and what infrastructure it needs (program size, off-chain LOC, server spec and location, landing endpoints, deploy cost)",
+  "summary": "Everything was measured read-only; nothing was compiled and no network calls were made.\n\nWhat the measurements show. The scorer (~/pump_scorer/src) is 40,516 lines of Rust across 26 files: 30,418 non-blank, non-comment lines, 10,364 lines of test modules and 349 #[test] functions. The target's router binary is a 292,912 B ELF with 253,864 B of .text, 30,837 disassembly lines and 19 accepted opcodes. Its two ProgramData accounts are 303,261 B and 332,445 B, which at the rent rate locks about 2.11 and 2.31 SOL.\n\n(1) On-chain program estimate. A pinocchio router covering the routes asked for has about 8 handlers:\n- pump buy, including the trigger-wallet-guarded variant\n- pump sell\n- pump buy_v2 and sell_v2 for non-SOL quotes\n- PumpSwap buy and sell\n- LaunchLab buy and sell\n- optionally a Raydium CPMM sell for LaunchLab coins that graduate\n\nThat comes to roughly 1,700\u20132,800 lines of program code, 400\u2013700 lines of shared layouts in the router-abi crate, and 2,000\u20133,500 lines of LiteSVM tests, so about 4\u20137k lines in total. The estimated compiled ELF is about 80\u2013150 KB. This is inferred, not measured: it sits between the design's 3-opcode program (its \"roughly 0.5 SOL\" rent implies about 72 KB) and the target's 19-opcode 293 KB. Note that LIVE_SYSTEM_DESIGN \u00a78 itself scopes only 3 opcodes and explicitly drops USDC curves and AMM entries at launch.\n\n(1b) Off-chain estimate. About 9.5\u201317k new non-test lines plus 3\u20136k test lines, reusing about 12.6k lines of the scorer as a library (decoders, curve math, exit simulators, preconf/ws ingest). That is the same order as the scorer itself.\n\n(2) Server. The design recommends a VPS with 4\u20138 cores, 16 GB RAM and NVMe, in Frankfurt, Amsterdam or Newark. The region is picked by measured round-trip time to the Helius Sender, LaserStream and Gatekeeper endpoints and to the Jito block engine. Two reasons are given:\n- \"latency comes from co-location and the tier-0 feed\"\n- the RTT measured from this WSL box is a 229 ms median, versus \"typically 15\u201340 ms\" next to the Helius edge; the 15\u201340 ms figure is a claim in the doc, not a measurement\n\nThe same box also runs the scorer and does the cargo build-sbf builds. No argument about where validators or slot leaders are located geographically appears in any doc, so that is not established.\n\n(3) Landing endpoints.\n- At launch the design names two lanes, Helius Sender (regional fra/ams/ewr) and Jito bundles, with an RPC fallback.\n- It names four paid relays to evaluate after a week of data: bloXroute, Nozomi, Astralane and 0slot.\n- The target's private node1 relay is named but not available.\n- Temporal appears only as the operator of the Nozomi tip account.\n- NextBlock is not named anywhere.\n- The target's own data shows node1, Jito, Helius Sender plus \"eight smaller relays\", and 60 tip destinations used 3 or more times.\n\n(4) Deploy cost. At 6,960 lamports per byte, which I cross-checked against the docs' own seeded-token-account rent of 2,157,600 lamports for 182 B, a 100 KB ELF costs:\n- about 0.70 SOL locked permanently in ProgramData, or about 1.39 SOL if 2x growth room is reserved\n- plus a temporary deploy buffer of about 0.70 SOL, refunded when the deploy completes\n- plus about 0.0005 SOL in write-transaction fees\n- so peak cash needed is about 1.4 SOL\n\nAt 80 KB and 150 KB the permanent rent is 0.56 and 1.05 SOL.",
+  "findings": [
+   {
+    "claim": "Measured scorer size: ~/pump_scorer/src holds 26 .rs files, 40,516 lines in total. Of these, 30,418 are non-blank and non-comment. The files named in the question: exit_engine.rs 1,881 (1,081 in its test module); tail.rs 498 (133 test); engine.rs 4,565 (no test module); recorder.rs 2,935 (1,064 test). Other large files: score.rs 5,811; registry.rs 4,832; decode.rs 3,630 (1,697 test); curve.rs 3,474 (1,486 test); report.rs 2,391; import.rs 1,656; config.rs 1,256; ws.rs 1,125; main.rs 869; preconf.rs 864; v4_replay.rs 829; launchlab.rs 811. Test-module lines total 10,364 (26% of all lines), and there are 349 #[test] functions.",
+    "evidence": "wc -l src/*.rs; grep -cvE '^\\s*$|^\\s*//' ; line of first 'mod tests' to EOF per file; grep -c '#[test]' (run in /home/mdghlas/pump_scorer). Cargo.toml shows the scorer uses no Solana SDK or gRPC crates (tokio, tokio-tungstenite, serde_json, bs58 only).",
+    "confidence": "established"
+   },
+   {
+    "claim": "Target program size: the current router ELF is 292,912 B, of which .text is 253,864 B (about 31,733 eight-byte SBF instructions), .rodata 4,471 B, .data.rel.ro 12,432 B and .rel.dyn 20,704 B. The llvm-objdump listing is 30,837 lines (30,644 lines in the 09-06 build; the session2 disassembly custom_program.asm has 30,644 lines). It accepts 19 opcodes, of which seven were in use at the 09-06 baseline: 0x07, 0x09, 0x0e, 0x1c, 0x1e, 0x1f and 0x22 (0x22 is broken). The two ProgramData accounts are 303,261 B and 332,445 B, so their data regions exceed the ELF by 3.5% and 13.5%. The target therefore did not reserve 2x growth room.",
+    "evidence": "docs/custom_pairs/D3_ROUTER_LAUNCHLAB_INVENTORY.md \u00a71 lines 24-37; docs/custom_pairs/target_census.md line 148; docs/verified/target_system.json custom_program_dispatch.accepted_opcodes (lines 292-380); recovered/session2/scripts/DATA_README.md line 18.",
+    "confidence": "established"
+   },
+   {
+    "claim": "The design's own program scope is narrower than the one asked about. LIVE_SYSTEM_DESIGN \u00a78 specifies three opcodes: 0x01 Buy on the pump curve with deadline, reserve and trigger-lamports guards; 0x02 Sell; and 0x03 SellAmm on PumpSwap, deferred to phase 5. It drops USDC and quote curves and AMM entries at launch. The route set asked about adds pump buy_v2/sell_v2 (quote-asset curves), a PumpSwap buy, and LaunchLab buy_exact_in/sell_exact_in. That is about 8 handlers, or 9 if the Raydium CPMM sell the target added as 0x12 for LaunchLab graduates is included.",
+    "evidence": "LIVE_SYSTEM_DESIGN.md lines 183-191 (opcode table) and line 145 ('no USDC curves, no AMM entries'); D3_ROUTER_LAUNCHLAB_INVENTORY.md \u00a71 table (0x0c LaunchLab sell, 0x12 CPMM sell, 0x0b broken LaunchLab guarded buy); docs/custom_pairs/target_census.md opcode table (0x1e BuyV2, 0x1f SellV2).",
+    "confidence": "established"
+   },
+   {
+    "claim": "Line-of-code estimate for the pinocchio program is about 1,700-2,800 lines of program code, 400-700 lines for the router-abi crate (layouts, account orders, error codes, round-trip tests), and 2,000-3,500 lines of LiteSVM tests. The total is about 4,000-7,000 lines.\n\nPer handler: account and data parsing (~40), guards in the design's order (~30), exact-in math (~20-40), and building the CPI with its account list (~50-80), for about 150-250 lines each. Account lists are 12-16 accounts for pump buy/sell, 18 for LaunchLab, and 27 (28 with the optional one) for buy_v2 and buy_exact_quote_in_v2.\n\nShared code: entrypoint and dispatch, error codes, three curve models (pump virtual/real reserves, PumpSwap pool with fees, LaunchLab virtual+real with x\u00b7y invariant), and token-account helpers (balance at data[64..72], InitializeAccount3, CloseAccount), for about 450-650 lines.\n\nThere is no source code for the target to compare against, only its binary.",
+    "evidence": "Account counts: LIVE_SYSTEM_DESIGN.md line 187-188; D3_ROUTER_LAUNCHLAB_INVENTORY.md lines 84-93 (18 accounts); docs/custom_pairs/CUSTOM_PAIRS.md line 346 (27 accounts). Curve differences: D3 inventory lines 123-145. Guard list: LIVE_SYSTEM_DESIGN.md line 187, ANALYSIS_REPORT.md line 197. Test requirements: LIVE_SYSTEM_DESIGN.md line 193. The line counts themselves are my estimate.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "The estimated compiled program is about 80-150 KB of ELF, with about 100 KB as the central figure. The bounds are:\n- the design's 3-opcode program: 'roughly 0.5 SOL of rent' implies a ProgramData data length of about 71.7 KB\n- the target's 19-opcode ELF: 292,912 B, which averages about 13.4 KB of .text per accepted opcode; that is an upper bound per handler, because panic, logging and format code is shared\n\nScaling 8-9 handlers linearly from the target gives about 107-120 KB of .text. The actual size is not measured, because compiling was out of scope.",
+    "evidence": "LIVE_SYSTEM_DESIGN.md line 193 ('roughly 0.5 SOL of rent'); 0.5e9/6960 - 128 = 71,711 B; D3_ROUTER_LAUNCHLAB_INVENTORY.md lines 26-29.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "The off-chain system is estimated at about 9,500-17,100 new non-test lines plus 3,000-6,000 test lines, so about 12.5k-23k new lines. It also reuses about 12.6k scorer lines as a library dependency: decode.rs 3,630, curve.rs 3,474, exit_engine.rs 1,881, ws.rs 1,125, preconf.rs 864, launchlab.rs 811, tail.rs 498, route.rs 360. The design calls for this reuse ('make the scorer a lib+bin crate'; 'do not duplicate that code here').\n\nPer module, with the measured scorer file used as the analogue:\n- Stream ingest (new LaserStream gRPC and preprocessedSubscribe tiers, signature dedupe ring; reuses preconf 864 and ws 1,125): 1,200-2,000\n- Decoder additions (PumpSwap, LaunchLab and bundle trigger bytes): 300-600\n- Per-slot and per-mint shadow state (analogue engine.rs 4,565, but narrower): 800-1,500\n- Follow-list consumer (hot reload, overrides.json, calibration multiplier): 300-600\n- Transaction builder, signer and nonce lanes (6 buy and 2 sell nonces, seeded token account, fixed CU templates, fee identity): 1,200-2,000\n- Landing multiplexer (Sender, Jito bundles, RPC fallback, confirmation tracking, per lane x leader landing table, bid policy): 1,000-1,800\n- Position manager and live exit state machine (on top of exit_engine.rs 1,881): 1,000-1,800\n- Risk limits (8 positions, 30% of bankroll, 5% per position, 5% hourly stop, lane kill switch, wallet demotion): 300-600\n- Ledger and recorder (analogue recorder.rs 2,935): 800-1,500\n- Monitoring and ops (analogue logging+metrics+watchdog+supervisor+shutdown = 929): 800-1,200\n- Config and CLI (analogue config.rs 1,256 + main.rs 869): 800-1,500\n- Sim, paper and calibrate (analogue v4_replay.rs 829): 1,000-2,000\n\nTests are sized at the scorer's measured ratio of 26% of lines, raised to 30-40% because the design gates money on tests.",
+    "evidence": "Module list: LIVE_SYSTEM_DESIGN.md \u00a72 lines 62-75 and \u00a73 line 93; repository layout: \u00a79 lines 199-209; nonce pool: line 160; risk caps: line 251; CLAUDE.md rule: line 278. Measured analogue line counts from wc -l in /home/mdghlas/pump_scorer/src.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "The recommended server is a VPS with 4-8 cores, 16 GB RAM and NVMe storage. It should be in Frankfurt, Amsterdam or Newark, chosen by measured round-trip time (RTT) to the Helius Sender, LaserStream and Gatekeeper endpoints and to the Jito block engine. The scorer moves onto the same box under systemd, and release builds plus cargo build-sbf (the Solana platform tools, about 1 GB) run on the VPS rather than the laptop. Sender's regional URLs follow the pattern http://{fra,ams,ewr,...}-sender.helius-rpc.com/fast.\n\nColocation means renting a server physically close, in network terms, to the RPC, relay and validator endpoints so that each round trip takes a few milliseconds.",
+    "evidence": "LIVE_SYSTEM_DESIGN.md line 243 (Phase 0 spec); line 46 (architecture header 'VPS (Frankfurt/Amsterdam/Newark, decided by RTT)'); line 104 (Sender regional URL); lines 60 and 261 (scorer on the same box); line 213 (platform tools on the VPS). MATH_ENGINE_V2.md line 157 ('LaserStream and Sender regions nearest the VPS').",
+    "confidence": "established"
+   },
+   {
+    "claim": "The docs justify the location by latency to the endpoints only. They give no argument about where validators or slot leaders sit geographically. SIGNAL_STUDY says 'Latency comes from co-location and the tier-0 feed. Send when the frame is decoded; no fee buys back a late send.' The only measured latency is the RTT from this uncolocated WSL box: median 229 ms, min 215, p90 244, for getMultipleAccounts. 'A box next to the Helius edge is typically 15-40 ms' is stated, not measured. A search for geography, stake-weighted, Europe and leader-region terms across all .md files found nothing.",
+    "evidence": "SIGNAL_STUDY_AND_EXECUTION.md line 186; docs/launchlab/PRICING.md lines 234-235 and 244; docs/launchlab/LAUNCHLAB_STONKFUN.md line 1215; grep -rniE 'geograph|stake.?weight|europe|leader.{0,40}region' returned only unrelated hits.",
+    "confidence": "established"
+   },
+   {
+    "claim": "No explicit latency budget table exists in LIVE_SYSTEM_DESIGN. The timing figures the docs do give:\n- A slot is about 400 ms.\n- A slot counts as uncovered if no frame arrives within 100 ms of its start.\n- Tier 0b (preprocessedSubscribe, the shred stage) arrives about 8 ms ahead of processed. A shred is a small fragment of a block that the leader streams out while it is still producing the block.\n- The deadline written into a transaction is frame.slot + 1 for tier 0 and + 2 for a tier-0b cut-in.\n- The tier-0 to tier-1 lead time is a day-0 measurement still to be taken.",
+    "evidence": "docs/launchlab/PRICING.md line 239; LIVE_SYSTEM_DESIGN.md lines 115, 159 and 243; MATH_ENGINE_V2.md line 40; grep 'latency budget' found no hits.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Monitoring in the design covers:\n- an ops module: never-silent status line, watchdog, checkpoint, systemd unit or run_forever.sh\n- a landing table per lane x leader x slot phase\n- a lane kill switch below 25% landed of the last 50 copies, and a 5% hourly loss stop\n- realized.jsonl and landing.jsonl ledgers\n- a startup check that hashes the deployed program and refuses to trade on a mismatch\n- 'alerts', listed only as a phase-5 item\n\nNo monitoring product (Prometheus, Grafana, Telegram, PagerDuty) is named, so that part is not established.",
+    "evidence": "LIVE_SYSTEM_DESIGN.md lines 27, 73, 75, 161, 251 and 253; grep for prometheus|grafana|telegram|pagerduty found only an unrelated Telegram source link.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Landing endpoints the design names for our system:\n- At launch, 2 lanes: Helius Sender (regional, dual routing to validators and Jito, 0 credits, 50 TPS, skipPreflight true, maxRetries 0) and Jito block-engine bundles, with an RPC fallback.\n- To evaluate after a week of landing data, 4 paid relays: bloXroute, Nozomi, Astralane and 0slot.\n- The target's private node1 relay: 'not available to you'.\n\nThat is 6 named services, 7 counting node1. Temporal is named only as the label on the Nozomi tip account noz3jAjP\u2026 (Nozomi is Temporal's product). NextBlock is not named in any doc (0 grep hits).\n\nDefinitions:\n- A relay is a paid service that forwards your transaction straight to the current block producer (the leader), skipping public gossip.\n- A tip is a SOL transfer to the relay's or Jito's tip account inside your own transaction, so it is paid only if that transaction lands.\n- A bundle is an ordered group of transactions that Jito executes all-or-nothing, back to back.\n- The block engine is Jito's bundle auction endpoint.\n\nThe earlier MATH_ENGINE_V2 listed node1 as lane L2 and a direct TPU (the leader's transaction-ingest port) as L4 for sells. LIVE_SYSTEM_DESIGN supersedes this by dropping node1.",
+    "evidence": "LIVE_SYSTEM_DESIGN.md lines 104, 131 and 155-156; MATH_ENGINE_V2.md line 119; docs/launchlab/ROUTING.md line 628 ('noz3jAjP\u2026 Temporal'); docs/custom_pairs/TARGET_CUSTOM_PAIRS.md lines 284-286.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Endpoints the target actually tipped:\n- node1 (4 tip accounts, 97% leader coverage, wins 59.6% of landed direct buys and 62% of sells)\n- Jito\n- Helius Sender (10 tip accounts, lands on a 162-leader set)\n- 'eight smaller relays': Nozomi/Temporal, bloXroute, Astralane, and the unlabelled LandXXx, J4cL8c22, b1oom*, ste11*, DiTmWE, Sp1x, BNA*, 4ACfpU\u2026\n\nThe dataset lists 60 tip destinations with 3 or more uses. Over 48 h the target paid 146.3 SOL in tips on landed transactions: Helius 73.4, Jito 64.2, node1 6.6.",
+    "evidence": "ANALYSIS_REPORT.md lines 11, 80 and 182-184; recovered/scratchpad/PHASE1_FINDINGS.md line 34; recovered/session2/scripts/DATA_README.md line 53.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Tips and fees in the design. A priority fee is an extra fee per compute unit that the fee payer bids for scheduling priority, and it is charged even if the transaction fails. A compute unit (CU) is Solana's unit of execution work, and every transaction declares a CU limit.\n\nThe design's rules:\n- The tip budget is clamp(0.30 x EV, 0.0002 SOL, 6/4/2% of size by class).\n- A token 0.0005 SOL priority fee is added only where Sender requires one.\n- The Jito backrun tip on creation snipes is around 0.035 SOL; the target won position +1 in 29 of 31 cases at that tip.\n- The fee identity is 5000 x signers + ceil(cu_price x cu_limit / 1e6).\n\nThe docs disagree on Sender's minimum tip: LIVE_SYSTEM_DESIGN says >= 0.0002 SOL, while MATH_ENGINE_V2 says >= 0.001 SOL to one of ten Sender tip accounts. ANALYSIS_REPORT records 200,000 lamports as the 'dual-mode minimum'.",
+    "evidence": "LIVE_SYSTEM_DESIGN.md lines 104, 131 and 156; MATH_ENGINE_V2.md lines 119-121; ANALYSIS_REPORT.md lines 174 and 182.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Nonce lanes. A durable nonce is an on-chain account that stores a one-time value to use in place of a recent blockhash. Every copy of one intent starts with AdvanceNonceAccount, so the first copy to execute consumes the nonce and all the others are rejected before execution at no cost.\n\nThe design plans 8 funded nonce accounts: 6 for buys and 2 for sells. Each nonce is used at most once per slot, with at most 3 intents in flight per slot. Each intent also gets a fresh seeded token account as a second dedupe layer.\n\nRent for the 8 nonce accounts at 80 B each is about 0.0116 SOL. The 80-byte size is the standard nonce-account size and is not stated in the docs.",
+    "evidence": "LIVE_SYSTEM_DESIGN.md lines 151, 160 and 243; MATH_ENGINE_V2.md line 121; rent computed as (80+128) x 6,960 lamports.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "The rent rate the question supplies checks out against on-disk data. Rent-exempt minimum = (data_len + 128) x 6,960 lamports. For the 182-byte Token-2022 seeded account this gives exactly 2,157,600 lamports, matching MATH_ENGINE_V2. The legacy 165-byte account gives 2,039,280, but the doc says 2,039,290: a 10-lamport typo in MATH_ENGINE_V2.md line 123 that should be corrected.",
+    "evidence": "MATH_ENGINE_V2.md line 123 ('182 bytes / 2,157,600 lamports for Token-2022, 165 / 2,039,290 legacy'); awk arithmetic.",
+    "confidence": "established"
+   },
+   {
+    "claim": "One-time deploy cost at 6,960 lamports per byte. ProgramData is ELF + 45 B of header, the buffer is ELF + 37 B, and the program account is 36 B (about 0.0011 SOL).\n- 80 KB ELF: 0.558 SOL permanent (1.115 with 2x growth room); buffer 0.558, refunded; peak outlay about 1.12 SOL.\n- 100 KB ELF (central estimate): 0.697 SOL permanent (1.393 with 2x); buffer 0.697, refunded; about 99 write transactions costing about 0.0005 SOL in fees; peak outlay about 1.40 SOL.\n- 150 KB ELF: 1.045 SOL permanent (2.089 with 2x); buffer 1.045, refunded; peak outlay about 2.09 SOL.\n\nFor comparison, the target's ProgramData locks 2.11 SOL (3hGfV) and 2.31 SOL (GsaJ3). The target runs the same binary under two program IDs, so a second deployment doubles the permanent rent. Each upgrade of an upgradeable program needs a fresh buffer of ELF size again, which is also refunded. Write-chunk size (about 1,012 B per transaction) and header sizes are standard loader facts, not from the docs.",
+    "evidence": "Arithmetic in awk (this session); header sizes from D3_ROUTER_LAUNCHLAB_INVENTORY.md line 14 ('ELF from byte 45'); target sizes from target_census.md line 148; fee identity from ANALYSIS_REPORT.md line 174; 'upgradeable, authority on a cold key' from LIVE_SYSTEM_DESIGN.md line 193.",
+    "confidence": "inferred"
+   },
+   {
+    "claim": "Recurring infrastructure named in the docs is the Helius Professional plan at $999 a month with 200M credits. The design estimates about 60M credits a month for the bot plus about 20M for the scorer. The VPS's monthly cost is not stated anywhere, so it is not established.",
+    "evidence": "LIVE_SYSTEM_DESIGN.md lines 101 and 111; no VPS price appears in any grepped doc.",
+    "confidence": "established"
+   },
+   {
+    "claim": "Transaction size may force an address lookup table (ALT) on the quote-asset (v2) routes. An ALT is an on-chain list of addresses that lets a transaction refer to accounts by a 1-byte index instead of a 32-byte key. The buy_v2 and buy_exact_quote_in_v2 CPIs take 27-28 accounts, which is 864+ bytes of keys, and a router instruction plus nonce, compute-budget, seeded-account and tip instructions would approach the 1,232-byte transaction limit. The docs do not discuss ALTs for our build; norm.jsonl only carries a has_alt field for the target.",
+    "evidence": "docs/custom_pairs/CUSTOM_PAIRS.md line 346; recovered/session2/scripts/DATA_README.md line 36 (has_alt field). The 1,232-byte limit is a standard protocol fact, not from the docs.",
+    "confidence": "not_established"
+   }
+  ],
+  "open_questions": [
+   "Actual compiled ELF size of the router. It needs cargo build-sbf, which the design places on the VPS, not this 3.7 GB laptop. All deploy-cost figures scale linearly with it.",
+   "Should the launch router follow LIVE_SYSTEM_DESIGN's 3-opcode scope (roughly 72 KB, roughly 0.5 SOL) or the wider 8-9 handler scope (v2 quote curves, PumpSwap buy, LaunchLab, optional CPMM)? The design explicitly drops USDC curves and AMM entries at launch.",
+   "Which region: the docs defer Frankfurt, Amsterdam or Newark to a day-0 RTT test, and give no validator or leader geography argument either way.",
+   "Sender minimum tip is inconsistent across docs (0.0002 SOL in LIVE_SYSTEM_DESIGN line 104, 0.001 SOL in MATH_ENGINE_V2 line 119). It needs a fresh read of the Sender docs, which this read-only task could not do.",
+   "Does any v2-quote or LaunchLab route need an address lookup table to fit the 1,232-byte transaction limit? Not addressed in the docs.",
+   "Should ProgramData reserve 2x growth room (doubling the permanent rent) or be sized to the ELF and extended later, as the target's 3-13% slack suggests it did?",
+   "VPS monthly cost, and whether any paid relay (bloXroute, Nozomi, Astralane, 0slot) has a subscription fee on top of tips. Not established on disk.",
+   "Two day-0 unknowns that decide whether the creation lane is worth building: the accountInclude address cap on preconfSubscribe, and the Preconfirmation coverage per leader (LIVE_SYSTEM_DESIGN lines 111-113, 243).",
+   "MATH_ENGINE_V2.md line 123 lists legacy token-account rent as 2,039,290 lamports; the formula gives 2,039,280. Sibling docs should be checked for the same typo."
+  ]
+ }
+]

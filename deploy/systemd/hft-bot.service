@@ -1,0 +1,35 @@
+# The bot on the VPS. NOT enabled by default: each run is a decision (a shadow window or a live rung), started by
+# hand with the config named in the environment file /home/hft/HFT_system/bot/.run.env:
+#   HFT_BOT_CONFIG=bot/config.feeds.json      (shadow window on the real feeds)
+#   HFT_BOT_CONFIG=bot/config.live.json       (the landing test — only after the user's go)
+#   HFT_BOT_DURATION_S=86400
+#   HFT_BOT_OUT=bot/out/runs/<name>
+# `systemctl start hft-bot` runs ONE bounded run and exits; Restart=no by design — a live run never restarts itself
+# (a restart never assumes continuity, SPEC §9.6). Kill switch: touch bot/out/KILL (no new buys) / bot/out/HALT.
+[Unit]
+Description=HFT bot (one bounded run; shadow or live per bot/.run.env)
+After=network-online.target hft-scorer.service
+Wants=network-online.target
+
+[Service]
+User=hft
+Group=hft
+WorkingDirectory=/home/hft/HFT_system
+EnvironmentFile=/home/hft/HFT_system/bot/.run.env
+ExecStart=/home/hft/HFT_system/bot/target/release/hft-bot --config ${HFT_BOT_CONFIG} run --duration-s ${HFT_BOT_DURATION_S} --out ${HFT_BOT_OUT}
+Restart=no
+KillSignal=SIGINT
+TimeoutStopSec=200   # above ops.drain_s (120): a stop must never be SIGKILLed mid-drain (2026-09-22)
+Nice=-5
+CPUWeight=1000
+LimitNOFILE=1048576
+LimitMEMLOCK=infinity
+MemoryMax=8G
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/home/hft/HFT_system/bot
+ReadOnlyPaths=/home/hft/.config/hft/keys /home/hft/HFT_system/scorer
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

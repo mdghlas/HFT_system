@@ -1,0 +1,31 @@
+# Quote-price sidecar: one getMultipleAccounts per tick over the allowlisted quote pools.
+# 2026-09-21 19:45Z: interval 2 s → 10 s for the trial (7.3k → ~1.5k credits/h); it prices non-SOL quote assets the engine skips.
+# Runs beside the scorer; the scorer reads prices/latest.json. Stdlib-only python.
+[Unit]
+Description=HFT quote-price sidecar (pump_scorer/sidecar/quote_prices.py)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=hft
+Group=hft
+WorkingDirectory=/home/hft/HFT_system/scorer
+ExecStart=/usr/bin/python3 -u sidecar/quote_prices.py --interval 10 \
+  --out-dir /home/hft/HFT_system/scorer/prices \
+  --env-file /home/hft/HFT_system/scorer/.env \
+  --rows-dir /home/hft/HFT_system/scorer/out_v1/rows
+Restart=on-failure
+RestartSec=10
+Nice=10
+MemoryMax=1G
+# never take the cores the bot's hot path will pin
+CPUWeight=50
+KillSignal=SIGTERM
+TimeoutStopSec=30
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/home/hft/HFT_system/scorer
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

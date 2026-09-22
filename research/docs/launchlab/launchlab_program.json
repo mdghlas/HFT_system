@@ -1,0 +1,6365 @@
+{
+ "task": "R1 \u2014 Raydium LaunchLab program reverse engineering",
+ "generated_utc": "2026-09-11T04:46:00Z",
+ "provenance": {
+  "program_id": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj",
+  "loader": "BPFLoaderUpgradeab1e11111111111111111111111",
+  "program_account": {
+   "space": 36,
+   "lamports": 37580031,
+   "data_hex": "02000000b2a86a7f05f49eb0919e08c90bab0be7f2cf8dad6071aab7b13325d71e3c2372",
+   "note": "UpgradeableLoaderState::Program{programdata_address} \u2014 enum tag 2 then the 32-byte ProgramData pubkey",
+   "fetched_at_slot": 446061558
+  },
+  "programdata_account": {
+   "address": "D2QX47Tv2uhNNwFcnLCyJtLMZ4WGmc7eXxvyEmD6zNUh",
+   "space": 2560045,
+   "header_bytes": 45,
+   "program_bytes": 2560000,
+   "lamports": 17818804080,
+   "enum_tag": 3,
+   "last_deploy_slot": 443733445,
+   "last_deploy_utc": "2026-09-02T15:40:40Z",
+   "last_deploy_unix": 1788363640,
+   "upgrade_authority": "FytDrVzDybM1TwFQPGb8qaxZR7dBCzNeqT3vtQsceZQK",
+   "upgrade_authority_option_byte": 1,
+   "immutable": false,
+   "evidence": "getAccountInfo(D2QX47Tv...,dataSlice 0..45) -> base64 AwAAAMXVchoAAAAAAd6WDwlq/6cBQD36l5G03m6azxumE0D9YN4SpjaiwvxA ; getBlockTime(443733445)=1788363640"
+  },
+  "onchain_idl": {
+   "exists": true,
+   "address": "E6wT2uNeoWUvDrwdch1R8ETsyewR1ZM4WAwsa5hLJK5Z",
+   "derivation": "Pubkey::create_with_seed(base=find_program_address([], program_id).0 = 9B63ZbNjSj5ZnBTn2V8kWcPLpFZW9RcD7rHGT6dumC8K (bump 254), seed='anchor:idl', owner=program_id)",
+   "account_space": 14688,
+   "discriminator_hex": "184662bf3a907b9e",
+   "discriminator_note": "Anchor's fixed IdlAccount tag [24,70,98,191,58,144,123,158]; it is NOT sha256(\"account:IdlAccount\")[..8] (=8c24a60267c521a4) and we could not reproduce it from any sha256 preimage \u2014 treated as a constant.",
+   "idl_authority": "2XVnob28A5Qnpcy95UVeHWNT6G8Poy3tpA3AFyAMoZDt",
+   "layout": "8 byte disc | 32 byte authority | u32 len=11551 | zlib(deflate) of the JSON IDL",
+   "decompressed_bytes": 75879,
+   "metadata": {
+    "name": "raydium_launchpad",
+    "version": "0.2.0",
+    "spec": "0.1.0",
+    "description": "Created with Anchor"
+   },
+   "idl_address_field": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj",
+   "instruction_count": 27,
+   "account_count": 6,
+   "event_count": 4
+  },
+  "published_idl": {
+   "url": "https://raw.githubusercontent.com/raydium-io/raydium-idl/master/raydium_launchpad/raydium_launchpad.json",
+   "http_status": 200,
+   "bytes": 147065,
+   "metadata": {
+    "name": "raydium_launchpad",
+    "version": "0.2.0",
+    "spec": "0.1.0"
+   },
+   "divergence_from_onchain": {
+    "onchain_only": [
+     "close_platform_allow_config",
+     "close_platform_curve_rule",
+     "create_platform_allow_config",
+     "create_platform_curve_rule",
+     "remove_platform_curve_rule",
+     "update_platform_curve_rule"
+    ],
+    "github_only": [
+     "close_platform_global_access",
+     "create_platform_global_access",
+     "remove_platform_curve_param",
+     "update_platform_curve_param"
+    ],
+    "note": "Same version string 0.2.0 on both, but the GitHub copy is an older build: 25 instructions vs 27 on chain. PoolState field list is identical in both. The on-chain IDL account is the authority and is what this document uses."
+   },
+   "program_source_repo": "not established \u2014 raydium-io publishes raydium-clmm and amm_anchor source but no launchpad/launchlab program source repo (checked https://api.github.com/orgs/raydium-io/repos?per_page=100). The TypeScript client implementation used for cross-checking the curve is raydium-io/raydium-sdk-V2, src/raydium/launchpad/curve/{curve.ts,constantProductCurve.ts}."
+  },
+  "binary_disassembly": "not performed \u2014 an on-chain Anchor IDL exists and every instruction, account layout, discriminator, PDA seed and both curve/fee formulas were verified directly against mainnet transactions and accounts, so disassembly of the 2,560,000-byte ELF was unnecessary."
+ },
+ "pdas": {
+  "vault_authority": {
+   "seeds": [
+    "vault_auth_seed"
+   ],
+   "address": "WLHv2UAZm6z4KyaaELi5pjdbJh6RESMva1Rnn8pJVVh",
+   "bump": 250,
+   "note": "Global, single. Signs every pool vault transfer. Appears at index 1 of every trade instruction."
+  },
+  "event_authority": {
+   "seeds": [
+    "__event_authority"
+   ],
+   "address": "2DPAtwB8L12vrMRExbLuyGnC7n2J5LNoZQSejeQGpwkr",
+   "bump": 255
+  },
+  "creator_fee_vault_authority": {
+   "seeds": [
+    "creator_fee_vault_auth_seed"
+   ],
+   "address": "9sHpTfmVpCfP2zexRNK6j38NBchMv1RWpdXPK5NEcZan",
+   "bump": 253
+  },
+  "platform_fee_vault_authority": {
+   "seeds": [
+    "platform_fee_vault_auth_seed"
+   ],
+   "address": "56XVRVAsgWv6ADaxzoNnbL38LMoWKM5WiSAhrAWUbd2p",
+   "bump": 255,
+   "note": "This is the account the mission brief called 'the 1.0% fee recipient'. It is the PDA that OWNS every platform fee vault token account; the tokens themselves land in the per-(platform_config,quote_mint) vault."
+  },
+  "global_config": {
+   "seeds": [
+    "global_config",
+    "<quote_mint:32>",
+    "<curve_type:u8>",
+    "<index:u16 LE>"
+   ],
+   "verified": "PDA(['global_config', SPYx, 0x00, 0x0000]) = B7ctMMdGvy46Am56myTtzfkNzt9kWZVTNGM2BWrJ9adg (bump 247), the account at index 2 of the reference trade",
+   "wsol_constant_product_index0": "6s1xP3hpbAfFoNtUNF8mfHsjr2Bd97JxFJRWLbL6aHuX"
+  },
+  "platform_config": {
+   "seeds": [
+    "platform_config",
+    "<platform_admin:32>"
+   ],
+   "stonkfun": "4E876qZTE9FJMrBzgVtBrSrzz2TLivB5Y5QXPjB4gZL7",
+   "note": "seed set read from the IDL; the StonkFun platform_admin pubkey was not independently derived \u2014 see not_established"
+  },
+  "pool_state": {
+   "seeds": [
+    "pool",
+    "<base_mint:32>",
+    "<quote_mint:32>"
+   ],
+   "verified": "PDA(['pool', 33YWY5A6cHd6tyS6NrjhAAZfVKYNtS9qgYXg4Gmxeptx, XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W]) = N6NY6G59y8P3Ltv2ZHwwiLLoaWtPwAUwZSga2pMcczT (bump 249) == pool_state of the reference trade; PoolState.auth_bump = 250 = the vault-authority bump, not the pool bump"
+  },
+  "pool_vault": {
+   "seeds": [
+    "pool_vault",
+    "<pool_state:32>",
+    "<mint:32>"
+   ],
+   "verified": "base_vault 9stDPuZ3Zu8sYESv6xuq1jt1dVhaLaJFB38MRwZ2Mq8K (bump 255), quote_vault GTTJMxhLaWsWVToMCckahSzMF9zCaBaKC8DJvw6VBY4G (bump 255) for pool N6NY6G..."
+  },
+  "platform_fee_vault": {
+   "seeds": [
+    "<platform_config:32>",
+    "<quote_mint:32>"
+   ],
+   "note": "NO constant prefix seed. Verified three times: (4E876q,SPYx)=F68CZpdXTVnQUMaRyuRFpfAddeVZgmtF3ickD7fBwW57 bump255 (reference trade, received the 1% fee); (6BwHHDg3..,taoC6xyv..)=2RUXtW7Rw16KgoKVB7zg3fAqpppojVN9trE32XZ9PzsA bump255; (6BwHHDg3..,J8PSdNP3..)=3n7DoheaFSQvNu5DSSd1pju3Ys7RMZGE5BEMerpvqyNJ bump255",
+   "owner_authority": "56XVRVAsgWv6ADaxzoNnbL38LMoWKM5WiSAhrAWUbd2p"
+  },
+  "creator_fee_vault": {
+   "seeds": [
+    "<pool_state.creator:32>",
+    "<quote_mint:32>"
+   ],
+   "note": "NO constant prefix seed. Verified: (4mFKwV91Tnjy9yEBN2RBu7BVfyGVaWHkYjSn3dnNcC1K,SPYx)=DmhPYgLY3HnAkMsmyK6gbe5En8dcCtc6WuBoRHbMxCc5 bump255 (reference trade, remaining account 2); (AAWcRNoj..,taoC6xyv..)=AuBcKe368jFj5mLpAGHMTdJ7s3qyxmAzDUJYQJiD29NL bump255; (HhXGMcVB..,J8PSdNP3..)=CtjcYes8Qx2gvkW4e583vqY6o6nWt28VENrBNuemSwBy bump254",
+   "owner_authority": "9sHpTfmVpCfP2zexRNK6j38NBchMv1RWpdXPK5NEcZan"
+  },
+  "vesting_record": {
+   "seeds": [
+    "pool_vesting",
+    "<pool_state:32>",
+    "<beneficiary:32>"
+   ],
+   "verified": "PDA(['pool_vesting',7H6Hx67YXMajEYC76xYWFMbn3BwfQAqtDuhCvNJrHzEh,memoop2jDCkMJ5tavCtgNnwJLPtCL5ncxHWHRmnBSsy]) = 12SYdPQhKakJXXpkppAccYJGxhk2r17paQjcHAcku2KZ bump255, a live VestingRecord account"
+  },
+  "platform_allow_config": {
+   "seeds": [
+    "platform_allow_config",
+    "<platform_config:32>",
+    "<global_config:32>"
+   ],
+   "verified": "PDA(['platform_allow_config',BikzJJqwtaxk6gVBXXreM1tJXURNqSKX8fp2yrrqSThU,8PHdFQth26KUuJF97SjYb92PzdvYfm4ZAsefrciKu548]) = 2Dr3ZM58AgP4GtvmtE9CuZjcu5eRPDZ6A4TR3Rk46MYy bump253, a live PlatformAllowConfig account"
+  },
+  "platform_curve_rule": {
+   "seeds": [
+    "platform_curve_rule",
+    "<platform_config:32>",
+    "<global_config:32>"
+   ],
+   "verified": "PDA(['platform_curve_rule',4E876qZTE9FJMrBzgVtBrSrzz2TLivB5Y5QXPjB4gZL7,8csjxupsXZT6mg1nHSRTfypa8oHLmxGSqz6Vk3oC4wDu]) = 4Yv3zV8jKZQArLq6EthxGU3RfkNYVoLrLfs9g4gTvj9t bump253 == the 16th (remaining) account of initialize_with_token_2022 sig xhjEYKJRKXXkE1LFWQhxDz39U3kU6yrgEe4seVzGsfcWKUmzeiqJ49AHK3SvAQaPhZXUmC1Jst2jVM4eqBwLT2J"
+  }
+ },
+ "instructions": [
+  {
+   "name": "buy_exact_in",
+   "discriminator_hex": "faea0d7bd59c13ec",
+   "anchor_sha256_global_match": true,
+   "args": [
+    {
+     "name": "amount_in",
+     "type": "u64",
+     "offset": 8,
+     "size": 8,
+     "note": null
+    },
+    {
+     "name": "minimum_amount_out",
+     "type": "u64",
+     "offset": 16,
+     "size": 8,
+     "note": null
+    },
+    {
+     "name": "share_fee_rate",
+     "type": "u64",
+     "offset": 24,
+     "size": 8,
+     "note": null
+    }
+   ],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "payer",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "vault_auth_seed",
+        "hex": "7661756c745f617574685f73656564"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 2,
+     "name": "global_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "platform_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 4,
+     "name": "pool_state",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 5,
+     "name": "user_base_token",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 6,
+     "name": "user_quote_token",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 7,
+     "name": "base_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 8,
+     "name": "quote_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 9,
+     "name": "base_token_mint",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 10,
+     "name": "quote_token_mint",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 11,
+     "name": "base_token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 12,
+     "name": "quote_token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 13,
+     "name": "event_authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "__event_authority",
+        "hex": "5f5f6576656e745f617574686f72697479"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 14,
+     "name": "program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": [
+    {
+     "index": 15,
+     "name": "system_program",
+     "address": "11111111111111111111111111111111",
+     "signer": false,
+     "writable": false
+    },
+    {
+     "index": 16,
+     "name": "platform_fee_vault",
+     "pda": {
+      "seeds": [
+       {
+        "kind": "account",
+        "path": "platform_config"
+       },
+       {
+        "kind": "account",
+        "path": "quote_mint"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     },
+     "signer": false,
+     "writable": true,
+     "role": "token account (quote mint) that receives the platform fee"
+    },
+    {
+     "index": 17,
+     "name": "creator_fee_vault",
+     "pda": {
+      "seeds": [
+       {
+        "kind": "account",
+        "path": "pool_state.creator"
+       },
+       {
+        "kind": "account",
+        "path": "quote_mint"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     },
+     "signer": false,
+     "writable": true,
+     "role": "token account (quote mint) that receives the creator fee"
+    }
+   ],
+   "example_signature": "5apKyvYFrjub6AfZvFVWn6qaZHg2sPGeVtpXjPc8XxRfukYn1myXVK4mwQxS4GtT1mkABCodS5C4t8Bw6DyA7asP",
+   "example_slot": 445983663,
+   "example_time_utc": "2026-09-10T21:14:14Z",
+   "example_account_count": 18
+  },
+  {
+   "name": "buy_exact_out",
+   "discriminator_hex": "18d3742869039938",
+   "anchor_sha256_global_match": true,
+   "args": [
+    {
+     "name": "amount_out",
+     "type": "u64",
+     "offset": 8,
+     "size": 8,
+     "note": null
+    },
+    {
+     "name": "maximum_amount_in",
+     "type": "u64",
+     "offset": 16,
+     "size": 8,
+     "note": null
+    },
+    {
+     "name": "share_fee_rate",
+     "type": "u64",
+     "offset": 24,
+     "size": 8,
+     "note": null
+    }
+   ],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "payer",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "vault_auth_seed",
+        "hex": "7661756c745f617574685f73656564"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 2,
+     "name": "global_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "platform_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 4,
+     "name": "pool_state",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 5,
+     "name": "user_base_token",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 6,
+     "name": "user_quote_token",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 7,
+     "name": "base_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 8,
+     "name": "quote_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 9,
+     "name": "base_token_mint",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 10,
+     "name": "quote_token_mint",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 11,
+     "name": "base_token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 12,
+     "name": "quote_token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 13,
+     "name": "event_authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "__event_authority",
+        "hex": "5f5f6576656e745f617574686f72697479"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 14,
+     "name": "program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": [
+    {
+     "index": 15,
+     "name": "system_program",
+     "address": "11111111111111111111111111111111",
+     "signer": false,
+     "writable": false
+    },
+    {
+     "index": 16,
+     "name": "platform_fee_vault",
+     "pda": {
+      "seeds": [
+       {
+        "kind": "account",
+        "path": "platform_config"
+       },
+       {
+        "kind": "account",
+        "path": "quote_mint"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     },
+     "signer": false,
+     "writable": true,
+     "role": "token account (quote mint) that receives the platform fee"
+    },
+    {
+     "index": 17,
+     "name": "creator_fee_vault",
+     "pda": {
+      "seeds": [
+       {
+        "kind": "account",
+        "path": "pool_state.creator"
+       },
+       {
+        "kind": "account",
+        "path": "quote_mint"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     },
+     "signer": false,
+     "writable": true,
+     "role": "token account (quote mint) that receives the creator fee"
+    }
+   ],
+   "example_signature": "t3GGVf6LMFkuX4ZAjZmLfVghq5tvLvc41yLrxZenrmvRTCAXZ1NhUbMbYSAarvUJMeifEAZznEek1UPKPZt8Gd4",
+   "example_slot": 359600900,
+   "example_time_utc": "2025-08-12T16:52:50Z",
+   "example_account_count": 15
+  },
+  {
+   "name": "claim_creator_fee",
+   "discriminator_hex": "1a618acb84ab8dfc",
+   "anchor_sha256_global_match": true,
+   "args": [],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "creator",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "fee_vault_authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "creator_fee_vault_auth_seed",
+        "hex": "63726561746f725f6665655f7661756c745f617574685f73656564"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 2,
+     "name": "creator_fee_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "account",
+        "path": "creator"
+       },
+       {
+        "kind": "account",
+        "path": "quote_mint"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 3,
+     "name": "recipient_token_account",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "account",
+        "path": "creator"
+       },
+       {
+        "kind": "account",
+        "path": "token_program"
+       },
+       {
+        "kind": "account",
+        "path": "quote_mint"
+       }
+      ],
+      "program": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+     }
+    },
+    {
+     "index": 4,
+     "name": "quote_mint",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 5,
+     "name": "token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 6,
+     "name": "system_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "11111111111111111111111111111111",
+     "pda": null
+    },
+    {
+     "index": 7,
+     "name": "associated_token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": null,
+   "example_signature": "44K1jVvJvo1BWFrGyjjjwrk9bepXAybPRtUe784rPWruuMVQTdmkyV6GXHRemapkMjBGu8vXNg96K9L4eAMQB1N1",
+   "example_slot": 446061952,
+   "example_time_utc": "2026-09-11T04:06:59Z",
+   "example_account_count": 8
+  },
+  {
+   "name": "claim_platform_fee",
+   "discriminator_hex": "9c27d0874ced3d48",
+   "anchor_sha256_global_match": true,
+   "args": [],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "platform_fee_wallet",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "vault_auth_seed",
+        "hex": "7661756c745f617574685f73656564"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 2,
+     "name": "pool_state",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "platform_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 4,
+     "name": "quote_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 5,
+     "name": "recipient_token_account",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "account",
+        "path": "platform_fee_wallet"
+       },
+       {
+        "kind": "account",
+        "path": "token_program"
+       },
+       {
+        "kind": "account",
+        "path": "quote_mint"
+       }
+      ],
+      "program": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+     }
+    },
+    {
+     "index": 6,
+     "name": "quote_mint",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 7,
+     "name": "token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 8,
+     "name": "system_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "11111111111111111111111111111111",
+     "pda": null
+    },
+    {
+     "index": 9,
+     "name": "associated_token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": null,
+   "example_signature": "2z59VSzfTiLd65G9hMAy2rKdB8vxsYPmSMbMaoLtPDDBDbK4rJKtudqCWQzcyGGApnnaS945BtfqE9Ag2pRgdSrW",
+   "example_slot": 351901675,
+   "example_time_utc": "2025-07-08T08:46:27Z",
+   "example_account_count": 10
+  },
+  {
+   "name": "claim_platform_fee_from_vault",
+   "discriminator_hex": "75f1c6a8f8da501d",
+   "anchor_sha256_global_match": true,
+   "args": [],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "platform_fee_wallet",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "fee_vault_authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "platform_fee_vault_auth_seed",
+        "hex": "706c6174666f726d5f6665655f7661756c745f617574685f73656564"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 2,
+     "name": "platform_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "platform_fee_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "account",
+        "path": "platform_config"
+       },
+       {
+        "kind": "account",
+        "path": "quote_mint"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 4,
+     "name": "recipient_token_account",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "account",
+        "path": "platform_fee_wallet"
+       },
+       {
+        "kind": "account",
+        "path": "token_program"
+       },
+       {
+        "kind": "account",
+        "path": "quote_mint"
+       }
+      ],
+      "program": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+     }
+    },
+    {
+     "index": 5,
+     "name": "quote_mint",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 6,
+     "name": "token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 7,
+     "name": "system_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "11111111111111111111111111111111",
+     "pda": null
+    },
+    {
+     "index": 8,
+     "name": "associated_token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": null,
+   "example_signature": "5zcE7d4o6zoRsy9nsLrpVQCesR1XkDTskAB33cpaYAMfCKa3vmfp81izos1acc5ZkUEYCpo61CUNoBEVBHqr4z35",
+   "example_slot": 446062532,
+   "example_time_utc": "2026-09-11T04:10:02Z",
+   "example_account_count": 9
+  },
+  {
+   "name": "claim_vested_token",
+   "discriminator_hex": "3121681ebd9d4f23",
+   "anchor_sha256_global_match": true,
+   "args": [],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "beneficiary",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "vault_auth_seed",
+        "hex": "7661756c745f617574685f73656564"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 2,
+     "name": "pool_state",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "vesting_record",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "pool_vesting",
+        "hex": "706f6f6c5f76657374696e67"
+       },
+       {
+        "kind": "account",
+        "path": "pool_state"
+       },
+       {
+        "kind": "account",
+        "path": "beneficiary"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 4,
+     "name": "base_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 5,
+     "name": "user_base_token",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "account",
+        "path": "beneficiary"
+       },
+       {
+        "kind": "account",
+        "path": "base_token_program"
+       },
+       {
+        "kind": "account",
+        "path": "base_token_mint"
+       }
+      ],
+      "program": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+     }
+    },
+    {
+     "index": 6,
+     "name": "base_token_mint",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 7,
+     "name": "base_token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 8,
+     "name": "system_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "11111111111111111111111111111111",
+     "pda": null
+    },
+    {
+     "index": 9,
+     "name": "associated_token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": null,
+   "example_signature": "4Bc6qt3HWaT4a8W3RpeJt4yXvsoFqXMPnePhoxtrRQkk3Ex2t6FZFPeyZhYqbnW2U3yQmYMJqJnB1YWqwcpicwda",
+   "example_slot": 421982453,
+   "example_time_utc": "2026-05-25T02:59:53Z",
+   "example_account_count": 10
+  },
+  {
+   "name": "close_platform_allow_config",
+   "discriminator_hex": "52cd24d81006f0d7",
+   "anchor_sha256_global_match": true,
+   "args": [],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "platform_admin",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "platform_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "platform_config",
+        "hex": "706c6174666f726d5f636f6e666967"
+       },
+       {
+        "kind": "account",
+        "path": "platform_admin"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 2,
+     "name": "global_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "platform_allow_config",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "platform_allow_config",
+        "hex": "706c6174666f726d5f616c6c6f775f636f6e666967"
+       },
+       {
+        "kind": "account",
+        "path": "platform_config"
+       },
+       {
+        "kind": "account",
+        "path": "global_config"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": null,
+   "example_signature": null,
+   "example_slot": null,
+   "example_time_utc": null,
+   "example_account_count": null
+  },
+  {
+   "name": "close_platform_curve_rule",
+   "discriminator_hex": "c272522d8858a99f",
+   "anchor_sha256_global_match": true,
+   "args": [],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "curve_rule_authority",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "platform_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 2,
+     "name": "global_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "platform_curve_rule",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "platform_curve_rule",
+        "hex": "706c6174666f726d5f63757276655f72756c65"
+       },
+       {
+        "kind": "account",
+        "path": "platform_config"
+       },
+       {
+        "kind": "account",
+        "path": "global_config"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": null,
+   "example_signature": null,
+   "example_slot": null,
+   "example_time_utc": null,
+   "example_account_count": null
+  },
+  {
+   "name": "collect_fee",
+   "discriminator_hex": "3cadf767045d8230",
+   "anchor_sha256_global_match": true,
+   "args": [],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "owner",
+     "signer": true,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "vault_auth_seed",
+        "hex": "7661756c745f617574685f73656564"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 2,
+     "name": "pool_state",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "global_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 4,
+     "name": "quote_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 5,
+     "name": "quote_mint",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 6,
+     "name": "recipient_token_account",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 7,
+     "name": "token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": null,
+   "example_signature": "3wGWkWdJXafXpncnCssmN41N9rxRZZSgc7uuk4FJoM4CWCpfNsq3TfrT1XX87WKe1YMrffd49niDF3YH775x66AM",
+   "example_slot": 351895203,
+   "example_time_utc": "2025-07-08T08:03:14Z",
+   "example_account_count": 8
+  },
+  {
+   "name": "collect_migrate_fee",
+   "discriminator_hex": "ffba96dfeb76c9ba",
+   "anchor_sha256_global_match": true,
+   "args": [],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "owner",
+     "signer": true,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "vault_auth_seed",
+        "hex": "7661756c745f617574685f73656564"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 2,
+     "name": "pool_state",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "global_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 4,
+     "name": "quote_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 5,
+     "name": "quote_mint",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 6,
+     "name": "recipient_token_account",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 7,
+     "name": "token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": null,
+   "example_signature": null,
+   "example_slot": null,
+   "example_time_utc": null,
+   "example_account_count": null
+  },
+  {
+   "name": "create_config",
+   "discriminator_hex": "c9cff3724b6f2fbd",
+   "anchor_sha256_global_match": true,
+   "args": [
+    {
+     "name": "curve_type",
+     "type": "u8",
+     "offset": 8,
+     "size": 1,
+     "note": null
+    },
+    {
+     "name": "index",
+     "type": "u16",
+     "offset": 9,
+     "size": 2,
+     "note": null
+    },
+    {
+     "name": "migrate_fee",
+     "type": "u64",
+     "offset": 11,
+     "size": 8,
+     "note": null
+    },
+    {
+     "name": "trade_fee_rate",
+     "type": "u64",
+     "offset": 19,
+     "size": 8,
+     "note": null
+    }
+   ],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "owner",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "global_config",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "global_config",
+        "hex": "676c6f62616c5f636f6e666967"
+       },
+       {
+        "kind": "account",
+        "path": "quote_token_mint"
+       },
+       {
+        "kind": "arg",
+        "path": "curve_type"
+       },
+       {
+        "kind": "arg",
+        "path": "index"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 2,
+     "name": "quote_token_mint",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "protocol_fee_owner",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 4,
+     "name": "migrate_fee_owner",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 5,
+     "name": "migrate_to_amm_wallet",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 6,
+     "name": "migrate_to_cpswap_wallet",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 7,
+     "name": "system_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "11111111111111111111111111111111",
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": null,
+   "example_signature": "4hqJuEciwS5vSgp7sBvaKxzX2D72B81zCJbcZF8HLvBNxy8G2fRTjrh7J4B7rszzBpW4h9AeBfXCuqWoPhhV9bFR",
+   "example_slot": 445989140,
+   "example_time_utc": "2026-09-10T21:43:09Z",
+   "example_account_count": 8
+  },
+  {
+   "name": "create_platform_allow_config",
+   "discriminator_hex": "4547a807d6fa6b66",
+   "anchor_sha256_global_match": true,
+   "args": [],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "platform_admin",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "platform_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "platform_config",
+        "hex": "706c6174666f726d5f636f6e666967"
+       },
+       {
+        "kind": "account",
+        "path": "platform_admin"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 2,
+     "name": "global_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "platform_allow_config",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "platform_allow_config",
+        "hex": "706c6174666f726d5f616c6c6f775f636f6e666967"
+       },
+       {
+        "kind": "account",
+        "path": "platform_config"
+       },
+       {
+        "kind": "account",
+        "path": "global_config"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 4,
+     "name": "system_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "11111111111111111111111111111111",
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": null,
+   "example_signature": "x2eHYk2P6rvBuBazNCJ2pUw3JnVqifnKiK6rThJYWwpE92uyFEh5nkMGPdiCbscEVM9RppQfHfB9K8nroXEJyXh",
+   "example_slot": 443748903,
+   "example_time_utc": "2026-09-02T17:02:17Z",
+   "example_account_count": 5
+  },
+  {
+   "name": "create_platform_config",
+   "discriminator_hex": "b05ac4affd71dc14",
+   "anchor_sha256_global_match": true,
+   "args": [
+    {
+     "name": "platform_params",
+     "type": "PlatformParams",
+     "offset": 8,
+     "size": null,
+     "note": "variable length (borsh strings/Option) - all later args have no fixed offset"
+    }
+   ],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "platform_admin",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "platform_fee_wallet",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 2,
+     "name": "platform_nft_wallet",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "platform_config",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "platform_config",
+        "hex": "706c6174666f726d5f636f6e666967"
+       },
+       {
+        "kind": "account",
+        "path": "platform_admin"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 4,
+     "name": "cpswap_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 5,
+     "name": "system_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "11111111111111111111111111111111",
+     "pda": null
+    },
+    {
+     "index": 6,
+     "name": "transfer_fee_extension_authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 7,
+     "name": "platform_vesting_wallet",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": null,
+   "example_signature": "67d2CG8kir4y9z2RCaSWzZMUKVCu6g5YD1rraGn3XzbJ7GmMGwVv7JUSCJd4CW8zZKXstHAR5hoQNW5FhsMPzQ7f",
+   "example_slot": 428394628,
+   "example_time_utc": "2026-06-23T14:40:00Z",
+   "example_account_count": 8
+  },
+  {
+   "name": "create_platform_curve_rule",
+   "discriminator_hex": "9447b4887a903b15",
+   "anchor_sha256_global_match": true,
+   "args": [],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "curve_rule_authority",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "platform_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 2,
+     "name": "global_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "platform_curve_rule",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "platform_curve_rule",
+        "hex": "706c6174666f726d5f63757276655f72756c65"
+       },
+       {
+        "kind": "account",
+        "path": "platform_config"
+       },
+       {
+        "kind": "account",
+        "path": "global_config"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 4,
+     "name": "system_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "11111111111111111111111111111111",
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": null,
+   "example_signature": "2MCfhwyM97cBzcKbyMhXdSxEQe67rADLZQghNP7rRsek8yx7cimjAP7XUWEmEnkRvLqEmKhUmhfC2yLzNrL5stn1",
+   "example_slot": 444354064,
+   "example_time_utc": "2026-09-04T22:01:21Z",
+   "example_account_count": 5
+  },
+  {
+   "name": "create_platform_vesting_account",
+   "discriminator_hex": "9247ad4562130f6a",
+   "anchor_sha256_global_match": true,
+   "args": [],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "platform_vesting_wallet",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "beneficiary",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 2,
+     "name": "platform_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "pool_state",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 4,
+     "name": "platform_vesting_record",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "pool_vesting",
+        "hex": "706f6f6c5f76657374696e67"
+       },
+       {
+        "kind": "account",
+        "path": "pool_state"
+       },
+       {
+        "kind": "account",
+        "path": "beneficiary"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 5,
+     "name": "system_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "11111111111111111111111111111111",
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": null,
+   "example_signature": "4Bc6qt3HWaT4a8W3RpeJt4yXvsoFqXMPnePhoxtrRQkk3Ex2t6FZFPeyZhYqbnW2U3yQmYMJqJnB1YWqwcpicwda",
+   "example_slot": 421982453,
+   "example_time_utc": "2026-05-25T02:59:53Z",
+   "example_account_count": 6
+  },
+  {
+   "name": "create_vesting_account",
+   "discriminator_hex": "81b2020dd9ace6da",
+   "anchor_sha256_global_match": true,
+   "args": [
+    {
+     "name": "share_amount",
+     "type": "u64",
+     "offset": 8,
+     "size": 8,
+     "note": null
+    }
+   ],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "creator",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "beneficiary",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 2,
+     "name": "pool_state",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "vesting_record",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "pool_vesting",
+        "hex": "706f6f6c5f76657374696e67"
+       },
+       {
+        "kind": "account",
+        "path": "pool_state"
+       },
+       {
+        "kind": "account",
+        "path": "beneficiary"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 4,
+     "name": "system_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "11111111111111111111111111111111",
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": null,
+   "example_signature": "37vSqC97goGKGRVFTUgW65H4yMFdfKPx14unMFHXxj8RYWGfbTZmCSsqAcNWVuvNB9e8ZRtvgFa62kpMeJWyA3Nx",
+   "example_slot": 361325646,
+   "example_time_utc": "2025-08-20T13:22:59Z",
+   "example_account_count": 5
+  },
+  {
+   "name": "initialize",
+   "discriminator_hex": "afaf6d1f0d989bed",
+   "anchor_sha256_global_match": true,
+   "args": [
+    {
+     "name": "base_mint_param",
+     "type": "MintParams",
+     "offset": 8,
+     "size": null,
+     "note": "variable length (borsh strings/Option) - all later args have no fixed offset"
+    },
+    {
+     "name": "curve_param",
+     "type": "CurveParams",
+     "offset": null,
+     "size": 1,
+     "note": null
+    },
+    {
+     "name": "vesting_param",
+     "type": "VestingParams",
+     "offset": null,
+     "size": 24,
+     "note": null
+    }
+   ],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "payer",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "creator",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 2,
+     "name": "global_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "platform_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 4,
+     "name": "authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "vault_auth_seed",
+        "hex": "7661756c745f617574685f73656564"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 5,
+     "name": "pool_state",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "pool",
+        "hex": "706f6f6c"
+       },
+       {
+        "kind": "account",
+        "path": "base_mint"
+       },
+       {
+        "kind": "account",
+        "path": "quote_mint"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 6,
+     "name": "base_mint",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 7,
+     "name": "quote_mint",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 8,
+     "name": "base_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "pool_vault",
+        "hex": "706f6f6c5f7661756c74"
+       },
+       {
+        "kind": "account",
+        "path": "pool_state"
+       },
+       {
+        "kind": "account",
+        "path": "base_mint"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 9,
+     "name": "quote_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "pool_vault",
+        "hex": "706f6f6c5f7661756c74"
+       },
+       {
+        "kind": "account",
+        "path": "pool_state"
+       },
+       {
+        "kind": "account",
+        "path": "quote_mint"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 10,
+     "name": "metadata_account",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 11,
+     "name": "base_token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+     "pda": null
+    },
+    {
+     "index": 12,
+     "name": "quote_token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+     "pda": null
+    },
+    {
+     "index": 13,
+     "name": "metadata_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s",
+     "pda": null
+    },
+    {
+     "index": 14,
+     "name": "system_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "11111111111111111111111111111111",
+     "pda": null
+    },
+    {
+     "index": 15,
+     "name": "rent_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "SysvarRent111111111111111111111111111111111",
+     "pda": null
+    },
+    {
+     "index": 16,
+     "name": "event_authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "__event_authority",
+        "hex": "5f5f6576656e745f617574686f72697479"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 17,
+     "name": "program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": null,
+   "example_signature": "3wpKiQCkLiX2cdYXd2Wd6Mk3ZkcLQf9YGGFobCFzY3Xbd3vLLcNmGbs3AKb9b4q4thYhYUThAWRukvnxRdpLKFWU",
+   "example_slot": 341574016,
+   "example_time_utc": "2025-05-21T21:46:23Z",
+   "example_account_count": 18
+  },
+  {
+   "name": "initialize_v2",
+   "discriminator_hex": "4399af27da102620",
+   "anchor_sha256_global_match": true,
+   "args": [
+    {
+     "name": "base_mint_param",
+     "type": "MintParams",
+     "offset": 8,
+     "size": null,
+     "note": "variable length (borsh strings/Option) - all later args have no fixed offset"
+    },
+    {
+     "name": "curve_param",
+     "type": "CurveParams",
+     "offset": null,
+     "size": 1,
+     "note": null
+    },
+    {
+     "name": "vesting_param",
+     "type": "VestingParams",
+     "offset": null,
+     "size": 24,
+     "note": null
+    },
+    {
+     "name": "amm_fee_on",
+     "type": "AmmCreatorFeeOn",
+     "offset": null,
+     "size": 1,
+     "note": null
+    }
+   ],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "payer",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "creator",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 2,
+     "name": "global_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "platform_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 4,
+     "name": "authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "vault_auth_seed",
+        "hex": "7661756c745f617574685f73656564"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 5,
+     "name": "pool_state",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "pool",
+        "hex": "706f6f6c"
+       },
+       {
+        "kind": "account",
+        "path": "base_mint"
+       },
+       {
+        "kind": "account",
+        "path": "quote_mint"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 6,
+     "name": "base_mint",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 7,
+     "name": "quote_mint",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 8,
+     "name": "base_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "pool_vault",
+        "hex": "706f6f6c5f7661756c74"
+       },
+       {
+        "kind": "account",
+        "path": "pool_state"
+       },
+       {
+        "kind": "account",
+        "path": "base_mint"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 9,
+     "name": "quote_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "pool_vault",
+        "hex": "706f6f6c5f7661756c74"
+       },
+       {
+        "kind": "account",
+        "path": "pool_state"
+       },
+       {
+        "kind": "account",
+        "path": "quote_mint"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 10,
+     "name": "metadata_account",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 11,
+     "name": "base_token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+     "pda": null
+    },
+    {
+     "index": 12,
+     "name": "quote_token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 13,
+     "name": "metadata_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s",
+     "pda": null
+    },
+    {
+     "index": 14,
+     "name": "system_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "11111111111111111111111111111111",
+     "pda": null
+    },
+    {
+     "index": 15,
+     "name": "rent_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "SysvarRent111111111111111111111111111111111",
+     "pda": null
+    },
+    {
+     "index": 16,
+     "name": "event_authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "__event_authority",
+        "hex": "5f5f6576656e745f617574686f72697479"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 17,
+     "name": "program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": null,
+   "example_signature": "2pyLkGcyJF9LnDa9F8v8nhWPLjjz5bbCw5EYzNwpe4riLx13RDzhgFcpTXNDmYgiz27rXx1dBev6ATjYC4ziqbFZ",
+   "example_slot": 428395228,
+   "example_time_utc": "2026-06-23T14:44:00Z",
+   "example_account_count": 18
+  },
+  {
+   "name": "initialize_with_token_2022",
+   "discriminator_hex": "25be7ede2c9aab11",
+   "anchor_sha256_global_match": true,
+   "args": [
+    {
+     "name": "base_mint_param",
+     "type": "MintParams",
+     "offset": 8,
+     "size": null,
+     "note": "variable length (borsh strings/Option) - all later args have no fixed offset"
+    },
+    {
+     "name": "curve_param",
+     "type": "CurveParams",
+     "offset": null,
+     "size": 1,
+     "note": null
+    },
+    {
+     "name": "vesting_param",
+     "type": "VestingParams",
+     "offset": null,
+     "size": 24,
+     "note": null
+    },
+    {
+     "name": "amm_fee_on",
+     "type": "AmmCreatorFeeOn",
+     "offset": null,
+     "size": 1,
+     "note": null
+    },
+    {
+     "name": "transfer_fee_extension_param",
+     "type": "Option<TransferFeeExtensionParams>",
+     "offset": null,
+     "size": null,
+     "note": "variable length (borsh strings/Option) - all later args have no fixed offset"
+    }
+   ],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "payer",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "creator",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 2,
+     "name": "global_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "platform_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 4,
+     "name": "authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "vault_auth_seed",
+        "hex": "7661756c745f617574685f73656564"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 5,
+     "name": "pool_state",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "pool",
+        "hex": "706f6f6c"
+       },
+       {
+        "kind": "account",
+        "path": "base_mint"
+       },
+       {
+        "kind": "account",
+        "path": "quote_mint"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 6,
+     "name": "base_mint",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 7,
+     "name": "quote_mint",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 8,
+     "name": "base_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "pool_vault",
+        "hex": "706f6f6c5f7661756c74"
+       },
+       {
+        "kind": "account",
+        "path": "pool_state"
+       },
+       {
+        "kind": "account",
+        "path": "base_mint"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 9,
+     "name": "quote_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "pool_vault",
+        "hex": "706f6f6c5f7661756c74"
+       },
+       {
+        "kind": "account",
+        "path": "pool_state"
+       },
+       {
+        "kind": "account",
+        "path": "quote_mint"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 10,
+     "name": "base_token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+     "pda": null
+    },
+    {
+     "index": 11,
+     "name": "quote_token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 12,
+     "name": "system_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "11111111111111111111111111111111",
+     "pda": null
+    },
+    {
+     "index": 13,
+     "name": "event_authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "__event_authority",
+        "hex": "5f5f6576656e745f617574686f72697479"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 14,
+     "name": "program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": [
+    {
+     "index": 15,
+     "name": "platform_curve_rule",
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "platform_curve_rule"
+       },
+       {
+        "kind": "account",
+        "path": "platform_config"
+       },
+       {
+        "kind": "account",
+        "path": "global_config"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     },
+     "signer": false,
+     "writable": false,
+     "role": "PlatformCurveRule enforced when platform_config.restrict_curve_param=1"
+    }
+   ],
+   "example_signature": "xhjEYKJRKXXkE1LFWQhxDz39U3kU6yrgEe4seVzGsfcWKUmzeiqJ49AHK3SvAQaPhZXUmC1Jst2jVM4eqBwLT2J",
+   "example_slot": 446063039,
+   "example_time_utc": "2026-09-11T04:12:43Z",
+   "example_account_count": 16
+  },
+  {
+   "name": "migrate_to_amm",
+   "discriminator_hex": "cf52c091fecf91df",
+   "anchor_sha256_global_match": true,
+   "args": [
+    {
+     "name": "base_lot_size",
+     "type": "u64",
+     "offset": 8,
+     "size": 8,
+     "note": null
+    },
+    {
+     "name": "quote_lot_size",
+     "type": "u64",
+     "offset": 16,
+     "size": 8,
+     "note": null
+    },
+    {
+     "name": "market_vault_signer_nonce",
+     "type": "u8",
+     "offset": 24,
+     "size": 1,
+     "note": null
+    }
+   ],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "payer",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "base_mint",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 2,
+     "name": "quote_mint",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "openbook_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "srmqPvymJeFKQ4zGQed1GFppgkRHL9kaELCbyksJtPX",
+     "pda": null
+    },
+    {
+     "index": 4,
+     "name": "market",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 5,
+     "name": "request_queue",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 6,
+     "name": "event_queue",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 7,
+     "name": "bids",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 8,
+     "name": "asks",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 9,
+     "name": "market_vault_signer",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 10,
+     "name": "market_base_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 11,
+     "name": "market_quote_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 12,
+     "name": "amm_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8",
+     "pda": null
+    },
+    {
+     "index": 13,
+     "name": "amm_pool",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "account",
+        "path": "amm_program"
+       },
+       {
+        "kind": "account",
+        "path": "market"
+       },
+       {
+        "kind": "const",
+        "utf8": "amm_associated_seed",
+        "hex": "616d6d5f6173736f6369617465645f73656564"
+       }
+      ],
+      "program": {
+       "kind": "account",
+       "path": "amm_program"
+      }
+     }
+    },
+    {
+     "index": 14,
+     "name": "amm_authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "amm authority",
+        "hex": "616d6d20617574686f72697479"
+       }
+      ],
+      "program": {
+       "kind": "account",
+       "path": "amm_program"
+      }
+     }
+    },
+    {
+     "index": 15,
+     "name": "amm_open_orders",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "account",
+        "path": "amm_program"
+       },
+       {
+        "kind": "account",
+        "path": "market"
+       },
+       {
+        "kind": "const",
+        "utf8": "open_order_associated_seed",
+        "hex": "6f70656e5f6f726465725f6173736f6369617465645f73656564"
+       }
+      ],
+      "program": {
+       "kind": "account",
+       "path": "amm_program"
+      }
+     }
+    },
+    {
+     "index": 16,
+     "name": "amm_lp_mint",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "account",
+        "path": "amm_program"
+       },
+       {
+        "kind": "account",
+        "path": "market"
+       },
+       {
+        "kind": "const",
+        "utf8": "lp_mint_associated_seed",
+        "hex": "6c705f6d696e745f6173736f6369617465645f73656564"
+       }
+      ],
+      "program": {
+       "kind": "account",
+       "path": "amm_program"
+      }
+     }
+    },
+    {
+     "index": 17,
+     "name": "amm_base_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "account",
+        "path": "amm_program"
+       },
+       {
+        "kind": "account",
+        "path": "market"
+       },
+       {
+        "kind": "const",
+        "utf8": "coin_vault_associated_seed",
+        "hex": "636f696e5f7661756c745f6173736f6369617465645f73656564"
+       }
+      ],
+      "program": {
+       "kind": "account",
+       "path": "amm_program"
+      }
+     }
+    },
+    {
+     "index": 18,
+     "name": "amm_quote_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "account",
+        "path": "amm_program"
+       },
+       {
+        "kind": "account",
+        "path": "market"
+       },
+       {
+        "kind": "const",
+        "utf8": "pc_vault_associated_seed",
+        "hex": "70635f7661756c745f6173736f6369617465645f73656564"
+       }
+      ],
+      "program": {
+       "kind": "account",
+       "path": "amm_program"
+      }
+     }
+    },
+    {
+     "index": 19,
+     "name": "amm_target_orders",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "account",
+        "path": "amm_program"
+       },
+       {
+        "kind": "account",
+        "path": "market"
+       },
+       {
+        "kind": "const",
+        "utf8": "target_associated_seed",
+        "hex": "7461726765745f6173736f6369617465645f73656564"
+       }
+      ],
+      "program": {
+       "kind": "account",
+       "path": "amm_program"
+      }
+     }
+    },
+    {
+     "index": 20,
+     "name": "amm_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "amm_config_account_seed",
+        "hex": "616d6d5f636f6e6669675f6163636f756e745f73656564"
+       }
+      ],
+      "program": {
+       "kind": "account",
+       "path": "amm_program"
+      }
+     }
+    },
+    {
+     "index": 21,
+     "name": "amm_create_fee_destination",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 22,
+     "name": "authority",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "vault_auth_seed",
+        "hex": "7661756c745f617574685f73656564"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 23,
+     "name": "pool_state",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "pool",
+        "hex": "706f6f6c"
+       },
+       {
+        "kind": "account",
+        "path": "base_mint"
+       },
+       {
+        "kind": "account",
+        "path": "quote_mint"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 24,
+     "name": "global_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 25,
+     "name": "base_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 26,
+     "name": "quote_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 27,
+     "name": "pool_lp_token",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 28,
+     "name": "spl_token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+     "pda": null
+    },
+    {
+     "index": 29,
+     "name": "associated_token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+     "pda": null
+    },
+    {
+     "index": 30,
+     "name": "system_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "11111111111111111111111111111111",
+     "pda": null
+    },
+    {
+     "index": 31,
+     "name": "rent_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "SysvarRent111111111111111111111111111111111",
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": null,
+   "example_signature": "29PSrVSuai1xMsw4VofWasCaHaLBpjpLVwcKko3TVxC8AV8grCm3rFDvsjC4vhFcghiPe6RJu16tqwPSBVUQ2k3K",
+   "example_slot": 335708846,
+   "example_time_utc": "2025-04-25T01:49:51Z",
+   "example_account_count": 32
+  },
+  {
+   "name": "migrate_to_cpswap",
+   "discriminator_hex": "885cc8671cda908c",
+   "anchor_sha256_global_match": true,
+   "args": [],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "payer",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "base_mint",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 2,
+     "name": "quote_mint",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "platform_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 4,
+     "name": "cpswap_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C",
+     "pda": null
+    },
+    {
+     "index": 5,
+     "name": "cpswap_pool",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 6,
+     "name": "cpswap_authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "vault_and_lp_mint_auth_seed",
+        "hex": "7661756c745f616e645f6c705f6d696e745f617574685f73656564"
+       }
+      ],
+      "program": {
+       "kind": "account",
+       "path": "cpswap_program"
+      }
+     }
+    },
+    {
+     "index": 7,
+     "name": "cpswap_lp_mint",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "pool_lp_mint",
+        "hex": "706f6f6c5f6c705f6d696e74"
+       },
+       {
+        "kind": "account",
+        "path": "cpswap_pool"
+       }
+      ],
+      "program": {
+       "kind": "account",
+       "path": "cpswap_program"
+      }
+     }
+    },
+    {
+     "index": 8,
+     "name": "cpswap_base_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "pool_vault",
+        "hex": "706f6f6c5f7661756c74"
+       },
+       {
+        "kind": "account",
+        "path": "cpswap_pool"
+       },
+       {
+        "kind": "account",
+        "path": "base_mint"
+       }
+      ],
+      "program": {
+       "kind": "account",
+       "path": "cpswap_program"
+      }
+     }
+    },
+    {
+     "index": 9,
+     "name": "cpswap_quote_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "pool_vault",
+        "hex": "706f6f6c5f7661756c74"
+       },
+       {
+        "kind": "account",
+        "path": "cpswap_pool"
+       },
+       {
+        "kind": "account",
+        "path": "quote_mint"
+       }
+      ],
+      "program": {
+       "kind": "account",
+       "path": "cpswap_program"
+      }
+     }
+    },
+    {
+     "index": 10,
+     "name": "cpswap_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 11,
+     "name": "cpswap_create_pool_fee",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 12,
+     "name": "cpswap_observation",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "observation",
+        "hex": "6f62736572766174696f6e"
+       },
+       {
+        "kind": "account",
+        "path": "cpswap_pool"
+       }
+      ],
+      "program": {
+       "kind": "account",
+       "path": "cpswap_program"
+      }
+     }
+    },
+    {
+     "index": 13,
+     "name": "lock_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "LockrWmn6K5twhz3y9w1dQERbmgSaRkfnTeTKbpofwE",
+     "pda": null
+    },
+    {
+     "index": 14,
+     "name": "lock_authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "lock_cp_authority_seed",
+        "hex": "6c6f636b5f63705f617574686f726974795f73656564"
+       }
+      ],
+      "program": {
+       "kind": "account",
+       "path": "lock_program"
+      }
+     }
+    },
+    {
+     "index": 15,
+     "name": "lock_lp_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 16,
+     "name": "authority",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "vault_auth_seed",
+        "hex": "7661756c745f617574685f73656564"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 17,
+     "name": "pool_state",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "pool",
+        "hex": "706f6f6c"
+       },
+       {
+        "kind": "account",
+        "path": "base_mint"
+       },
+       {
+        "kind": "account",
+        "path": "quote_mint"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 18,
+     "name": "global_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 19,
+     "name": "base_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 20,
+     "name": "quote_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 21,
+     "name": "pool_lp_token",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 22,
+     "name": "token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+     "pda": null
+    },
+    {
+     "index": 23,
+     "name": "token_program_2022",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+     "pda": null
+    },
+    {
+     "index": 24,
+     "name": "associated_token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+     "pda": null
+    },
+    {
+     "index": 25,
+     "name": "system_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "11111111111111111111111111111111",
+     "pda": null
+    },
+    {
+     "index": 26,
+     "name": "rent_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "SysvarRent111111111111111111111111111111111",
+     "pda": null
+    },
+    {
+     "index": 27,
+     "name": "metadata_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s",
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": null,
+   "example_signature": "6rR2r2vpG11JP7TnCBixnNDLzEPRtUBM69kGJEMGpQxAxX3QBKqGDm9efiUHZga7DT88tdnfpvn71TY9DjajNYg",
+   "example_slot": 446061694,
+   "example_time_utc": "2026-09-11T04:05:39Z",
+   "example_account_count": 38
+  },
+  {
+   "name": "remove_platform_curve_rule",
+   "discriminator_hex": "ec4d9a8a20917fdb",
+   "anchor_sha256_global_match": true,
+   "args": [
+    {
+     "name": "group_id",
+     "type": "u16",
+     "offset": 8,
+     "size": 2,
+     "note": null
+    }
+   ],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "curve_rule_authority",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "platform_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 2,
+     "name": "global_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "platform_curve_rule",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "platform_curve_rule",
+        "hex": "706c6174666f726d5f63757276655f72756c65"
+       },
+       {
+        "kind": "account",
+        "path": "platform_config"
+       },
+       {
+        "kind": "account",
+        "path": "global_config"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 4,
+     "name": "system_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "11111111111111111111111111111111",
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": null,
+   "example_signature": null,
+   "example_slot": null,
+   "example_time_utc": null,
+   "example_account_count": null
+  },
+  {
+   "name": "sell_exact_in",
+   "discriminator_hex": "9527de9bd37c981a",
+   "anchor_sha256_global_match": true,
+   "args": [
+    {
+     "name": "amount_in",
+     "type": "u64",
+     "offset": 8,
+     "size": 8,
+     "note": null
+    },
+    {
+     "name": "minimum_amount_out",
+     "type": "u64",
+     "offset": 16,
+     "size": 8,
+     "note": null
+    },
+    {
+     "name": "share_fee_rate",
+     "type": "u64",
+     "offset": 24,
+     "size": 8,
+     "note": null
+    }
+   ],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "payer",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "vault_auth_seed",
+        "hex": "7661756c745f617574685f73656564"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 2,
+     "name": "global_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "platform_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 4,
+     "name": "pool_state",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 5,
+     "name": "user_base_token",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 6,
+     "name": "user_quote_token",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 7,
+     "name": "base_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 8,
+     "name": "quote_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 9,
+     "name": "base_token_mint",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 10,
+     "name": "quote_token_mint",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 11,
+     "name": "base_token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 12,
+     "name": "quote_token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 13,
+     "name": "event_authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "__event_authority",
+        "hex": "5f5f6576656e745f617574686f72697479"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 14,
+     "name": "program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": [
+    {
+     "index": 15,
+     "name": "system_program",
+     "address": "11111111111111111111111111111111",
+     "signer": false,
+     "writable": false
+    },
+    {
+     "index": 16,
+     "name": "platform_fee_vault",
+     "pda": {
+      "seeds": [
+       {
+        "kind": "account",
+        "path": "platform_config"
+       },
+       {
+        "kind": "account",
+        "path": "quote_mint"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     },
+     "signer": false,
+     "writable": true,
+     "role": "token account (quote mint) that receives the platform fee"
+    },
+    {
+     "index": 17,
+     "name": "creator_fee_vault",
+     "pda": {
+      "seeds": [
+       {
+        "kind": "account",
+        "path": "pool_state.creator"
+       },
+       {
+        "kind": "account",
+        "path": "quote_mint"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     },
+     "signer": false,
+     "writable": true,
+     "role": "token account (quote mint) that receives the creator fee"
+    }
+   ],
+   "example_signature": "3K68Sy4mojSABHy1ScJqVJBJ4tG864tEiUTYcmDmtv6GtVWEXXcB8SmjyMu9dNdngnEqX6viAvBawMHKECA96bhF",
+   "example_slot": 445869304,
+   "example_time_utc": "2026-09-10T11:10:25Z",
+   "example_account_count": 18
+  },
+  {
+   "name": "sell_exact_out",
+   "discriminator_hex": "5fc8472208090ba6",
+   "anchor_sha256_global_match": true,
+   "args": [
+    {
+     "name": "amount_out",
+     "type": "u64",
+     "offset": 8,
+     "size": 8,
+     "note": null
+    },
+    {
+     "name": "maximum_amount_in",
+     "type": "u64",
+     "offset": 16,
+     "size": 8,
+     "note": null
+    },
+    {
+     "name": "share_fee_rate",
+     "type": "u64",
+     "offset": 24,
+     "size": 8,
+     "note": null
+    }
+   ],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "payer",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "vault_auth_seed",
+        "hex": "7661756c745f617574685f73656564"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 2,
+     "name": "global_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "platform_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 4,
+     "name": "pool_state",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 5,
+     "name": "user_base_token",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 6,
+     "name": "user_quote_token",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 7,
+     "name": "base_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 8,
+     "name": "quote_vault",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 9,
+     "name": "base_token_mint",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 10,
+     "name": "quote_token_mint",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 11,
+     "name": "base_token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 12,
+     "name": "quote_token_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 13,
+     "name": "event_authority",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "__event_authority",
+        "hex": "5f5f6576656e745f617574686f72697479"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 14,
+     "name": "program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": [
+    {
+     "index": 15,
+     "name": "system_program",
+     "address": "11111111111111111111111111111111",
+     "signer": false,
+     "writable": false
+    },
+    {
+     "index": 16,
+     "name": "platform_fee_vault",
+     "pda": {
+      "seeds": [
+       {
+        "kind": "account",
+        "path": "platform_config"
+       },
+       {
+        "kind": "account",
+        "path": "quote_mint"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     },
+     "signer": false,
+     "writable": true,
+     "role": "token account (quote mint) that receives the platform fee"
+    },
+    {
+     "index": 17,
+     "name": "creator_fee_vault",
+     "pda": {
+      "seeds": [
+       {
+        "kind": "account",
+        "path": "pool_state.creator"
+       },
+       {
+        "kind": "account",
+        "path": "quote_mint"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     },
+     "signer": false,
+     "writable": true,
+     "role": "token account (quote mint) that receives the creator fee"
+    }
+   ],
+   "example_signature": null,
+   "example_slot": null,
+   "example_time_utc": null,
+   "example_account_count": null
+  },
+  {
+   "name": "update_config",
+   "discriminator_hex": "1d9efcbf0a53db63",
+   "anchor_sha256_global_match": true,
+   "args": [
+    {
+     "name": "param",
+     "type": "u8",
+     "offset": 8,
+     "size": 1,
+     "note": null
+    },
+    {
+     "name": "value",
+     "type": "u64",
+     "offset": 9,
+     "size": 8,
+     "note": null
+    }
+   ],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "owner",
+     "signer": true,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "global_config",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": null,
+   "example_signature": "4hqJuEciwS5vSgp7sBvaKxzX2D72B81zCJbcZF8HLvBNxy8G2fRTjrh7J4B7rszzBpW4h9AeBfXCuqWoPhhV9bFR",
+   "example_slot": 445989140,
+   "example_time_utc": "2026-09-10T21:43:09Z",
+   "example_account_count": 2
+  },
+  {
+   "name": "update_platform_config",
+   "discriminator_hex": "c33c4c81922d438f",
+   "anchor_sha256_global_match": true,
+   "args": [
+    {
+     "name": "param",
+     "type": "PlatformConfigParam",
+     "offset": 8,
+     "size": 1,
+     "note": null
+    }
+   ],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "platform_admin",
+     "signer": true,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "platform_config",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "platform_config",
+        "hex": "706c6174666f726d5f636f6e666967"
+       },
+       {
+        "kind": "account",
+        "path": "platform_admin"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": null,
+   "example_signature": "3wLqSjDSUdXV3qiSXE6f5V76wVemSXfmKNMQUh51QnmUP5NeJVXdFDhwRwP85fKw87VvxjNvQv3qtACZ6RfRnvpe",
+   "example_slot": 430156089,
+   "example_time_utc": "2026-07-01T19:36:59Z",
+   "example_account_count": 2
+  },
+  {
+   "name": "update_platform_curve_rule",
+   "discriminator_hex": "5a64cec43675788b",
+   "anchor_sha256_global_match": true,
+   "args": [
+    {
+     "name": "group_id",
+     "type": "u16",
+     "offset": 8,
+     "size": 2,
+     "note": null
+    },
+    {
+     "name": "constraints",
+     "type": "Vec<ParamConstraint>",
+     "offset": 10,
+     "size": null,
+     "note": "variable length (borsh strings/Option) - all later args have no fixed offset"
+    }
+   ],
+   "accounts": [
+    {
+     "index": 0,
+     "name": "curve_rule_authority",
+     "signer": true,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 1,
+     "name": "platform_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 2,
+     "name": "global_config",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": null,
+     "pda": null
+    },
+    {
+     "index": 3,
+     "name": "platform_curve_rule",
+     "signer": false,
+     "writable": true,
+     "optional": false,
+     "fixed_address": null,
+     "pda": {
+      "seeds": [
+       {
+        "kind": "const",
+        "utf8": "platform_curve_rule",
+        "hex": "706c6174666f726d5f63757276655f72756c65"
+       },
+       {
+        "kind": "account",
+        "path": "platform_config"
+       },
+       {
+        "kind": "account",
+        "path": "global_config"
+       }
+      ],
+      "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+     }
+    },
+    {
+     "index": 4,
+     "name": "system_program",
+     "signer": false,
+     "writable": false,
+     "optional": false,
+     "fixed_address": "11111111111111111111111111111111",
+     "pda": null
+    }
+   ],
+   "extra_remaining_accounts_observed_onchain": null,
+   "example_signature": "2MCfhwyM97cBzcKbyMhXdSxEQe67rADLZQghNP7rRsek8yx7cimjAP7XUWEmEnkRvLqEmKhUmhfC2yLzNrL5stn1",
+   "example_slot": 444354064,
+   "example_time_utc": "2026-09-04T22:01:21Z",
+   "example_account_count": 5
+  }
+ ],
+ "account_layouts": [
+  {
+   "name": "GlobalConfig",
+   "discriminator_hex": "95089ccaa0fcb0d9",
+   "anchor_sha256_account_match": true,
+   "fixed_size_bytes": 371,
+   "fields": [
+    {
+     "offset": 8,
+     "name": "epoch",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "Account update epoch"
+     ]
+    },
+    {
+     "offset": 16,
+     "name": "curve_type",
+     "type": "u8",
+     "size": 1,
+     "docs": [
+      "0: Constant Product Curve",
+      "1: Fixed Price Curve",
+      "2: Linear Price Curve"
+     ]
+    },
+    {
+     "offset": 17,
+     "name": "index",
+     "type": "u16",
+     "size": 2,
+     "docs": [
+      "Config index"
+     ]
+    },
+    {
+     "offset": 19,
+     "name": "migrate_fee",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "The fee of migrate to amm"
+     ]
+    },
+    {
+     "offset": 27,
+     "name": "trade_fee_rate",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "The trade fee rate, denominated in hundredths of a bip (10^-6)"
+     ]
+    },
+    {
+     "offset": 35,
+     "name": "max_share_fee_rate",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "The maximum share fee rate, denominated in hundredths of a bip (10^-6)"
+     ]
+    },
+    {
+     "offset": 43,
+     "name": "min_base_supply",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "The minimum base supply, the value without decimals"
+     ]
+    },
+    {
+     "offset": 51,
+     "name": "max_lock_rate",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "The maximum lock rate, denominated in hundredths of a bip (10^-6)"
+     ]
+    },
+    {
+     "offset": 59,
+     "name": "min_base_sell_rate",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "The minimum base sell rate, denominated in hundredths of a bip (10^-6)"
+     ]
+    },
+    {
+     "offset": 67,
+     "name": "min_base_migrate_rate",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "The minimum base migrate rate, denominated in hundredths of a bip (10^-6)"
+     ]
+    },
+    {
+     "offset": 75,
+     "name": "min_quote_fund_raising",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "The minimum quote fund raising, the value with decimals"
+     ]
+    },
+    {
+     "offset": 83,
+     "name": "quote_mint",
+     "type": "pubkey",
+     "size": 32,
+     "docs": [
+      "Mint information for quote token"
+     ]
+    },
+    {
+     "offset": 115,
+     "name": "protocol_fee_owner",
+     "type": "pubkey",
+     "size": 32,
+     "docs": [
+      "Protocol Fee owner"
+     ]
+    },
+    {
+     "offset": 147,
+     "name": "migrate_fee_owner",
+     "type": "pubkey",
+     "size": 32,
+     "docs": [
+      "Migrate Fee owner"
+     ]
+    },
+    {
+     "offset": 179,
+     "name": "migrate_to_amm_wallet",
+     "type": "pubkey",
+     "size": 32,
+     "docs": [
+      "Migrate to amm control wallet"
+     ]
+    },
+    {
+     "offset": 211,
+     "name": "migrate_to_cpswap_wallet",
+     "type": "pubkey",
+     "size": 32,
+     "docs": [
+      "Migrate to cpswap wallet"
+     ]
+    },
+    {
+     "offset": 243,
+     "name": "padding_alignment",
+     "type": "[u8; 8]",
+     "size": 8,
+     "docs": [
+      "padding alignment"
+     ]
+    },
+    {
+     "offset": 251,
+     "name": "padding",
+     "type": "[u64; 15]",
+     "size": 120,
+     "docs": [
+      "padding for future updates"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "PlatformAllowConfig",
+   "discriminator_hex": "f839228adeeeba4b",
+   "anchor_sha256_account_match": true,
+   "fixed_size_bytes": 137,
+   "fields": [
+    {
+     "offset": 8,
+     "name": "bump",
+     "type": "u8",
+     "size": 1,
+     "docs": null
+    },
+    {
+     "offset": 9,
+     "name": "platform_config",
+     "type": "pubkey",
+     "size": 32,
+     "docs": null
+    },
+    {
+     "offset": 41,
+     "name": "global_config",
+     "type": "pubkey",
+     "size": 32,
+     "docs": null
+    },
+    {
+     "offset": 73,
+     "name": "padding",
+     "type": "[u64; 8]",
+     "size": 64,
+     "docs": [
+      "padding for future updates"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "PlatformConfig",
+   "discriminator_hex": "a04e8000f853e6a0",
+   "anchor_sha256_account_match": true,
+   "fixed_size_bytes": 944,
+   "fields": [
+    {
+     "offset": 8,
+     "name": "epoch",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "The epoch for update interval"
+     ]
+    },
+    {
+     "offset": 16,
+     "name": "platform_fee_wallet",
+     "type": "pubkey",
+     "size": 32,
+     "docs": [
+      "The platform fee wallet"
+     ]
+    },
+    {
+     "offset": 48,
+     "name": "platform_nft_wallet",
+     "type": "pubkey",
+     "size": 32,
+     "docs": [
+      "The platform nft wallet to receive the platform NFT after migration if platform_scale is not 0(Only support MigrateType::CPSWAP)"
+     ]
+    },
+    {
+     "offset": 80,
+     "name": "platform_scale",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "Scale of the platform liquidity quantity rights will be converted into NFT(Only support MigrateType::CPSWAP)"
+     ]
+    },
+    {
+     "offset": 88,
+     "name": "creator_scale",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "Scale of the token creator liquidity quantity rights will be converted into NFT(Only support MigrateType::CPSWAP)"
+     ]
+    },
+    {
+     "offset": 96,
+     "name": "burn_scale",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "Scale of liquidity directly to burn"
+     ]
+    },
+    {
+     "offset": 104,
+     "name": "fee_rate",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "The platform fee rate"
+     ]
+    },
+    {
+     "offset": 112,
+     "name": "name",
+     "type": "[u8; 64]",
+     "size": 64,
+     "docs": [
+      "The platform name"
+     ]
+    },
+    {
+     "offset": 176,
+     "name": "web",
+     "type": "[u8; 256]",
+     "size": 256,
+     "docs": [
+      "The platform website"
+     ]
+    },
+    {
+     "offset": 432,
+     "name": "img",
+     "type": "[u8; 256]",
+     "size": 256,
+     "docs": [
+      "The platform img link"
+     ]
+    },
+    {
+     "offset": 688,
+     "name": "cpswap_config",
+     "type": "pubkey",
+     "size": 32,
+     "docs": [
+      "The platform specifies the trade fee rate after migration to cp swap"
+     ]
+    },
+    {
+     "offset": 720,
+     "name": "creator_fee_rate",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "Creator fee rate"
+     ]
+    },
+    {
+     "offset": 728,
+     "name": "transfer_fee_extension_auth",
+     "type": "pubkey",
+     "size": 32,
+     "docs": [
+      "If the base token belongs to token2022, then you can choose to support the transferfeeConfig extension, which includes permissions such as `transfer_fee_config_authority`` and `withdraw_withheld_authority`.",
+      "When initializing mint, `withdraw_withheld_authority` and `transfer_fee_config_authority` both belongs to the contract.",
+      "Once the token is migrated to AMM, the authorities will be reset to this value"
+     ]
+    },
+    {
+     "offset": 760,
+     "name": "platform_vesting_wallet",
+     "type": "pubkey",
+     "size": 32,
+     "docs": null
+    },
+    {
+     "offset": 792,
+     "name": "platform_vesting_scale",
+     "type": "u64",
+     "size": 8,
+     "docs": null
+    },
+    {
+     "offset": 800,
+     "name": "platform_cp_creator",
+     "type": "pubkey",
+     "size": 32,
+     "docs": [
+      "If a valid platform_cp_creator is configured for the platform,",
+      "it will be used as the creator for the AMM pool during migration to cpswap pool."
+     ]
+    },
+    {
+     "offset": 832,
+     "name": "restrict_global_config",
+     "type": "u8",
+     "size": 1,
+     "docs": [
+      "Whether the platform restricts the global config used to create pools with this",
+      "platform config, 0: no restriction, 1: only the allowed global config can be used,"
+     ]
+    },
+    {
+     "offset": 833,
+     "name": "restrict_curve_param",
+     "type": "u8",
+     "size": 1,
+     "docs": [
+      "Whether the platform restricts the launch params of the pools created with this",
+      "platform config, 0: no restriction, 1: the launch params must satisfy the",
+      "`PlatformCurveRule` account of the used global config"
+     ]
+    },
+    {
+     "offset": 834,
+     "name": "curve_rule_manager",
+     "type": "pubkey",
+     "size": 32,
+     "docs": [
+      "The wallet allowed to manage the `PlatformCurveRule` accounts of this platform",
+      "config, the platform admin is often a multisig wallet which is inconvenient for",
+      "the day to day rule changes. The platform admin can always manage the rules too,",
+      "and it is the only one that can set this wallet."
+     ]
+    },
+    {
+     "offset": 866,
+     "name": "padding",
+     "type": "[u8; 78]",
+     "size": 78,
+     "docs": [
+      "padding for future updates. The last 4 bytes were the length prefix of the removed",
+      "`curve_params` vec, the migration left them zeroed, so the layout keeps exactly the",
+      "byte count every platform config already has."
+     ]
+    }
+   ]
+  },
+  {
+   "name": "PlatformCurveRule",
+   "discriminator_hex": "0c147aa9f79b68ea",
+   "anchor_sha256_account_match": true,
+   "fixed_size_bytes": null,
+   "fields": [
+    {
+     "offset": 8,
+     "name": "bump",
+     "type": "u8",
+     "size": 1,
+     "docs": null
+    },
+    {
+     "offset": 9,
+     "name": "version",
+     "type": "u8",
+     "size": 1,
+     "docs": [
+      "The layout version of the account"
+     ]
+    },
+    {
+     "offset": 10,
+     "name": "platform_config",
+     "type": "pubkey",
+     "size": 32,
+     "docs": [
+      "The platform config the rule belongs to"
+     ]
+    },
+    {
+     "offset": 42,
+     "name": "global_config",
+     "type": "pubkey",
+     "size": 32,
+     "docs": [
+      "The global config the rule applies to"
+     ]
+    },
+    {
+     "offset": 74,
+     "name": "epoch",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "The epoch of the last update"
+     ]
+    },
+    {
+     "offset": 82,
+     "name": "padding",
+     "type": "[u64; 8]",
+     "size": 64,
+     "docs": [
+      "padding for future updates"
+     ]
+    },
+    {
+     "offset": null,
+     "name": "groups",
+     "type": "Vec<CurveRuleGroup>",
+     "size": null,
+     "docs": [
+      "The check groups, a launch is allowed when it satisfies any of them.",
+      "An empty list means the platform does not restrict the launch parameters of",
+      "this global config."
+     ],
+     "note": "variable length (borsh Vec)"
+    }
+   ]
+  },
+  {
+   "name": "PoolState",
+   "discriminator_hex": "f7ede3f5d7c3de46",
+   "anchor_sha256_account_match": true,
+   "fixed_size_bytes": 429,
+   "fields": [
+    {
+     "offset": 8,
+     "name": "epoch",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "Account update epoch"
+     ]
+    },
+    {
+     "offset": 16,
+     "name": "auth_bump",
+     "type": "u8",
+     "size": 1,
+     "docs": [
+      "Bump seed used for PDA address derivation"
+     ]
+    },
+    {
+     "offset": 17,
+     "name": "status",
+     "type": "u8",
+     "size": 1,
+     "docs": [
+      "Current status of the pool",
+      "* 0: Pool is funding",
+      "* 1: Pool funding is end, waiting for migration",
+      "* 2: Pool migration is done"
+     ]
+    },
+    {
+     "offset": 18,
+     "name": "base_decimals",
+     "type": "u8",
+     "size": 1,
+     "docs": [
+      "Decimals of the pool base token"
+     ]
+    },
+    {
+     "offset": 19,
+     "name": "quote_decimals",
+     "type": "u8",
+     "size": 1,
+     "docs": [
+      "Decimals of the pool quote token"
+     ]
+    },
+    {
+     "offset": 20,
+     "name": "migrate_type",
+     "type": "u8",
+     "size": 1,
+     "docs": [
+      "Migrate to AMM or CpSwap, 0: amm\uff0c 1: cpswap"
+     ]
+    },
+    {
+     "offset": 21,
+     "name": "supply",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "Supply of the pool base token"
+     ]
+    },
+    {
+     "offset": 29,
+     "name": "total_base_sell",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "Total sell amount of the base token"
+     ]
+    },
+    {
+     "offset": 37,
+     "name": "virtual_base",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "For different curves, virtual_base and virtual_quote have different meanings",
+      "For constant product curve, virtual_base and virtual_quote are virtual liquidity, virtual_quote/virtual_base is the initial price",
+      "For linear price curve, virtual_base is the price slope parameter a, virtual_quote has no effect",
+      "For fixed price curve, virtual_quote/virtual_base is the initial price"
+     ]
+    },
+    {
+     "offset": 45,
+     "name": "virtual_quote",
+     "type": "u64",
+     "size": 8,
+     "docs": null
+    },
+    {
+     "offset": 53,
+     "name": "real_base",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "Actual base token amount in the pool",
+      "Represents the real tokens available for trading"
+     ]
+    },
+    {
+     "offset": 61,
+     "name": "real_quote",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "Actual quote token amount in the pool",
+      "Represents the real tokens available for trading"
+     ]
+    },
+    {
+     "offset": 69,
+     "name": "total_quote_fund_raising",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "The total quote fund raising of the pool"
+     ]
+    },
+    {
+     "offset": 77,
+     "name": "quote_protocol_fee",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "Accumulated trading fees in quote tokens",
+      "Can be collected by the protocol fee owner"
+     ]
+    },
+    {
+     "offset": 85,
+     "name": "platform_fee",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "Accumulated platform fees in quote tokens",
+      "Can be collected by the platform wallet stored in platform config"
+     ]
+    },
+    {
+     "offset": 93,
+     "name": "migrate_fee",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "The fee of migrate to amm"
+     ]
+    },
+    {
+     "offset": 101,
+     "name": "vesting_schedule",
+     "type": "VestingSchedule",
+     "size": 40,
+     "docs": [
+      "Vesting schedule for the base token"
+     ]
+    },
+    {
+     "offset": 141,
+     "name": "global_config",
+     "type": "pubkey",
+     "size": 32,
+     "docs": [
+      "Public key of the global configuration account",
+      "Contains protocol-wide settings this pool adheres to"
+     ]
+    },
+    {
+     "offset": 173,
+     "name": "platform_config",
+     "type": "pubkey",
+     "size": 32,
+     "docs": [
+      "Public key of the platform configuration account",
+      "Contains platform-wide settings this pool adheres to"
+     ]
+    },
+    {
+     "offset": 205,
+     "name": "base_mint",
+     "type": "pubkey",
+     "size": 32,
+     "docs": [
+      "Public key of the base mint address"
+     ]
+    },
+    {
+     "offset": 237,
+     "name": "quote_mint",
+     "type": "pubkey",
+     "size": 32,
+     "docs": [
+      "Public key of the quote mint address"
+     ]
+    },
+    {
+     "offset": 269,
+     "name": "base_vault",
+     "type": "pubkey",
+     "size": 32,
+     "docs": [
+      "Public key of the base token vault",
+      "Holds the actual base tokens owned by the pool"
+     ]
+    },
+    {
+     "offset": 301,
+     "name": "quote_vault",
+     "type": "pubkey",
+     "size": 32,
+     "docs": [
+      "Public key of the quote token vault",
+      "Holds the actual quote tokens owned by the pool"
+     ]
+    },
+    {
+     "offset": 333,
+     "name": "creator",
+     "type": "pubkey",
+     "size": 32,
+     "docs": [
+      "The creator of base token"
+     ]
+    },
+    {
+     "offset": 365,
+     "name": "token_program_flag",
+     "type": "u8",
+     "size": 1,
+     "docs": [
+      "token program bits",
+      "bit0: base token program flag",
+      "0: spl_token_program",
+      "1: token_program_2022",
+      "",
+      "bit1: quote token program flag",
+      "0: spl_token_program",
+      "1: token_program_2022"
+     ]
+    },
+    {
+     "offset": 366,
+     "name": "amm_creator_fee_on",
+     "type": "AmmCreatorFeeOn",
+     "size": 1,
+     "docs": [
+      "migrate to cpmm, creator fee on quote token or both token"
+     ]
+    },
+    {
+     "offset": 367,
+     "name": "platform_vesting_share",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "platform vesting token amount"
+     ]
+    },
+    {
+     "offset": 375,
+     "name": "padding",
+     "type": "[u8; 54]",
+     "size": 54,
+     "docs": [
+      "padding for future updates"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "VestingRecord",
+   "discriminator_hex": "6af3ddcde67e5553",
+   "anchor_sha256_account_match": true,
+   "fixed_size_bytes": 160,
+   "fields": [
+    {
+     "offset": 8,
+     "name": "epoch",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "Account update epoch"
+     ]
+    },
+    {
+     "offset": 16,
+     "name": "pool",
+     "type": "pubkey",
+     "size": 32,
+     "docs": [
+      "The pool state account"
+     ]
+    },
+    {
+     "offset": 48,
+     "name": "beneficiary",
+     "type": "pubkey",
+     "size": 32,
+     "docs": [
+      "The beneficiary of the vesting account"
+     ]
+    },
+    {
+     "offset": 80,
+     "name": "claimed_amount",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "The amount of tokens claimed"
+     ]
+    },
+    {
+     "offset": 88,
+     "name": "token_share_amount",
+     "type": "u64",
+     "size": 8,
+     "docs": [
+      "The share amount of the token to be vested"
+     ]
+    },
+    {
+     "offset": 96,
+     "name": "padding",
+     "type": "[u64; 8]",
+     "size": 64,
+     "docs": [
+      "padding for future updates"
+     ]
+    }
+   ]
+  }
+ ],
+ "events": [
+  {
+   "name": "ClaimVestedEvent",
+   "discriminator_hex": "15c2725778d3e220",
+   "anchor_sha256_event_match": true,
+   "fixed_size_bytes": 80,
+   "fields": [
+    {
+     "offset": 8,
+     "name": "pool_state",
+     "type": "pubkey",
+     "size": 32,
+     "note": null
+    },
+    {
+     "offset": 40,
+     "name": "beneficiary",
+     "type": "pubkey",
+     "size": 32,
+     "note": null
+    },
+    {
+     "offset": 72,
+     "name": "claim_amount",
+     "type": "u64",
+     "size": 8,
+     "note": null
+    }
+   ]
+  },
+  {
+   "name": "CreateVestingEvent",
+   "discriminator_hex": "96980bb334d2bf7d",
+   "anchor_sha256_event_match": true,
+   "fixed_size_bytes": 80,
+   "fields": [
+    {
+     "offset": 8,
+     "name": "pool_state",
+     "type": "pubkey",
+     "size": 32,
+     "note": null
+    },
+    {
+     "offset": 40,
+     "name": "beneficiary",
+     "type": "pubkey",
+     "size": 32,
+     "note": null
+    },
+    {
+     "offset": 72,
+     "name": "share_amount",
+     "type": "u64",
+     "size": 8,
+     "note": null
+    }
+   ]
+  },
+  {
+   "name": "PoolCreateEvent",
+   "discriminator_hex": "97d7e20976a173ae",
+   "anchor_sha256_event_match": true,
+   "fixed_size_bytes": null,
+   "fields": [
+    {
+     "offset": 8,
+     "name": "pool_state",
+     "type": "pubkey",
+     "size": 32,
+     "note": null
+    },
+    {
+     "offset": 40,
+     "name": "creator",
+     "type": "pubkey",
+     "size": 32,
+     "note": null
+    },
+    {
+     "offset": 72,
+     "name": "config",
+     "type": "pubkey",
+     "size": 32,
+     "note": null
+    },
+    {
+     "offset": 104,
+     "name": "base_mint_param",
+     "type": "MintParams",
+     "size": null,
+     "note": "variable length (borsh string/vec) - all later fields have no fixed offset"
+    },
+    {
+     "offset": null,
+     "name": "curve_param",
+     "type": "CurveParams",
+     "size": 1,
+     "note": null
+    },
+    {
+     "offset": null,
+     "name": "vesting_param",
+     "type": "VestingParams",
+     "size": 24,
+     "note": null
+    },
+    {
+     "offset": null,
+     "name": "amm_fee_on",
+     "type": "AmmCreatorFeeOn",
+     "size": 1,
+     "note": null
+    }
+   ]
+  },
+  {
+   "name": "TradeEvent",
+   "discriminator_hex": "bddb7fd34ee661ee",
+   "anchor_sha256_event_match": true,
+   "fixed_size_bytes": 147,
+   "fields": [
+    {
+     "offset": 8,
+     "name": "pool_state",
+     "type": "pubkey",
+     "size": 32,
+     "note": null
+    },
+    {
+     "offset": 40,
+     "name": "total_base_sell",
+     "type": "u64",
+     "size": 8,
+     "note": null
+    },
+    {
+     "offset": 48,
+     "name": "virtual_base",
+     "type": "u64",
+     "size": 8,
+     "note": null
+    },
+    {
+     "offset": 56,
+     "name": "virtual_quote",
+     "type": "u64",
+     "size": 8,
+     "note": null
+    },
+    {
+     "offset": 64,
+     "name": "real_base_before",
+     "type": "u64",
+     "size": 8,
+     "note": null
+    },
+    {
+     "offset": 72,
+     "name": "real_quote_before",
+     "type": "u64",
+     "size": 8,
+     "note": null
+    },
+    {
+     "offset": 80,
+     "name": "real_base_after",
+     "type": "u64",
+     "size": 8,
+     "note": null
+    },
+    {
+     "offset": 88,
+     "name": "real_quote_after",
+     "type": "u64",
+     "size": 8,
+     "note": null
+    },
+    {
+     "offset": 96,
+     "name": "amount_in",
+     "type": "u64",
+     "size": 8,
+     "note": null
+    },
+    {
+     "offset": 104,
+     "name": "amount_out",
+     "type": "u64",
+     "size": 8,
+     "note": null
+    },
+    {
+     "offset": 112,
+     "name": "protocol_fee",
+     "type": "u64",
+     "size": 8,
+     "note": null
+    },
+    {
+     "offset": 120,
+     "name": "platform_fee",
+     "type": "u64",
+     "size": 8,
+     "note": null
+    },
+    {
+     "offset": 128,
+     "name": "creator_fee",
+     "type": "u64",
+     "size": 8,
+     "note": null
+    },
+    {
+     "offset": 136,
+     "name": "share_fee",
+     "type": "u64",
+     "size": 8,
+     "note": null
+    },
+    {
+     "offset": 144,
+     "name": "trade_direction",
+     "type": "TradeDirection",
+     "size": 1,
+     "note": null
+    },
+    {
+     "offset": 145,
+     "name": "pool_status",
+     "type": "PoolStatus",
+     "size": 1,
+     "note": null
+    },
+    {
+     "offset": 146,
+     "name": "exact_in",
+     "type": "bool",
+     "size": 1,
+     "note": null
+    }
+   ]
+  }
+ ],
+ "fee_model": {
+  "denominator": 1000000,
+  "denominator_evidence": "Raydium SDK FEE_RATE_DENOMINATOR_VALUE = 1_000_000; confirmed numerically: GlobalConfig.trade_fee_rate=2500 produced protocol_fee 300717 on amount_in 120286675 (=0.25%), PlatformConfig.fee_rate=10000 produced platform_fee 1202867 (=1.00%), both on 2WoZdTwhysYt9NTfwfD9cMR1fJhL6Vv3rTJAwYU9PafbNWNfUfvvkarQHAD7tA4wRDbJrKGWHErqPjTG3eZshixo",
+  "components": [
+   {
+    "name": "protocol_fee",
+    "rate_field": "GlobalConfig.trade_fee_rate (offset 27, u64)",
+    "observed_value": 2500,
+    "bps": 25,
+    "percent": 0.25,
+    "recipient": "accrues inside the pool's quote_vault and is counted in PoolState.quote_protocol_fee (offset 77); swept by collect_fee, signed by GlobalConfig.protocol_fee_owner = rayvTLcCMDs7P5tgpuoNA6ZYeLERegeCphdqLSgdKms",
+    "uniformity": "all 509 GlobalConfig accounts on mainnet carry trade_fee_rate=2500 (getProgramAccounts on discriminator 95089ccaa0fcb0d9)"
+   },
+   {
+    "name": "platform_fee",
+    "rate_field": "PlatformConfig.fee_rate (offset 104, u64)",
+    "observed_value_stonkfun": 10000,
+    "bps": 100,
+    "percent": 1.0,
+    "recipient": "transferred out of the quote_vault inside the same trade instruction to platform_fee_vault = PDA[platform_config, quote_mint] (owned by PDA['platform_fee_vault_auth_seed'] = 56XVRVAsgWv6ADaxzoNnbL38LMoWKM5WiSAhrAWUbd2p); withdrawn by claim_platform_fee_from_vault, signed by PlatformConfig.platform_fee_wallet (StonkFun: 5CEbueQnq1Ym2uSSx2xXds3jQAqT1BDnkA59RZobSPAG)",
+    "legacy_path": "older pools instead accrue it in PoolState.platform_fee (offset 85) inside the quote_vault and it is swept with claim_platform_fee"
+   },
+   {
+    "name": "creator_fee",
+    "rate_field": "PlatformConfig.creator_fee_rate (offset 720, u64)",
+    "observed_value_stonkfun": 0,
+    "bps": 0,
+    "recipient": "creator_fee_vault = PDA[pool_state.creator, quote_mint], owned by PDA['creator_fee_vault_auth_seed'] = 9sHpTfmVpCfP2zexRNK6j38NBchMv1RWpdXPK5NEcZan; withdrawn with claim_creator_fee, signed by the creator",
+    "note": "StonkFun sets creator_fee_rate=0, so on the target's pools creator_fee is always 0 (TradeEvent.creator_fee=0 on 2WoZdTwhysYt9NTfwfD9cMR1fJhL6Vv3rTJAwYU9PafbNWNfUfvvkarQHAD7tA4wRDbJrKGWHErqPjTG3eZshixo)"
+   },
+   {
+    "name": "share_fee",
+    "rate_field": "share_fee_rate \u2014 the THIRD u64 ARGUMENT of the trade instruction, not an account field",
+    "cap": "GlobalConfig.max_share_fee_rate (offset 35). 506 of 509 GlobalConfigs have max_share_fee_rate=0; WSOL's 6s1xP3hpbAfFoNtUNF8mfHsjr2Bd97JxFJRWLbL6aHuX has 10000 (1%)",
+    "recipient": "a share-fee token account passed by the caller; when share_fee_rate=0 no such account is needed",
+    "observed": "the target wallet passes share_fee_rate=0 on 2WoZdTwhysYt9NTfwfD9cMR1fJhL6Vv3rTJAwYU9PafbNWNfUfvvkarQHAD7tA4wRDbJrKGWHErqPjTG3eZshixo"
+   },
+   {
+    "name": "migrate_fee",
+    "rate_field": "GlobalConfig.migrate_fee (offset 19, u64) copied into PoolState.migrate_fee (offset 93)",
+    "observed_value": 0,
+    "note": "0 on all 509 GlobalConfig accounts; swept by collect_migrate_fee, signed by GlobalConfig.migrate_fee_owner = rayHQtJKrtvqUs3HnhDW9RKubHRbu87eESKEYD5xosa"
+   }
+  ],
+  "computation_order": [
+   "total_fee_rate = trade_fee_rate + platform_fee_rate + creator_fee_rate + share_fee_rate  (must be <= 1_000_000)",
+   "ONE total fee is taken first: total_fee = ceil(amount * total_fee_rate / 1_000_000)  (`amount` is the quote-side amount: amount_in on a buy, the gross curve output on a sell)",
+   "then it is split with floor division: platform_fee = floor(total_fee * platform_fee_rate / total_fee_rate); share_fee = floor(total_fee * share_fee_rate / total_fee_rate); creator_fee = floor(total_fee * creator_fee_rate / total_fee_rate); protocol_fee = total_fee - platform_fee - share_fee - creator_fee",
+   "protocol_fee therefore absorbs all the rounding dust",
+   "source: raydium-sdk-V2 src/raydium/launchpad/curve/curve.ts Curve.calculateFee / Curve.splitFee / Curve.totalFeeRate; reproduced to the unit on 2WoZdTwhysYt9NTfwfD9cMR1fJhL6Vv3rTJAwYU9PafbNWNfUfvvkarQHAD7tA4wRDbJrKGWHErqPjTG3eZshixo and 3K68Sy4mojSABHy1ScJqVJBJ4tG864tEiUTYcmDmtv6GtVWEXXcB8SmjyMu9dNdngnEqX6viAvBawMHKECA96bhF"
+  ],
+  "token_2022_interaction": "amounts are measured AFTER any Token-2022 TransferFee on the way in and BEFORE it on the way out. On 3K68Sy4mojSABHy1ScJqVJBJ4tG864tEiUTYcmDmtv6GtVWEXXcB8SmjyMu9dNdngnEqX6viAvBawMHKECA96bhF the sell_exact_in argument amount_in = 319726978670 but TradeEvent.amount_in = 316529708883 \u2014 exactly 1% less, the base mint's Token-2022 transfer fee. Always take the curve inputs from the TradeEvent, never from the instruction arguments."
+ },
+ "curve": {
+  "curve_types_supported": {
+   "0": "Constant (constant product with virtual reserves)",
+   "1": "Fixed (fixed price)",
+   "2": "Linear (linear price)"
+  },
+  "curve_type_in_use": "0 (Constant) \u2014 every one of the 509 GlobalConfig accounts on mainnet has curve_type=0, so on today's mainnet LaunchLab is a pure constant-product-with-virtual-reserves venue. The Fixed and Linear branches exist in the program but we found no pool using them.",
+  "reserves": {
+   "base_reserve": "virtual_base - real_base",
+   "quote_reserve": "virtual_quote + real_quote",
+   "note": "real_base is the cumulative amount of base token sold OUT of the curve (it goes UP on a buy); real_quote is the cumulative quote raised (it goes UP on a buy). Both are u64 at PoolState offsets 53 and 61 and are echoed in TradeEvent as real_base_before/after and real_quote_before/after."
+  },
+  "formulas": {
+   "buy_exact_in": [
+    "total_fee = ceil(amount_in * total_fee_rate / 1e6)",
+    "net_in    = amount_in - total_fee",
+    "amount_out = floor(net_in * base_reserve / (quote_reserve + net_in))",
+    "real_quote += net_in ; real_base += amount_out",
+    "clamp: if amount_out > (total_base_sell - real_base) the program instead fills exactly the remainder and recomputes net_in = ceil(quote_reserve*remainder/(base_reserve-remainder)) and amount_in = ceil(net_in*1e6/(1e6-total_fee_rate)) via the exact-out path, and sets PoolState.status := 1 (Migrate). PROVEN EXACT ON CHAIN 2026-09-11."
+   ],
+   "buy_exact_out": [
+    "net_in    = ceil(quote_reserve * amount_out / (base_reserve - amount_out))",
+    "amount_in = ceil(net_in * 1e6 / (1e6 - total_fee_rate))   [SDK calculatePreFee: (net_in*1e6 + (1e6-rate) - 1) / (1e6-rate)]",
+    "total_fee = amount_in - net_in"
+   ],
+   "sell_exact_in": [
+    "gross_out = floor(amount_in * quote_reserve / (base_reserve + amount_in))",
+    "total_fee = ceil(gross_out * total_fee_rate / 1e6)",
+    "amount_out = gross_out - total_fee",
+    "real_base -= amount_in ; real_quote -= gross_out"
+   ],
+   "sell_exact_out": [
+    "gross_out = ceil(amount_out * 1e6 / (1e6 - total_fee_rate))   [calculatePreFee]",
+    "amount_in = ceil(base_reserve * gross_out / (quote_reserve - gross_out))",
+    "total_fee = gross_out - amount_out",
+    "requires real_quote >= gross_out"
+   ]
+  },
+  "rounding": "output amounts floor, input amounts ceil, fees ceil, fee split floor. Using k=base_reserve*quote_reserve and out = base_reserve - floor(k/(quote_reserve+net_in)) gives 164394373385756 on the reference trade \u2014 ONE UNIT TOO HIGH. The program uses out = floor(net_in*base_reserve/(quote_reserve+net_in)).",
+  "numeric_proof_buy": {
+   "signature": "2WoZdTwhysYt9NTfwfD9cMR1fJhL6Vv3rTJAwYU9PafbNWNfUfvvkarQHAD7tA4wRDbJrKGWHErqPjTG3eZshixo",
+   "slot": 445985156,
+   "block_time_utc": "2026-09-10T21:22:05Z",
+   "instruction": "buy_exact_in, discriminator faea0d7bd59c13ec, args amount_in=120286675, minimum_amount_out=128258386015722, share_fee_rate=0",
+   "pool_state": "N6NY6G59y8P3Ltv2ZHwwiLLoaWtPwAUwZSga2pMcczT (WOLF 33YWY5A6cHd6tyS6NrjhAAZfVKYNtS9qgYXg4Gmxeptx / SPYx XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W, base 6 dp, quote 8 dp)",
+   "rates": {
+    "trade_fee_rate": 2500,
+    "platform_fee_rate": 10000,
+    "creator_fee_rate": 0,
+    "share_fee_rate": 0,
+    "total_fee_rate": 12500
+   },
+   "state_from_TradeEvent": {
+    "virtual_base": 1073025605907025,
+    "virtual_quote": 393240329,
+    "real_base_before": 222232475216698,
+    "real_quote_before": 102716828,
+    "total_base_sell": 793100000000000
+   },
+   "steps": [
+    "base_reserve  = 1073025605907025 - 222232475216698 = 850793130690327",
+    "quote_reserve = 393240329 + 102716828 = 495957157",
+    "total_fee = ceil(120286675 * 12500 / 1000000) = ceil(1503583.4375) = 1503584",
+    "net_in = 120286675 - 1503584 = 118783091",
+    "amount_out = floor(118783091 * 850793130690327 / (495957157 + 118783091)) = floor(118783091*850793130690327/614740248) = 164394373385755",
+    "platform_fee = floor(1503584*10000/12500) = 1202867",
+    "share_fee = 0, creator_fee = 0",
+    "protocol_fee = 1503584 - 1202867 - 0 - 0 = 300717",
+    "real_base_after  = 222232475216698 + 164394373385755 = 386626848602453",
+    "real_quote_after = 102716828 + 118783091 = 221499919"
+   ],
+   "observed_from_chain": {
+    "amount_out": 164394373385755,
+    "protocol_fee": 300717,
+    "platform_fee": 1202867,
+    "creator_fee": 0,
+    "share_fee": 0,
+    "real_base_after": 386626848602453,
+    "real_quote_after": 221499919
+   },
+   "token_transfers_in_the_instruction": [
+    "TransferChecked 120286675 (8 dp) user_quote_token HQEXr7qWJmw8YwxxJBP6m4zbpfhuFcFcZbQM9BGWgMYq -> quote_vault GTTJMxhLaWsWVToMCckahSzMF9zCaBaKC8DJvw6VBY4G  [raw 0cd36d2b070000000008]",
+    "TransferChecked 164394373385755 (6 dp) base_vault 9stDPuZ3Zu8sYESv6xuq1jt1dVhaLaJFB38MRwZ2Mq8K -> user_base_token 8A6X2E42JzjrwT77zAiEtFCzTjjJm4UACU11mEZ9jRNz  [raw 0c1b8e3a0c8495000006]",
+    "TransferChecked 1202867 (8 dp) quote_vault -> platform_fee_vault F68CZpdXTVnQUMaRyuRFpfAddeVZgmtF3ickD7fBwW57  [raw 0cb35a12000000000008]",
+    "the 300717 protocol fee is NOT transferred \u2014 it stays in the quote_vault and is only accounted in PoolState.quote_protocol_fee"
+   ],
+   "result": "EXACT \u2014 every field reproduces to the lamport/unit."
+  },
+  "numeric_proof_sell": {
+   "signature": "3K68Sy4mojSABHy1ScJqVJBJ4tG864tEiUTYcmDmtv6GtVWEXXcB8SmjyMu9dNdngnEqX6viAvBawMHKECA96bhF",
+   "slot": 445869304,
+   "block_time_utc": "2026-09-10T11:10:25Z",
+   "instruction": "sell_exact_in, discriminator 9527de9bd37c981a, args amount_in=319726978670, minimum_amount_out=302182550, share_fee_rate=0",
+   "pool_state": "CZBS1A4dcXkF7z2npw4p81cZvCxWyuZxifn5dcof4gi2 (quote J8PSdNP3QewKq2Z1JJJFDMaqF7KcaiJhR7gbr5KZpump)",
+   "rates": {
+    "trade_fee_rate": 2500,
+    "platform_fee_rate": 10000,
+    "creator_fee_rate": 0,
+    "total_fee_rate": 12500
+   },
+   "state_from_TradeEvent": {
+    "virtual_base": 1073025605595478,
+    "virtual_quote": 404638688043,
+    "real_base_before": 448695833470482,
+    "real_quote_before": 290807361001,
+    "amount_in_after_t22_fee": 316529708883
+   },
+   "steps": [
+    "NOTE amount_in argument 319726978670 != TradeEvent.amount_in 316529708883: the base mint charges a 1% Token-2022 transfer fee on the way into the vault",
+    "base_reserve  = 1073025605595478 - 448695833470482 = 624329772124996",
+    "quote_reserve = 404638688043 + 290807361001 = 695446049044",
+    "gross_out = floor(316529708883 * 695446049044 / (624329772124996 + 316529708883)) = 352406369",
+    "total_fee = ceil(352406369 * 12500 / 1000000) = ceil(4405079.6125) = 4405080",
+    "amount_out = 352406369 - 4405080 = 348001289",
+    "platform_fee = floor(4405080*10000/12500) = 3524064",
+    "protocol_fee = 4405080 - 3524064 = 881016",
+    "real_base_after = 448695833470482 - 316529708883 = 448379303761599",
+    "real_quote_after = 290807361001 - 352406369 = 290454954632"
+   ],
+   "observed_from_chain": {
+    "amount_out": 348001289,
+    "protocol_fee": 881016,
+    "platform_fee": 3524064,
+    "real_base_after": 448379303761599,
+    "real_quote_after": 290454954632
+   },
+   "result": "EXACT"
+  },
+  "spot_price": "price(quote per base, raw units) = (virtual_quote + real_quote) / (virtual_base - real_base); multiply by 10**(base_decimals - quote_decimals) for human units. Source: raydium-sdk-V2 LaunchConstantProductCurve.getPoolPrice, and consistent with the reference trade.",
+  "graduation": "PoolState.status: 0=Fund, 1=Migrate (funding complete, awaiting migration), 2=Trade (migrated). Funding completes when real_base reaches total_base_sell / real_quote reaches total_quote_fund_raising. PoolState.migrate_type 0 = migrate_to_amm (OpenBook AMM 675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8), 1 = migrate_to_cpswap (CPMM CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C). getProgramAccounts on PoolState with status=2 and migrate_type=0 returns 586 pools.",
+  "numeric_proof_buy_exact_out": {
+   "signature": "t3GGVf6LMFkuX4ZAjZmLfVghq5tvLvc41yLrxZenrmvRTCAXZ1NhUbMbYSAarvUJMeifEAZznEek1UPKPZt8Gd4",
+   "slot": 359600900,
+   "block_time_utc": "2025-08-12T16:52:50Z",
+   "instruction": "buy_exact_out, discriminator 18d3742869039938, args amount_out=39712275077049, maximum_amount_in=1799999999, share_fee_rate=0",
+   "pool_state": "4xFmysn6Qq7UiYDT3CG9aQ5QDhVAiuBaBdh6d4mGJLc4 (WSOL-quoted, global_config 6s1xP3hpbAfFoNtUNF8mfHsjr2Bd97JxFJRWLbL6aHuX, platform_config 3bxPcEJHGWd1RUEHN7pTLxmmaHzESMpth4PA6p49siqu)",
+   "caveat": "This is an OLD build of the program (August 2025): the instruction carries only the 15 IDL accounts (no fee-vault remaining accounts) and its TradeEvent is 138 bytes with 12 u64 fields, no creator_fee and no exact_in. The event was emitted by self-CPI only; there is no `Program data:` log. See event_mechanics.legacy_trade_event.",
+   "rates": {
+    "trade_fee_rate": 2500,
+    "platform_fee_rate": 5000,
+    "creator_fee_rate": 0,
+    "share_fee_rate": 0,
+    "total_fee_rate": 7500
+   },
+   "state_from_TradeEvent": {
+    "virtual_base": 1073025605596382,
+    "virtual_quote": 30000852951,
+    "real_base_before": 124840785243979,
+    "real_quote_before": 3950000000
+   },
+   "steps": [
+    "base_reserve  = 1073025605596382 - 124840785243979 = 948184820352403",
+    "quote_reserve = 30000852951 + 3950000000 = 33950852951",
+    "net_in = ceil(33950852951 * 39712275077049 / (948184820352403 - 39712275077049)) = 1484101659",
+    "amount_in = ceil(1484101659 * 1000000 / (1000000 - 7500)) = ceil(1484101659*1e6/992500) = 1495316533",
+    "total_fee = 1495316533 - 1484101659 = 11214874",
+    "platform_fee = floor(11214874 * 5000 / 7500) = 7476582",
+    "protocol_fee = 11214874 - 7476582 = 3738292",
+    "real_quote_after = 3950000000 + 1484101659 = 5434101659",
+    "real_base_after  = 124840785243979 + 39712275077049 = 164553060321028"
+   ],
+   "observed_from_chain": {
+    "amount_in": 1495316533,
+    "platform_fee": 7476582,
+    "protocol_fee": 3738292,
+    "real_quote_after": 5434101659,
+    "real_base_after": 164553060321028
+   },
+   "raw_self_cpi_data_hex": "e445a52e51cb9a1dbddb7fd34ee661ee3abab646fd52cff25ca34e6c89b8b518f9ff8ebfa9ed9ec3a41a6273cf6a0b750078c5fb51d10200de740e3ee9cf0300d7af30fc060000004b6fa8c28a710000803770eb000000000407b5fea89500009bcfe5430100000035b8205900000000b9970c3c1e240000b40a390000000000661572000000000000000000000000000000",
+   "result": "EXACT"
+  },
+  "numeric_proof_sell_via_router": {
+   "signature": "468vgBXj9zocoFjywQf1Xe1Z3wrfK6RSwn2hsT6UxRqPRgH5P4Lw6ftnDTL6iLmWoMNKoWWXy3WKGoAcWCm1n9rD",
+   "slot": 445985162,
+   "block_time_utc": "2026-09-10T21:22:07Z",
+   "why_it_matters": "This is the target wallet's exit from the same WOLF/SPYx pool, 6 slots (2 seconds) after the buy. The LaunchLab instruction is NOT top-level: the top-level instruction is the target's own router GsaJ3CwKWKHFkN8cSzrzEQ48B4CumHNhjTgGnKVju3eU with discriminator 0c00000000000000 and 18 accounts, which CPIs sell_exact_in with the same 18 accounts. Any decoder must walk innerInstructions, not just the message's top level.",
+   "instruction": "sell_exact_in (inner), discriminator 9527de9bd37c981a, args amount_in=164394373385755, minimum_amount_out=0, share_fee_rate=0",
+   "pool_state": "N6NY6G59y8P3Ltv2ZHwwiLLoaWtPwAUwZSga2pMcczT",
+   "rates": {
+    "trade_fee_rate": 2500,
+    "platform_fee_rate": 10000,
+    "creator_fee_rate": 0,
+    "share_fee_rate": 0,
+    "total_fee_rate": 12500
+   },
+   "state_from_TradeEvent": {
+    "virtual_base": 1073025605907025,
+    "virtual_quote": 393240329,
+    "real_base_before": 420809132657905,
+    "real_quote_before": 253718096
+   },
+   "steps": [
+    "base_reserve  = 1073025605907025 - 420809132657905 = 652216473249120",
+    "quote_reserve = 393240329 + 253718096 = 646958425",
+    "gross_out = floor(164394373385755 * 646958425 / (652216473249120 + 164394373385755)) = 130241136",
+    "total_fee = ceil(130241136 * 12500 / 1000000) = ceil(1628014.2) = 1628015",
+    "amount_out = 130241136 - 1628015 = 128613121",
+    "platform_fee = floor(1628015*10000/12500) = 1302412",
+    "protocol_fee = 1628015 - 1302412 = 325603",
+    "real_base_after  = 420809132657905 - 164394373385755 = 256414759272150",
+    "real_quote_after = 253718096 - 130241136 = 123476960"
+   ],
+   "observed_from_chain": {
+    "amount_out": 128613121,
+    "protocol_fee": 325603,
+    "platform_fee": 1302412,
+    "real_base_after": 256414759272150,
+    "real_quote_after": 123476960
+   },
+   "round_trip": "the wallet paid 1.20286675 SPYx and received 1.28613121 SPYx for the identical 164,394,373.385755 WOLF, i.e. +6.92% gross in two seconds, after the 1.25% round-trip fee load.",
+   "result": "EXACT"
+  },
+  "numeric_proof_terminal_clamp": {
+   "status": "PROVEN EXACT - this item left not_established on 2026-09-11",
+   "signature": "7EeVJHfCCggzWnHAAkJSvrPYWGfxchMLfCNVXVfuuqjpynMcSVAweAgyhdtYsyGKvbSd3MbE4bdu73sBfC3V2za",
+   "slot": 446088161,
+   "pool_state": "DZ5U98trJiEVeKBqDr3GFYVr8JGBkxwZtiMQuWRihZd3",
+   "quote_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v (USDC, 6 dp)",
+   "base_mint": "82D6jv4NeRbeNXt6joxFTCUSdHFvwZrTJB3bGGmgy7ZM (6 dp)",
+   "platform_config": "FpKUW9vDSRPTByNu4MerR2SU4YPkJU9pLWQTnChGAW3h (fee_rate@104 = 10000, creator_fee_rate@720 = 5000)",
+   "global_config": "8gj14w8vkNZjJTPak6e96Uf1sY438WKheH4s5dHyxiRw (disc 95089ccaa0fcb0d9, trade_fee_rate@27 = 2500)",
+   "total_fee_rate": 17500,
+   "instruction": "top-level buy_exact_in, 18 accounts, args amount_in=101781170, minimum_amount_out=785169000000000, share_fee_rate=0",
+   "trade_event": {
+    "total_base_sell": 793100000000000,
+    "virtual_base": 1073025609049470,
+    "virtual_quote": 35295121,
+    "real_base_before": 0,
+    "real_quote_before": 0,
+    "real_base_after": 793100000000000,
+    "real_quote_after": 99999999,
+    "amount_in": 101781170,
+    "amount_out": 793100000000000,
+    "protocol_fee": 254453,
+    "platform_fee": 1017812,
+    "creator_fee": 508906,
+    "share_fee": 0,
+    "trade_direction": 0,
+    "pool_status": 1,
+    "exact_in": true
+   },
+   "unclamped_formula_gives": 793100001182018,
+   "unclamped_error_units": 1182018,
+   "clamped_path": {
+    "remainder": 793100000000000,
+    "net_in": 99999999,
+    "amount_in": 101781170,
+    "total_fee": 1781171,
+    "platform_fee": 1017812,
+    "creator_fee": 508906,
+    "protocol_fee": 254453
+   },
+   "verdict": "EXACT to the unit on every field",
+   "pool_state_crosscheck": {
+    "len": 429,
+    "disc": "f7ede3f5d7c3de46",
+    "total_base_sell@29": 793100000000000,
+    "real_base@53": 793100000000000,
+    "real_quote@61": 99999999,
+    "total_quote_fund_raising@69": 100000000,
+    "quote_protocol_fee@77": 254453,
+    "note": "the raise target was missed by ONE unit and the curve graduated anyway - completion is tested on the base side, not the quote side"
+   },
+   "corollary": "pool_status 0 -> 1 happens on exactly this trade and no other, so the clamp branch IS the graduation detector, readable from the event body at offset 137 (self-CPI) / 145 (Program data) with no account read"
+  }
+ },
+ "event_mechanics": {
+  "both_paths": "The program emits each event TWICE in the same instruction: (a) an Anchor self-CPI (`emit_cpi!`) \u2014 an inner instruction whose program is LaunchLab itself, with exactly one account (the event_authority PDA 2DPAtwB8L12vrMRExbLuyGnC7n2J5LNoZQSejeQGpwkr) and data = 8-byte CPI tag || 8-byte event discriminator || borsh body; and (b) a `sol_log_data` line (`emit!`) that shows up as `Program data: <base64>` with data = 8-byte event discriminator || borsh body (no CPI tag).",
+  "cpi_tag_hex": "e445a52e51cb9a1d",
+  "cpi_tag_derivation": "sha256(\"anchor:event\")[..8] = 1d9acb512ea545e4, byte-reversed = e445a52e51cb9a1d (Anchor's EVENT_IX_TAG serialized little-endian). Verified byte-for-byte on the inner instruction of 2WoZdTwhysYt9NTfwfD9cMR1fJhL6Vv3rTJAwYU9PafbNWNfUfvvkarQHAD7tA4wRDbJrKGWHErqPjTG3eZshixo",
+  "raw_example": {
+   "signature": "2WoZdTwhysYt9NTfwfD9cMR1fJhL6Vv3rTJAwYU9PafbNWNfUfvvkarQHAD7tA4wRDbJrKGWHErqPjTG3eZshixo",
+   "self_cpi_instruction_data_len": 155,
+   "self_cpi_first_16_bytes_hex": "e445a52e51cb9a1dbddb7fd34ee661ee",
+   "program_data_log_base64": "vdt/007mYe4FZ0U1wKQ+ASJECwYFLePmEJJ5wMofn5FbNB2+OtK7yAB4xftR0QIAUTITPunPAwAJX3AXAAAAADorvoceygAAnFUfBgAAAABVufiTol8BAA/SMw0AAAAA020rBwAAAAAbjjoMhJUAAK2WBAAAAAAAs1oSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB",
+   "program_data_log_len": 147,
+   "decoded": {
+    "pool_state": "N6NY6G59y8P3Ltv2ZHwwiLLoaWtPwAUwZSga2pMcczT",
+    "total_base_sell": 793100000000000,
+    "virtual_base": 1073025605907025,
+    "virtual_quote": 393240329,
+    "real_base_before": 222232475216698,
+    "real_quote_before": 102716828,
+    "real_base_after": 386626848602453,
+    "real_quote_after": 221499919,
+    "amount_in": 120286675,
+    "amount_out": 164394373385755,
+    "protocol_fee": 300717,
+    "platform_fee": 1202867,
+    "creator_fee": 0,
+    "share_fee": 0,
+    "trade_direction": 0,
+    "pool_status": 0,
+    "exact_in": true
+   }
+  },
+  "pool_create_raw_example": {
+   "signature": "xhjEYKJRKXXkE1LFWQhxDz39U3kU6yrgEe4seVzGsfcWKUmzeiqJ49AHK3SvAQaPhZXUmC1Jst2jVM4eqBwLT2J",
+   "program_data_log_base64": "l9fiCXahc64tf8mxnObZSvyB46Jf6avaQFe0H/B0ax6R4nbbMJcWGH0dEMebucbtWWKTOZlZfJ+WrqdA6cCMbbRjSrmvVVndcTKCcoxIgXi/ZgBS7oVIQI+dI1em2mjatH4FjJAEa2wGBgAAAGZhdWNhdAYAAABGQVVDQVQ2AAAAaHR0cHM6Ly9tZXRhZGF0YS5qN3RyYWNrZXIuaW8vbWV0YWRhdGEvRGpyZzhYakRxbC5qc29uAACAxqR+jQMAAHjF+1HRAgD6L6gAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "bytes": 234,
+   "decoded": {
+    "pool_state": "44cN2uf7hkkrByoDW5kLrox1Qu1CmrrT1LXtLTe5tQeb",
+    "creator": "9RPfjwNDGSyrKDKBefPacD6qgcN4dzXPf68m1DMhoxc4",
+    "config": "8csjxupsXZT6mg1nHSRTfypa8oHLmxGSqz6Vk3oC4wDu",
+    "mint": {
+     "decimals": 6,
+     "name": "faucat",
+     "symbol": "FAUCAT",
+     "uri": "https://metadata.j7tracker.io/metadata/Djrg8XjDql.json"
+    },
+    "curve": {
+     "variant": "Constant",
+     "supply": 1000000000000000,
+     "total_base_sell": 793100000000000,
+     "total_quote_fund_raising": 11022330,
+     "migrate_type": 1
+    },
+    "vesting": {
+     "total_locked_amount": 0,
+     "cliff_period": 0,
+     "unlock_period": 0
+    },
+    "amm_fee_on": 0
+   },
+   "variable_length_note": "PoolCreateEvent is NOT fixed size: MintParams.name/symbol/uri are borsh strings (u32 length prefix + bytes). Offsets 8/40/72 (pool_state/creator/config) and 104 (decimals) are fixed; everything after depends on the string lengths."
+  },
+  "trade_event_fixed_offsets": "TradeEvent is fixed size: 8 disc + 32 pool_state + 13 x u64 + 3 x u8 = 147 bytes in the log form, 155 bytes in the self-CPI form.",
+  "legacy_trade_event": {
+   "observed_on": "t3GGVf6LMFkuX4ZAjZmLfVghq5tvLvc41yLrxZenrmvRTCAXZ1NhUbMbYSAarvUJMeifEAZznEek1UPKPZt8Gd4 (slot 359600900, 2025-08-12)",
+   "size_bytes": 138,
+   "layout": "8 disc | 32 pool_state | 12 x u64 (total_base_sell, virtual_base, virtual_quote, real_base_before, real_quote_before, real_base_after, real_quote_after, amount_in, amount_out, protocol_fee, platform_fee, share_fee) | u8 trade_direction | u8 pool_status",
+   "difference_from_current": "the current 147-byte layout inserts creator_fee between platform_fee and share_fee and appends a bool exact_in",
+   "implication": "a TradeEvent decoder MUST branch on payload length (138 = legacy, 147 = current) or it will misread every field after platform_fee on historical data",
+   "also": "that build emitted the event by self-CPI only; there was no `Program data:` log line, so a log-only decoder sees nothing on pre-2026 LaunchLab trades"
+  }
+ },
+ "decoded_addresses": {
+  "reference_pool": {
+   "pool_state": "N6NY6G59y8P3Ltv2ZHwwiLLoaWtPwAUwZSga2pMcczT",
+   "space": 429,
+   "discriminator": "f7ede3f5d7c3de46",
+   "decoded": {
+    "epoch": 1032,
+    "auth_bump": 250,
+    "status": 0,
+    "base_decimals": 6,
+    "quote_decimals": 8,
+    "migrate_type": 1,
+    "supply": 1000000000000000,
+    "total_base_sell": 793100000000000,
+    "virtual_base": 1073025605907025,
+    "virtual_quote": 393240329,
+    "real_base": 9747984407584,
+    "real_quote": 3605307,
+    "total_quote_fund_raising": 1114149256,
+    "quote_protocol_fee": 17025494,
+    "platform_fee": 0,
+    "migrate_fee": 0,
+    "vesting_schedule": {
+     "total_locked_amount": 0,
+     "cliff_period": 0,
+     "unlock_period": 0,
+     "start_time": 0,
+     "allocated_share_amount": 0
+    },
+    "global_config": "B7ctMMdGvy46Am56myTtzfkNzt9kWZVTNGM2BWrJ9adg",
+    "platform_config": "4E876qZTE9FJMrBzgVtBrSrzz2TLivB5Y5QXPjB4gZL7",
+    "base_mint": "33YWY5A6cHd6tyS6NrjhAAZfVKYNtS9qgYXg4Gmxeptx",
+    "quote_mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+    "base_vault": "9stDPuZ3Zu8sYESv6xuq1jt1dVhaLaJFB38MRwZ2Mq8K",
+    "quote_vault": "GTTJMxhLaWsWVToMCckahSzMF9zCaBaKC8DJvw6VBY4G",
+    "creator": "4mFKwV91Tnjy9yEBN2RBu7BVfyGVaWHkYjSn3dnNcC1K",
+    "token_program_flag": 3,
+    "amm_creator_fee_on": 0,
+    "platform_vesting_share": 0
+   },
+   "note": "token_program_flag=3 means bit0 (base) and bit1 (quote) both set -> BOTH mints are Token-2022. Read at slot ~446061xxx, i.e. long after the reference trade, so real_base/real_quote differ from the trade's snapshot."
+  },
+  "spyx_global_config": {
+   "address": "B7ctMMdGvy46Am56myTtzfkNzt9kWZVTNGM2BWrJ9adg",
+   "space": 371,
+   "discriminator": "95089ccaa0fcb0d9",
+   "decoded": {
+    "epoch": 1021,
+    "curve_type": 0,
+    "index": 0,
+    "migrate_fee": 0,
+    "trade_fee_rate": 2500,
+    "max_share_fee_rate": 0,
+    "min_base_supply": 10000000,
+    "max_lock_rate": 999999,
+    "min_base_sell_rate": 1,
+    "min_base_migrate_rate": 150000,
+    "min_quote_fund_raising": 1,
+    "quote_mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+    "protocol_fee_owner": "rayvTLcCMDs7P5tgpuoNA6ZYeLERegeCphdqLSgdKms",
+    "migrate_fee_owner": "rayHQtJKrtvqUs3HnhDW9RKubHRbu87eESKEYD5xosa",
+    "migrate_to_amm_wallet": "RAYzrepoBdjSFg7MZj2vy4XBSv2azKRXC72ztUMZMJB",
+    "migrate_to_cpswap_wallet": "RAYpQbFNq9i3mu6cKpTKKRwwHFDeK5AuZz8xvxUrCgw"
+   }
+  },
+  "wsol_global_config": {
+   "address": "6s1xP3hpbAfFoNtUNF8mfHsjr2Bd97JxFJRWLbL6aHuX",
+   "curve_type": 0,
+   "index": 0,
+   "trade_fee_rate": 2500,
+   "max_share_fee_rate": 10000,
+   "min_quote_fund_raising": 24000000000,
+   "quote_mint": "So11111111111111111111111111111111111111112"
+  },
+  "usdc_global_config": {
+   "address": "8gj14w8vkNZjJTPak6e96Uf1sY438WKheH4s5dHyxiRw",
+   "quote_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+   "trade_fee_rate": 2500,
+   "max_share_fee_rate": 0
+  },
+  "global_config_census": {
+   "total": 509,
+   "all_curve_type_0": true,
+   "all_trade_fee_rate_2500": true,
+   "all_migrate_fee_0": true,
+   "max_share_fee_rate_10000_count": 3,
+   "method": "getProgramAccounts(LanMV..., memcmp offset 0 = 95089ccaa0fcb0d9) at slot ~446061xxx"
+  },
+  "stonkfun_platform_config": {
+   "address": "4E876qZTE9FJMrBzgVtBrSrzz2TLivB5Y5QXPjB4gZL7",
+   "space": 944,
+   "discriminator": "a04e8000f853e6a0",
+   "decoded": {
+    "epoch": 1028,
+    "platform_fee_wallet": "5CEbueQnq1Ym2uSSx2xXds3jQAqT1BDnkA59RZobSPAG",
+    "platform_nft_wallet": "5CEbueQnq1Ym2uSSx2xXds3jQAqT1BDnkA59RZobSPAG",
+    "platform_scale": 1000000,
+    "creator_scale": 0,
+    "burn_scale": 0,
+    "fee_rate": 10000,
+    "name": "StonkFun",
+    "web": "https://www.stonkfun.xyz",
+    "img": "https://www.stonkfun.xyz/stonkfun-logo.png",
+    "cpswap_config": "CRRS5ieQmBrZjWhcj99JuGrT5tyuWDaGAXLXLFjbAtjQ",
+    "creator_fee_rate": 0,
+    "transfer_fee_extension_auth": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+    "platform_vesting_wallet": "5CEbueQnq1Ym2uSSx2xXds3jQAqT1BDnkA59RZobSPAG",
+    "platform_vesting_scale": 0,
+    "platform_cp_creator": "5CEbueQnq1Ym2uSSx2xXds3jQAqT1BDnkA59RZobSPAG",
+    "restrict_global_config": 0,
+    "restrict_curve_param": 1,
+    "curve_rule_manager": "2pMi1Sr8vnAR2GPKMHJsmgFY8Hc4cUVbmG5ARxLsRrvp"
+   }
+  },
+  "platform_config_census": {
+   "total": 2216,
+   "method": "getProgramAccounts memcmp offset 0 = a04e8000f853e6a0"
+  },
+  "vesting_record_census": {
+   "total": 486,
+   "example": "12SYdPQhKakJXXpkppAccYJGxhk2r17paQjcHAcku2KZ",
+   "space": 160,
+   "decoded": {
+    "pool": "7H6Hx67YXMajEYC76xYWFMbn3BwfQAqtDuhCvNJrHzEh",
+    "beneficiary": "memoop2jDCkMJ5tavCtgNnwJLPtCL5ncxHWHRmnBSsy",
+    "claimed_amount": 300000000000000,
+    "token_share_amount": 300000000000000
+   }
+  },
+  "platform_allow_config_census": {
+   "total": 23,
+   "example": "2Dr3ZM58AgP4GtvmtE9CuZjcu5eRPDZ6A4TR3Rk46MYy",
+   "space": 137,
+   "decoded": {
+    "bump": 253,
+    "platform_config": "BikzJJqwtaxk6gVBXXreM1tJXURNqSKX8fp2yrrqSThU",
+    "global_config": "8PHdFQth26KUuJF97SjYb92PzdvYfm4ZAsefrciKu548"
+   }
+  },
+  "platform_curve_rule_census": {
+   "total": 905
+  }
+ },
+ "worked_argument_decodes": [
+  {
+   "instruction": "create_config",
+   "signature": "4hqJuEciwS5vSgp7sBvaKxzX2D72B81zCJbcZF8HLvBNxy8G2fRTjrh7J4B7rszzBpW4h9AeBfXCuqWoPhhV9bFR",
+   "data_hex": "c9cff3724b6f2fbd0000000000000000000000c409000000000000",
+   "decoded": {
+    "curve_type@8": 0,
+    "index@9": 0,
+    "migrate_fee@11": 0,
+    "trade_fee_rate@19": 2500
+   },
+   "note": "confirms the argument offsets: u8 then u16 then two u64, with no padding. The new GlobalConfig is 3vxoWRyJmGyTSxXccfgVReWfPoR7WqfPkVM1dh3nhrFu, quote mint 8RVBk8vxLiUHueLUW1f4izFVqN3nWippLhkohKg6EGkS. Signer / config owner: RayUzntHM1dWZJyCnkQjHusUGhYyi6gpNf7t8srtty2."
+  },
+  {
+   "instruction": "update_config",
+   "signature": "4hqJuEciwS5vSgp7sBvaKxzX2D72B81zCJbcZF8HLvBNxy8G2fRTjrh7J4B7rszzBpW4h9AeBfXCuqWoPhhV9bFR",
+   "data_hex": "1d9efcbf0a53db63060000000000000000",
+   "decoded": {
+    "param@8": 6,
+    "value@9": 0
+   },
+   "note": "17-byte instruction: u8 param selector then u64 value. Which field index 6 selects is not established. Signer RayUzntHM1dWZJyCnkQjHusUGhYyi6gpNf7t8srtty2 \u2014 the global-config owner."
+  },
+  {
+   "instruction": "create_platform_config",
+   "signature": "67d2CG8kir4y9z2RCaSWzZMUKVCu6g5YD1rraGn3XzbJ7GmMGwVv7JUSCJd4CW8zZKXstHAR5hoQNW5FhsMPzQ7f",
+   "data_hex": "b05ac4affd71dc14000000000000000040420f0000000000000000000000000010270000000000000600000053746f7865731100000068747470733a2f2f73746f7865732e696f2400000068747470733a2f2f73746f7865732e696f2f6170692f746f6b656e2f6c6f676f2e706e6788130000000000000000000000000000",
+   "decoded": {
+    "migrate_nft_info.platform_scale": 0,
+    "migrate_nft_info.creator_scale": 1000000,
+    "migrate_nft_info.burn_scale": 0,
+    "fee_rate": 10000,
+    "name": "Stoxes",
+    "web": "https://stoxes.io",
+    "img": "https://stoxes.io/api/token/logo.png",
+    "creator_fee_rate": 5000,
+    "platform_vesting_scale": 0
+   },
+   "note": "PlatformParams is borsh: three u64, a u64 fee_rate, then three length-prefixed strings, then two u64. The created PlatformConfig is 16QT4AWxbvxPBZhp1VE6ieb4uWmPPzFsH5NQnEZXrXP with platform_admin FLfF4qDgAMHcu8SkM8P7eqFAx9e4onC8tTUEmitpKmv6."
+  },
+  {
+   "instruction": "update_platform_config",
+   "signature": "3wLqSjDSUdXV3qiSXE6f5V76wVemSXfmKNMQUh51QnmUP5NeJVXdFDhwRwP85fKw87VvxjNvQv3qtACZ6RfRnvpe",
+   "data_hex": "c33c4c81922d438f0b935a1bb8294b99d9fb6ed92164d428456cb35866d8064579e1a7f6ef2c541f2a",
+   "decoded": {
+    "variant@8": 11,
+    "variant_name": "PlatformCPCreator",
+    "payload@9": "AvCdBRpJGHJYUQMJJ7VJnpGBbqHLdgjddpYuQJCfiazu"
+   },
+   "verification": "The payload pubkey equals PlatformConfig(5PEhgBN4QZwfXszABLMCRiDbHRjn7T1LQU7nM1xWCWwu, name 'Phantom').platform_cp_creator read at offset 800. This confirms the PlatformConfigParam variant indices are the IDL's declaration order: 0 FeeWallet, 1 NFTWallet, 2 MigrateNftInfo, 3 FeeRate, 4 Name, 5 Web, 6 Img, 7 CpSwapConfig, 8 AllInfo, 9 VestingWallet, 10 PlatformVestingScale, 11 PlatformCPCreator, 12 RestrictGlobalConfig, 13 RestrictCurveParam, 14 CurveRuleManager."
+  },
+  {
+   "instruction": "create_vesting_account",
+   "signature": "37vSqC97goGKGRVFTUgW65H4yMFdfKPx14unMFHXxj8RYWGfbTZmCSsqAcNWVuvNB9e8ZRtvgFa62kpMeJWyA3Nx",
+   "data_hex": "81b2020dd9ace6da0040e59c30120000",
+   "decoded": {
+    "share_amount@8": 20000000000000
+   }
+  },
+  {
+   "instruction": "initialize_with_token_2022",
+   "signature": "xhjEYKJRKXXkE1LFWQhxDz39U3kU6yrgEe4seVzGsfcWKUmzeiqJ49AHK3SvAQaPhZXUmC1Jst2jVM4eqBwLT2J",
+   "data_len": 149,
+   "decoded": {
+    "base_mint_param": {
+     "decimals": 6,
+     "name": "faucat",
+     "symbol": "FAUCAT",
+     "uri": "https://metadata.j7tracker.io/metadata/Djrg8XjDql.json"
+    },
+    "curve_param": {
+     "variant": 0,
+     "variant_name": "Constant",
+     "supply": 1000000000000000,
+     "total_base_sell": 793100000000000,
+     "total_quote_fund_raising": 11022330,
+     "migrate_type": 1
+    },
+    "vesting_param": {
+     "total_locked_amount": 0,
+     "cliff_period": 0,
+     "unlock_period": 0
+    },
+    "amm_fee_on": 0,
+    "transfer_fee_extension_param": null
+   },
+   "note": "borsh order on the wire: MintParams{u8 decimals, string name, string symbol, string uri} | CurveParams{u8 variant, then the variant struct} | VestingParams{3 x u64} | AmmCreatorFeeOn{u8} | Option<TransferFeeExtensionParams>{u8 tag, then u16 transfer_fee_basis_points + u64 maximum_fee if the tag is 1}. This particular call has tag 0 and then 10 trailing zero bytes (149 bytes total vs the 139 borsh needs) - the client always allocates the option payload; Anchor ignores the trailing bytes."
+  },
+  {
+   "instruction": "initialize_with_token_2022 (Option present)",
+   "signature": "vNpj6Jd3uogyC5txkj6v4M795W6XpWEPm6RpySCTKaszK8GgVBMpgZ8YAVVeNdTgPqBhJJmPgM1JFCYGdZH63VU",
+   "data_len": 166,
+   "data_hex": "25be7ede2c9aab1106070000004e415344414e51070000004e415344414e514500000068747470733a2f2f676174657761792e697279732e78797a2f364a6552557166683632686a56474635516a68367a374d3466787057506f336b53483443543246504a645746000080c6a47e8d03000078c5fb51d10200c38d6d260100000001000000000000000000000000000000000000000000000000000164000080c6a47e8d0300",
+   "decoded": {
+    "base_mint_param": {
+     "decimals": 6,
+     "name": "NASDANQ",
+     "symbol": "NASDANQ",
+     "uri": "https://gateway.irys.xyz/6JeRUqfh62hjVGF5Qjh6z7M4fxpWPo3kSH4CT2FPJdWF"
+    },
+    "curve_param": {
+     "variant": 0,
+     "supply": 1000000000000000,
+     "total_base_sell": 793100000000000,
+     "total_quote_fund_raising": 4939845059,
+     "migrate_type": 1
+    },
+    "vesting_param": {
+     "total_locked_amount": 0,
+     "cliff_period": 0,
+     "unlock_period": 0
+    },
+    "amm_fee_on": 0,
+    "transfer_fee_extension_param": {
+     "tag": 1,
+     "transfer_fee_basis_points": 100,
+     "maximum_fee": 1000000000000000
+    }
+   },
+   "note": "PROVES the Option encoding and the TransferFeeExtensionParams layout (u16 then u64). 100 bps = the 1% Token-2022 transfer fee that shows up as the gap between the sell_exact_in argument and TradeEvent.amount_in."
+  }
+ ],
+ "migrate_to_cpswap_remaining": {
+  "intro": "The on-chain call carries 38 accounts against the IDL's 28. The 10 extra are forwarded to the CPMM `initialize` CPI and to the Raydium lock program's `lock_cp_liquidity` CPI. Identified from the inner instructions of signature 6rR2r2vpG11JP7TnCBixnNDLzEPRtUBM69kGJEMGpQxAxX3QBKqGDm9efiUHZga7DT88tdnfpvn71TY9DjajNYg and from each account's owner.",
+  "rows": [
+   {
+    "index": 28,
+    "address": "5CEbueQnq1Ym2uSSx2xXds3jQAqT1BDnkA59RZobSPAG",
+    "role": "PlatformConfig.platform_cp_creator \u2014 passed as the CPMM pool creator and as the lock fee-NFT owner"
+   },
+   {
+    "index": 29,
+    "address": "5DnQSqmdVRuksERqKMqHS4EdSfTRWUGAmCDqwjEtFwuH",
+    "role": "lock fee-NFT mint (SPL mint, 82 bytes; InitializeMint2 / MintTo / SetAuthority observed on it in this tx)"
+   },
+   {
+    "index": 30,
+    "address": "4oUL4BGpyBLJizDesJvBUzwi4WW34opJNa1ab9kKqvVT",
+    "role": "lock fee-NFT token account (165-byte SPL token account, created via the ATA program for owner 5CEbue...)"
+   },
+   {
+    "index": 31,
+    "address": "4EHYgM1eXN4SMBghG2nfTb2icahq9HYkVzHt5gsFa2h9",
+    "role": "locked-liquidity state account owned by LockrWmn6K5twhz3y9w1dQERbmgSaRkfnTeTKbpofwE, 256 bytes, discriminator 190aeec5cfea4916"
+   },
+   {
+    "index": 32,
+    "address": "GMqsQZPpjsgaJVnjrTgF57xm3k6K6XMmGZ9at46RD19o",
+    "role": "Metaplex metadata account for the fee NFT, owned by metaqbxx..., 607 bytes"
+   },
+   {
+    "index": 33,
+    "address": "J5gwa4gSD8oZ85XLEKp9runjbBod71GC5t1QB8jfoVTu",
+    "role": "not established \u2014 a 0-byte system-owned account; it is not touched by any inner instruction in this transaction"
+   },
+   {
+    "index": 34,
+    "address": "7NrevmQXcRTRGsgruwTCwWkn9qwA29rXcMwfenWunHP",
+    "role": "CPMM-owned account (CPMMoo8L..., 280 bytes, discriminator e0531c4f0afda11c) passed into the CPMM initialize CPI at its index 15; exact CPMM field name not established"
+   },
+   {
+    "index": 35,
+    "address": "5CEbueQnq1Ym2uSSx2xXds3jQAqT1BDnkA59RZobSPAG",
+    "role": "the platform cp creator again (second occurrence)"
+   },
+   {
+    "index": 36,
+    "address": "5qgKS6wHArrnxe6UrUefiGQB79tgKAatBAHNmStXXWQW",
+    "role": "not established \u2014 the account does not exist on chain; passed into the CPMM initialize CPI as a trailing (optional) account"
+   },
+   {
+    "index": 37,
+    "address": "BJUmYe7y5FCdzw12HRRHLhdhG7KjZjS1JLWGtnxhjQGH",
+    "role": "not established \u2014 the account does not exist on chain; passed into the CPMM initialize CPI as a trailing (optional) account"
+   }
+  ]
+ },
+ "method": [
+  "Program and ProgramData accounts read with getAccountInfo (base64), ProgramData header sliced 0..45; deploy slot converted with getBlockTime.",
+  "On-chain Anchor IDL located by deriving base = find_program_address([], program_id) then Pubkey::create_with_seed(base,'anchor:idl',program_id), read with getAccountInfo and zlib-inflated from byte 44.",
+  "Every discriminator in the IDL re-hashed locally: sha256('global:<name>')[..8] for instructions, sha256('account:<Name>')[..8] for accounts, sha256('event:<Name>')[..8] for events. All 27 + 6 + 4 match.",
+  "Account layouts derived from the IDL type table by summing borsh field sizes, then validated against live accounts: PoolState 429 bytes == on-chain space of N6NY6G59y8P3Ltv2ZHwwiLLoaWtPwAUwZSga2pMcczT, GlobalConfig 371 == B7ctMMdGvy46Am56myTtzfkNzt9kWZVTNGM2BWrJ9adg, PlatformConfig 944 == 4E876qZTE9FJMrBzgVtBrSrzz2TLivB5Y5QXPjB4gZL7, VestingRecord 160 == 12SYdPQhKakJXXpkppAccYJGxhk2r17paQjcHAcku2KZ, PlatformAllowConfig 137 == 2Dr3ZM58AgP4GtvmtE9CuZjcu5eRPDZ6A4TR3Rk46MYy. Field values decoded at the computed offsets are self-consistent (e.g. PoolState.base_vault/quote_vault at 269/301 equal the PDA-derived vaults and the accounts actually used in the trade).",
+  "Every PDA re-derived locally with a from-scratch find_program_address (sha256 + ed25519 on-curve check) and compared against the addresses that appear in the real transactions.",
+  "Instruction examples found by pulling getSignaturesForAddress for the program and for the config/fee/migration wallets and PDAs, fetching each transaction, and matching the first 8 bytes of every top-level and inner LaunchLab instruction against the IDL discriminator table. Roughly 7,000 transactions were scanned across seven passes: recent program traffic, the oldest and newest signatures of 110+ PlatformConfig accounts, the protocol/migrate fee owners, the two migration wallets, the curve-rule manager, the two fee-vault authority PDAs, VestingRecord accounts, and the complete signature histories of eight pools (including one known to contain a buy_exact_out). 22 of the 27 instructions were caught this way.",
+  "Curve and fee arithmetic verified by recomputing the trade from the pre-trade state carried in the TradeEvent and comparing every output field to the event, and by comparing the three SPL/Token-2022 TransferChecked amounts in the instruction's inner instructions.",
+  "Cross-checked against raydium-io/raydium-sdk-V2 src/raydium/launchpad/curve/{curve.ts,constantProductCurve.ts} for the fee ordering and rounding; the on-chain numbers, not the SDK, are the evidence.",
+  "Two dedicated sweeps looked only for the exact-out discriminators 18d3742869039938 and 5fc8472208090ba6: 1,325 of the most recent program transactions (0 hits) and 1,574 transactions spanning the whole life of eight pools (1 buy_exact_out hit, 0 sell_exact_out). Exact-out is effectively absent from current LaunchLab flow."
+ ],
+ "not_established": [
+  "sell_exact_out (5fc8472208090ba6): no mainnet occurrence found in ~7,000 scanned LaunchLab transactions across five passes. Its argument order, account list and formula come from the on-chain IDL and the Raydium SDK; the exact-out sell formula in section 5 is UNPROVEN on chain. (buy_exact_out IS proven \u2014 see numeric_proof_buy_exact_out.)",
+  "The buy_exact_out example we could find is from August 2025 and carries only the 15 IDL accounts. Whether today's build appends the same three fee-vault remaining accounts to buy_exact_out / sell_exact_out as it does to buy_exact_in / sell_exact_in is inferred, not observed.",
+  "When the fee-vault remaining accounts were introduced is not pinned down: a buy at slot 359600900 (2025-08-12) had 15 accounts and no platform-fee transfer, while buys at slot 445983663+ (2026-09-10) have 18 and transfer the platform fee out. The exact upgrade that changed it was not identified; only the most recent deploy (slot 443733445) was dated.",
+  "collect_migrate_fee (ffba96dfeb76c9ba): no mainnet occurrence found; consistent with GlobalConfig.migrate_fee = 0 on all 509 configs, which would make the instruction a no-op.",
+  "The StonkFun platform_admin pubkey is not established: PlatformConfig is PDA['platform_config', platform_admin] and we did not find the create_platform_config transaction for 4E876qZTE9FJMrBzgVtBrSrzz2TLivB5Y5QXPjB4gZL7 (the create_platform_config example we do have, 67d2CG8kir4y9z2RCaSWzZMUKVCu6g5YD1rraGn3XzbJ7GmMGwVv7JUSCJd4CW8zZKXstHAR5hoQNW5FhsMPzQ7f, is a different platform).",
+  "The share-fee recipient account: with share_fee_rate = 0 on every trade we inspected, no share-fee token account appears in the account list. Where in the remaining-account list it goes when share_fee_rate > 0 is not established.",
+  "Three of the ten extra accounts on migrate_to_cpswap (indices 33, 36, 37 in the example) could not be identified: one is a 0-byte system account never touched, two do not exist on chain.",
+  "The Fixed (curve_type 1) and Linear (curve_type 2) curve formulas: no mainnet GlobalConfig uses them (509/509 are curve_type 0), so nothing about them was verified on chain. The IDL shows FixedCurve{supply,total_quote_fund_raising,migrate_type} and LinearCurve{supply,total_quote_fund_raising,migrate_type}; the arithmetic is in the SDK only.",
+  "The Anchor IDL account discriminator 184662bf3a907b9e could not be reproduced from any sha256('account:...') / sha256('anchor:...') preimage we tried; it is Anchor's hard-coded IdlAccount tag and is reported as an observed constant.",
+  "Whether the deployed binary at slot 443733445 is exactly the build the on-chain IDL describes was not proven by disassembly. It is however consistent: the IDL's 27 instructions all appear with matching discriminators, and the three trade instructions' extra fee-vault accounts (absent from the IDL) show the binary is at least as new as the IDL.",
+  "PoolState.epoch / GlobalConfig.epoch / PlatformConfig.epoch: values observed (1032, 1021, 1028) are close to the current Solana epoch, but the write semantics (set on every mutation vs on creation) were not established.",
+  "close_platform_allow_config (52cd24d81006f0d7), close_platform_curve_rule (c272522d8858a99f), remove_platform_curve_rule (ec4d9a8a20917fdb): no mainnet occurrence found in the scans; their account lists come from the on-chain IDL only.",
+  "PlatformConfigParam: only variant 11 (PlatformCPCreator) was observed on chain, and it confirmed the variant indices follow the IDL declaration order. The borsh encoding of the string-carrying variants (Name/Web/Img) and of the AllInfo/MigrateNftInfo struct variants was not observed.",
+  "update_config param selector: the one example uses param=6, value=0, and we could not determine which GlobalConfig field index 6 addresses.",
+  "The FREQUENCY of the terminal clamp branch. Proven exact on one graduating trade; 0 of 902 legs in the independent 2026-09-11 window R took it. Its rate per unit time is not established."
+ ],
+ "instruction_example_coverage": {
+  "with_mainnet_example": [
+   "buy_exact_in",
+   "buy_exact_out",
+   "claim_creator_fee",
+   "claim_platform_fee",
+   "claim_platform_fee_from_vault",
+   "claim_vested_token",
+   "collect_fee",
+   "create_config",
+   "create_platform_allow_config",
+   "create_platform_config",
+   "create_platform_curve_rule",
+   "create_platform_vesting_account",
+   "create_vesting_account",
+   "initialize",
+   "initialize_v2",
+   "initialize_with_token_2022",
+   "migrate_to_amm",
+   "migrate_to_cpswap",
+   "sell_exact_in",
+   "update_config",
+   "update_platform_config",
+   "update_platform_curve_rule"
+  ],
+  "without_mainnet_example": [
+   "close_platform_allow_config",
+   "close_platform_curve_rule",
+   "collect_migrate_fee",
+   "remove_platform_curve_rule",
+   "sell_exact_out"
+  ],
+  "count": "22/27"
+ }
+}

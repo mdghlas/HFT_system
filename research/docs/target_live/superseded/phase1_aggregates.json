@@ -1,0 +1,298 @@
+{
+ "n": 200,
+ "ours": 197,
+ "foreign": 3,
+ "landed": 81,
+ "failed": 116,
+ "routes": {
+  "router_0x0c_sell_meteora": 41,
+  "router_0x12_sell_cpmm": 35,
+  "router_0x1f_sell_curve_usdc": 34,
+  "router_0x07_sell_curve_sol": 30,
+  "router_0x1c_buy_after_trigger": 20,
+  "direct_pump_buy_exact_sol_in": 15,
+  "router_0x09_sell_amm": 9,
+  "direct_pump_buy_exact_quote_in_v2": 8,
+  "third_party_references_wallet": 3,
+  "direct_meteora_BuyExactIn": 2,
+  "router_0x0e_buy_curve_sol": 1,
+  "direct_cpmm_SwapBaseInput": 1,
+  "bundle_fee_carrier": 1
+ },
+ "routes_landed": {
+  "router_0x0c_sell_meteora": 17,
+  "router_0x12_sell_cpmm": 16,
+  "router_0x07_sell_curve_sol": 15,
+  "router_0x1f_sell_curve_usdc": 15,
+  "direct_pump_buy_exact_quote_in_v2": 5,
+  "direct_pump_buy_exact_sol_in": 4,
+  "router_0x09_sell_amm": 4,
+  "direct_meteora_BuyExactIn": 2,
+  "router_0x0e_buy_curve_sol": 1,
+  "direct_cpmm_SwapBaseInput": 1,
+  "bundle_fee_carrier": 1
+ },
+ "routes_failed": {
+  "router_0x0c_sell_meteora": 24,
+  "router_0x1c_buy_after_trigger": 20,
+  "router_0x12_sell_cpmm": 19,
+  "router_0x1f_sell_curve_usdc": 19,
+  "router_0x07_sell_curve_sol": 15,
+  "direct_pump_buy_exact_sol_in": 11,
+  "router_0x09_sell_amm": 5,
+  "direct_pump_buy_exact_quote_in_v2": 3
+ },
+ "fee_ok": 197,
+ "fee_bad": 0,
+ "fee_untestable": 0,
+ "fee_ok_landed": 81,
+ "fee_ok_failed": 116,
+ "mismatch": [],
+ "tips_n": {
+  "node1": 146,
+  "J4cL8c22": 10,
+  "helius_sender": 9,
+  "nozomi": 8,
+  "jito": 7,
+  "LandXXx": 7,
+  "bloom": 2,
+  "DiTm": 1,
+  "ste11": 1,
+  "Sp1x": 1
+ },
+ "tips_lamports": {
+  "node1": 62200000,
+  "jito": 59959200,
+  "bloom": 36100000,
+  "DiTm": 11000000,
+  "nozomi": 3300000,
+  "J4cL8c22": 2200000,
+  "helius_sender": 1500000
+ },
+ "tip_values": {
+  "1000000": 170,
+  "1100000": 11,
+  "110000": 6,
+  "1500000": 1,
+  "35000000": 1,
+  "59299200": 1,
+  "11000000": 1,
+  "3300000": 1
+ },
+ "unlabeled": {},
+ "signal_ids": {
+  "12531": 28,
+  "2383": 17,
+  "8268": 17,
+  "2909": 14,
+  "12474": 11,
+  "2890": 11,
+  "7081": 10,
+  "14109": 10,
+  "12537": 10,
+  "4558": 10,
+  "10990": 9,
+  "12561": 9,
+  "3803": 9,
+  "12542": 6,
+  "12075": 6,
+  "9939": 4,
+  "8976": 3,
+  "3171": 3,
+  "7060": 2,
+  "1056": 1,
+  "12546": 1,
+  "5573": 1,
+  "12493": 1,
+  "4681": 1,
+  "2943": 1,
+  "4127": 1
+ },
+ "triggers": {
+  "JDFDma1TMb1tWNFY1pruwCsHBybMdzwxveythZB2dcaG": 10,
+  "VJSDW6S74YXR4rRR9P4xwhMvLZJQMhrUb8XMFirUsy1": 10
+ },
+ "nonce_use": {
+  "engineA_direct": 13,
+  "engineB_direct_0x0e": 6,
+  "sells": 1
+ },
+ "tail_len": {
+  "5": 149,
+  "7": 47
+ },
+ "cu_limits": {
+  "150000": 52,
+  "250000": 43,
+  "100000": 36,
+  "160000": 29,
+  "351498": 11,
+  "500000": 8,
+  "200000": 2,
+  "97290": 2,
+  "73702": 1,
+  "63797": 1,
+  "153011": 1,
+  "100990": 1,
+  "46400": 1,
+  "78208": 1,
+  "169625": 1,
+  "56701": 1,
+  "153115": 1,
+  "304": 1,
+  "91795": 1,
+  "98377": 1,
+  "141054": 1,
+  "168670": 1
+ },
+ "venues": {
+  "pump_curve|sell": 64,
+  "pump_curve|buy": 44,
+  "meteora_LanMV9|sell": 41,
+  "raydium_cpmm|sell": 35,
+  "pump_amm|sell": 9,
+  "meteora_LanMV9|buy": 2,
+  "raydium_cpmm|?": 1
+ },
+ "sizes": {
+  "direct_pump_buy_exact_sol_in|SOL|1.2": 10,
+  "router_0x1c_buy_after_trigger|SOL|20.0": 10,
+  "router_0x1c_buy_after_trigger|SOL|4.0": 10,
+  "direct_pump_buy_exact_sol_in|SOL|4.5": 3,
+  "direct_pump_buy_exact_quote_in_v2|USDC|217956.0695": 1,
+  "direct_pump_buy_exact_sol_in|SOL|20.0": 1,
+  "direct_pump_buy_exact_quote_in_v2|USDC|22052302.6656": 1,
+  "router_0x0e_buy_curve_sol|SOL|1.8": 1,
+  "direct_pump_buy_exact_quote_in_v2|USDC|3727.4418": 1,
+  "direct_pump_buy_exact_quote_in_v2|USDC|1560.3245": 1,
+  "direct_pump_buy_exact_quote_in_v2|USDC|84802.4467": 1,
+  "direct_pump_buy_exact_quote_in_v2|USDC|3467.3878": 1,
+  "direct_pump_buy_exact_sol_in|SOL|4.0": 1,
+  "direct_pump_buy_exact_quote_in_v2|USDC|110839.894": 1,
+  "direct_pump_buy_exact_quote_in_v2|USDC|55743.2425": 1
+ },
+ "sig2trig": {
+  "12474": [
+   "JDFDma1TMb1tWNFY1pruwCsHBybMdzwxveythZB2dcaG"
+  ],
+  "8268": [
+   "VJSDW6S74YXR4rRR9P4xwhMvLZJQMhrUb8XMFirUsy1"
+  ]
+ },
+ "cost": {
+  "router_0x07_sell_curve_sol|failed": {
+   "n": 15,
+   "fee": 75000,
+   "prio": 0,
+   "tip": 15000000
+  },
+  "router_0x07_sell_curve_sol|landed": {
+   "n": 15,
+   "fee": 245000,
+   "prio": 170000,
+   "tip": 15500000
+  },
+  "direct_pump_buy_exact_quote_in_v2|failed": {
+   "n": 3,
+   "fee": 7351623,
+   "prio": 7336623,
+   "tip": 3300000
+  },
+  "direct_pump_buy_exact_sol_in|landed": {
+   "n": 4,
+   "fee": 71026885,
+   "prio": 71006885,
+   "tip": 36100000
+  },
+  "router_0x0c_sell_meteora|landed": {
+   "n": 17,
+   "fee": 85000,
+   "prio": 0,
+   "tip": 15220000
+  },
+  "router_0x0c_sell_meteora|failed": {
+   "n": 24,
+   "fee": 120000,
+   "prio": 0,
+   "tip": 24000000
+  },
+  "direct_meteora_BuyExactIn|landed": {
+   "n": 2,
+   "fee": 4266007,
+   "prio": 4256007,
+   "tip": 2200000
+  },
+  "router_0x12_sell_cpmm|failed": {
+   "n": 19,
+   "fee": 95000,
+   "prio": 0,
+   "tip": 19000000
+  },
+  "router_0x12_sell_cpmm|landed": {
+   "n": 16,
+   "fee": 80000,
+   "prio": 0,
+   "tip": 15110000
+  },
+  "router_0x1c_buy_after_trigger|failed": {
+   "n": 20,
+   "fee": 5454210,
+   "prio": 5354210,
+   "tip": 20000000
+  },
+  "direct_pump_buy_exact_quote_in_v2|landed": {
+   "n": 5,
+   "fee": 62435670,
+   "prio": 62410670,
+   "tip": 5500000
+  },
+  "router_0x0e_buy_curve_sol|landed": {
+   "n": 1,
+   "fee": 5000,
+   "prio": 0,
+   "tip": 59299200
+  },
+  "direct_pump_buy_exact_sol_in|failed": {
+   "n": 11,
+   "fee": 507000,
+   "prio": 452000,
+   "tip": 11300000
+  },
+  "router_0x1f_sell_curve_usdc|landed": {
+   "n": 15,
+   "fee": 75000,
+   "prio": 0,
+   "tip": 13220000
+  },
+  "router_0x1f_sell_curve_usdc|failed": {
+   "n": 19,
+   "fee": 95000,
+   "prio": 0,
+   "tip": 19000000
+  },
+  "direct_cpmm_SwapBaseInput|landed": {
+   "n": 1,
+   "fee": 125005000,
+   "prio": 125000000,
+   "tip": 11000000
+  },
+  "router_0x09_sell_amm|failed": {
+   "n": 5,
+   "fee": 25000,
+   "prio": 0,
+   "tip": 5000000
+  },
+  "router_0x09_sell_amm|landed": {
+   "n": 4,
+   "fee": 20000,
+   "prio": 0,
+   "tip": 3110000
+  },
+  "bundle_fee_carrier|landed": {
+   "n": 1,
+   "fee": 125005000,
+   "prio": 125000000,
+   "tip": 0
+  }
+ }
+}

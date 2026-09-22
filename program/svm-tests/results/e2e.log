@@ -1,0 +1,47 @@
+   Compiling svm-tests v0.1.0 (/home/mdghlas/HFT_system/program/svm-tests)
+    Finished `test` profile [unoptimized] target(s) in 1.46s
+     Running tests/e2e.rs (target/debug/deps/e2e-9d79d25eb1f7b04a)
+
+running 9 tests
+test t_b1_buy_then_t_s1_sell ... MEASURED	e2e/T-B1/min_tokens_out_zero	index=6 code=6020
+MEASURED	e2e/T-B1/quote	sol_in=500000000 fee_bps=95 creator_bps=30 event_tokens=2262561876534 idl_formula=2262561876534 event_sol_amount=493827159 fee=4691359 creator_fee=1481482
+MEASURED	e2e/T-B1/size	legacy_nonce_lane bytes=1097 keys=23 instructions=8
+MEASURED	e2e/T-B1/tx	cu=78206 fee=8334 size=1097
+MEASURED	e2e/T-B1/lamports	spent=504029334 = fee=8334 + sol_in=500000000 + tip=1100000 + seeded_rent=1574800 + uva_rent=1346200
+MEASURED	e2e/T-B1/uva_rent	user_volume_accumulator rent = 1346200 lamports
+MEASURED	e2e/T-B1/nonce_replay	BlockhashNotFound
+MEASURED	e2e/T-S1/size	legacy_blockhash_lane bytes=790 keys=19 instructions=5
+MEASURED	e2e/T-S1/tx	cu=60774 fee=8334 size=790
+MEASURED	e2e/T-S1/inner	["33e685a4017f83ad(24)", "9aed8a5ca202a2bb(57)", "0c366a32cb0e0200(10)", "e445a52e51cb9a1d(383)"]
+MEASURED	e2e/T-S1/lamports	delta=488220783 = net=487654317 + seeded_rent=1574800 − fee=8334 − tip=1000000
+ok
+test t_b1_guard_aborts_the_whole_transaction ... MEASURED	e2e/T-B1/nonce_after_failed_execution	advanced=false fee=8334 cu=624
+MEASURED	e2e/T-B1/size_with_guard_accounts	bytes=1164
+MEASURED	e2e/T-B1/guarded_buy	cu=78342 fee=8334 size=1164
+ok
+test t_b1_min_tokens_out_above_the_fill ... MEASURED	e2e/T-B1/min_out_plus_one	index=6 code=6042
+ok
+test t_b1_v1_envelope ... MEASURED	e2e/T-B1/v1	bytes=1072 cu=77906 fee=8334
+MEASURED	e2e/T-B1/v1_no_loaded_accounts_limit	MaxLoadedAccountsDataSizeExceeded
+ok
+test t_m1_existing_wsol_ata_and_keep_k ... MEASURED	e2e/T-M1/existing_ata	bytes=1071 cu=86099 net=3236443770
+MEASURED	e2e/T-M1/keep_k	keep=2500000000000 cu=84697
+ok
+test t_m1_migrated_sell ... MEASURED	e2e/T-M1/quote	base_in=5000000000000 net_quote=3236443770
+MEASURED	e2e/T-M1/size	bytes=1071 keys=27 instructions=7 (extend_account omitted)
+MEASURED	e2e/T-M1/tx	cu=95173 fee=10000 size=1071
+MEASURED	e2e/T-M1/inner_create_idempotent	["150700(3)", "0000000038b61600(52)", "16(1)", "12b533d8ad9fcfbd(33)"]
+MEASURED	e2e/T-M1/inner_sell_keep_amm	["33e685a4017f83ad(24)", "9aed8a5ca202a2bb(57)", "0c005039278c0400(10)", "0c7a36e8c0000000(10)", "0cfb7e0c00000000(10)", "0c24d9da01000000(10)", "0cfa7e0c00000000(10)", "e445a52e51cb9a1d(441)"]
+MEASURED	e2e/T-M1/lamports	delta=3237008570 = net=3236443770 + base_rent=1574800 − fee=10000 − tip=1000000
+ok
+test t_m1b_program_free_twin ... MEASURED	e2e/T-M1b/tx	bytes=1046 cu=91165 fee=10000
+MEASURED	e2e/T-M1b/payout	through_0x03=3236443770 program_free=3236443770
+ok
+test t_m2_error_cases_at_transaction_level ... MEASURED	e2e/T-M2/indices	224/222/225/226 all at instruction index 3 (§7.3 with extend_account omitted)
+ok
+test t_s1_twins ... MEASURED	e2e/T-S1/close_with_keep	InstructionError(3, Custom(11))
+MEASURED	e2e/T-S1/keep_k	cu=59371 keep=2500000000000
+ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.13s
+

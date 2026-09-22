@@ -1,0 +1,115 @@
+{
+ "launchlab": {
+  "legs": 1600,
+  "assets": 70,
+  "sidecar_now": 0.59,
+  "supported": 0.8575,
+  "all": 0.85875,
+  "by_venue": {
+   "unpriced": 226,
+   "raydium_clmm": 275,
+   "meteora_dlmm": 486,
+   "orca_whirlpool": 445,
+   "SOL(identity)": 165,
+   "pumpswap": 1,
+   "raydium_amm_v4": 2
+  },
+  "unpriced_assets": 16,
+  "unpriced_legs": 226,
+  "top_unpriced": [
+   [
+    "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo",
+    96
+   ],
+   [
+    "SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3",
+    87
+   ],
+   [
+    "PrekqLJvJ3qVdXmBGDiexvwUTF4rLFDa6HWS4HJbw9S",
+    16
+   ],
+   [
+    "XsaBXg8dU5cPM6ehmVctMkVqoiRG2ZjMo1cyBJ3AykQ",
+    7
+   ],
+   [
+    "HTZsLG4zqaNvWMwXSLHH3GG5KyJpKwpBRsKVdMG6hvzP",
+    5
+   ],
+   [
+    "Cm6fNnMk7NfzStP9CZpsQA2v3jjzbcYGAxdJySmHpump",
+    2
+   ],
+   [
+    "5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5",
+    2
+   ],
+   [
+    "USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB",
+    2
+   ],
+   [
+    "XsfCC9VL4DamVGNgdJpfLXB3sBVa158Gbx8sh7NzmTk",
+    2
+   ],
+   [
+    "GWTP6M5bxhaJ1k2Kxvf8hhYaHE6jZMhh4cKzFuCpnc83",
+    1
+   ]
+  ]
+ },
+ "pump_custom": {
+  "legs": 625,
+  "assets": 20,
+  "sidecar_now": 0.864,
+  "supported": 0.9968,
+  "all": 0.9968,
+  "by_venue": {
+   "orca_whirlpool": 570,
+   "raydium_clmm": 48,
+   "meteora_dlmm": 5,
+   "unpriced": 2
+  },
+  "unpriced_assets": 1,
+  "unpriced_legs": 2,
+  "top_unpriced": [
+   [
+    "XsqgsbXwWogGJsNcVZ3TyVouy2MbTkfCFhCGGGcQZ2p",
+    2
+   ]
+  ]
+ },
+ "pump_all": {
+  "legs": 8006,
+  "assets": 22,
+  "sidecar_now": 0.9893829627779166,
+  "supported": 0.9997501873594804,
+  "all": 0.9997501873594804,
+  "by_venue": {
+   "orca_whirlpool": 1013,
+   "SOL(identity)": 6938,
+   "raydium_clmm": 48,
+   "meteora_dlmm": 5,
+   "unpriced": 2
+  },
+  "unpriced_assets": 1,
+  "unpriced_legs": 2,
+  "top_unpriced": [
+   [
+    "XsqgsbXwWogGJsNcVZ3TyVouy2MbTkfCFhCGGGcQZ2p",
+    2
+   ]
+  ]
+ },
+ "ll_burst_cov": [
+  0.05,
+  0.99,
+  1.0
+ ],
+ "pc_burst_cov": [
+  0.9166666666666666,
+  1.0,
+  1.0
+ ]
+}

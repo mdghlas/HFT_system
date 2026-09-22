@@ -1,0 +1,5804 @@
+{
+ "task": "R5 - full life cycle of a stock-quoted launch: bonding, migration, post-bond depth, survival, creator behaviour",
+ "generated_utc": "2026-09-11T05:53:20Z",
+ "prices_used": {
+  "sol_usdc": 99.725504,
+  "source": "Jupiter lite-api /swap/v1/quote, 1 unit in, ExactIn, slippageBps 5000, taken 2026-09-11T05:53:20Z"
+ },
+ "bonding_mechanics": {
+  "launchlab": {
+   "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj",
+   "threshold": {
+    "rule": "PoolState.status 0=Fund -> 1=Migrate -> 2=Trade. Funding completes when real_base reaches total_base_sell (equivalently real_quote reaches total_quote_fund_raising).",
+    "supply_units": 1000000000000000,
+    "supply_tokens": 1000000000,
+    "base_decimals": 6,
+    "total_base_sell_units": 793100000000000,
+    "total_base_sell_tokens": 793100000,
+    "unsold_base_that_becomes_LP_tokens": 206900000,
+    "virtual_base_units_typical": 1073025605669476,
+    "uniformity": "10,573 of 10,590 stock-quoted pools use supply=1e15 with total_base_sell=793.1e12; 5 distinct (supply,total_base_sell) templates exist in total and 18 pools are non-standard.",
+    "curve_templates": {
+     "distinct_templates": 5,
+     "templates": [
+      {
+       "supply": 1000000000000000,
+       "total_base_sell": 793100000000000,
+       "n": 10573
+      },
+      {
+       "supply": 1000000000000000000,
+       "total_base_sell": 510000000000000000,
+       "n": 10
+      },
+      {
+       "supply": 1000000000000000,
+       "total_base_sell": 773532788563762,
+       "n": 4
+      },
+      {
+       "supply": 1000000000000000,
+       "total_base_sell": 732050807568877,
+       "n": 2
+      },
+      {
+       "supply": 1000000000000000,
+       "total_base_sell": 750000000000000,
+       "n": 1
+      }
+     ],
+     "bonding_multiple_distribution": {
+      "14.694": 10572,
+      "1.083": 10,
+      "11.667": 4,
+      "7.464": 2,
+      "9.0": 1,
+      "4.372": 1
+     },
+     "bonding_multiple_distribution_bonded_only": {
+      "14.694": 221,
+      "1.083": 7
+     },
+     "share_standard_14_694": 0.998300283286119
+    },
+    "warning": "do NOT hard-code 14.694: compute (virtual_base/(virtual_base-total_base_sell))**2 per pool. 10 pools use a 1.083x template and 7 of them are among the 228 bonded.",
+    "bonding_price_multiple": 14.69382686288275,
+    "bonding_price_multiple_formula": "(virtual_base / (virtual_base - total_base_sell))**2",
+    "quote_target": "total_quote_fund_raising, set per launch by the StonkFun deployer from a live price of the quote asset so the raise is a near-constant USD notional",
+    "per_quote_target": {
+     "NVDAx": {
+      "median_quote": 38.730150089999995,
+      "usd": 8478.70573455022
+     },
+     "AAPLx": {
+      "median_quote": 27.6926361,
+      "usd": 9025.13605701572
+     },
+     "SPCXx": {
+      "median_quote": 58.77921784,
+      "usd": 8735.98507360368
+     },
+     "SPYx": {
+      "median_quote": 11.404871685,
+      "usd": 8720.208194648787
+     },
+     "HOODx": {
+      "median_quote": 74.32236062,
+      "usd": 8288.372874058887
+     },
+     "MSFTx": {
+      "median_quote": 17.68755004,
+      "usd": 8711.796570743634
+     },
+     "GLDx": {
+      "median_quote": 21.90431607,
+      "usd": 8685.66360282966
+     },
+     "QQQx": {
+      "median_quote": 12.2236729,
+      "usd": 8688.79808129546
+     },
+     "GOOGLx": {
+      "median_quote": 26.05210703,
+      "usd": 8647.52077424831
+     },
+     "MCDx": {
+      "median_quote": 32.37541435999999,
+      "usd": 8363.50226487571
+     },
+     "GMEx": {
+      "median_quote": 451.54219187,
+      "usd": 9568.534860972495
+     },
+     "TSLAx": {
+      "median_quote": 24.5762584,
+      "usd": 8913.663037010137
+     },
+     "COINx": {
+      "median_quote": 48.76856279,
+      "usd": 8361.108300700444
+     },
+     "PLTRx": {
+      "median_quote": 51.0812803,
+      "usd": 8489.599267595037
+     },
+     "METAx": {
+      "median_quote": 14.287804575,
+      "usd": 9161.036977686677
+     },
+     "MSTRx": {
+      "median_quote": 63.22719906,
+      "usd": 8148.376067891534
+     },
+     "KOx": {
+      "median_quote": 97.5253649,
+      "usd": 8795.996105542376
+     },
+     "AMZNx": {
+      "median_quote": 34.49321627,
+      "usd": 8667.450072370293
+     },
+     "OPENAI": {
+      "median_quote": 5.394217948,
+      "usd": 9276.251044078188
+     },
+     "ANTHROPIC": {
+      "median_quote": 9.213946206,
+      "usd": 9325.322904292789
+     },
+     "POLYMARKET": {
+      "median_quote": 61.340370389,
+      "usd": 8780.224610684041
+     },
+     "NEURALINK": {
+      "median_quote": 26.532399684,
+      "usd": 10283.773743872996
+     },
+     "tOpenAI": {
+      "median_quote": 9.501151056,
+      "usd": 8548.234250976606
+     },
+     "LLY": {
+      "median_quote": 7.7844695,
+      "usd": 8775.334966869514
+     },
+     "MU": {
+      "median_quote": 8.655634,
+      "usd": null
+     },
+     "TTWO": {
+      "median_quote": 40.615187,
+      "usd": 8844.591747288236
+     },
+     "BOT": {
+      "median_quote": 324.555374,
+      "usd": 8946.354603873542
+     }
+    },
+    "median_usd_target_across_assets": 8728.096634126234
+   },
+   "migration_instruction": {
+    "name": "migrate_to_cpswap",
+    "discriminator": "885cc8671cda908c",
+    "accounts_on_chain": 38,
+    "accounts_in_idl": 28,
+    "signer_and_payer": "RAYpQbFNq9i3mu6cKpTKKRwwHFDeK5AuZz8xvxUrCgw",
+    "signer_role": "GlobalConfig.migrate_to_cpswap_wallet (offset 211) - verified equal on the SPYx GlobalConfig B7ctMMdGvy46Am56myTtzfkNzt9kWZVTNGM2BWrJ9adg",
+    "alternative": "migrate_to_amm cf52c091fecf91df (OpenBook AMM 675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8) - NOT used by any stock-quoted pool: migrate_type=1 on all 10,590",
+    "observed_stock_quoted_migrations": 148,
+    "window": "2026-09-07T17:54:11Z .. 2026-09-11T04:48:20Z",
+    "all_used_migrate_to_cpswap": true
+   },
+   "destination": {
+    "amm": "Raydium CPMM CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C",
+    "pool_type": "constant product (CP-Swap)",
+    "amm_config": "CRRS5ieQmBrZjWhcj99JuGrT5tyuWDaGAXLXLFjbAtjQ on 147/148 stock migrations",
+    "seeded_base_tokens": 206900000,
+    "seeded_base_note": "the whole unsold remainder; the Token-2022 transfer fee is deducted in flight, so the pool receives 99% (1% mints) or 97% (3% mints)",
+    "seeded_quote": "PoolState.total_quote_fund_raising; the curve quote vault keeps PoolState.quote_protocol_fee"
+   },
+   "lp_destination": {
+    "minted_to": "the migration wallet ATA, then transferred to the Raydium lock program vault",
+    "lock_program": "LockrWmn6K5twhz3y9w1dQERbmgSaRkfnTeTKbpofwE",
+    "lock_instruction_disc": "d89d1d4e26331f1a (lock_cp_liquidity, 19 accounts)",
+    "lp_mint_supply_after": "non-zero - the LP is locked, not burned (475,529,381,559 on the SPYx example, still outstanding)",
+    "lock_nft_owner": "5CEbueQnq1Ym2uSSx2xXds3jQAqT1BDnkA59RZobSPAG",
+    "lock_nft_owner_role": "PlatformConfig.platform_cp_creator for the StonkFun platform configs; present as migrate account index 28 and 35 in 147 of 148 stock-quoted migrations",
+    "creator_gets": "nothing - no LP, no lock NFT. The creator keeps only whatever base tokens it holds."
+   },
+   "cuts": {
+    "raydium_pool_creation_fee_lamports": 150000,
+    "raydium_pool_creation_fee_account": "DNXgeM9EiiaAbaWvwjHj9fQQLAX5ZsfHyvmYUNRAdNC8 (wSOL ATA of GThUX1Atko4tqhN2NaiTazWSeFWMuiUvfFnyJyUghFMJ)",
+    "pool_migrate_fee": 0,
+    "platform_take": "the lock NFT, i.e. the perpetual claim on the locked pool LP fees, goes to StonkFun",
+    "token_transfer_fee": "1% (100 bps) or 3% (300 bps) Token-2022 TransferFee on the base mint, withheld on every transfer including the migration transfer; withdraw_withheld_authority 5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD"
+   },
+   "holder_position": {
+    "tokens": "untouched - the holder keeps its own token account through migration",
+    "trading_gap": "the curve stops accepting trades at completion and the CPMM does not exist until migrate_to_cpswap lands",
+    "gap_slots": {
+     "p50": 1.0,
+     "p90": 2.0,
+     "p99": 1896.730000000025,
+     "min": 0,
+     "max": 5628
+    },
+    "gap_slots_source": "full population of 224 bonded stock-quoted pools",
+    "share_migration_within_2_slots": 0.9508928571428571,
+    "price_step": "the CPMM opens at exactly 1/(1 - transfer_fee) times the curve final price (1.0101010 on 100 bps mints, 1.0309278 on 300 bps mints) because the pool is seeded with 99% / 97% of the base but 100% of the quote",
+    "exit_after": "sell into the Raydium CPMM; the holder pays the CPMM trade fee plus the 1%/3% Token-2022 transfer fee on the base leg"
+   },
+   "examples": [
+    {
+     "signature": "5cUGLGfTs5MeEG1iwhUB3PAMRb8T8HjADnDLuqGW7GqKmMiQge4LycnxRhY4AsyiLqhp52JjGygWXhpQu97ioTyw",
+     "slot": 446046690,
+     "block_time_utc": "2026-09-11T02:46:25Z",
+     "discriminator": "885cc8671cda908c",
+     "n_accounts": 38,
+     "base_mint": "DABZ5hADquGHLQRpAndwihJCCQsrku5eaxu7sJp8NMQ1",
+     "quote_mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+     "curve_pool_state": "Ee31Rpst5UEXbbuacDw9V8UvwsBbe1adBTyg8rK1crKH",
+     "cpmm_pool": "3YJdjQ5FcAMxFPgdF3itWx5fjD9ZaK6i3CFyuMZcVWRy",
+     "cpmm_lp_mint": "ePWVT6b4B9YcKotefaxjVgrDrCmPjr4H6UFmS2XFa9d",
+     "lock_lp_vault": "2XTtyMqFaLxGb7Ug6ceDHgFJQXJCzNGR3XG2ed63RE1g",
+     "lock_nft": [
+      {
+       "token_account": "F5btUa9bNzufVPcqTq9m1bnxapZqfHyUKCazjipiwUjd",
+       "mint": "ABe1exMaCWQpf3FvE8ayiibA1PQ3hXjmQSnbBDXjWyid",
+       "owner": "5CEbueQnq1Ym2uSSx2xXds3jQAqT1BDnkA59RZobSPAG"
+      }
+     ],
+     "lp_mint_supply_now": 475529381559,
+     "curve_base_vault_pre": 206900000000000,
+     "cpmm_base_vault_post": 204831000000000,
+     "base_withheld_by_transfer_fee": 2069000000000,
+     "base_mint_transfer_fee_bps": 100,
+     "curve_quote_vault_pre": 1114360604,
+     "curve_quote_vault_post": 10386143,
+     "cpmm_quote_vault_post": 1103974461,
+     "pool_state_after": {
+      "status": 2,
+      "base_decimals": 6,
+      "quote_decimals": 8,
+      "migrate_type": 1,
+      "supply": 1000000000000000,
+      "total_base_sell": 793100000000000,
+      "virtual_base": 1073025605669476,
+      "virtual_quote": 389649079,
+      "real_base": 793100000000000,
+      "real_quote": 1103974461,
+      "total_quote_fund_raising": 1103974338,
+      "quote_protocol_fee": 10386143,
+      "platform_fee": 0,
+      "migrate_fee": 0,
+      "creator": "E7bZhXZB8411AesnPnredfC2tTY711tsTAWe2yHX5CVn"
+     },
+     "prices": {
+      "curve_launch": 3.631312029659277e-09,
+      "curve_final": 5.335787472631589e-08,
+      "bonding_multiple": 14.693828095880379,
+      "cpmm_open": 5.3896844764708465e-08,
+      "cpmm_over_curve": 1.0101010402149087
+     }
+    },
+    {
+     "signature": "pwPKaQ4FhPJoxRwKp9jDpTQZ3mEGm8TaqMsNh4ckFAVKTGZi8S7nhbFpaHHq6iR2NAYEkXS1JdRHJVEJSCUSoBG",
+     "slot": 446035086,
+     "block_time_utc": "2026-09-11T01:45:17Z",
+     "discriminator": "885cc8671cda908c",
+     "n_accounts": 38,
+     "base_mint": "8b5c8hbbcKdd4F49RHjCiCntJS68Vro8ZJLumJNFZZHg",
+     "quote_mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+     "curve_pool_state": "FGrqymdbpPUZNP8iufndcEKWDgzwtrVEJUZk4eeoH7F",
+     "cpmm_pool": "6ZMRSv48uBX7ESyZaocvm1ZNcsD3LgF1uJt4jmPfKDRT",
+     "cpmm_lp_mint": "G6DZ4iVc9ug7PVBv4k9WfRAMusdPqpg6VNRWVZFcKtEc",
+     "lock_lp_vault": "Fej3tZVkwR85r1kkbfK6M9E42ogCBkCdpS5RCQJLtAjc",
+     "lock_nft": [
+      {
+       "token_account": "S7yKUPGE3cDZj9jBbDEPCdy29GQJB7HYN8xFTeXa3cy",
+       "mint": "3NSdVENmx96W1wB2uYem61VMvJQGTU2Dtd4Rzwx6BSx5",
+       "owner": "5CEbueQnq1Ym2uSSx2xXds3jQAqT1BDnkA59RZobSPAG"
+      }
+     ],
+     "lp_mint_supply_now": 887525485764,
+     "curve_base_vault_pre": 206900000000000,
+     "cpmm_base_vault_post": 204831000000000,
+     "base_withheld_by_transfer_fee": 2069000000000,
+     "base_mint_transfer_fee_bps": 100,
+     "curve_quote_vault_pre": 3888624767,
+     "curve_quote_vault_post": 43008195,
+     "cpmm_quote_vault_post": 3845616572,
+     "pool_state_after": {
+      "status": 2,
+      "base_decimals": 6,
+      "quote_decimals": 8,
+      "migrate_type": 1,
+      "supply": 1000000000000000,
+      "total_base_sell": 793100000000000,
+      "virtual_base": 1073025605601595,
+      "virtual_quote": 1357314969,
+      "real_base": 793100000000000,
+      "real_quote": 3845616572,
+      "total_quote_fund_raising": 3845616410,
+      "quote_protocol_fee": 43008195,
+      "platform_fee": 0,
+      "migrate_fee": 0,
+      "creator": "FTuqW6J148wdknkPvm2EVSJ1EFt4aDhjAYzv6rdjuCRi"
+     },
+     "prices": {
+      "curve_launch": 1.2649418260983784e-08,
+      "curve_final": 1.8586836776929543e-07,
+      "bonding_multiple": 14.693827331379577,
+      "cpmm_open": 1.8774582812171986e-07,
+      "cpmm_over_curve": 1.0101010213569788
+     }
+    },
+    {
+     "signature": "2w6rhRy9JNt2N1Db6SpZ75aNEgkDcNFdBmv8Dtbvqx2FFSaiSsGZsgiNCjvnVQ3tKxy5mBvJpYzfZd4VTEn67A1h",
+     "slot": 445127079,
+     "block_time_utc": "2026-09-07T17:54:38Z",
+     "discriminator": "885cc8671cda908c",
+     "n_accounts": 38,
+     "base_mint": "KM3CeJqKh1CahERRS6Kdiod1syyxssAky6WBsimpuGM",
+     "quote_mint": "Pren1FvFX6J3E4kXhJuCiAD5aDmGEb7qJRncwA8Lkhw",
+     "curve_pool_state": "jautst5G9Y6Tz8fw1jzBYn87nBDn5KtXuqTynnznhLJ",
+     "cpmm_pool": "7G2xEWBJiKWF9mHFDXRhJxJsAfPyzJTneFqPBoeunxK7",
+     "cpmm_lp_mint": "2rp3EymEpZreesR5M11uK6trXvRaujbPwDuvSzcARw6W",
+     "lock_lp_vault": "6emWC2FGCG3BxcMq6LpoUvoHT9gQJUMaaEvi5oXjpLjP",
+     "lock_nft": [
+      {
+       "token_account": "4uyDsofPM1fNycTVs6iNEQCGc3ZQrruFjQ1ttG1Y7d26",
+       "mint": "4hZ9Xo8n1rRs1XRZqBnt1Dc77xvjCDAHut9UoV4EgTFL",
+       "owner": "5CEbueQnq1Ym2uSSx2xXds3jQAqT1BDnkA59RZobSPAG"
+      }
+     ],
+     "lp_mint_supply_now": 1379507328838,
+     "curve_base_vault_pre": 206900000000000,
+     "cpmm_base_vault_post": 200693000000000,
+     "base_withheld_by_transfer_fee": 6207000000000,
+     "base_mint_transfer_fee_bps": 300,
+     "curve_quote_vault_pre": 9560090266,
+     "curve_quote_vault_post": 77744242,
+     "cpmm_quote_vault_post": 9482346024,
+     "pool_state_after": {
+      "status": 2,
+      "base_decimals": 6,
+      "quote_decimals": 9,
+      "migrate_type": 1,
+      "supply": 1000000000000000,
+      "total_base_sell": 793100000000000,
+      "virtual_base": 1073025605598757,
+      "virtual_quote": 3346805486,
+      "real_base": 793100000000000,
+      "real_quote": 9482346024,
+      "total_quote_fund_raising": 9482345946,
+      "quote_protocol_fee": 77744242,
+      "platform_fee": 0,
+      "migrate_fee": 0,
+      "creator": "6ePbEvTDFGPembAtY1vwLF4CWbTWKFisUE2G2k53tHHw"
+     },
+     "prices": {
+      "curve_launch": 3.119035993677388e-09,
+      "curve_final": 4.583057517213769e-08,
+      "bonding_multiple": 14.693826959689167,
+      "cpmm_open": 4.724801574544204e-08,
+      "cpmm_over_curve": 1.030927837322148
+     }
+    }
+   ]
+  },
+  "pump_custom_pairs": {
+   "program": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+   "reconciliation_with_custom_pairs_md_2_5": {
+    "confirmed": [
+     "MigrateV2 bbcb121fceedfe29 as the single top-level instruction, 29 accounts",
+     "it CPIs AMM CreatePool e992d18ecf6840bc (18 accounts) then AMM InitBoost 8ce9215e845ac28f (14 accounts)",
+     "the resulting Pool is 301 bytes, discriminator f19a6d0411b16dbc",
+     "Pool.virtual_quote_reserves (i128 at offset 245) is non-zero on every stock-quoted pool"
+    ],
+    "added_here": [
+     "the amounts: the whole 206,900,000 base goes into the pool and exactly 20.690% of the raised quote does NOT",
+     "Pool.lp_mint supply is 0 on all 31 stock-quoted pools read - the LP is minted and burned in the same transaction",
+     "Pool.virtual_quote_reserves equals the quote sent to a separate per-pool boost vault, measured at 0.586254 x QuoteControl.initial_virtual_quote_reserves on 31/31 pools (min 0.586254, max 0.586263)",
+     "the bonding threshold in quote units: raise = initial_virtual_quote_reserves x 2.833512"
+    ]
+   },
+   "threshold": {
+    "rule": "BondingCurve.complete = 1 at BondingCurve offset 48 when 793,100,000 of the 1,000,000,000 supply has been sold",
+    "raise_formula": "raise_quote = QuoteControl.initial_virtual_quote_reserves x (virtual_token/(virtual_token - 793.1e9) - 1) = ivqr x 2.8335120  (virtual_token = 1,073,000,000,000,000)",
+    "ivqr_source": "QuoteControl 6z6GDdfb2AjR9ZhJmAUQ5cipJCVxQvLJhB2H8mCwTFBP, 93 entries of {quote_mint, initial_virtual_quote_reserves}",
+    "bonding_price_multiple": 14.695814013094301,
+    "per_quote_target": {
+     "NVDAx": {
+      "ivqr": 1899642776,
+      "raise_quote": 53.82660541784923,
+      "usd": 11783.583254058343
+     },
+     "AAPLx": {
+      "ivqr": 1352860398,
+      "raise_quote": 38.33346129524116,
+      "usd": 12493.021699942008
+     },
+     "SPYx": {
+      "ivqr": 557158400,
+      "raise_quote": 15.787149947838513,
+      "usd": 12070.914793925678
+     },
+     "HOODx": {
+      "ivqr": 3657746833,
+      "raise_quote": 103.64269429268668,
+      "usd": 11558.15408450198
+     },
+     "MSFTx": {
+      "ivqr": 863814738,
+      "raise_quote": 24.476293987416934,
+      "usd": 12055.513258866906
+     },
+     "GLDx": {
+      "ivqr": 1073751623,
+      "raise_quote": 30.4248807503144,
+      "usd": 12064.30178002077
+     },
+     "QQQx": {
+      "ivqr": 595848345,
+      "raise_quote": 16.88343417004287,
+      "usd": 12001.036973293574
+     },
+     "GOOGLx": {
+      "ivqr": 1265463499,
+      "raise_quote": 35.857059701925685,
+      "usd": 11902.095608574058
+     },
+     "MCDx": {
+      "ivqr": 1643007228,
+      "raise_quote": 46.55480644968918,
+      "usd": 12026.44774992853
+     },
+     "GMEx": {
+      "ivqr": 22601028286,
+      "raise_quote": 640.4028415014863,
+      "usd": 13570.640848855597
+     },
+     "TSLAx": {
+      "ivqr": 1165797468,
+      "raise_quote": 33.03301078495177,
+      "usd": 11980.876927749989
+     },
+     "COINx": {
+      "ivqr": 2398569320,
+      "raise_quote": 67.96374875641301,
+      "usd": 11652.019894883688
+     },
+     "PLTRx": {
+      "ivqr": 2520258322,
+      "raise_quote": 71.41182119250448,
+      "usd": 11868.491575249607
+     },
+     "METAx": {
+      "ivqr": 698011302,
+      "raise_quote": 19.778233784072885,
+      "usd": 12681.383630222532
+     },
+     "MSTRx": {
+      "ivqr": 3143861607,
+      "raise_quote": 89.08169490931404,
+      "usd": 11480.362275694799
+     },
+     "KOx": {
+      "ivqr": 4769958624,
+      "raise_quote": 135.15734850640945,
+      "usd": 12190.095492765608
+     },
+     "AMZNx": {
+      "ivqr": 1670233872,
+      "raise_quote": 47.326276666066455,
+      "usd": 11892.139512402571
+     },
+     "LLY": {
+      "ivqr": 3818811,
+      "raise_quote": 10.820646674169348,
+      "usd": 12197.979467191513
+     },
+     "MU": {
+      "ivqr": 4290425,
+      "raise_quote": 12.156970587709896,
+      "usd": null
+     },
+     "TTWO": {
+      "ivqr": 20122838,
+      "raise_quote": 57.01830231439801,
+      "usd": 12416.626472612581
+     },
+     "BOT": {
+      "ivqr": 157560691,
+      "raise_quote": 446.4501037231154,
+      "usd": 12306.37746532311
+     }
+    },
+    "median_usd_raise_across_assets": 12040.980504397718,
+    "sol_curve_comparison": {
+     "sol_raise": 85.0,
+     "sol_raise_usd": 8476.66784
+    }
+   },
+   "migration_instruction": {
+    "name": "MigrateV2",
+    "discriminator": "bbcb121fceedfe29",
+    "accounts": 29,
+    "args": "none (8-byte instruction)",
+    "inner": [
+     {
+      "program": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+      "name": "CreatePool",
+      "disc": "e992d18ecf6840bc",
+      "accounts": 18
+     },
+     {
+      "program": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+      "name": "InitBoost",
+      "disc": "8ce9215e845ac28f",
+      "accounts": 14
+     }
+    ]
+   },
+   "destination": {
+    "amm": "PumpSwap pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+    "pool_type": "constant product, Pool account 301 bytes",
+    "seeded_base_tokens": 206900000,
+    "seeded_base_note": "full amount, no token transfer fee - pump custom-pair base mints are Token-2022 with MetadataPointer+TokenMetadata only",
+    "seeded_quote_share": 0.7931,
+    "boost_quote_share": 0.2069,
+    "boost_note": "the withheld 20.690% is transferred to a per-pool token account owned by a per-pool PDA and recorded in Pool.virtual_quote_reserves; the AMM prices on real+virtual but only the real vault can pay an exit"
+   },
+   "lp_destination": {
+    "minted_to": "payer ATA then burned in the same transaction (SPL Token Burn, tag 8)",
+    "lp_mint_supply_after": 0,
+    "lp_mint_supply_evidence": "getAccountInfo jsonParsed on lp_mint for all 31 stock-quoted PumpSwap pools: supply 0 on 31/31",
+    "who_owns_lp": "nobody - the liquidity is permanently burned into the pool",
+    "creator_gets": "nothing from the LP; Pool.coin_creator keeps the creator fee stream"
+   },
+   "holder_position": {
+    "tokens": "untouched",
+    "trading_gap": "median 3.0 slots between the bonding trade and MigrateV2 in our walk",
+    "price_step": "none from a token tax; the pool opens at the curve final price because base and quote both move in full (the 20.690% quote diverted to the boost vault is added back as virtual reserve)"
+   },
+   "examples": [
+    {
+     "signature": "3YrvjA1YvM1SoSAtoabfuP2AqqFie151Z3fgs7vAhuxmMnR89p7GXdWUHT2UEVeSXQ6KeKc9hUdatZUitWHhNTNH",
+     "slot": 445694879,
+     "block_time_utc": "2026-09-09T19:51:27Z",
+     "payer": "9C4nRvhhVquCKATjDCx5FKvNS9PNgNqgyWy9AcoDjYv5",
+     "bonding_curve": "By6igyQED3LBjqzkTzjPJ4CUrDLyrAK5W48JZ1MFPw14",
+     "amm_pool": "DNY2HfcbEmxsaP2s1DTxwKAZoxNCMcPfrTWaRRzcdnfC",
+     "base_mint": "DgwrWu7WrmkqB4qbWyA2QjzP2n7cBXJTugjEKsCQpump",
+     "quote_mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+     "curve_vaults_pre": {
+      "iEMjCrpNob4UWDJUn7wLdR4E2zZ2Z83VHZvs8C9jB2m": {
+       "amount": 206900000000000,
+       "mint": "DgwrWu7WrmkqB4qbWyA2QjzP2n7cBXJTugjEKsCQpump"
+      },
+      "DBX7Ay5ZoXqkVmzJpDy1jQL4PebSe6zTjPgmq88d5whR": {
+       "amount": 1578715307,
+       "mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W"
+      }
+     },
+     "pool_vaults_post": {
+      "DLShRH6FssELnsma4Mtu6EyWSLWwkmhNQqdaZYGqeZR3": {
+       "amount": 206900000000000,
+       "mint": "DgwrWu7WrmkqB4qbWyA2QjzP2n7cBXJTugjEKsCQpump"
+      },
+      "5A9tjkiiKTjFG1DabVmSegdaizqZyBHPaWvNV57RkBrt": {
+       "amount": 1252079110,
+       "mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W"
+      }
+     },
+     "boost_vault_post": {
+      "12BrtRHuxmU91PHKNkYuAf7TwderdLJr6vHb5nGHcg5o": {
+       "amount": 326636197,
+       "mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+       "owner": "D21DgV5BAhS7su8csAuVnXAMwmFhMRf76b8bhiYbkFFy"
+      }
+     },
+     "pool_decoded": {
+      "space": 301,
+      "disc": "f19a6d0411b16dbc",
+      "creator": "7WEbriz9E65i5TUrwNMrcYNAaKTJGT2fGK6wUbs9S1e1",
+      "base_mint": "DgwrWu7WrmkqB4qbWyA2QjzP2n7cBXJTugjEKsCQpump",
+      "quote_mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+      "lp_mint": "6hJNbcKYfLrW4DYHFXQ9imH7nWNZGvPsQ1KK5TSSJT9J",
+      "pool_base_token_account": "DLShRH6FssELnsma4Mtu6EyWSLWwkmhNQqdaZYGqeZR3",
+      "pool_quote_token_account": "5A9tjkiiKTjFG1DabVmSegdaizqZyBHPaWvNV57RkBrt",
+      "lp_supply": 571520950638,
+      "coin_creator": "9pkJqJLtefuna3GLtKZyF5DBWwEGUdxZUSGCmf5jZhA9",
+      "is_mayhem_mode": 0,
+      "is_cashback_coin": 1,
+      "virtual_quote_reserves": 326636197,
+      "u64_at_261": 0
+     },
+     "lp_mint_supply_now": 0,
+     "inner_instructions": [
+      {
+       "pos": "2.23",
+       "program": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+       "disc": "e992d18ecf6840bc",
+       "n_accounts": 18
+      },
+      {
+       "pos": "2.35",
+       "program": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+       "disc": "e445a52e51cb9a1d",
+       "n_accounts": 1
+      },
+      {
+       "pos": "2.37",
+       "program": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+       "disc": "8ce9215e845ac28f",
+       "n_accounts": 14
+      },
+      {
+       "pos": "2.44",
+       "program": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+       "disc": "e445a52e51cb9a1d",
+       "n_accounts": 1
+      },
+      {
+       "pos": "2.50",
+       "program": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+       "disc": "e445a52e51cb9a1d",
+       "n_accounts": 1
+      }
+     ]
+    },
+    {
+     "signature": "HszQ99JQBx3urgiNUkqNXLz8Km9k3DfZC2pur3Z5uTdWWrb9zXTQZyJwtdhNkkkyVzYpSg3DQgFP7fWkuN7B7fA",
+     "slot": 445699090,
+     "block_time_utc": "2026-09-09T20:13:55Z",
+     "payer": "9C4nRvhhVquCKATjDCx5FKvNS9PNgNqgyWy9AcoDjYv5",
+     "bonding_curve": "BccDJZq6jjpSsceg6wLTCYHcdoj3voXQhLDkwiW5XTND",
+     "amm_pool": "DWFVXoap71nx32L9RxyYXi5sHhcPqzt5pKfbVAmyPzvr",
+     "base_mint": "HxZ3vZG5r68rhkLEBbwfR8h5Y2zC82ZzuxDnRZ6Vpump",
+     "quote_mint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ",
+     "curve_vaults_pre": {
+      "GUdXRFwGMWgfK59pU6fNMqk7Zd5tqqGoodpMBvocTN9B": {
+       "amount": 206900000000000,
+       "mint": "HxZ3vZG5r68rhkLEBbwfR8h5Y2zC82ZzuxDnRZ6Vpump"
+      },
+      "DYiLkMY7Ux7JQjU2NuQmGn6GwxGb6MdrHVsomvw67bey": {
+       "amount": 1688344254,
+       "mint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ"
+      }
+     },
+     "pool_vaults_post": {
+      "3D7hyr69vpHr5Yz1qFzxrNbD1Pd2ydmF3jA5NCffxPbH": {
+       "amount": 206900000000000,
+       "mint": "HxZ3vZG5r68rhkLEBbwfR8h5Y2zC82ZzuxDnRZ6Vpump"
+      },
+      "DRzzH8NmUW3gFJTu14SBCHcXHQ5iGu1MNUSHFffgmgMQ": {
+       "amount": 1339025828,
+       "mint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ"
+      }
+     },
+     "boost_vault_post": {
+      "2cgWdHF5mMdsTHVFGSVz8iNStWAgGUgEjRzJ13M9ZPyE": {
+       "amount": 349318426,
+       "mint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ",
+       "owner": "C1cgste4AhoC3kowhyh2pUT8jw6QGNnqC3Wy296RndeF"
+      }
+     },
+     "pool_decoded": {
+      "space": 301,
+      "disc": "f19a6d0411b16dbc",
+      "creator": "EYMZLq6p4seuyuGyTzVmwSgpK5ipumpkRcAntgpetb4U",
+      "base_mint": "HxZ3vZG5r68rhkLEBbwfR8h5Y2zC82ZzuxDnRZ6Vpump",
+      "quote_mint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ",
+      "lp_mint": "BjJ9br3wzRqT5ePgiTng749xPW9toiMXoYNLNwZUWWH6",
+      "pool_base_token_account": "3D7hyr69vpHr5Yz1qFzxrNbD1Pd2ydmF3jA5NCffxPbH",
+      "pool_quote_token_account": "DRzzH8NmUW3gFJTu14SBCHcXHQ5iGu1MNUSHFffgmgMQ",
+      "lp_supply": 591031662563,
+      "coin_creator": "6tyjMaJxS46dXXhffB5w2G1Tp5owD1J9pCdhenwexykP",
+      "is_mayhem_mode": 0,
+      "is_cashback_coin": 1,
+      "virtual_quote_reserves": 349318426,
+      "u64_at_261": 0
+     },
+     "lp_mint_supply_now": 0,
+     "inner_instructions": [
+      {
+       "pos": "2.23",
+       "program": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+       "disc": "e992d18ecf6840bc",
+       "n_accounts": 18
+      },
+      {
+       "pos": "2.35",
+       "program": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+       "disc": "e445a52e51cb9a1d",
+       "n_accounts": 1
+      },
+      {
+       "pos": "2.37",
+       "program": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+       "disc": "8ce9215e845ac28f",
+       "n_accounts": 14
+      },
+      {
+       "pos": "2.44",
+       "program": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+       "disc": "e445a52e51cb9a1d",
+       "n_accounts": 1
+      },
+      {
+       "pos": "2.50",
+       "program": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+       "disc": "e445a52e51cb9a1d",
+       "n_accounts": 1
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "post_bonding_depth": {
+  "method": "For a constant-product pool the execution price of a sell that takes dq quote out is mid x (1 - dq/Q), so the slippage fraction equals dq/Q exactly. \"exit at 5%\" is therefore 5% of the pool quote reserve, converted to SOL at the quote asset spot and then checked against that asset own SOL depth. On PumpSwap Q for pricing is real + Pool.virtual_quote_reserves but only the real vault can pay, so the real vault is the binding cap.",
+  "sol_usdc": 99.725504,
+  "per_quote_asset": [
+   {
+    "quote_asset": "KOx",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 1,
+    "quote_reserve_median": 180.99618967,
+    "quote_reserve_p10": 180.99618967,
+    "quote_reserve_p90": 180.99618967,
+    "quote_reserve_max": 180.99618967,
+    "virtual_quote_median": null,
+    "pool_sol": 163.985841971672,
+    "pool_usd": 16324.386800170068,
+    "exit_5pct_quote": 9.0498094835,
+    "exit_5pct_sol": 8.1992920985836,
+    "exit_5pct_usd": 816.2193400085035,
+    "exit_10pct_quote": 18.099618967,
+    "exit_10pct_sol": 16.3985841971672,
+    "quote_to_sol_qty_at_2pct": 100,
+    "quote_to_sol_qty_at_5pct": 500,
+    "second_leg_impact_at_5pct_exit": 0.014571465616256139,
+    "second_leg_impact_at_10pct_exit": 0.014571465616256139,
+    "quote_sol_price": 0.9060182,
+    "quote_usd_price": 90.191881,
+    "median_trades_after_migration": 983,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "QQQx",
+    "venue": "pumpswap",
+    "venue_label": "pump -> PumpSwap",
+    "n_pools": 2,
+    "quote_reserve_median": 11.982262525,
+    "quote_reserve_p10": 10.061701153,
+    "quote_reserve_p90": 13.902823897000001,
+    "quote_reserve_max": 14.38296424,
+    "virtual_quote_median": 3.49318479,
+    "pool_sol": 85.4818011496057,
+    "pool_usd": 8517.199412035843,
+    "exit_5pct_quote": 0.59911312625,
+    "exit_5pct_sol": 4.274090057480286,
+    "exit_5pct_usd": 425.8599706017922,
+    "exit_10pct_quote": 1.1982262525,
+    "exit_10pct_sol": 8.548180114960571,
+    "quote_to_sol_qty_at_2pct": 100,
+    "quote_to_sol_qty_at_5pct": 500,
+    "second_leg_impact_at_5pct_exit": 0.0005079187342112996,
+    "second_leg_impact_at_10pct_exit": 0.0,
+    "quote_sol_price": 7.1340284,
+    "quote_usd_price": 710.817293,
+    "median_trades_after_migration": 2188.5,
+    "share_no_trade_after_migration": 0.5
+   },
+   {
+    "quote_asset": "POLYMARKET",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 5,
+    "quote_reserve_median": 50.925208439,
+    "quote_reserve_p10": 16.499500360200003,
+    "quote_reserve_p90": 89.8808360936,
+    "quote_reserve_max": 96.118055988,
+    "virtual_quote_median": null,
+    "pool_sol": 73.3522271862222,
+    "pool_usd": 7289.404442861106,
+    "exit_5pct_quote": 2.5462604219500005,
+    "exit_5pct_sol": 3.66761135931111,
+    "exit_5pct_usd": 364.47022214305537,
+    "exit_10pct_quote": 5.092520843900001,
+    "exit_10pct_sol": 7.33522271862222,
+    "quote_to_sol_qty_at_2pct": 0.01,
+    "quote_to_sol_qty_at_5pct": 500,
+    "second_leg_impact_at_5pct_exit": 0.02031107825229117,
+    "second_leg_impact_at_10pct_exit": 0.023389549798998207,
+    "quote_sol_price": 1.4403913000000002,
+    "quote_usd_price": 143.139413,
+    "median_trades_after_migration": 1545,
+    "share_no_trade_after_migration": 0.2
+   },
+   {
+    "quote_asset": "TSLAx",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 2,
+    "quote_reserve_median": 16.1863866,
+    "quote_reserve_p10": 7.918004248000001,
+    "quote_reserve_p90": 24.454768952000002,
+    "quote_reserve_max": 26.52186454,
+    "virtual_quote_median": null,
+    "pool_sol": 58.94345195401968,
+    "pool_usd": 5870.706337429142,
+    "exit_5pct_quote": 0.80931933,
+    "exit_5pct_sol": 2.947172597700984,
+    "exit_5pct_usd": 293.53531687145716,
+    "exit_10pct_quote": 1.61863866,
+    "exit_10pct_sol": 5.894345195401968,
+    "quote_to_sol_qty_at_2pct": 500,
+    "quote_to_sol_qty_at_5pct": 500,
+    "second_leg_impact_at_5pct_exit": 0.0001354226789345172,
+    "second_leg_impact_at_10pct_exit": 0.00010156662825382209,
+    "quote_sol_price": 3.6415448,
+    "quote_usd_price": 362.694064,
+    "median_trades_after_migration": 2475.5,
+    "share_no_trade_after_migration": 0.5
+   },
+   {
+    "quote_asset": "AAPLx",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 8,
+    "quote_reserve_median": 16.336369975,
+    "quote_reserve_p10": 6.435013527,
+    "quote_reserve_p90": 29.854499328,
+    "quote_reserve_max": 35.13859672,
+    "virtual_quote_median": null,
+    "pool_sol": 53.449550924288665,
+    "pool_usd": 5324.085477804024,
+    "exit_5pct_quote": 0.81681849875,
+    "exit_5pct_sol": 2.672477546214433,
+    "exit_5pct_usd": 266.2042738902012,
+    "exit_10pct_quote": 1.6336369975,
+    "exit_10pct_sol": 5.344955092428866,
+    "quote_to_sol_qty_at_2pct": 500,
+    "quote_to_sol_qty_at_5pct": 500,
+    "second_leg_impact_at_5pct_exit": 3.836765169014983e-05,
+    "second_leg_impact_at_10pct_exit": 0.00023313079970995119,
+    "quote_sol_price": 3.2718131999999995,
+    "quote_usd_price": 325.903826,
+    "median_trades_after_migration": 3490.5,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "GLDx",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 9,
+    "quote_reserve_median": 12.46529635,
+    "quote_reserve_p10": 5.212428356,
+    "quote_reserve_p90": 51.06313898800001,
+    "quote_reserve_max": 113.29583622,
+    "virtual_quote_median": null,
+    "pool_sol": 49.62785375027252,
+    "pool_usd": 4942.832748563439,
+    "exit_5pct_quote": 0.6232648175,
+    "exit_5pct_sol": 2.481392687513626,
+    "exit_5pct_usd": 247.14163742817195,
+    "exit_10pct_quote": 1.246529635,
+    "exit_10pct_sol": 4.962785375027252,
+    "quote_to_sol_qty_at_2pct": 100,
+    "quote_to_sol_qty_at_5pct": 100,
+    "second_leg_impact_at_5pct_exit": 0.0020818328403354298,
+    "second_leg_impact_at_10pct_exit": 0.0022730976107409244,
+    "quote_sol_price": 3.9812815,
+    "quote_usd_price": 396.527496,
+    "median_trades_after_migration": 1225,
+    "share_no_trade_after_migration": 0.2222222222222222
+   },
+   {
+    "quote_asset": "GMEx",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 6,
+    "quote_reserve_median": 174.666306805,
+    "quote_reserve_p10": 124.877482635,
+    "quote_reserve_p90": 278.15526153,
+    "quote_reserve_max": 321.11349832,
+    "virtual_quote_median": null,
+    "pool_sol": 37.13716588700412,
+    "pool_usd": 3701.316678247713,
+    "exit_5pct_quote": 8.73331534025,
+    "exit_5pct_sol": 1.856858294350206,
+    "exit_5pct_usd": 185.0658339123856,
+    "exit_10pct_quote": 17.4666306805,
+    "exit_10pct_sol": 3.713716588700412,
+    "quote_to_sol_qty_at_2pct": 2000,
+    "quote_to_sol_qty_at_5pct": 2000,
+    "second_leg_impact_at_5pct_exit": 0.0,
+    "second_leg_impact_at_10pct_exit": 0.0,
+    "quote_sol_price": 0.21261779999999997,
+    "quote_usd_price": 21.190788,
+    "median_trades_after_migration": 1317.0,
+    "share_no_trade_after_migration": 0.3333333333333333
+   },
+   {
+    "quote_asset": "MSTRx",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 4,
+    "quote_reserve_median": 27.40487392,
+    "quote_reserve_p10": 15.090144508000002,
+    "quote_reserve_p90": 135.78736947600004,
+    "quote_reserve_max": 177.99276888,
+    "virtual_quote_median": null,
+    "pool_sol": 35.41697382120077,
+    "pool_usd": 3531.790465388249,
+    "exit_5pct_quote": 1.3702436960000002,
+    "exit_5pct_sol": 1.7708486910600385,
+    "exit_5pct_usd": 176.58952326941247,
+    "exit_10pct_quote": 2.7404873920000004,
+    "exit_10pct_sol": 3.541697382120077,
+    "quote_to_sol_qty_at_2pct": 500,
+    "quote_to_sol_qty_at_5pct": 2000,
+    "second_leg_impact_at_5pct_exit": 0.0,
+    "second_leg_impact_at_10pct_exit": 0.0,
+    "quote_sol_price": 1.2923604,
+    "quote_usd_price": 128.874538,
+    "median_trades_after_migration": 925.5,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "NEURALINK",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 3,
+    "quote_reserve_median": 8.004224378,
+    "quote_reserve_p10": 5.7166841044000005,
+    "quote_reserve_p90": 21.168003846,
+    "quote_reserve_max": 24.458948713,
+    "virtual_quote_median": null,
+    "pool_sol": 31.339036558298375,
+    "pool_usd": 3102.3817475575975,
+    "exit_5pct_quote": 0.4002112189,
+    "exit_5pct_sol": 1.5669518279149186,
+    "exit_5pct_usd": 155.11908737787985,
+    "exit_10pct_quote": 0.8004224378,
+    "exit_10pct_sol": 3.133903655829837,
+    "quote_to_sol_qty_at_2pct": 5,
+    "quote_to_sol_qty_at_5pct": 25,
+    "second_leg_impact_at_5pct_exit": 0.00770826812438386,
+    "second_leg_impact_at_10pct_exit": 0.00770826812438386,
+    "quote_sol_price": 3.9153121,
+    "quote_usd_price": 387.593051,
+    "median_trades_after_migration": 1458,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "ANTHROPIC",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 18,
+    "quote_reserve_median": 2.8960685020000003,
+    "quote_reserve_p10": 2.0419460091,
+    "quote_reserve_p90": 8.934991911000003,
+    "quote_reserve_max": 13.801227675,
+    "virtual_quote_median": null,
+    "pool_sol": 29.454378975963348,
+    "pool_usd": 2931.0757117851476,
+    "exit_5pct_quote": 0.14480342510000002,
+    "exit_5pct_sol": 1.4727189487981673,
+    "exit_5pct_usd": 146.5537855892574,
+    "exit_10pct_quote": 0.28960685020000004,
+    "exit_10pct_sol": 2.9454378975963347,
+    "quote_to_sol_qty_at_2pct": 25,
+    "quote_to_sol_qty_at_5pct": 100,
+    "second_leg_impact_at_5pct_exit": 0.008905823282154024,
+    "second_leg_impact_at_10pct_exit": 0.008905823282154024,
+    "quote_sol_price": 10.170470400000001,
+    "quote_usd_price": 1012.087839,
+    "median_trades_after_migration": 2812.5,
+    "share_no_trade_after_migration": 0.1111111111111111
+   },
+   {
+    "quote_asset": "GOOGLx",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 9,
+    "quote_reserve_median": 8.27316232,
+    "quote_reserve_p10": 5.657101612,
+    "quote_reserve_p90": 11.98885335,
+    "quote_reserve_max": 12.79171067,
+    "virtual_quote_median": null,
+    "pool_sol": 27.56861329654324,
+    "pool_usd": 2746.1250235362772,
+    "exit_5pct_quote": 0.4136581160000001,
+    "exit_5pct_sol": 1.378430664827162,
+    "exit_5pct_usd": 137.30625117681387,
+    "exit_10pct_quote": 0.8273162320000002,
+    "exit_10pct_sol": 2.756861329654324,
+    "quote_to_sol_qty_at_2pct": 100,
+    "quote_to_sol_qty_at_5pct": 100,
+    "second_leg_impact_at_5pct_exit": 0.005052250682504886,
+    "second_leg_impact_at_10pct_exit": 0.005052250682504886,
+    "quote_sol_price": 3.3322944999999997,
+    "quote_usd_price": 331.931723,
+    "median_trades_after_migration": 931,
+    "share_no_trade_after_migration": 0.1111111111111111
+   },
+   {
+    "quote_asset": "COINx",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 2,
+    "quote_reserve_median": 15.285708305,
+    "quote_reserve_p10": 11.848276125,
+    "quote_reserve_p90": 18.723140485,
+    "quote_reserve_max": 19.58249853,
+    "virtual_quote_median": null,
+    "pool_sol": 26.313322704601063,
+    "pool_usd": 2620.652635210069,
+    "exit_5pct_quote": 0.76428541525,
+    "exit_5pct_sol": 1.3156661352300534,
+    "exit_5pct_usd": 131.03263176050345,
+    "exit_10pct_quote": 1.5285708305,
+    "exit_10pct_sol": 2.6313322704601068,
+    "quote_to_sol_qty_at_2pct": 100,
+    "quote_to_sol_qty_at_5pct": 500,
+    "second_leg_impact_at_5pct_exit": 0.0003293944172488388,
+    "second_leg_impact_at_10pct_exit": 0.0014608884902697526,
+    "quote_sol_price": 1.721433,
+    "quote_usd_price": 171.444632,
+    "median_trades_after_migration": 475.0,
+    "share_no_trade_after_migration": 0.5
+   },
+   {
+    "quote_asset": "AMZNx",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 2,
+    "quote_reserve_median": 10.121653725,
+    "quote_reserve_p10": 8.008056065,
+    "quote_reserve_p90": 12.235251385000002,
+    "quote_reserve_max": 12.7636508,
+    "virtual_quote_median": null,
+    "pool_sol": 25.53400516591773,
+    "pool_usd": 2543.367589283326,
+    "exit_5pct_quote": 0.50608268625,
+    "exit_5pct_sol": 1.2767002582958864,
+    "exit_5pct_usd": 127.1683794641663,
+    "exit_10pct_quote": 1.0121653725,
+    "exit_10pct_sol": 2.553400516591773,
+    "quote_to_sol_qty_at_2pct": 100,
+    "quote_to_sol_qty_at_5pct": 100,
+    "second_leg_impact_at_5pct_exit": 0.0,
+    "second_leg_impact_at_10pct_exit": 0.00014714102309768305,
+    "quote_sol_price": 2.5227108,
+    "quote_usd_price": 251.279846,
+    "median_trades_after_migration": 1390.0,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "TTWO",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 6,
+    "quote_reserve_median": 11.346315,
+    "quote_reserve_p10": 8.416108000000001,
+    "quote_reserve_p90": 122.165236,
+    "quote_reserve_max": 188.270964,
+    "virtual_quote_median": null,
+    "pool_sol": 24.776384421417532,
+    "pool_usd": 2470.8374237236117,
+    "exit_5pct_quote": 0.56731575,
+    "exit_5pct_sol": 1.2388192210708766,
+    "exit_5pct_usd": 123.54187118618059,
+    "exit_10pct_quote": 1.1346315,
+    "exit_10pct_sol": 2.477638442141753,
+    "quote_to_sol_qty_at_2pct": 25,
+    "quote_to_sol_qty_at_5pct": 100,
+    "second_leg_impact_at_5pct_exit": 0.004768220634825648,
+    "second_leg_impact_at_10pct_exit": 0.004768220634825648,
+    "quote_sol_price": 2.1836503235999998,
+    "quote_usd_price": 217.76562908077307,
+    "median_trades_after_migration": 1252.5,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "tOpenAI",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 3,
+    "quote_reserve_median": 2.705588687,
+    "quote_reserve_p10": 2.1859280422,
+    "quote_reserve_p90": 4.8956746054,
+    "quote_reserve_max": 5.443196085,
+    "virtual_quote_median": null,
+    "pool_sol": 24.428514316911354,
+    "pool_usd": 2434.2319943079774,
+    "exit_5pct_quote": 0.13527943435,
+    "exit_5pct_sol": 1.2214257158455677,
+    "exit_5pct_usd": 121.71159971539888,
+    "exit_10pct_quote": 0.2705588687,
+    "exit_10pct_sol": 2.4428514316911354,
+    "quote_to_sol_qty_at_2pct": 25,
+    "quote_to_sol_qty_at_5pct": 100,
+    "second_leg_impact_at_5pct_exit": 0.0,
+    "second_leg_impact_at_10pct_exit": 0.0,
+    "quote_sol_price": 9.0289091,
+    "quote_usd_price": 899.70512,
+    "median_trades_after_migration": 3947,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "MSFTx",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 5,
+    "quote_reserve_median": 4.89103806,
+    "quote_reserve_p10": 4.136693278,
+    "quote_reserve_p90": 25.836309468000003,
+    "quote_reserve_max": 34.78234258,
+    "virtual_quote_median": null,
+    "pool_sol": 24.193034572814444,
+    "pool_usd": 2409.0237767312965,
+    "exit_5pct_quote": 0.244551903,
+    "exit_5pct_sol": 1.2096517286407222,
+    "exit_5pct_usd": 120.45118883656482,
+    "exit_10pct_quote": 0.489103806,
+    "exit_10pct_sol": 2.4193034572814445,
+    "quote_to_sol_qty_at_2pct": 100,
+    "quote_to_sol_qty_at_5pct": 100,
+    "second_leg_impact_at_5pct_exit": 8.713202541577517e-06,
+    "second_leg_impact_at_10pct_exit": 8.713202541577517e-06,
+    "quote_sol_price": 4.946400799999999,
+    "quote_usd_price": 492.538342,
+    "median_trades_after_migration": 627,
+    "share_no_trade_after_migration": 0.4
+   },
+   {
+    "quote_asset": "LLY",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 1,
+    "quote_reserve_median": 2.119317,
+    "quote_reserve_p10": 2.119317,
+    "quote_reserve_p90": 2.119317,
+    "quote_reserve_max": 2.119317,
+    "virtual_quote_median": null,
+    "pool_sol": 23.9944503611865,
+    "pool_usd": 2389.0795096545753,
+    "exit_5pct_quote": 0.10596585000000001,
+    "exit_5pct_sol": 1.1997225180593252,
+    "exit_5pct_usd": 119.45397548272878,
+    "exit_10pct_quote": 0.21193170000000003,
+    "exit_10pct_sol": 2.3994450361186503,
+    "quote_to_sol_qty_at_2pct": 25,
+    "quote_to_sol_qty_at_5pct": 25,
+    "second_leg_impact_at_5pct_exit": 0.0,
+    "second_leg_impact_at_10pct_exit": 0.0,
+    "quote_sol_price": 11.3217845,
+    "quote_usd_price": 1127.287475,
+    "median_trades_after_migration": 1979,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "SPCXx",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 4,
+    "quote_reserve_median": 15.553304740000002,
+    "quote_reserve_p10": 14.595267202,
+    "quote_reserve_p90": 17.872690448,
+    "quote_reserve_max": 18.78290921,
+    "virtual_quote_median": null,
+    "pool_sol": 23.199520875128467,
+    "pool_usd": 2311.589759899557,
+    "exit_5pct_quote": 0.7776652370000001,
+    "exit_5pct_sol": 1.1599760437564233,
+    "exit_5pct_usd": 115.57948799497787,
+    "exit_10pct_quote": 1.5553304740000002,
+    "exit_10pct_sol": 2.3199520875128465,
+    "quote_to_sol_qty_at_2pct": 500,
+    "quote_to_sol_qty_at_5pct": 2000,
+    "second_leg_impact_at_5pct_exit": 0.0014847414545708772,
+    "second_leg_impact_at_10pct_exit": 0.0006866399536856576,
+    "quote_sol_price": 1.4916136,
+    "quote_usd_price": 148.623704,
+    "median_trades_after_migration": 2297.5,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "MCDx",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 3,
+    "quote_reserve_median": 8.926539,
+    "quote_reserve_p10": 7.80721756,
+    "quote_reserve_p90": 10.77656988,
+    "quote_reserve_max": 11.2390776,
+    "virtual_quote_median": null,
+    "pool_sol": 23.153585445888,
+    "pool_usd": 2305.9821972885898,
+    "exit_5pct_quote": 0.44632695,
+    "exit_5pct_sol": 1.1576792722944,
+    "exit_5pct_usd": 115.29910986442948,
+    "exit_10pct_quote": 0.8926539,
+    "exit_10pct_sol": 2.3153585445888,
+    "quote_to_sol_qty_at_2pct": 100,
+    "quote_to_sol_qty_at_5pct": 100,
+    "second_leg_impact_at_5pct_exit": 0.00038467263574809465,
+    "second_leg_impact_at_10pct_exit": 0.00038467263574809465,
+    "quote_sol_price": 2.593792,
+    "quote_usd_price": 258.32881,
+    "median_trades_after_migration": 981,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "PLTRx",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 2,
+    "quote_reserve_median": 13.617436175,
+    "quote_reserve_p10": 12.137765491,
+    "quote_reserve_p90": 15.097106859,
+    "quote_reserve_max": 15.46702453,
+    "virtual_quote_median": null,
+    "pool_sol": 22.758912316099874,
+    "pool_usd": 2263.1886965018407,
+    "exit_5pct_quote": 0.6808718087500001,
+    "exit_5pct_sol": 1.1379456158049939,
+    "exit_5pct_usd": 113.15943482509205,
+    "exit_10pct_quote": 1.3617436175000002,
+    "exit_10pct_sol": 2.2758912316099877,
+    "quote_to_sol_qty_at_2pct": 500,
+    "quote_to_sol_qty_at_5pct": 500,
+    "second_leg_impact_at_5pct_exit": 0.0013199580007188035,
+    "second_leg_impact_at_10pct_exit": 0.0030210705544845675,
+    "quote_sol_price": 1.6713067000000001,
+    "quote_usd_price": 166.197856,
+    "median_trades_after_migration": 3512.5,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "NVDAx",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 14,
+    "quote_reserve_median": 10.296671825,
+    "quote_reserve_p10": 8.561555646,
+    "quote_reserve_p90": 29.074054521,
+    "quote_reserve_max": 53.15732318,
+    "virtual_quote_median": null,
+    "pool_sol": 22.616390484154337,
+    "pool_usd": 2254.121149712518,
+    "exit_5pct_quote": 0.5148335912500001,
+    "exit_5pct_sol": 1.1308195242077168,
+    "exit_5pct_usd": 112.70605748562592,
+    "exit_10pct_quote": 1.0296671825000001,
+    "exit_10pct_sol": 2.2616390484154336,
+    "quote_to_sol_qty_at_2pct": 500,
+    "quote_to_sol_qty_at_5pct": 500,
+    "second_leg_impact_at_5pct_exit": 0.0005716297094860785,
+    "second_leg_impact_at_10pct_exit": 0.0008239279697684956,
+    "quote_sol_price": 2.1964758,
+    "quote_usd_price": 218.917451,
+    "median_trades_after_migration": 983.5,
+    "share_no_trade_after_migration": 0.21428571428571427
+   },
+   {
+    "quote_asset": "METAx",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 4,
+    "quote_reserve_median": 3.476852355,
+    "quote_reserve_p10": 3.175833356,
+    "quote_reserve_p90": 11.029793150000003,
+    "quote_reserve_max": 14.21334638,
+    "virtual_quote_median": null,
+    "pool_sol": 22.431550623004405,
+    "pool_usd": 2229.283919927356,
+    "exit_5pct_quote": 0.17384261775,
+    "exit_5pct_sol": 1.1215775311502203,
+    "exit_5pct_usd": 111.46419599636779,
+    "exit_10pct_quote": 0.3476852355,
+    "exit_10pct_sol": 2.2431550623004406,
+    "quote_to_sol_qty_at_2pct": 25,
+    "quote_to_sol_qty_at_5pct": 100,
+    "second_leg_impact_at_5pct_exit": 0.00527429763784989,
+    "second_leg_impact_at_10pct_exit": 0.00527429763784989,
+    "quote_sol_price": 6.451683399999999,
+    "quote_usd_price": 641.178771,
+    "median_trades_after_migration": 1769.5,
+    "share_no_trade_after_migration": 0.25
+   },
+   {
+    "quote_asset": "QQQx",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 2,
+    "quote_reserve_median": 3.0910840200000003,
+    "quote_reserve_p10": 2.870911356,
+    "quote_reserve_p90": 3.311256684,
+    "quote_reserve_max": 3.36629985,
+    "virtual_quote_median": null,
+    "pool_sol": 22.05188118546617,
+    "pool_usd": 2197.195975531958,
+    "exit_5pct_quote": 0.15455420100000003,
+    "exit_5pct_sol": 1.1025940592733086,
+    "exit_5pct_usd": 109.85979877659791,
+    "exit_10pct_quote": 0.30910840200000006,
+    "exit_10pct_sol": 2.205188118546617,
+    "quote_to_sol_qty_at_2pct": 100,
+    "quote_to_sol_qty_at_5pct": 500,
+    "second_leg_impact_at_5pct_exit": 0.0005079187342112996,
+    "second_leg_impact_at_10pct_exit": 0.0005079187342112996,
+    "quote_sol_price": 7.1340284,
+    "quote_usd_price": 710.817293,
+    "median_trades_after_migration": 2413.0,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "OPENAI",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 23,
+    "quote_reserve_median": 1.26768616,
+    "quote_reserve_p10": 1.116993121,
+    "quote_reserve_p90": 3.3940197404,
+    "quote_reserve_max": 6.7884313,
+    "virtual_quote_median": null,
+    "pool_sol": 21.879392347976697,
+    "pool_usd": 2179.9962809480962,
+    "exit_5pct_quote": 0.063384308,
+    "exit_5pct_sol": 1.0939696173988347,
+    "exit_5pct_usd": 108.9998140474048,
+    "exit_10pct_quote": 0.126768616,
+    "exit_10pct_sol": 2.1879392347976694,
+    "quote_to_sol_qty_at_2pct": 5,
+    "quote_to_sol_qty_at_5pct": 25,
+    "second_leg_impact_at_5pct_exit": 0.0,
+    "second_leg_impact_at_10pct_exit": 0.0,
+    "quote_sol_price": 17.2593131,
+    "quote_usd_price": 1719.6656,
+    "median_trades_after_migration": 825,
+    "share_no_trade_after_migration": 0.21739130434782608
+   },
+   {
+    "quote_asset": "SPYx",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 8,
+    "quote_reserve_median": 2.706039485,
+    "quote_reserve_p10": 2.374995039,
+    "quote_reserve_p90": 3.4559095639999997,
+    "quote_reserve_max": 4.84305538,
+    "virtual_quote_median": null,
+    "pool_sol": 20.749568727589093,
+    "pool_usd": 2069.0480650629243,
+    "exit_5pct_quote": 0.13530197424999998,
+    "exit_5pct_sol": 1.0374784363794545,
+    "exit_5pct_usd": 103.45240325314622,
+    "exit_10pct_quote": 0.27060394849999997,
+    "exit_10pct_sol": 2.074956872758909,
+    "quote_to_sol_qty_at_2pct": 500,
+    "quote_to_sol_qty_at_5pct": 500,
+    "second_leg_impact_at_5pct_exit": 0.0,
+    "second_leg_impact_at_10pct_exit": 0.0,
+    "quote_sol_price": 7.667873599999999,
+    "quote_usd_price": 764.603797,
+    "median_trades_after_migration": 1164.5,
+    "share_no_trade_after_migration": 0.125
+   },
+   {
+    "quote_asset": "BOT",
+    "venue": "launchlab_cpmm",
+    "venue_label": "LaunchLab -> Raydium CPMM",
+    "n_pools": 4,
+    "quote_reserve_median": 74.5847445,
+    "quote_reserve_p10": 68.8391237,
+    "quote_reserve_p90": 116.35922529999999,
+    "quote_reserve_max": 132.991246,
+    "virtual_quote_median": null,
+    "pool_sol": 20.63860569720075,
+    "pool_usd": 2055.925200413742,
+    "exit_5pct_quote": 3.7292372250000003,
+    "exit_5pct_sol": 1.0319302848600376,
+    "exit_5pct_usd": 102.7962600206871,
+    "exit_10pct_quote": 7.458474450000001,
+    "exit_10pct_sol": 2.063860569720075,
+    "quote_to_sol_qty_at_2pct": 500,
+    "quote_to_sol_qty_at_5pct": 2000,
+    "second_leg_impact_at_5pct_exit": 0.0,
+    "second_leg_impact_at_10pct_exit": 0.0006689403443123518,
+    "quote_sol_price": 0.2767135,
+    "quote_usd_price": 27.564956,
+    "median_trades_after_migration": 1933.5,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "GLDx",
+    "venue": "pumpswap",
+    "venue_label": "pump -> PumpSwap",
+    "n_pools": 2,
+    "quote_reserve_median": 4.601112585,
+    "quote_reserve_p10": 2.653450453,
+    "quote_reserve_p90": 6.548774717000001,
+    "quote_reserve_max": 7.03569025,
+    "virtual_quote_median": 6.29490846,
+    "pool_sol": 18.31832441407768,
+    "pool_usd": 1824.4676521441372,
+    "exit_5pct_quote": 0.23005562925,
+    "exit_5pct_sol": 0.9159162207038839,
+    "exit_5pct_usd": 91.22338260720686,
+    "exit_10pct_quote": 0.4601112585,
+    "exit_10pct_sol": 1.8318324414077678,
+    "quote_to_sol_qty_at_2pct": 100,
+    "quote_to_sol_qty_at_5pct": 100,
+    "second_leg_impact_at_5pct_exit": 0.0020818328403354298,
+    "second_leg_impact_at_10pct_exit": 0.0020818328403354298,
+    "quote_sol_price": 3.9812815,
+    "quote_usd_price": 396.527496,
+    "median_trades_after_migration": 2305.0,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "MCDx",
+    "venue": "pumpswap",
+    "venue_label": "pump -> PumpSwap",
+    "n_pools": 3,
+    "quote_reserve_median": 5.48803254,
+    "quote_reserve_p10": 3.45980126,
+    "quote_reserve_p90": 13.259089244,
+    "quote_reserve_max": 15.20185342,
+    "virtual_quote_median": 9.6321908,
+    "pool_sol": 14.23481489799168,
+    "pool_usd": 1417.7169152994773,
+    "exit_5pct_quote": 0.274401627,
+    "exit_5pct_sol": 0.7117407448995839,
+    "exit_5pct_usd": 70.88584576497387,
+    "exit_10pct_quote": 0.548803254,
+    "exit_10pct_sol": 1.4234814897991679,
+    "quote_to_sol_qty_at_2pct": 100,
+    "quote_to_sol_qty_at_5pct": 100,
+    "second_leg_impact_at_5pct_exit": 0.00038467263574809465,
+    "second_leg_impact_at_10pct_exit": 0.00038467263574809465,
+    "quote_sol_price": 2.593792,
+    "quote_usd_price": 258.32881,
+    "median_trades_after_migration": 1677,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "MGM",
+    "venue": "pumpswap",
+    "venue_label": "pump -> PumpSwap",
+    "n_pools": 1,
+    "quote_reserve_median": 34.350314,
+    "quote_reserve_p10": 34.350314,
+    "quote_reserve_p90": 34.350314,
+    "quote_reserve_max": 34.350314,
+    "virtual_quote_median": 61.762748,
+    "pool_sol": 13.897776366102999,
+    "pool_usd": 1385.31621782798,
+    "exit_5pct_quote": 1.7175156999999999,
+    "exit_5pct_sol": 0.6948888183051499,
+    "exit_5pct_usd": 69.265810891399,
+    "exit_10pct_quote": 3.4350313999999997,
+    "exit_10pct_sol": 1.3897776366102998,
+    "quote_to_sol_qty_at_2pct": 100,
+    "quote_to_sol_qty_at_5pct": 100,
+    "second_leg_impact_at_5pct_exit": 0.00034423086910189674,
+    "second_leg_impact_at_10pct_exit": 0.00034423086910189674,
+    "quote_sol_price": 0.4045895,
+    "quote_usd_price": 40.32907,
+    "median_trades_after_migration": 4781,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "SPYx",
+    "venue": "pumpswap",
+    "venue_label": "pump -> PumpSwap",
+    "n_pools": 7,
+    "quote_reserve_median": 1.69121828,
+    "quote_reserve_p10": 0.755201764,
+    "quote_reserve_p90": 4.547821160000001,
+    "quote_reserve_max": 5.31534563,
+    "virtual_quote_median": 3.26636197,
+    "pool_sol": 12.968048001049405,
+    "pool_usd": 1293.1119184438091,
+    "exit_5pct_quote": 0.084560914,
+    "exit_5pct_sol": 0.6484024000524703,
+    "exit_5pct_usd": 64.65559592219046,
+    "exit_10pct_quote": 0.169121828,
+    "exit_10pct_sol": 1.2968048001049406,
+    "quote_to_sol_qty_at_2pct": 500,
+    "quote_to_sol_qty_at_5pct": 500,
+    "second_leg_impact_at_5pct_exit": 0.0,
+    "second_leg_impact_at_10pct_exit": 0.0,
+    "quote_sol_price": 7.667873599999999,
+    "quote_usd_price": 764.603797,
+    "median_trades_after_migration": 0,
+    "share_no_trade_after_migration": 0.5714285714285714
+   },
+   {
+    "quote_asset": "CRCLx",
+    "venue": "pumpswap",
+    "venue_label": "pump -> PumpSwap",
+    "n_pools": 1,
+    "quote_reserve_median": 11.92216488,
+    "quote_reserve_p10": 11.92216488,
+    "quote_reserve_p90": 11.92216488,
+    "quote_reserve_max": 11.92216488,
+    "virtual_quote_median": 26.16137101,
+    "pool_sol": 10.826728949846375,
+    "pool_usd": 1078.187240059362,
+    "exit_5pct_quote": 0.5961082440000001,
+    "exit_5pct_sol": 0.5413364474923188,
+    "exit_5pct_usd": 53.9093620029681,
+    "exit_10pct_quote": 1.1922164880000001,
+    "exit_10pct_sol": 1.0826728949846376,
+    "quote_to_sol_qty_at_2pct": 2000,
+    "quote_to_sol_qty_at_5pct": 2000,
+    "second_leg_impact_at_5pct_exit": 0.0,
+    "second_leg_impact_at_10pct_exit": 0.0,
+    "quote_sol_price": 0.9081176999999999,
+    "quote_usd_price": 90.435525,
+    "median_trades_after_migration": 1008,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "SPCX",
+    "venue": "pumpswap",
+    "venue_label": "pump -> PumpSwap",
+    "n_pools": 3,
+    "quote_reserve_median": 7.03974,
+    "quote_reserve_p10": 4.1061664,
+    "quote_reserve_p90": 32.4788624,
+    "quote_reserve_max": 38.838643,
+    "virtual_quote_median": 16.485865,
+    "pool_sol": 10.492947886044,
+    "pool_usd": 1045.19893411734,
+    "exit_5pct_quote": 0.35198700000000005,
+    "exit_5pct_sol": 0.5246473943022001,
+    "exit_5pct_usd": 52.259946705867,
+    "exit_10pct_quote": 0.7039740000000001,
+    "exit_10pct_sol": 1.0492947886044002,
+    "quote_to_sol_qty_at_2pct": 500,
+    "quote_to_sol_qty_at_5pct": 2000,
+    "second_leg_impact_at_5pct_exit": 0.0004582086636978121,
+    "second_leg_impact_at_10pct_exit": 0.0004582086636978121,
+    "quote_sol_price": 1.4905306,
+    "quote_usd_price": 148.471241,
+    "median_trades_after_migration": 657,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "MSFTx",
+    "venue": "pumpswap",
+    "venue_label": "pump -> PumpSwap",
+    "n_pools": 1,
+    "quote_reserve_median": 1.68719424,
+    "quote_reserve_p10": 1.68719424,
+    "quote_reserve_p90": 1.68719424,
+    "quote_reserve_max": 1.68719424,
+    "virtual_quote_median": 5.06414694,
+    "pool_sol": 8.34553893849139,
+    "pool_usd": 831.0078536015501,
+    "exit_5pct_quote": 0.084359712,
+    "exit_5pct_sol": 0.41727694692456957,
+    "exit_5pct_usd": 41.55039268007751,
+    "exit_10pct_quote": 0.168719424,
+    "exit_10pct_sol": 0.8345538938491391,
+    "quote_to_sol_qty_at_2pct": 100,
+    "quote_to_sol_qty_at_5pct": 100,
+    "second_leg_impact_at_5pct_exit": 0.0,
+    "second_leg_impact_at_10pct_exit": 8.713202541577517e-06,
+    "quote_sol_price": 4.946400799999999,
+    "quote_usd_price": 492.538342,
+    "median_trades_after_migration": 0,
+    "share_no_trade_after_migration": 1.0
+   },
+   {
+    "quote_asset": "GMEx",
+    "venue": "pumpswap",
+    "venue_label": "pump -> PumpSwap",
+    "n_pools": 1,
+    "quote_reserve_median": 37.49099335,
+    "quote_reserve_p10": 37.49099335,
+    "quote_reserve_p90": 37.49099335,
+    "quote_reserve_max": 37.49099335,
+    "virtual_quote_median": 132.49935016,
+    "pool_sol": 7.971252525891628,
+    "pool_usd": 794.4636919892598,
+    "exit_5pct_quote": 1.8745496675,
+    "exit_5pct_sol": 0.39856262629458145,
+    "exit_5pct_usd": 39.72318459946299,
+    "exit_10pct_quote": 3.749099335,
+    "exit_10pct_sol": 0.7971252525891629,
+    "quote_to_sol_qty_at_2pct": 2000,
+    "quote_to_sol_qty_at_5pct": 2000,
+    "second_leg_impact_at_5pct_exit": 0.0,
+    "second_leg_impact_at_10pct_exit": 0.0,
+    "quote_sol_price": 0.21261779999999997,
+    "quote_usd_price": 21.190788,
+    "median_trades_after_migration": 0,
+    "share_no_trade_after_migration": 1.0
+   },
+   {
+    "quote_asset": "NVDAx",
+    "venue": "pumpswap",
+    "venue_label": "pump -> PumpSwap",
+    "n_pools": 1,
+    "quote_reserve_median": 3.58168674,
+    "quote_reserve_p10": 3.58168674,
+    "quote_reserve_p90": 3.58168674,
+    "quote_reserve_max": 3.58168674,
+    "virtual_quote_median": 11.13672478,
+    "pool_sol": 7.867088247590892,
+    "pool_usd": 784.0937314012997,
+    "exit_5pct_quote": 0.179084337,
+    "exit_5pct_sol": 0.3933544123795446,
+    "exit_5pct_usd": 39.204686570064986,
+    "exit_10pct_quote": 0.358168674,
+    "exit_10pct_sol": 0.7867088247590892,
+    "quote_to_sol_qty_at_2pct": 500,
+    "quote_to_sol_qty_at_5pct": 500,
+    "second_leg_impact_at_5pct_exit": 0.0005716297094860785,
+    "second_leg_impact_at_10pct_exit": 0.0005716297094860785,
+    "quote_sol_price": 2.1964758,
+    "quote_usd_price": 218.917451,
+    "median_trades_after_migration": 0,
+    "share_no_trade_after_migration": 1.0
+   },
+   {
+    "quote_asset": "RDDT",
+    "venue": "pumpswap",
+    "venue_label": "pump -> PumpSwap",
+    "n_pools": 1,
+    "quote_reserve_median": 5.056569,
+    "quote_reserve_p10": 5.056569,
+    "quote_reserve_p90": 5.056569,
+    "quote_reserve_max": 5.056569,
+    "virtual_quote_median": 16.84456,
+    "pool_sol": 7.804206957563099,
+    "pool_usd": 777.2746957307011,
+    "exit_5pct_quote": 0.25282845,
+    "exit_5pct_sol": 0.39021034787815495,
+    "exit_5pct_usd": 38.86373478653505,
+    "exit_10pct_quote": 0.5056569,
+    "exit_10pct_sol": 0.7804206957563099,
+    "quote_to_sol_qty_at_2pct": 25,
+    "quote_to_sol_qty_at_5pct": 100,
+    "second_leg_impact_at_5pct_exit": 0.0,
+    "second_leg_impact_at_10pct_exit": 0.0,
+    "quote_sol_price": 1.5433799,
+    "quote_usd_price": 153.715829,
+    "median_trades_after_migration": 3155,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "COINx",
+    "venue": "pumpswap",
+    "venue_label": "pump -> PumpSwap",
+    "n_pools": 1,
+    "quote_reserve_median": 4.46548026,
+    "quote_reserve_p10": 4.46548026,
+    "quote_reserve_p90": 4.46548026,
+    "quote_reserve_max": 4.46548026,
+    "virtual_quote_median": 14.06169991,
+    "pool_sol": 7.687025080412579,
+    "pool_usd": 765.5826198789644,
+    "exit_5pct_quote": 0.223274013,
+    "exit_5pct_sol": 0.384351254020629,
+    "exit_5pct_usd": 38.279130993948215,
+    "exit_10pct_quote": 0.446548026,
+    "exit_10pct_sol": 0.768702508041258,
+    "quote_to_sol_qty_at_2pct": 100,
+    "quote_to_sol_qty_at_5pct": 500,
+    "second_leg_impact_at_5pct_exit": 0.0003293944172488388,
+    "second_leg_impact_at_10pct_exit": 0.0003293944172488388,
+    "quote_sol_price": 1.721433,
+    "quote_usd_price": 171.444632,
+    "median_trades_after_migration": 565,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "HOODx",
+    "venue": "pumpswap",
+    "venue_label": "pump -> PumpSwap",
+    "n_pools": 2,
+    "quote_reserve_median": 5.69167638,
+    "quote_reserve_p10": 4.557905603999999,
+    "quote_reserve_p90": 6.825447155999999,
+    "quote_reserve_max": 7.10888985,
+    "virtual_quote_median": 21.44367402,
+    "pool_sol": 6.372152717957832,
+    "pool_usd": 634.7314014568457,
+    "exit_5pct_quote": 0.284583819,
+    "exit_5pct_sol": 0.3186076358978916,
+    "exit_5pct_usd": 31.736570072842287,
+    "exit_10pct_quote": 0.569167638,
+    "exit_10pct_sol": 0.6372152717957832,
+    "quote_to_sol_qty_at_2pct": 100,
+    "quote_to_sol_qty_at_5pct": 2000,
+    "second_leg_impact_at_5pct_exit": 0.002374180252820569,
+    "second_leg_impact_at_10pct_exit": 0.002374180252820569,
+    "quote_sol_price": 1.1195564,
+    "quote_usd_price": 111.519236,
+    "median_trades_after_migration": 2431.5,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "PLTRx",
+    "venue": "pumpswap",
+    "venue_label": "pump -> PumpSwap",
+    "n_pools": 1,
+    "quote_reserve_median": 2.46954905,
+    "quote_reserve_p10": 2.46954905,
+    "quote_reserve_p90": 2.46954905,
+    "quote_reserve_max": 2.46954905,
+    "virtual_quote_median": 14.77510697,
+    "pool_sol": 4.127373873243635,
+    "pool_usd": 410.43375739683677,
+    "exit_5pct_quote": 0.1234774525,
+    "exit_5pct_sol": 0.20636869366218177,
+    "exit_5pct_usd": 20.52168786984184,
+    "exit_10pct_quote": 0.246954905,
+    "exit_10pct_sol": 0.41273738732436355,
+    "quote_to_sol_qty_at_2pct": 500,
+    "quote_to_sol_qty_at_5pct": 500,
+    "second_leg_impact_at_5pct_exit": 0.0013199580007188035,
+    "second_leg_impact_at_10pct_exit": 0.0013199580007188035,
+    "quote_sol_price": 1.6713067000000001,
+    "quote_usd_price": 166.197856,
+    "median_trades_after_migration": 1301,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "TSLAx",
+    "venue": "pumpswap",
+    "venue_label": "pump -> PumpSwap",
+    "n_pools": 3,
+    "quote_reserve_median": 0.988744,
+    "quote_reserve_p10": 0.66786224,
+    "quote_reserve_p90": 1.246721248,
+    "quote_reserve_max": 1.31121556,
+    "virtual_quote_median": 6.83453014,
+    "pool_sol": 3.6005555717312,
+    "pool_usd": 358.611579615616,
+    "exit_5pct_quote": 0.0494372,
+    "exit_5pct_sol": 0.18002777858656002,
+    "exit_5pct_usd": 17.9305789807808,
+    "exit_10pct_quote": 0.0988744,
+    "exit_10pct_sol": 0.36005555717312004,
+    "quote_to_sol_qty_at_2pct": 500,
+    "quote_to_sol_qty_at_5pct": 500,
+    "second_leg_impact_at_5pct_exit": 2.432462654895011e-05,
+    "second_leg_impact_at_10pct_exit": 2.432462654895011e-05,
+    "quote_sol_price": 3.6415448,
+    "quote_usd_price": 362.694064,
+    "median_trades_after_migration": 2147,
+    "share_no_trade_after_migration": 0.0
+   },
+   {
+    "quote_asset": "AMZNx",
+    "venue": "pumpswap",
+    "venue_label": "pump -> PumpSwap",
+    "n_pools": 1,
+    "quote_reserve_median": 0.66297726,
+    "quote_reserve_p10": 0.66297726,
+    "quote_reserve_p90": 0.66297726,
+    "quote_reserve_max": 0.66297726,
+    "virtual_quote_median": 9.79180731,
+    "pool_sol": 1.672499893956408,
+    "pool_usd": 166.59282379430195,
+    "exit_5pct_quote": 0.033148863,
+    "exit_5pct_sol": 0.0836249946978204,
+    "exit_5pct_usd": 8.329641189715097,
+    "exit_10pct_quote": 0.066297726,
+    "exit_10pct_sol": 0.1672499893956408,
+    "quote_to_sol_qty_at_2pct": 100,
+    "quote_to_sol_qty_at_5pct": 100,
+    "second_leg_impact_at_5pct_exit": 0.0,
+    "second_leg_impact_at_10pct_exit": 0.0,
+    "quote_sol_price": 2.5227108,
+    "quote_usd_price": 251.279846,
+    "median_trades_after_migration": 685,
+    "share_no_trade_after_migration": 0.0
+   }
+  ],
+  "quote_asset_sol_market": {
+   "TTWO": {
+    "mint": "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo",
+    "decimals": 6,
+    "sol_per_unit": 2.1836503235999998,
+    "usd_per_unit": 217.76562908077307,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 25,
+    "max_qty_within_5pct_impact": 100,
+    "sol_within_2pct_impact": 54.59125809,
+    "ladder": [
+     {
+      "qty": 0.01
+     },
+     {
+      "qty": 0.1
+     },
+     {
+      "qty": 1
+     },
+     {
+      "qty": 5,
+      "sol": 10.918251618,
+      "sol_per_unit": 2.1836503235999998,
+      "impact": 0.004768220634825648,
+      "route": [
+       "Raydium CLMM",
+       "Raydium CLMM",
+       "Meteora DLMM",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 54.396942104,
+      "sol_per_unit": 2.17587768416,
+      "impact": 0.008310719036072481,
+      "route": [
+       "Meteora DLMM",
+       "Raydium CLMM",
+       "Quantum",
+       "HumidiFi",
+       "Quantum"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 212.616327072,
+      "sol_per_unit": 2.1261632707199998,
+      "impact": 0.03113535768857814,
+      "route": [
+       "Raydium CLMM",
+       "Archer",
+       "TesseraV",
+       "GoonFi V2",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 693.862631522,
+      "sol_per_unit": 1.387725263044,
+      "impact": 0.36761413870661513,
+      "route": [
+       "Raydium CLMM",
+       "Archer",
+       "HumidiFi",
+       "GoonFi V2",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 2000,
+      "sol": 35.982568765,
+      "sol_per_unit": 0.0179912843825,
+      "impact": 0.9918009713961126,
+      "route": [
+       "Archer",
+       "HumidiFi"
+      ]
+     }
+    ]
+   },
+   "OPENAI": {
+    "mint": "PreweJYECqtQwBtpxHL171nL2K6umo692gTm7Q3rpgF",
+    "decimals": 9,
+    "sol_per_unit": 17.2593131,
+    "usd_per_unit": 1719.6656,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 5,
+    "max_qty_within_5pct_impact": 25,
+    "sol_within_2pct_impact": 86.2965655,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.172593131,
+      "sol_per_unit": 17.2593131,
+      "impact": 0.0,
+      "route": [
+       "Manifest",
+       "Flux"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 1.725082011,
+      "sol_per_unit": 17.25082011,
+      "impact": 0.0,
+      "route": [
+       "Manifest",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 17.246496867,
+      "sol_per_unit": 17.246496867,
+      "impact": 0.0,
+      "route": [
+       "Manifest",
+       "Flux",
+       "BisonFi",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 85.933144671,
+      "sol_per_unit": 17.186628934199998,
+      "impact": 0.003242498047541909,
+      "route": [
+       "Meteora DLMM",
+       "Manifest",
+       "TesseraV",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 419.596196866,
+      "sol_per_unit": 16.78384787464,
+      "impact": 0.026653084352575154,
+      "route": [
+       "Manifest",
+       "Meteora DLMM",
+       "TesseraV",
+       "HumidiFi",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 1552.186235872,
+      "sol_per_unit": 15.52186235872,
+      "impact": 0.09982863988664369,
+      "route": [
+       "Meteora DLMM",
+       "HumidiFi",
+       "BisonFi",
+       "Meteora DLMM"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 5044.355700208,
+      "sol_per_unit": 10.088711400415999,
+      "impact": 0.41492283292002363,
+      "route": [
+       "Meteora DLMM",
+       "Hadron",
+       "BisonFi",
+       "HumidiFi",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 2000,
+      "sol": 953.834494288,
+      "sol_per_unit": 0.47691724714399997,
+      "impact": 0.9723418234231197,
+      "route": [
+       "Manifest",
+       "HumidiFi"
+      ]
+     }
+    ]
+   },
+   "POLYMARKET": {
+    "mint": "Pre8AREmFPtoJFT8mQSXQLh56cwJmM7CFDRuoGBZiUP",
+    "decimals": 9,
+    "sol_per_unit": 1.4403913000000002,
+    "usd_per_unit": 143.139413,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 0.01,
+    "max_qty_within_5pct_impact": 500,
+    "sol_within_2pct_impact": 0.014403913000000003,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.014403913,
+      "sol_per_unit": 1.4403913000000002,
+      "impact": 0.01737958831827895,
+      "route": [
+       "Manifest",
+       "Byreal"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.143542254,
+      "sol_per_unit": 1.43542254,
+      "impact": 0.02066439259671697,
+      "route": [
+       "Meteora DLMM"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 1.435422541,
+      "sol_per_unit": 1.435422541,
+      "impact": 0.020310517445451374,
+      "route": [
+       "Meteora DLMM"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 7.177112708,
+      "sol_per_unit": 1.4354225416,
+      "impact": 0.02031107825229117,
+      "route": [
+       "Meteora DLMM"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 35.77252761,
+      "sol_per_unit": 1.4309011044,
+      "impact": 0.023389549798998207,
+      "route": [
+       "Meteora DLMM",
+       "Manifest",
+       "Meteora DLMM",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 141.914836292,
+      "sol_per_unit": 1.41914836292,
+      "impact": 0.031411322092580796,
+      "route": [
+       "Meteora DLMM",
+       "Meteora DLMM",
+       "Manifest",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 696.686458544,
+      "sol_per_unit": 1.3933729170879998,
+      "impact": 0.048970355990824055,
+      "route": [
+       "Meteora DLMM",
+       "Hadron",
+       "GoonFi V2",
+       "BisonFi",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 2000,
+      "sol": 1667.54788211,
+      "sol_per_unit": 0.833773941055,
+      "impact": 0.4308826421900271,
+      "route": [
+       "Raydium CLMM",
+       "Hadron",
+       "Meteora DLMM",
+       "TesseraV"
+      ]
+     }
+    ]
+   },
+   "SPYx": {
+    "mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+    "decimals": 8,
+    "sol_per_unit": 7.667873599999999,
+    "usd_per_unit": 764.603797,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 500,
+    "max_qty_within_5pct_impact": 500,
+    "sol_within_2pct_impact": 3833.9367999999995,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.076678736,
+      "sol_per_unit": 7.667873599999999,
+      "impact": 0.0,
+      "route": [
+       "PancakeSwap",
+       "Quantum"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.766755498,
+      "sol_per_unit": 7.667554979999999,
+      "impact": 0.0,
+      "route": [
+       "Raydium CLMM",
+       "Kipseli"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 7.667542351,
+      "sol_per_unit": 7.667542351,
+      "impact": 0.0,
+      "route": [
+       "Raydium CLMM",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 38.331773812,
+      "sol_per_unit": 7.6663547624,
+      "impact": 0.0,
+      "route": [
+       "AlphaQ",
+       "Whirlpool",
+       "Raydium CLMM",
+       "GoonFi V2",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 191.598809793,
+      "sol_per_unit": 7.66395239172,
+      "impact": 0.0,
+      "route": [
+       "Raydium CLMM",
+       "Whirlpool",
+       "Riptide",
+       "GoonFi V2",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 765.893853216,
+      "sol_per_unit": 7.6589385321600005,
+      "impact": 0.0,
+      "route": [
+       "Whirlpool",
+       "Riptide",
+       "Raydium CLMM",
+       "TesseraV",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 3822.265531552,
+      "sol_per_unit": 7.644531063104,
+      "impact": 0.0015628326909596173,
+      "route": [
+       "Riptide",
+       "Raydium CLMM",
+       "Raydium CLMM",
+       "HumidiFi",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 2000,
+      "sol": 10083.521960576,
+      "sol_per_unit": 5.041760980288,
+      "impact": 0.342851521215557,
+      "route": [
+       "Raydium CLMM",
+       "Riptide",
+       "TesseraV",
+       "HumidiFi",
+       "Scorch"
+      ]
+     }
+    ]
+   },
+   "NVDAx": {
+    "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+    "decimals": 8,
+    "sol_per_unit": 2.1964758,
+    "usd_per_unit": 218.917451,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 500,
+    "max_qty_within_5pct_impact": 500,
+    "sol_within_2pct_impact": 1098.2379,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.021964758,
+      "sol_per_unit": 2.1964758,
+      "impact": 5.22706229306825e-05,
+      "route": [
+       "Raydium CLMM"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.219637526,
+      "sol_per_unit": 2.19637526,
+      "impact": 0.00011607580495370367,
+      "route": [
+       "Raydium CLMM"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 2.195370022,
+      "sol_per_unit": 2.195370022,
+      "impact": 0.0005716297094860785,
+      "route": [
+       "Raydium CLMM"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 10.973845073,
+      "sol_per_unit": 2.1947690146,
+      "impact": 0.0008239279697684956,
+      "route": [
+       "Whirlpool",
+       "Riptide",
+       "Quantum",
+       "Flux",
+       "Raydium CLMM"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 54.857594851,
+      "sol_per_unit": 2.19430379404,
+      "impact": 0.0010223923168409985,
+      "route": [
+       "Riptide",
+       "HumidiFi",
+       "BisonFi",
+       "Raydium CLMM"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 219.360866135,
+      "sol_per_unit": 2.19360866135,
+      "impact": 0.0013388580649132094,
+      "route": [
+       "Riptide",
+       "BinaryFi",
+       "HumidiFi",
+       "BisonFi",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 1093.51793477,
+      "sol_per_unit": 2.18703586954,
+      "impact": 0.004290972810671986,
+      "route": [
+       "Riptide",
+       "BinaryFi",
+       "BisonFi",
+       "GoonFi V2",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 2000,
+      "sol": 3878.874383578,
+      "sol_per_unit": 1.939437191789,
+      "impact": 0.11701426764240734,
+      "route": [
+       "Riptide",
+       "Raydium CLMM",
+       "Scorch",
+       "TesseraV",
+       "BisonFi"
+      ]
+     }
+    ]
+   },
+   "MSTRx": {
+    "mint": "XsP7xzNPvEHS1m6qfanPUGjNmdnmsLKEoNAnHjdxxyZ",
+    "decimals": 8,
+    "sol_per_unit": 1.2923604,
+    "usd_per_unit": 128.874538,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 500,
+    "max_qty_within_5pct_impact": 2000,
+    "sol_within_2pct_impact": 646.1802,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.012923604,
+      "sol_per_unit": 1.2923604,
+      "impact": 0.0,
+      "route": [
+       "Riptide",
+       "Whirlpool",
+       "Raydium CLMM"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.12923822,
+      "sol_per_unit": 1.2923821999999998,
+      "impact": 0.0,
+      "route": [
+       "Riptide",
+       "Flux"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 1.292170966,
+      "sol_per_unit": 1.292170966,
+      "impact": 1.1513323466455426e-05,
+      "route": [
+       "Riptide",
+       "GoonFi V2",
+       "Whirlpool"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 6.461884134,
+      "sol_per_unit": 1.2923768268,
+      "impact": 0.0,
+      "route": [
+       "Riptide",
+       "GoonFi V2"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 32.308245348,
+      "sol_per_unit": 1.29232981392,
+      "impact": 0.0,
+      "route": [
+       "Riptide",
+       "Flux",
+       "GoonFi V2",
+       "Whirlpool",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 129.184003912,
+      "sol_per_unit": 1.29184003912,
+      "impact": 0.00025319992508158275,
+      "route": [
+       "Riptide",
+       "BisonFi",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 644.810775195,
+      "sol_per_unit": 1.2896215503900001,
+      "impact": 0.0018599389189321142,
+      "route": [
+       "Riptide",
+       "BisonFi",
+       "Raydium CLMM"
+      ]
+     },
+     {
+      "qty": 2000,
+      "sol": 2516.880290379,
+      "sol_per_unit": 1.2584401451895,
+      "impact": 0.02602178125873476,
+      "route": [
+       "Raydium CLMM",
+       "Riptide",
+       "TesseraV",
+       "Raydium CLMM"
+      ]
+     }
+    ]
+   },
+   "GMEx": {
+    "mint": "Xsf9mBktVB9BSU5kf4nHxPq5hCBJ2j2ui3ecFGxPRGc",
+    "decimals": 8,
+    "sol_per_unit": 0.21261779999999997,
+    "usd_per_unit": 21.190788,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 2000,
+    "max_qty_within_5pct_impact": 2000,
+    "sol_within_2pct_impact": 425.2355999999999,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.002126178,
+      "sol_per_unit": 0.21261779999999997,
+      "impact": 0.0,
+      "route": [
+       "Raydium CLMM",
+       "AlphaQ",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.021279887,
+      "sol_per_unit": 0.21279887,
+      "impact": 0.0,
+      "route": [
+       "Raydium CLMM",
+       "HumidiFi",
+       "Whirlpool"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 0.212781517,
+      "sol_per_unit": 0.212781517,
+      "impact": 0.0,
+      "route": [
+       "Raydium CLMM",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 1.063798678,
+      "sol_per_unit": 0.2127597356,
+      "impact": 0.0,
+      "route": [
+       "Raydium CLMM",
+       "Flux"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 5.31706653,
+      "sol_per_unit": 0.2126826612,
+      "impact": 0.0,
+      "route": [
+       "Raydium CLMM",
+       "GoonFi V2"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 21.248118476,
+      "sol_per_unit": 0.21248118476,
+      "impact": 0.0,
+      "route": [
+       "Raydium CLMM",
+       "Quantum",
+       "TesseraV",
+       "Meteora DLMM"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 105.822696169,
+      "sol_per_unit": 0.211645392338,
+      "impact": 0.011311607233191323,
+      "route": [
+       "Raydium CLMM",
+       "Whirlpool",
+       "TesseraV",
+       "GoonFi V2"
+      ]
+     },
+     {
+      "qty": 2000,
+      "sol": 420.275204342,
+      "sol_per_unit": 0.210137602171,
+      "impact": 0.017391792422380634,
+      "route": [
+       "Raydium CLMM",
+       "Whirlpool",
+       "TesseraV",
+       "HumidiFi"
+      ]
+     }
+    ]
+   },
+   "ANTHROPIC": {
+    "mint": "Pren1FvFX6J3E4kXhJuCiAD5aDmGEb7qJRncwA8Lkhw",
+    "decimals": 9,
+    "sol_per_unit": 10.170470400000001,
+    "usd_per_unit": 1012.087839,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 25,
+    "max_qty_within_5pct_impact": 100,
+    "sol_within_2pct_impact": 254.26176000000004,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.101704704,
+      "sol_per_unit": 10.170470400000001,
+      "impact": 0.00807102344361499,
+      "route": [
+       "Meteora DLMM",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 1.01711281,
+      "sol_per_unit": 10.171128099999999,
+      "impact": 0.008006877768712763,
+      "route": [
+       "Meteora DLMM",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 10.161167853,
+      "sol_per_unit": 10.161167853,
+      "impact": 0.008905823282154024,
+      "route": [
+       "Meteora DLMM",
+       "Meteora DLMM",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 50.589289965,
+      "sol_per_unit": 10.117857993,
+      "impact": 0.013096497034228879,
+      "route": [
+       "Meteora DLMM",
+       "Meteora DLMM",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 252.316741755,
+      "sol_per_unit": 10.092669670200001,
+      "impact": 0.015677831402882748,
+      "route": [
+       "Meteora DLMM",
+       "Meteora DLMM",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 1001.017237907,
+      "sol_per_unit": 10.01017237907,
+      "impact": 0.023615710817631058,
+      "route": [
+       "Meteora DLMM",
+       "Meteora DLMM",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 4456.559621541,
+      "sol_per_unit": 8.913119243081999,
+      "impact": 0.13064264230025757,
+      "route": [
+       "Hadron",
+       "TesseraV",
+       "Meteora DLMM"
+      ]
+     },
+     {
+      "qty": 2000,
+      "sol": 6547.158220951,
+      "sol_per_unit": 3.2735791104754997,
+      "impact": 0.6807234523350739,
+      "route": [
+       "Raydium CLMM",
+       "Hadron",
+       "TesseraV",
+       "Meteora DLMM"
+      ]
+     }
+    ]
+   },
+   "GLDx": {
+    "mint": "Xsv9hRk1z5ystj9MhnA7Lq4vjSsLwzL2nxrwmwtD3re",
+    "decimals": 8,
+    "sol_per_unit": 3.9812815,
+    "usd_per_unit": 396.527496,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 100,
+    "max_qty_within_5pct_impact": 100,
+    "sol_within_2pct_impact": 398.12815,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.039812815,
+      "sol_per_unit": 3.9812815,
+      "impact": 0.0019387596879993103,
+      "route": [
+       "Raydium CLMM",
+       "GoonFi V2"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.398295992,
+      "sol_per_unit": 3.98295992,
+      "impact": 0.0019475233533113748,
+      "route": [
+       "Raydium CLMM",
+       "GoonFi V2"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 3.982381885,
+      "sol_per_unit": 3.982381885,
+      "impact": 0.0020818328403354298,
+      "route": [
+       "Raydium CLMM",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 19.906272844,
+      "sol_per_unit": 3.9812545688,
+      "impact": 0.0022730976107409244,
+      "route": [
+       "Raydium CLMM",
+       "TesseraV",
+       "GoonFi V2",
+       "Scorch"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 99.414633879,
+      "sol_per_unit": 3.9765853551599997,
+      "impact": 0.003519683516983953,
+      "route": [
+       "Raydium CLMM",
+       "HumidiFi",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 396.027707899,
+      "sol_per_unit": 3.96027707899,
+      "impact": 0.007606324377863995,
+      "route": [
+       "Whirlpool",
+       "Whirlpool",
+       "Raydium CLMM",
+       "HumidiFi",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 500
+     },
+     {
+      "qty": 2000
+     }
+    ]
+   },
+   "tOpenAI": {
+    "mint": "oPAiAikWTaFj9RYoRFD35ccfwhnMcB3ThgBZRHSkjTZ",
+    "decimals": 9,
+    "sol_per_unit": 9.0289091,
+    "usd_per_unit": 899.70512,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 25,
+    "max_qty_within_5pct_impact": 100,
+    "sol_within_2pct_impact": 225.7227275,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.090289091,
+      "sol_per_unit": 9.0289091,
+      "impact": 0.0,
+      "route": [
+       "Meteora DLMM",
+       "Quay",
+       "Whirlpool"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.90284002,
+      "sol_per_unit": 9.028400199999998,
+      "impact": 1.9354704016636635e-06,
+      "route": [
+       "Meteora DLMM",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 9.028678172,
+      "sol_per_unit": 9.028678172,
+      "impact": 0.0,
+      "route": [
+       "Meteora DLMM",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 45.142354818,
+      "sol_per_unit": 9.0284709636,
+      "impact": 8.106593635376231e-06,
+      "route": [
+       "Meteora DLMM",
+       "TesseraV",
+       "BisonFi",
+       "SolFi V2",
+       "Quantum"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 225.466547345,
+      "sol_per_unit": 9.018661893800001,
+      "impact": 0.0010992257777888953,
+      "route": [
+       "Meteora DLMM",
+       "HumidiFi",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 871.82258367,
+      "sol_per_unit": 8.7182258367,
+      "impact": 0.034369834483869065,
+      "route": [
+       "Meteora DLMM",
+       "HumidiFi",
+       "BisonFi",
+       "GoonFi V2",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 500
+     },
+     {
+      "qty": 2000
+     }
+    ]
+   },
+   "SPCXx": {
+    "mint": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
+    "decimals": 8,
+    "sol_per_unit": 1.4916136,
+    "usd_per_unit": 148.623704,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 500,
+    "max_qty_within_5pct_impact": 2000,
+    "sol_within_2pct_impact": 745.8068,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.014916136,
+      "sol_per_unit": 1.4916136,
+      "impact": 0.0,
+      "route": [
+       "Scorch",
+       "Manifest",
+       "Byreal"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.149203879,
+      "sol_per_unit": 1.49203879,
+      "impact": 0.0014334548065989194,
+      "route": [
+       "Scorch",
+       "Deriverse",
+       "GoonFi V2"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 1.492006579,
+      "sol_per_unit": 1.492006579,
+      "impact": 0.0014847414545708772,
+      "route": [
+       "Scorch",
+       "Deriverse",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 7.466314818,
+      "sol_per_unit": 1.4932629635999999,
+      "impact": 0.0006866399536856576,
+      "route": [
+       "Raydium CLMM",
+       "ZeroFi",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 37.320797271,
+      "sol_per_unit": 1.4928318908400002,
+      "impact": 0.000994726311368565,
+      "route": [
+       "Byreal",
+       "Raydium CLMM",
+       "ZeroFi",
+       "HumidiFi",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 149.196545869,
+      "sol_per_unit": 1.49196545869,
+      "impact": 0.0016034504489679294,
+      "route": [
+       "Raydium CLMM",
+       "ZeroFi",
+       "Scorch",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 744.544684485,
+      "sol_per_unit": 1.48908936897,
+      "impact": 0.0,
+      "route": [
+       "Scorch",
+       "Raydium CLMM",
+       "ZeroFi",
+       "HumidiFi",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 2000,
+      "sol": 2880.702221063,
+      "sol_per_unit": 1.4403511105315,
+      "impact": 0.02219024062715477,
+      "route": [
+       "Raydium CLMM",
+       "ZeroFi",
+       "Raydium CLMM",
+       "HumidiFi",
+       "BisonFi"
+      ]
+     }
+    ]
+   },
+   "AAPLx": {
+    "mint": "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp",
+    "decimals": 8,
+    "sol_per_unit": 3.2718131999999995,
+    "usd_per_unit": 325.903826,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 500,
+    "max_qty_within_5pct_impact": 500,
+    "sol_within_2pct_impact": 1635.9065999999998,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.032718132,
+      "sol_per_unit": 3.2718131999999995,
+      "impact": 0.0,
+      "route": [
+       "Byreal",
+       "HumidiFi",
+       "Raydium CLMM"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.327177509,
+      "sol_per_unit": 3.2717750899999998,
+      "impact": 6.726677287108689e-06,
+      "route": [
+       "Byreal",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 3.271594695,
+      "sol_per_unit": 3.271594695,
+      "impact": 3.836765169014983e-05,
+      "route": [
+       "Byreal",
+       "Flux"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 16.3566319,
+      "sol_per_unit": 3.27132638,
+      "impact": 0.00023313079970995119,
+      "route": [
+       "Raydium CLMM",
+       "Byreal",
+       "Whirlpool",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 81.753684633,
+      "sol_per_unit": 3.27014738532,
+      "impact": 0.0005314402849860935,
+      "route": [
+       "Raydium CLMM",
+       "Byreal",
+       "Whirlpool",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 326.465336399,
+      "sol_per_unit": 3.2646533639900004,
+      "impact": 0.002272490735927883,
+      "route": [
+       "Raydium CLMM",
+       "Byreal",
+       "TesseraV",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 1610.242780367,
+      "sol_per_unit": 3.220485560734,
+      "impact": 0.018680278826912755,
+      "route": [
+       "Raydium CLMM",
+       "Byreal",
+       "TesseraV",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 2000,
+      "sol": 43.103303873,
+      "sol_per_unit": 0.0215516519365,
+      "impact": 0.993432843165246,
+      "route": [
+       "Manifest",
+       "GoonFi V2"
+      ]
+     }
+    ]
+   },
+   "NEURALINK": {
+    "mint": "PrekqLJvJ3qVdXmBGDiexvwUTF4rLFDa6HWS4HJbw9S",
+    "decimals": 9,
+    "sol_per_unit": 3.9153121,
+    "usd_per_unit": 387.593051,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 5,
+    "max_qty_within_5pct_impact": 25,
+    "sol_within_2pct_impact": 19.5765605,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.039153121,
+      "sol_per_unit": 3.9153121,
+      "impact": 0.0013825379831705414,
+      "route": [
+       "Meteora DAMM v2"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.390052939,
+      "sol_per_unit": 3.9005293899999995,
+      "impact": 0.005125434904715216,
+      "route": [
+       "Manifest",
+       "Kipseli"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 3.890402019,
+      "sol_per_unit": 3.890402019,
+      "impact": 0.00770826812438386,
+      "route": [
+       "Manifest",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 19.445112957,
+      "sol_per_unit": 3.8890225914,
+      "impact": 0.008077646305636262,
+      "route": [
+       "Manifest",
+       "Meteora DAMM v2",
+       "Meteora DLMM",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 93.969225645,
+      "sol_per_unit": 3.7587690258,
+      "impact": 0.04123059032904334,
+      "route": [
+       "Meteora DLMM",
+       "Manifest",
+       "HumidiFi",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 343.236893748,
+      "sol_per_unit": 3.43236893748,
+      "impact": 0.12455834360738238,
+      "route": [
+       "Hadron",
+       "Manifest",
+       "Meteora DLMM",
+       "BisonFi",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 1270.028278908,
+      "sol_per_unit": 2.540056557816,
+      "impact": 0.3521075675054587,
+      "route": [
+       "Meteora DLMM",
+       "Hadron",
+       "GoonFi V2",
+       "BisonFi",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 2000,
+      "sol": 1785.216180008,
+      "sol_per_unit": 0.892608090004,
+      "impact": 0.772334948761141,
+      "route": [
+       "Manifest",
+       "Meteora DLMM",
+       "Hadron",
+       "BisonFi",
+       "HumidiFi"
+      ]
+     }
+    ]
+   },
+   "GOOGLx": {
+    "mint": "XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN",
+    "decimals": 8,
+    "sol_per_unit": 3.3322944999999997,
+    "usd_per_unit": 331.931723,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 100,
+    "max_qty_within_5pct_impact": 100,
+    "sol_within_2pct_impact": 333.22945,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.033322945,
+      "sol_per_unit": 3.3322944999999997,
+      "impact": 5.45468347853741e-05,
+      "route": [
+       "Byreal",
+       "GoonFi V2"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.333208647,
+      "sol_per_unit": 3.33208647,
+      "impact": 0.0,
+      "route": [
+       "Whirlpool",
+       "Quantum"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 3.331456269,
+      "sol_per_unit": 3.331456269,
+      "impact": 0.005052250682504886,
+      "route": [
+       "Raydium CLMM",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 16.656617818,
+      "sol_per_unit": 3.3313235636000003,
+      "impact": 0.005133882501396332,
+      "route": [
+       "Byreal",
+       "Raydium CLMM",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 83.250319806,
+      "sol_per_unit": 3.33001279224,
+      "impact": 0.005596350765887064,
+      "route": [
+       "Raydium CLMM",
+       "Byreal",
+       "HumidiFi",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 332.100508309,
+      "sol_per_unit": 3.32100508309,
+      "impact": 0.008227077956803218,
+      "route": [
+       "Raydium CLMM",
+       "Byreal",
+       "TesseraV",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 1587.157798123,
+      "sol_per_unit": 3.174315596246,
+      "impact": 0.05204195076872625,
+      "route": [
+       "Byreal",
+       "Raydium CLMM",
+       "HumidiFi",
+       "TesseraV",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 2000,
+      "sol": 1239.906327577,
+      "sol_per_unit": 0.6199531637885,
+      "impact": 0.8148635446959244,
+      "route": [
+       "Raydium CLMM",
+       "Manifest",
+       "GoonFi V2",
+       "BisonFi",
+       "BisonFi"
+      ]
+     }
+    ]
+   },
+   "MCDx": {
+    "mint": "XsqE9cRRpzxcGKDXj1BJ7Xmg4GRhZoyY1KpmGSxAWT2",
+    "decimals": 8,
+    "sol_per_unit": 2.593792,
+    "usd_per_unit": 258.32881,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 100,
+    "max_qty_within_5pct_impact": 100,
+    "sol_within_2pct_impact": 259.3792,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.02593792,
+      "sol_per_unit": 2.593792,
+      "impact": 6.382680951138945e-06,
+      "route": [
+       "Whirlpool",
+       "Whirlpool",
+       "Omnipair"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.259373582,
+      "sol_per_unit": 2.5937358199999996,
+      "impact": 2.6945555007667405e-05,
+      "route": [
+       "Whirlpool",
+       "Quantum"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 2.592783015,
+      "sol_per_unit": 2.592783015,
+      "impact": 0.00038467263574809465,
+      "route": [
+       "Whirlpool",
+       "Quantum"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 12.952131014,
+      "sol_per_unit": 2.5904262028000002,
+      "impact": 0.001404389924801367,
+      "route": [
+       "Whirlpool",
+       "Manifest",
+       "BisonFi",
+       "Meteora DLMM"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 64.648736649,
+      "sol_per_unit": 2.58594946596,
+      "impact": 0.005064429370952354,
+      "route": [
+       "Byreal",
+       "Manifest",
+       "BisonFi",
+       "Meteora DLMM"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 256.920535232,
+      "sol_per_unit": 2.56920535232,
+      "impact": 0.011514103534527037,
+      "route": [
+       "Byreal",
+       "HumidiFi",
+       "GoonFi V2",
+       "BisonFi",
+       "Whirlpool"
+      ]
+     },
+     {
+      "qty": 500
+     },
+     {
+      "qty": 2000
+     }
+    ]
+   },
+   "PLTRx": {
+    "mint": "XsoBhf2ufR8fTyNSjqfU71DYGaE6Z3SUGAidpzriAA4",
+    "decimals": 8,
+    "sol_per_unit": 1.6713067000000001,
+    "usd_per_unit": 166.197856,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 500,
+    "max_qty_within_5pct_impact": 500,
+    "sol_within_2pct_impact": 835.65335,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.016713067,
+      "sol_per_unit": 1.6713067000000001,
+      "impact": 0.0,
+      "route": [
+       "Whirlpool"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.167092451,
+      "sol_per_unit": 1.6709245099999999,
+      "impact": 6.079611100566068e-05,
+      "route": [
+       "Whirlpool",
+       "Scorch",
+       "Meteora DLMM"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 1.668840193,
+      "sol_per_unit": 1.668840193,
+      "impact": 0.0013199580007188035,
+      "route": [
+       "Meteora DLMM"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 8.329764454,
+      "sol_per_unit": 1.6659528907999999,
+      "impact": 0.0030210705544845675,
+      "route": [
+       "Whirlpool",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 41.642963737,
+      "sol_per_unit": 1.6657185494800002,
+      "impact": 0.0032596168388294975,
+      "route": [
+       "Whirlpool",
+       "Whirlpool",
+       "HumidiFi",
+       "Meteora DLMM"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 166.314874952,
+      "sol_per_unit": 1.66314874952,
+      "impact": 0.004739047338061097,
+      "route": [
+       "Meteora DLMM",
+       "Whirlpool",
+       "HumidiFi",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 825.498545751,
+      "sol_per_unit": 1.650997091502,
+      "impact": 0.012010837248618352,
+      "route": [
+       "Meteora DLMM",
+       "Whirlpool",
+       "GoonFi V2",
+       "BisonFi",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 2000
+     }
+    ]
+   },
+   "MSFTx": {
+    "mint": "XspzcW1PRtgf6Wj92HCiZdjzKCyFekVD8P5Ueh3dRMX",
+    "decimals": 8,
+    "sol_per_unit": 4.946400799999999,
+    "usd_per_unit": 492.538342,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 100,
+    "max_qty_within_5pct_impact": 100,
+    "sol_within_2pct_impact": 494.6400799999999,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.049464008,
+      "sol_per_unit": 4.946400799999999,
+      "impact": 0.004009232068883524,
+      "route": [
+       "Raydium CLMM",
+       "GoonFi V2",
+       "PancakeSwap"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.494642897,
+      "sol_per_unit": 4.94642897,
+      "impact": 0.0,
+      "route": [
+       "Raydium CLMM",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 4.946388089,
+      "sol_per_unit": 4.946388089,
+      "impact": 8.713202541577517e-06,
+      "route": [
+       "Meteora DLMM",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 24.730745242,
+      "sol_per_unit": 4.946149048400001,
+      "impact": 4.934109138219786e-05,
+      "route": [
+       "Raydium CLMM",
+       "Meteora DLMM",
+       "HumidiFi",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 123.541282296,
+      "sol_per_unit": 4.94165129184,
+      "impact": 0.00094718482277254,
+      "route": [
+       "Raydium CLMM",
+       "Meteora DLMM",
+       "HumidiFi",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 492.670634202,
+      "sol_per_unit": 4.92670634202,
+      "impact": 0.004057748900686248,
+      "route": [
+       "Raydium CLMM",
+       "Raydium CLMM",
+       "Meteora DLMM",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 2278.6894735,
+      "sol_per_unit": 4.557378947,
+      "impact": 0.0787806411452803,
+      "route": [
+       "Raydium CLMM",
+       "Raydium CLMM",
+       "TesseraV",
+       "Scorch"
+      ]
+     },
+     {
+      "qty": 2000
+     }
+    ]
+   },
+   "KOx": {
+    "mint": "XsaBXg8dU5cPM6ehmVctMkVqoiRG2ZjMo1cyBJ3AykQ",
+    "decimals": 8,
+    "sol_per_unit": 0.9060182,
+    "usd_per_unit": 90.191881,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 100,
+    "max_qty_within_5pct_impact": 500,
+    "sol_within_2pct_impact": 90.60182,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.009060182,
+      "sol_per_unit": 0.9060182,
+      "impact": 0.012975126481679285,
+      "route": [
+       "Whirlpool",
+       "Flux"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.090601405,
+      "sol_per_unit": 0.9060140499999999,
+      "impact": 0.01296927973632013,
+      "route": [
+       "Whirlpool",
+       "SolFi V2",
+       "GoonFi V2"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 0.905910925,
+      "sol_per_unit": 0.905910925,
+      "impact": 0.013071677534180566,
+      "route": [
+       "Whirlpool",
+       "Flux"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 4.528591039,
+      "sol_per_unit": 0.9057182078,
+      "impact": 0.013267120284266042,
+      "route": [
+       "Whirlpool",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 22.612989728,
+      "sol_per_unit": 0.90451958912,
+      "impact": 0.014571465616256139,
+      "route": [
+       "Whirlpool",
+       "GoonFi V2",
+       "SolFi V2",
+       "Flux",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 89.992970839,
+      "sol_per_unit": 0.89992970839,
+      "impact": 0.019534198938696064,
+      "route": [
+       "Raydium CLMM",
+       "Whirlpool",
+       "HumidiFi",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 436.151174221,
+      "sol_per_unit": 0.872302348442,
+      "impact": 0.049676332802085915,
+      "route": [
+       "Whirlpool",
+       "Raydium CLMM",
+       "HumidiFi",
+       "HumidiFi",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 2000,
+      "sol": 0.011462222,
+      "sol_per_unit": 5.731110999999999e-06,
+      "impact": 0.9999937516047405,
+      "route": [
+       "Raydium CLMM",
+       "Meteora DAMM v2"
+      ]
+     }
+    ]
+   },
+   "METAx": {
+    "mint": "Xsa62P5mvPszXL1krVUnU5ar38bBSVcWAB6fmPCo5Zu",
+    "decimals": 8,
+    "sol_per_unit": 6.451683399999999,
+    "usd_per_unit": 641.178771,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 25,
+    "max_qty_within_5pct_impact": 100,
+    "sol_within_2pct_impact": 161.292085,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.064516834,
+      "sol_per_unit": 6.451683399999999,
+      "impact": 0.0035327948024760692,
+      "route": [
+       "Whirlpool",
+       "SolFi V2",
+       "GoonFi V2"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.644861675,
+      "sol_per_unit": 6.44861675,
+      "impact": 0.004031001435475298,
+      "route": [
+       "Whirlpool",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 6.440629981,
+      "sol_per_unit": 6.440629981,
+      "impact": 0.00527429763784989,
+      "route": [
+       "Raydium CLMM",
+       "GoonFi V2"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 32.177756916,
+      "sol_per_unit": 6.4355513832,
+      "impact": 0.0060177373138554655,
+      "route": [
+       "Byreal",
+       "Whirlpool",
+       "Raydium CLMM",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 159.563387574,
+      "sol_per_unit": 6.38253550296,
+      "impact": 0.014174050591847098,
+      "route": [
+       "Raydium CLMM",
+       "Byreal",
+       "Whirlpool",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 617.849673838,
+      "sol_per_unit": 6.17849673838,
+      "impact": 0.04509170256280741,
+      "route": [
+       "Byreal",
+       "Raydium CLMM",
+       "TesseraV",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 500
+     },
+     {
+      "qty": 2000
+     }
+    ]
+   },
+   "BOT": {
+    "mint": "BoTx8y9ynfdxf5ZjWtCoBVkff52qKA82ysaLU8ZM6d8T",
+    "decimals": 6,
+    "sol_per_unit": 0.2767135,
+    "usd_per_unit": 27.564956,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 500,
+    "max_qty_within_5pct_impact": 2000,
+    "sol_within_2pct_impact": 138.35675,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.002767135,
+      "sol_per_unit": 0.2767135,
+      "impact": 0.0,
+      "route": [
+       "Raydium CLMM",
+       "Raydium CLMM",
+       "Raydium CLMM"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.027666213,
+      "sol_per_unit": 0.27666212999999995,
+      "impact": 6.313217645471941e-05,
+      "route": [
+       "Raydium CLMM",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 0.276646526,
+      "sol_per_unit": 0.276646526,
+      "impact": 0.0,
+      "route": [
+       "Raydium CLMM",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 1.38291584,
+      "sol_per_unit": 0.276583168,
+      "impact": 0.0,
+      "route": [
+       "Raydium CLMM",
+       "Quantum"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 6.907509223,
+      "sol_per_unit": 0.27630036892,
+      "impact": 0.0006689403443123518,
+      "route": [
+       "Raydium CLMM",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 27.567934314,
+      "sol_per_unit": 0.27567934314,
+      "impact": 0.002931353192449551,
+      "route": [
+       "Raydium CLMM",
+       "ZeroFi",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 136.228397609,
+      "sol_per_unit": 0.27245679521800004,
+      "impact": 0.014577639380509946,
+      "route": [
+       "Meteora DLMM",
+       "Raydium CLMM",
+       "HumidiFi",
+       "Scorch"
+      ]
+     },
+     {
+      "qty": 2000,
+      "sol": 528.234384023,
+      "sol_per_unit": 0.26411719201149997,
+      "impact": 0.04477621277323214,
+      "route": [
+       "Raydium CLMM",
+       "BisonFi",
+       "Meteora DLMM"
+      ]
+     }
+    ]
+   },
+   "QQQx": {
+    "mint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ",
+    "decimals": 8,
+    "sol_per_unit": 7.1340284,
+    "usd_per_unit": 710.817293,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 100,
+    "max_qty_within_5pct_impact": 500,
+    "sol_within_2pct_impact": 713.40284,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.071340284,
+      "sol_per_unit": 7.1340284,
+      "impact": 0.0,
+      "route": [
+       "Whirlpool"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.713385036,
+      "sol_per_unit": 7.13385036,
+      "impact": 0.0,
+      "route": [
+       "Riptide",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 7.134707833,
+      "sol_per_unit": 7.134707833,
+      "impact": 0.0005079187342112996,
+      "route": [
+       "Riptide",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 35.673088092,
+      "sol_per_unit": 7.1346176184,
+      "impact": 0.0,
+      "route": [
+       "Riptide",
+       "HumidiFi",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 178.260093873,
+      "sol_per_unit": 7.13040375492,
+      "impact": 0.0005468793593137516,
+      "route": [
+       "Riptide",
+       "Raydium CLMM",
+       "Quantum",
+       "HumidiFi",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 711.627750478,
+      "sol_per_unit": 7.11627750478,
+      "impact": 0.0006922192898628546,
+      "route": [
+       "Riptide",
+       "Raydium CLMM",
+       "HumidiFi",
+       "Manifest",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 3444.134500766,
+      "sol_per_unit": 6.8882690015320005,
+      "impact": 0.03496348209651195,
+      "route": [
+       "Raydium CLMM",
+       "Riptide",
+       "GoonFi V2",
+       "BisonFi",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 2000,
+      "sol": 6378.496762661,
+      "sol_per_unit": 3.1892483813304997,
+      "impact": 0.5525593336763136,
+      "route": [
+       "Raydium CLMM",
+       "Manifest",
+       "Riptide",
+       "HumidiFi",
+       "TesseraV"
+      ]
+     }
+    ]
+   },
+   "AMZNx": {
+    "mint": "Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg",
+    "decimals": 8,
+    "sol_per_unit": 2.5227108,
+    "usd_per_unit": 251.279846,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 100,
+    "max_qty_within_5pct_impact": 100,
+    "sol_within_2pct_impact": 252.27108,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.025227108,
+      "sol_per_unit": 2.5227108,
+      "impact": 0.0,
+      "route": [
+       "Byreal",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.252274042,
+      "sol_per_unit": 2.5227404199999994,
+      "impact": 0.0,
+      "route": [
+       "Byreal",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 2.522591629,
+      "sol_per_unit": 2.522591629,
+      "impact": 0.0,
+      "route": [
+       "Byreal",
+       "Flux"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 12.608307053,
+      "sol_per_unit": 2.5216614106,
+      "impact": 0.00014714102309768305,
+      "route": [
+       "Byreal",
+       "Raydium CLMM",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 56.035371673,
+      "sol_per_unit": 2.24141486692,
+      "impact": 0.11135497533611126,
+      "route": [
+       "Byreal",
+       "Raydium CLMM",
+       "HumidiFi",
+       "Quantum"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 250.328406632,
+      "sol_per_unit": 2.50328406632,
+      "impact": 0.007521135715379469,
+      "route": [
+       "Byreal",
+       "Raydium CLMM",
+       "BisonFi",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 500
+     },
+     {
+      "qty": 2000
+     }
+    ]
+   },
+   "TSLAx": {
+    "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+    "decimals": 8,
+    "sol_per_unit": 3.6415448,
+    "usd_per_unit": 362.694064,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 500,
+    "max_qty_within_5pct_impact": 500,
+    "sol_within_2pct_impact": 1820.7724,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.036415448,
+      "sol_per_unit": 3.6415448,
+      "impact": 0.0,
+      "route": [
+       "Whirlpool",
+       "Quantum"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.364090485,
+      "sol_per_unit": 3.64090485,
+      "impact": 2.432462654895011e-05,
+      "route": [
+       "Raydium CLMM",
+       "Quantum"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 3.640642016,
+      "sol_per_unit": 3.640642016,
+      "impact": 0.0001354226789345172,
+      "route": [
+       "Raydium CLMM",
+       "Quantum"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 18.202553282,
+      "sol_per_unit": 3.6405106564,
+      "impact": 0.00010156662825382209,
+      "route": [
+       "Raydium CLMM",
+       "Riptide",
+       "Quantum",
+       "AlphaQ",
+       "Scorch"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 91.009169184,
+      "sol_per_unit": 3.64036676736,
+      "impact": 0.00011683831103469324,
+      "route": [
+       "Riptide",
+       "Raydium CLMM",
+       "Manifest",
+       "BisonFi",
+       "Quantum"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 363.780737154,
+      "sol_per_unit": 3.63780737154,
+      "impact": 0.0008187161131936798,
+      "route": [
+       "Raydium CLMM",
+       "Riptide",
+       "HumidiFi",
+       "TesseraV",
+       "Scorch"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 1802.759584552,
+      "sol_per_unit": 3.605519169104,
+      "impact": 0.009538845378666234,
+      "route": [
+       "Riptide",
+       "Raydium CLMM",
+       "HumidiFi",
+       "TesseraV",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 2000,
+      "sol": 5018.801146357,
+      "sol_per_unit": 2.5094005731785,
+      "impact": 0.31068857308530873,
+      "route": [
+       "Raydium CLMM",
+       "Riptide",
+       "Scorch",
+       "TesseraV",
+       "HumidiFi"
+      ]
+     }
+    ]
+   },
+   "LLY": {
+    "mint": "LLYuwZ33keFihgwoxXsBawy31AiRFLFSva32TYq5TvD",
+    "decimals": 6,
+    "sol_per_unit": 11.3217845,
+    "usd_per_unit": 1127.287475,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 25,
+    "max_qty_within_5pct_impact": 25,
+    "sol_within_2pct_impact": 283.04461249999997,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.113217845,
+      "sol_per_unit": 11.3217845,
+      "impact": 0.0,
+      "route": [
+       "Archer",
+       "Manifest",
+       "Whirlpool"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 1.132031296,
+      "sol_per_unit": 11.32031296,
+      "impact": 0.0,
+      "route": [
+       "Archer",
+       "Deriverse",
+       "Quantum"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 11.311426172,
+      "sol_per_unit": 11.311426172,
+      "impact": 0.0,
+      "route": [
+       "Archer",
+       "GoonFi V2",
+       "PancakeSwap",
+       "Whirlpool",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 56.4417235,
+      "sol_per_unit": 11.2883447,
+      "impact": 0.0,
+      "route": [
+       "Raydium CLMM",
+       "Archer",
+       "BisonFi",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 274.740075319,
+      "sol_per_unit": 10.989603012760002,
+      "impact": 0.0,
+      "route": [
+       "Meteora DLMM",
+       "Archer",
+       "TesseraV",
+       "Manifest",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 184.078279142,
+      "sol_per_unit": 1.8407827914200001,
+      "impact": 0.827031352954786,
+      "route": [
+       "Archer",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 184.073602973,
+      "sol_per_unit": 0.368147205946,
+      "impact": 0.9654073347250133,
+      "route": [
+       "Archer",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 2000
+     }
+    ]
+   },
+   "COINx": {
+    "mint": "Xs7ZdzSHLU9ftNJsii5fCeJhoRWSC32SQGzGQtePxNu",
+    "decimals": 8,
+    "sol_per_unit": 1.721433,
+    "usd_per_unit": 171.444632,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 100,
+    "max_qty_within_5pct_impact": 500,
+    "sol_within_2pct_impact": 172.1433,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.01721433,
+      "sol_per_unit": 1.721433,
+      "impact": 2.080049822656464e-05,
+      "route": [
+       "Byreal",
+       "AlphaQ",
+       "Quantum"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.172136358,
+      "sol_per_unit": 1.7213635799999998,
+      "impact": 6.431213855059006e-05,
+      "route": [
+       "Byreal",
+       "Quantum"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 1.720927926,
+      "sol_per_unit": 1.720927926,
+      "impact": 0.0003293944172488388,
+      "route": [
+       "Byreal",
+       "Deriverse",
+       "Flux"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 8.594652322,
+      "sol_per_unit": 1.7189304644,
+      "impact": 0.0014608884902697526,
+      "route": [
+       "Byreal",
+       "Quay",
+       "Quantum"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 42.86028317,
+      "sol_per_unit": 1.7144113268,
+      "impact": 0.004222613657195077,
+      "route": [
+       "Byreal",
+       "Raydium CLMM",
+       "BisonFi",
+       "Whirlpool"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 170.540253924,
+      "sol_per_unit": 1.70540253924,
+      "impact": 0.009338721966597886,
+      "route": [
+       "Byreal",
+       "Raydium CLMM",
+       "HumidiFi",
+       "Whirlpool"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 831.30235204,
+      "sol_per_unit": 1.6626047040799998,
+      "impact": 0.03425605139722744,
+      "route": [
+       "Byreal",
+       "Raydium CLMM",
+       "Raydium CLMM",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 2000,
+      "sol": 1491.795728351,
+      "sol_per_unit": 0.7458978641755,
+      "impact": 0.5667543330165257,
+      "route": [
+       "Whirlpool",
+       "Raydium CLMM",
+       "Scorch",
+       "Raydium CLMM"
+      ]
+     }
+    ]
+   },
+   "CRCLx": {
+    "mint": "XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1",
+    "decimals": 8,
+    "sol_per_unit": 0.9081176999999999,
+    "usd_per_unit": 90.435525,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 2000,
+    "max_qty_within_5pct_impact": 2000,
+    "sol_within_2pct_impact": 1816.2353999999998,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.009081177,
+      "sol_per_unit": 0.9081176999999999,
+      "impact": 0.0,
+      "route": [
+       "Whirlpool",
+       "HumidiFi",
+       "PancakeSwap"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.090783757,
+      "sol_per_unit": 0.90783757,
+      "impact": 0.0,
+      "route": [
+       "Riptide",
+       "Quantum"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 0.907914949,
+      "sol_per_unit": 0.907914949,
+      "impact": 0.0,
+      "route": [
+       "Riptide",
+       "Quantum"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 4.539829369,
+      "sol_per_unit": 0.9079658737999999,
+      "impact": 0.0,
+      "route": [
+       "Riptide",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 22.698633863,
+      "sol_per_unit": 0.90794535452,
+      "impact": 0.0,
+      "route": [
+       "Riptide",
+       "Quay",
+       "BisonFi",
+       "Meteora DLMM"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 90.768566392,
+      "sol_per_unit": 0.9076856639199999,
+      "impact": 0.0,
+      "route": [
+       "Scorch",
+       "Riptide",
+       "GoonFi V2",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 453.425440548,
+      "sol_per_unit": 0.906850881096,
+      "impact": 0.0009051931181455211,
+      "route": [
+       "Riptide",
+       "BinaryFi",
+       "BisonFi",
+       "GoonFi V2",
+       "Scorch"
+      ]
+     },
+     {
+      "qty": 2000,
+      "sol": 1807.176462102,
+      "sol_per_unit": 0.903588231051,
+      "impact": 0.004600212933006521,
+      "route": [
+       "BinaryFi",
+       "Raydium CLMM",
+       "Riptide",
+       "TesseraV",
+       "BisonFi"
+      ]
+     }
+    ]
+   },
+   "HOODx": {
+    "mint": "XsvNBAYkrDRNhA7wPHQfX3ZUXZyZLdnCQDfHZ56bzpg",
+    "decimals": 8,
+    "sol_per_unit": 1.1195564,
+    "usd_per_unit": 111.519236,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 100,
+    "max_qty_within_5pct_impact": 2000,
+    "sol_within_2pct_impact": 111.95564,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.011195564,
+      "sol_per_unit": 1.1195564,
+      "impact": 0.00307654696256746,
+      "route": [
+       "Whirlpool",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.111975997,
+      "sol_per_unit": 1.1197599699999998,
+      "impact": 0.003105188484842193,
+      "route": [
+       "Whirlpool",
+       "Quantum"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 1.119590086,
+      "sol_per_unit": 1.119590086,
+      "impact": 0.002374180252820569,
+      "route": [
+       "Whirlpool",
+       "Quantum"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 5.593075375,
+      "sol_per_unit": 1.118615075,
+      "impact": 0.004207858612883621,
+      "route": [
+       "Whirlpool",
+       "Quantum"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 27.91642204,
+      "sol_per_unit": 1.1166568816,
+      "impact": 0.005519531875706985,
+      "route": [
+       "Whirlpool",
+       "Byreal",
+       "Quantum",
+       "PancakeSwap",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 110.956428829,
+      "sol_per_unit": 1.10956428829,
+      "impact": 0.012001261475363878,
+      "route": [
+       "Raydium CLMM",
+       "Whirlpool",
+       "Byreal",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 548.755840628,
+      "sol_per_unit": 1.097511681256,
+      "impact": 0.02282721589538153,
+      "route": [
+       "Raydium CLMM",
+       "Byreal",
+       "BisonFi",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 2000,
+      "sol": 2135.323684006,
+      "sol_per_unit": 1.067661842003,
+      "impact": 0.049366793049095734,
+      "route": [
+       "Raydium CLMM",
+       "Byreal",
+       "BisonFi",
+       "HumidiFi",
+       "TesseraV"
+      ]
+     }
+    ]
+   },
+   "SPCX": {
+    "mint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+    "decimals": 6,
+    "sol_per_unit": 1.4905306,
+    "usd_per_unit": 148.471241,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 500,
+    "max_qty_within_5pct_impact": 2000,
+    "sol_within_2pct_impact": 745.2653,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.014905306,
+      "sol_per_unit": 1.4905306,
+      "impact": 0.0003500979620541084,
+      "route": [
+       "GoonFi V2",
+       "Whirlpool"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.149036443,
+      "sol_per_unit": 1.4903644299999999,
+      "impact": 0.0002759093348608336,
+      "route": [
+       "GoonFi V2",
+       "Byreal"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 1.490240864,
+      "sol_per_unit": 1.490240864,
+      "impact": 0.0004582086636978121,
+      "route": [
+       "GoonFi V2",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 7.450534101,
+      "sol_per_unit": 1.4901068201999998,
+      "impact": 0.0005639885134622782,
+      "route": [
+       "ZeroFi",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 37.24861313,
+      "sol_per_unit": 1.4899445252,
+      "impact": 0.0005625129521083961,
+      "route": [
+       "GoonFi V2",
+       "ZeroFi",
+       "Scorch",
+       "BisonFi",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 148.970125663,
+      "sol_per_unit": 1.48970125663,
+      "impact": 0.0006166237933602811,
+      "route": [
+       "ZeroFi",
+       "TesseraV",
+       "Scorch",
+       "BisonFi",
+       "BisonFi"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 743.928630185,
+      "sol_per_unit": 1.48785726037,
+      "impact": 0.0018609702112575238,
+      "route": [
+       "ZeroFi",
+       "TesseraV",
+       "BisonFi",
+       "TesseraV"
+      ]
+     },
+     {
+      "qty": 2000,
+      "sol": 2919.127011166,
+      "sol_per_unit": 1.459563505583,
+      "impact": 0.020830874679791608,
+      "route": [
+       "Meteora DLMM",
+       "TesseraV",
+       "ZeroFi",
+       "HumidiFi",
+       "TesseraV"
+      ]
+     }
+    ]
+   },
+   "RDDT": {
+    "mint": "RDDTGbhHwVXfyCvQMXzzowKjf5qrYBZAnehoXW83ooh",
+    "decimals": 6,
+    "sol_per_unit": 1.5433799,
+    "usd_per_unit": 153.715829,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 25,
+    "max_qty_within_5pct_impact": 100,
+    "sol_within_2pct_impact": 38.5844975,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.015433799,
+      "sol_per_unit": 1.5433799,
+      "impact": 0.0,
+      "route": [
+       "Raydium CLMM"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.15432974,
+      "sol_per_unit": 1.5432974,
+      "impact": 0.0,
+      "route": [
+       "Raydium CLMM"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 1.542396141,
+      "sol_per_unit": 1.542396141,
+      "impact": 0.0,
+      "route": [
+       "Raydium CLMM"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 7.70234,
+      "sol_per_unit": 1.5404680000000002,
+      "impact": 0.0012090744583180073,
+      "route": [
+       "Raydium CLMM",
+       "Scorch"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 38.381047414,
+      "sol_per_unit": 1.53524189656,
+      "impact": 0.00450653848125745,
+      "route": [
+       "Raydium CLMM",
+       "Raydium CLMM",
+       "HumidiFi",
+       "HumidiFi"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 150.589715368,
+      "sol_per_unit": 1.5058971536799999,
+      "impact": 0.02348748439800722,
+      "route": [
+       "Raydium CLMM",
+       "Meteora DLMM",
+       "TesseraV",
+       "Raydium CLMM"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 2.148000295,
+      "sol_per_unit": 0.004296000590000001,
+      "impact": 0.9972138797303528,
+      "route": [
+       "Raydium CP"
+      ]
+     },
+     {
+      "qty": 2000,
+      "sol": 326.670165355,
+      "sol_per_unit": 0.1633350826775,
+      "impact": 0.8940550021206715,
+      "route": [
+       "Raydium CP",
+       "Raydium CLMM",
+       "BisonFi"
+      ]
+     }
+    ]
+   },
+   "MGM": {
+    "mint": "MGMuubtUEirmkhfEQdmGUh4pr7HuUdMWcZXFtpPbVJD",
+    "decimals": 6,
+    "sol_per_unit": 0.4045895,
+    "usd_per_unit": 40.32907,
+    "routable_to_sol": true,
+    "max_qty_within_2pct_impact": 100,
+    "max_qty_within_5pct_impact": 100,
+    "sol_within_2pct_impact": 40.45895,
+    "ladder": [
+     {
+      "qty": 0.01,
+      "sol": 0.004045895,
+      "sol_per_unit": 0.4045895,
+      "impact": 0.0,
+      "route": [
+       "Raydium CLMM"
+      ]
+     },
+     {
+      "qty": 0.1,
+      "sol": 0.040461839,
+      "sol_per_unit": 0.40461839,
+      "impact": 0.0,
+      "route": [
+       "Raydium CLMM"
+      ]
+     },
+     {
+      "qty": 1,
+      "sol": 0.404543167,
+      "sol_per_unit": 0.404543167,
+      "impact": 0.0,
+      "route": [
+       "Raydium CLMM"
+      ]
+     },
+     {
+      "qty": 5,
+      "sol": 2.021308624,
+      "sol_per_unit": 0.4042617248,
+      "impact": 0.00034423086910189674,
+      "route": [
+       "Raydium CLMM",
+       "Kipseli"
+      ]
+     },
+     {
+      "qty": 25,
+      "sol": 10.094095036,
+      "sol_per_unit": 0.40376380144,
+      "impact": 0.0012483114750924621,
+      "route": [
+       "Raydium CLMM",
+       "HumidiFi",
+       "Whirlpool",
+       "HumidiFi",
+       "Raydium CLMM"
+      ]
+     },
+     {
+      "qty": 100,
+      "sol": 40.180121893,
+      "sol_per_unit": 0.40180121893,
+      "impact": 0.006102963102457899,
+      "route": [
+       "Meteora DLMM",
+       "Raydium CLMM",
+       "Raydium CLMM",
+       "Whirlpool"
+      ]
+     },
+     {
+      "qty": 500,
+      "sol": 191.247938164,
+      "sol_per_unit": 0.38249587632800003,
+      "impact": 0.05388237651343213,
+      "route": [
+       "Raydium CLMM",
+       "Whirlpool",
+       "GoonFi V2",
+       "BisonFi",
+       "Raydium CLMM"
+      ]
+     },
+     {
+      "qty": 2000,
+      "sol": 194.072486062,
+      "sol_per_unit": 0.097036243031,
+      "impact": 0.7599603074358332,
+      "route": [
+       "Raydium CLMM",
+       "HumidiFi",
+       "Raydium CP"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "survival": {
+  "launchlab_population": {
+   "per_quote": {
+    "NVDAx": {
+     "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+     "n": 1350,
+     "status0": 1326,
+     "status1": 0,
+     "status2": 24,
+     "bond_rate": 0.017777777777777778,
+     "target_quote_median": 38.730150089999995,
+     "target_quote_p10": 37.944455420000004,
+     "target_quote_p90": 39.170870986,
+     "quote_decimals": 8
+    },
+    "AAPLx": {
+     "mint": "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp",
+     "n": 695,
+     "status0": 687,
+     "status1": 0,
+     "status2": 8,
+     "bond_rate": 0.011510791366906475,
+     "target_quote_median": 27.6926361,
+     "target_quote_p10": 26.003412196,
+     "target_quote_p90": 28.094827458,
+     "quote_decimals": 8
+    },
+    "SPCXx": {
+     "mint": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
+     "n": 931,
+     "status0": 920,
+     "status1": 0,
+     "status2": 11,
+     "bond_rate": 0.011815252416756176,
+     "target_quote_median": 58.77921784,
+     "target_quote_p10": 57.0951979,
+     "target_quote_p90": 59.95106722,
+     "quote_decimals": 8
+    },
+    "SPYx": {
+     "mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+     "n": 1176,
+     "status0": 1155,
+     "status1": 0,
+     "status2": 21,
+     "bond_rate": 0.017857142857142856,
+     "target_quote_median": 11.404871685,
+     "target_quote_p10": 11.113207254999999,
+     "target_quote_p90": 11.59227713,
+     "quote_decimals": 8
+    },
+    "HOODx": {
+     "mint": "XsvNBAYkrDRNhA7wPHQfX3ZUXZyZLdnCQDfHZ56bzpg",
+     "n": 489,
+     "status0": 485,
+     "status1": 0,
+     "status2": 4,
+     "bond_rate": 0.0081799591002045,
+     "target_quote_median": 74.32236062,
+     "target_quote_p10": 71.207718914,
+     "target_quote_p90": 75.943765332,
+     "quote_decimals": 8
+    },
+    "MSFTx": {
+     "mint": "XspzcW1PRtgf6Wj92HCiZdjzKCyFekVD8P5Ueh3dRMX",
+     "n": 399,
+     "status0": 392,
+     "status1": 0,
+     "status2": 7,
+     "bond_rate": 0.017543859649122806,
+     "target_quote_median": 17.68755004,
+     "target_quote_p10": 17.159457854,
+     "target_quote_p90": 17.87915041,
+     "quote_decimals": 8
+    },
+    "GLDx": {
+     "mint": "Xsv9hRk1z5ystj9MhnA7Lq4vjSsLwzL2nxrwmwtD3re",
+     "n": 414,
+     "status0": 402,
+     "status1": 0,
+     "status2": 12,
+     "bond_rate": 0.028985507246376812,
+     "target_quote_median": 21.90431607,
+     "target_quote_p10": 21.302648504999997,
+     "target_quote_p90": 22.174249854,
+     "quote_decimals": 8
+    },
+    "QQQx": {
+     "mint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ",
+     "n": 388,
+     "status0": 384,
+     "status1": 0,
+     "status2": 4,
+     "bond_rate": 0.010309278350515464,
+     "target_quote_median": 12.2236729,
+     "target_quote_p10": 11.910498075,
+     "target_quote_p90": 12.456298914,
+     "quote_decimals": 8
+    },
+    "GOOGLx": {
+     "mint": "XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN",
+     "n": 313,
+     "status0": 303,
+     "status1": 0,
+     "status2": 10,
+     "bond_rate": 0.03194888178913738,
+     "target_quote_median": 26.05210703,
+     "target_quote_p10": 25.426214071999997,
+     "target_quote_p90": 26.577598878,
+     "quote_decimals": 8
+    },
+    "MCDx": {
+     "mint": "XsqE9cRRpzxcGKDXj1BJ7Xmg4GRhZoyY1KpmGSxAWT2",
+     "n": 490,
+     "status0": 482,
+     "status1": 0,
+     "status2": 8,
+     "bond_rate": 0.0163265306122449,
+     "target_quote_median": 32.37541435999999,
+     "target_quote_p10": 31.448673514,
+     "target_quote_p90": 33.774516949,
+     "quote_decimals": 8
+    },
+    "GMEx": {
+     "mint": "Xsf9mBktVB9BSU5kf4nHxPq5hCBJ2j2ui3ecFGxPRGc",
+     "n": 251,
+     "status0": 244,
+     "status1": 0,
+     "status2": 7,
+     "bond_rate": 0.027888446215139442,
+     "target_quote_median": 451.54219187,
+     "target_quote_p10": 397.93168641,
+     "target_quote_p90": 464.65288498,
+     "quote_decimals": 8
+    },
+    "TSLAx": {
+     "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+     "n": 357,
+     "status0": 354,
+     "status1": 0,
+     "status2": 3,
+     "bond_rate": 0.008403361344537815,
+     "target_quote_median": 24.5762584,
+     "target_quote_p10": 23.423771860000002,
+     "target_quote_p90": 25.31223065,
+     "quote_decimals": 8
+    },
+    "COINx": {
+     "mint": "Xs7ZdzSHLU9ftNJsii5fCeJhoRWSC32SQGzGQtePxNu",
+     "n": 234,
+     "status0": 230,
+     "status1": 0,
+     "status2": 4,
+     "bond_rate": 0.017094017094017096,
+     "target_quote_median": 48.76856279,
+     "target_quote_p10": 47.780397661,
+     "target_quote_p90": 49.636183308,
+     "quote_decimals": 8
+    },
+    "PLTRx": {
+     "mint": "XsoBhf2ufR8fTyNSjqfU71DYGaE6Z3SUGAidpzriAA4",
+     "n": 213,
+     "status0": 207,
+     "status1": 0,
+     "status2": 6,
+     "bond_rate": 0.028169014084507043,
+     "target_quote_median": 51.0812803,
+     "target_quote_p10": 48.98921766,
+     "target_quote_p90": 51.804153558,
+     "quote_decimals": 8
+    },
+    "METAx": {
+     "mint": "Xsa62P5mvPszXL1krVUnU5ar38bBSVcWAB6fmPCo5Zu",
+     "n": 260,
+     "status0": 255,
+     "status1": 0,
+     "status2": 5,
+     "bond_rate": 0.019230769230769232,
+     "target_quote_median": 14.287804575,
+     "target_quote_p10": 13.149106312999999,
+     "target_quote_p90": 14.63300323,
+     "quote_decimals": 8
+    },
+    "MSTRx": {
+     "mint": "XsP7xzNPvEHS1m6qfanPUGjNmdnmsLKEoNAnHjdxxyZ",
+     "n": 143,
+     "status0": 138,
+     "status1": 0,
+     "status2": 5,
+     "bond_rate": 0.03496503496503497,
+     "target_quote_median": 63.22719906,
+     "target_quote_p10": 62.055165890000005,
+     "target_quote_p90": 65.263742796,
+     "quote_decimals": 8
+    },
+    "KOx": {
+     "mint": "XsaBXg8dU5cPM6ehmVctMkVqoiRG2ZjMo1cyBJ3AykQ",
+     "n": 186,
+     "status0": 183,
+     "status1": 0,
+     "status2": 3,
+     "bond_rate": 0.016129032258064516,
+     "target_quote_median": 97.5253649,
+     "target_quote_p10": 93.138091025,
+     "target_quote_p90": 99.652322285,
+     "quote_decimals": 8
+    },
+    "AMZNx": {
+     "mint": "Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg",
+     "n": 202,
+     "status0": 198,
+     "status1": 0,
+     "status2": 4,
+     "bond_rate": 0.019801980198019802,
+     "target_quote_median": 34.49321627,
+     "target_quote_p10": 33.757972814,
+     "target_quote_p90": 34.950263469999996,
+     "quote_decimals": 8
+    },
+    "OPENAI": {
+     "mint": "PreweJYECqtQwBtpxHL171nL2K6umo692gTm7Q3rpgF",
+     "n": 900,
+     "status0": 868,
+     "status1": 0,
+     "status2": 32,
+     "bond_rate": 0.035555555555555556,
+     "target_quote_median": 5.394217948,
+     "target_quote_p10": 5.080538581,
+     "target_quote_p90": 5.9333993586,
+     "quote_decimals": 9
+    },
+    "ANTHROPIC": {
+     "mint": "Pren1FvFX6J3E4kXhJuCiAD5aDmGEb7qJRncwA8Lkhw",
+     "n": 435,
+     "status0": 414,
+     "status1": 0,
+     "status2": 21,
+     "bond_rate": 0.04827586206896552,
+     "target_quote_median": 9.213946206,
+     "target_quote_p10": 8.4464145652,
+     "target_quote_p90": 9.570171786,
+     "quote_decimals": 9
+    },
+    "POLYMARKET": {
+     "mint": "Pre8AREmFPtoJFT8mQSXQLh56cwJmM7CFDRuoGBZiUP",
+     "n": 122,
+     "status0": 115,
+     "status1": 0,
+     "status2": 7,
+     "bond_rate": 0.05737704918032787,
+     "target_quote_median": 61.340370389,
+     "target_quote_p10": 59.6185048978,
+     "target_quote_p90": 64.218563282,
+     "quote_decimals": 9
+    },
+    "NEURALINK": {
+     "mint": "PrekqLJvJ3qVdXmBGDiexvwUTF4rLFDa6HWS4HJbw9S",
+     "n": 107,
+     "status0": 102,
+     "status1": 0,
+     "status2": 5,
+     "bond_rate": 0.04672897196261682,
+     "target_quote_median": 26.532399684,
+     "target_quote_p10": 23.698036319,
+     "target_quote_p90": 29.4242126854,
+     "quote_decimals": 9
+    },
+    "tOpenAI": {
+     "mint": "oPAiAikWTaFj9RYoRFD35ccfwhnMcB3ThgBZRHSkjTZ",
+     "n": 147,
+     "status0": 144,
+     "status1": 0,
+     "status2": 3,
+     "bond_rate": 0.02040816326530612,
+     "target_quote_median": 9.501151056,
+     "target_quote_p10": 9.355863785,
+     "target_quote_p90": 10.006429518,
+     "quote_decimals": 9
+    },
+    "LLY": {
+     "mint": "LLYuwZ33keFihgwoxXsBawy31AiRFLFSva32TYq5TvD",
+     "n": 112,
+     "status0": 110,
+     "status1": 0,
+     "status2": 2,
+     "bond_rate": 0.017857142857142856,
+     "target_quote_median": 7.7844695,
+     "target_quote_p10": 7.4933416,
+     "target_quote_p90": 7.8920464,
+     "quote_decimals": 6
+    },
+    "MU": {
+     "mint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+     "n": 86,
+     "status0": 85,
+     "status1": 0,
+     "status2": 1,
+     "bond_rate": 0.011627906976744186,
+     "target_quote_median": 8.655634,
+     "target_quote_p10": 8.45364,
+     "target_quote_p90": 8.8708405,
+     "quote_decimals": 6
+    },
+    "TTWO": {
+     "mint": "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo",
+     "n": 120,
+     "status0": 114,
+     "status1": 0,
+     "status2": 6,
+     "bond_rate": 0.05,
+     "target_quote_median": 40.615187,
+     "target_quote_p10": 38.549784,
+     "target_quote_p90": 41.386812,
+     "quote_decimals": 6
+    },
+    "BOT": {
+     "mint": "BoTx8y9ynfdxf5ZjWtCoBVkff52qKA82ysaLU8ZM6d8T",
+     "n": 70,
+     "status0": 65,
+     "status1": 0,
+     "status2": 5,
+     "bond_rate": 0.07142857142857142,
+     "target_quote_median": 324.555374,
+     "target_quote_p10": 317.9191034,
+     "target_quote_p90": 331.1984227,
+     "quote_decimals": 6
+    }
+   },
+   "total": 10590,
+   "total_bonded": 228,
+   "total_status1": 0
+  },
+  "walk": {
+   "launchlab_stock": {
+    "label": "LaunchLab / StonkFun, stock-quoted",
+    "n": 252,
+    "n_bonded_in_walk": 34,
+    "n_sample": 218,
+    "bonded": {
+     "slots_to_bond": {
+      "p10": 12.600000000000001,
+      "p50": 128.5,
+      "p90": 4646.199999999999,
+      "min": 0,
+      "max": 83150
+     },
+     "seconds_to_bond": {
+      "p10": 4.300000000000001,
+      "p50": 41.0,
+      "p90": 1788.8,
+      "min": 0,
+      "max": 26371
+     },
+     "migration_lag_slots": {
+      "p50": 1.0,
+      "p90": 2.0,
+      "max": 4294
+     },
+     "max_mult": {
+      "p10": 1.0854029630743276,
+      "p50": 14.56267795770358,
+      "p90": 14.716653661139997
+     },
+     "n_trades": {
+      "p50": 26.0,
+      "p90": 150.2
+     },
+     "n_wallets": {
+      "p50": 22.0
+     }
+    },
+    "unbonded": {
+     "n_trades": {
+      "p25": 7.0,
+      "p50": 11.5,
+      "p75": 20.0,
+      "p90": 34.0
+     },
+     "share_zero_trades": 0.0,
+     "max_mult": {
+      "p25": 1.210176826699883,
+      "p50": 1.37847722277761,
+      "p75": 1.6002551986772033,
+      "p90": 1.9531009190878252,
+      "p95": 2.1076292472196614,
+      "p99": 3.0114602614955466,
+      "max": 3.9140350577006564
+     },
+     "share_max_mult_ge_2": 0.08256880733944955,
+     "share_max_mult_ge_3": 0.013761467889908258,
+     "drawdown_from_peak": {
+      "p10": 0.05901727056880223,
+      "p25": 0.1372452288849656,
+      "p50": 0.2566113354098913,
+      "p75": 0.35335235297776774,
+      "p90": 0.4681646144662645
+     },
+     "share_round_trip_to_launch": 0.9220183486238532,
+     "share_below_launch_price": 0.03669724770642202,
+     "life_seconds": {
+      "p50": 14409.0,
+      "p90": 35389.300000000025
+     },
+     "share_idle_over_1h": 0.981651376146789,
+     "quote_in": {
+      "p50": 1.6001085405,
+      "p90": 7.040703072000001
+     }
+    }
+   },
+   "pump_custom_pairs_stock": {
+    "label": "pump.fun Custom Pairs, stock-quoted",
+    "n": 293,
+    "n_bonded_in_walk": 24,
+    "n_sample": 269,
+    "bonded": {
+     "slots_to_bond": {
+      "p10": 8.3,
+      "p50": 52.5,
+      "p90": 1144.8999999999999,
+      "min": 7,
+      "max": 2632
+     },
+     "seconds_to_bond": {
+      "p10": 4.0,
+      "p50": 19.0,
+      "p90": 369.99999999999994,
+      "min": 3,
+      "max": 846
+     },
+     "migration_lag_slots": {
+      "p50": 3.0,
+      "p90": 4.0,
+      "max": 7
+     },
+     "max_mult": {
+      "p10": 14.361810474466864,
+      "p50": 14.558371312040894,
+      "p90": 14.688034482903184
+     },
+     "n_trades": {
+      "p50": 64.5,
+      "p90": 260.3
+     },
+     "n_wallets": {
+      "p50": 34.5
+     }
+    },
+    "unbonded": {
+     "n_trades": {
+      "p25": 1,
+      "p50": 3,
+      "p75": 10,
+      "p90": 24.400000000000034
+     },
+     "share_zero_trades": 0.10408921933085502,
+     "max_mult": {
+      "p25": 1.0102323839031409,
+      "p50": 1.077643719856685,
+      "p75": 1.332155609081808,
+      "p90": 1.7445562127529863,
+      "p95": 2.075246981520004,
+      "p99": 3.421170995567557,
+      "max": 4.0528469142755545
+     },
+     "share_max_mult_ge_2": 0.056818181818181816,
+     "share_max_mult_ge_3": 0.01893939393939394,
+     "drawdown_from_peak": {
+      "p10": 1.1558637935671377e-09,
+      "p25": 9.011986029650032e-08,
+      "p50": 0.022284927343812877,
+      "p75": 0.21615266528869534,
+      "p90": 0.39037427945684017
+     },
+     "share_round_trip_to_launch": 0.7803030303030303,
+     "share_below_launch_price": 0.007575757575757576,
+     "life_seconds": {
+      "p50": 133.5,
+      "p90": 26141.400000000038
+     },
+     "share_idle_over_1h": 0.9814126394052045,
+     "quote_in": {
+      "p50": 1.04942997,
+      "p90": 19.390728786000057
+     }
+    }
+   }
+  },
+  "launchlab_bonded_timeline_full_population": {
+   "label": "all 224 bonded stock-quoted LaunchLab pools with a readable history",
+   "n": 224,
+   "slots_to_bond": {
+    "p10": 84.0,
+    "p25": 243.0,
+    "p50": 1142.0,
+    "p75": 5918.0,
+    "p90": 67987.40000000023,
+    "min": 0,
+    "max": 3399652
+   },
+   "seconds_create_to_migration": {
+    "p10": 27.0,
+    "p25": 76.75,
+    "p50": 394.5,
+    "p75": 1967.0,
+    "p90": 21514.80000000007,
+    "min": 0,
+    "max": 1086177
+   },
+   "share_bonded_within_60s": 0.21428571428571427,
+   "share_bonded_within_600s": 0.5758928571428571,
+   "share_bonded_within_1h": 0.7991071428571429,
+   "migration_lag_slots": {
+    "p50": 1.0,
+    "p90": 2.0,
+    "p99": 1896.730000000025,
+    "min": 0,
+    "max": 5628
+   },
+   "share_mig_lag_le_2": 0.9508928571428571,
+   "curve_sigs_after_migration_p50": 0.0,
+   "by_quote": {
+    "NVDAx": 23,
+    "AAPLx": 8,
+    "SPCXx": 11,
+    "SPYx": 20,
+    "HOODx": 4,
+    "MSFTx": 7,
+    "GLDx": 12,
+    "QQQx": 4,
+    "GOOGLx": 10,
+    "MCDx": 6,
+    "GMEx": 7,
+    "TSLAx": 3,
+    "COINx": 4,
+    "PLTRx": 6,
+    "METAx": 5,
+    "MSTRx": 5,
+    "KOx": 3,
+    "AMZNx": 4,
+    "OPENAI": 32,
+    "ANTHROPIC": 21,
+    "POLYMARKET": 7,
+    "NEURALINK": 5,
+    "tOpenAI": 3,
+    "LLY": 2,
+    "TTWO": 6,
+    "MU": 1,
+    "BOT": 5
+   }
+  },
+  "launchlab_bonded_timeline_stonkfun_era": {
+   "label": "212 bonded stock-quoted pools created on/after 2026-09-05",
+   "n": 212,
+   "slots_to_bond": {
+    "p10": 84.0,
+    "p25": 223.5,
+    "p50": 1142.0,
+    "p75": 6233.5,
+    "p90": 58695.20000000002,
+    "min": 6,
+    "max": 1160542
+   },
+   "seconds_create_to_migration": {
+    "p10": 27.0,
+    "p25": 71.5,
+    "p50": 362.5,
+    "p75": 1963.25,
+    "p90": 18570.000000000004,
+    "min": 2,
+    "max": 367529
+   },
+   "share_bonded_within_60s": 0.22169811320754718,
+   "share_bonded_within_600s": 0.589622641509434,
+   "share_bonded_within_1h": 0.7971698113207547,
+   "migration_lag_slots": {
+    "p50": 1.0,
+    "p90": 2.0,
+    "p99": 5.779999999999973,
+    "min": 0,
+    "max": 11
+   },
+   "share_mig_lag_le_2": 0.9622641509433962,
+   "curve_sigs_after_migration_p50": 0.0
+  },
+  "sol_quoted_control": {
+   "description": "StonkFun SOL-quoted LaunchLab pools: the matched control for the stock-quoted population - same launchpad, same curve template, same creator pool, only the quote differs.",
+   "population": {
+    "n": 2911,
+    "bonded": 17,
+    "bond_rate": 0.005839917554105119,
+    "platform_configs": [
+     "6BwHHDg3u1854jC8PDLXvR4spTcLNaoBxLJNGC4nTESt",
+     "4E876qZTE9FJMrBzgVtBrSrzz2TLivB5Y5QXPjB4gZL7"
+    ],
+    "target_quote_median": 85.0
+   },
+   "walk": {
+    "label": "StonkFun SOL-quoted control",
+    "n": 227,
+    "n_bonded_in_walk": 5,
+    "n_sample": 222,
+    "bonded": {
+     "slots_to_bond": {
+      "p10": 4.0,
+      "p50": 5,
+      "p90": 230.00000000000003,
+      "min": 4,
+      "max": 374
+     },
+     "seconds_to_bond": {
+      "p10": 1.4,
+      "p50": 2,
+      "p90": 73.4,
+      "min": 1,
+      "max": 119
+     },
+     "migration_lag_slots": {
+      "p50": 1,
+      "p90": 1.0,
+      "max": 1
+     },
+     "max_mult": {
+      "p10": 13.433477058175615,
+      "p50": 14.612577014573212,
+      "p90": 14.648753740811275
+     },
+     "n_trades": {
+      "p50": 32,
+      "p90": 36.6
+     },
+     "n_wallets": {
+      "p50": 24
+     }
+    },
+    "unbonded": {
+     "n_trades": {
+      "p25": 4.0,
+      "p50": 7.0,
+      "p75": 13.0,
+      "p90": 25.80000000000001
+     },
+     "share_zero_trades": 0.0045045045045045045,
+     "max_mult": {
+      "p25": 1.1294674822079818,
+      "p50": 1.2278164062877681,
+      "p75": 1.4681910058824865,
+      "p90": 1.8169557191461798,
+      "p95": 2.312992936866721,
+      "p99": 4.164669212726117,
+      "max": 5.6635361713686665
+     },
+     "share_max_mult_ge_2": 0.09049773755656108,
+     "share_max_mult_ge_3": 0.01809954751131222,
+     "drawdown_from_peak": {
+      "p10": 0.030547138925507866,
+      "p25": 0.08696489871402635,
+      "p50": 0.16694926796701748,
+      "p75": 0.2877756421245422,
+      "p90": 0.4400005851820238
+     },
+     "share_round_trip_to_launch": 0.8461538461538461,
+     "share_below_launch_price": 0.13574660633484162,
+     "life_seconds": {
+      "p50": 1806,
+      "p90": 35971
+     },
+     "share_idle_over_1h": 0.9864864864864865,
+     "quote_in": {
+      "p50": 3.5669205,
+      "p90": 11.744834006700001
+     }
+    }
+   },
+   "creator": {
+    "label": "StonkFun SOL-quoted control",
+    "n": 222,
+    "n_with_trades": 221,
+    "share_creator_sold_ever": 0.8235294117647058,
+    "share_creator_sold_within_30_slots": 0.3755656108597285,
+    "share_creator_sold_within_150_slots": 0.6063348416289592,
+    "share_creator_sold_within_60s": 0.6289592760180995,
+    "first_sell_slot_delta": {
+     "p10": 5.0,
+     "p50": 37.5,
+     "p90": 1456.5000000000005
+    },
+    "first_sell_seconds": {
+     "p10": 1.0,
+     "p50": 11.5,
+     "p90": 461.00000000000017
+    },
+    "share_with_dev_buy": 0.8603603603603603,
+    "dev_buy_quote": {
+     "p50": 1.782,
+     "p90": 3.96
+    },
+    "share_with_side_wallet_in_create_slot": 0.6561085972850679,
+    "side_n_create_slot": {
+     "p50": 1,
+     "p90": 3,
+     "max": 6
+    },
+    "share_side_wallets_sold_later": 0.6561085972850679,
+    "mean_wallets_per_coin": 6.16289592760181
+   }
+  }
+ },
+ "creator_behaviour": {
+  "method": "creator set = {PoolState.creator | CreateEvent.creator} + {signer of the create transaction}; a creator sell is any transaction signed by that set in which the pool quote vault falls; a co-slot wallet is any distinct non-creator signer trading in the create slot - broader than the engine curve::classify affiliated-run detector, measured identically on all three populations",
+  "launchlab_stock": {
+   "label": "LaunchLab / StonkFun, stock-quoted",
+   "n": 252,
+   "n_with_trades": 251,
+   "share_creator_sold_ever": 0.7928286852589641,
+   "share_creator_sold_within_30_slots": 0.4581673306772908,
+   "share_creator_sold_within_150_slots": 0.6533864541832669,
+   "share_creator_sold_within_60s": 0.6653386454183267,
+   "first_sell_slot_delta": {
+    "p10": 6.800000000000001,
+    "p50": 20,
+    "p90": 1231.8000000000002
+   },
+   "first_sell_seconds": {
+    "p10": 2.0,
+    "p50": 7,
+    "p90": 399.8000000000012
+   },
+   "share_with_dev_buy": 0.8253968253968254,
+   "dev_buy_quote": {
+    "p50": 0.45786117000000004,
+    "p90": 2.2234719010000004
+   },
+   "share_with_side_wallet_in_create_slot": 0.6334661354581673,
+   "side_n_create_slot": {
+    "p50": 1,
+    "p90": 3,
+    "max": 5
+   },
+   "share_side_wallets_sold_later": 0.6294820717131474,
+   "mean_wallets_per_coin": 11.254980079681275
+  },
+  "launchlab_stock_bonded_only": {
+   "label": "LaunchLab stock-quoted, bonded only",
+   "n": 34,
+   "n_with_trades": 33,
+   "share_creator_sold_ever": 0.24242424242424243,
+   "share_creator_sold_within_30_slots": 0.18181818181818182,
+   "share_creator_sold_within_150_slots": 0.18181818181818182,
+   "share_creator_sold_within_60s": 0.18181818181818182,
+   "first_sell_slot_delta": {
+    "p10": 8.7,
+    "p50": 15.0,
+    "p90": 1022.4999999999995
+   },
+   "first_sell_seconds": {
+    "p10": 2.7,
+    "p50": 4.5,
+    "p90": 374.09999999999985
+   },
+   "share_with_dev_buy": 0.47058823529411764,
+   "dev_buy_quote": {
+    "p50": 0.5278688975,
+    "p90": 3.2332391850000004
+   },
+   "share_with_side_wallet_in_create_slot": 0.30303030303030304,
+   "side_n_create_slot": {
+    "p50": 0,
+    "p90": 3.0,
+    "max": 5
+   },
+   "share_side_wallets_sold_later": 0.2727272727272727,
+   "mean_wallets_per_coin": 32.54545454545455
+  },
+  "pump_custom_pairs_stock": {
+   "label": "pump.fun Custom Pairs, stock-quoted",
+   "n": 293,
+   "n_with_trades": 265,
+   "share_creator_sold_ever": 0.8679245283018868,
+   "share_creator_sold_within_30_slots": 0.17358490566037735,
+   "share_creator_sold_within_150_slots": 0.4226415094339623,
+   "share_creator_sold_within_60s": 0.4679245283018868,
+   "first_sell_slot_delta": {
+    "p10": 14.0,
+    "p50": 162.0,
+    "p90": 7608.399999999998
+   },
+   "first_sell_seconds": {
+    "p10": 4.0,
+    "p50": 52.0,
+    "p90": 2423.7999999999993
+   },
+   "share_with_dev_buy": 0.9522184300341296,
+   "dev_buy_quote": {
+    "p50": 0.40728805,
+    "p90": 8.19147123400001
+   },
+   "share_with_side_wallet_in_create_slot": 0.1509433962264151,
+   "side_n_create_slot": {
+    "p50": 0,
+    "p90": 2.0,
+    "max": 4
+   },
+   "share_side_wallets_sold_later": 0.12452830188679245,
+   "mean_wallets_per_coin": 8.90188679245283
+  },
+  "pump_custom_pairs_stock_bonded_only": {
+   "label": "pump Custom Pairs stock-quoted, bonded only",
+   "n": 24,
+   "n_with_trades": 24,
+   "share_creator_sold_ever": 0.2916666666666667,
+   "share_creator_sold_within_30_slots": 0.2916666666666667,
+   "share_creator_sold_within_150_slots": 0.2916666666666667,
+   "share_creator_sold_within_60s": 0.2916666666666667,
+   "first_sell_slot_delta": {
+    "p10": 9.0,
+    "p50": 18,
+    "p90": 29.0
+   },
+   "first_sell_seconds": {
+    "p10": 3.0,
+    "p50": 6,
+    "p90": 9.0
+   },
+   "share_with_dev_buy": 0.8333333333333334,
+   "dev_buy_quote": {
+    "p50": 1.70901454,
+    "p90": 4.967827060000003
+   },
+   "share_with_side_wallet_in_create_slot": 0.2916666666666667,
+   "side_n_create_slot": {
+    "p50": 0.0,
+    "p90": 2.0,
+    "max": 3
+   },
+   "share_side_wallets_sold_later": 0.041666666666666664,
+   "mean_wallets_per_coin": 52.458333333333336
+  },
+  "launchlab_sol_quoted_control": {
+   "label": "StonkFun SOL-quoted control",
+   "n": 222,
+   "n_with_trades": 221,
+   "share_creator_sold_ever": 0.8235294117647058,
+   "share_creator_sold_within_30_slots": 0.3755656108597285,
+   "share_creator_sold_within_150_slots": 0.6063348416289592,
+   "share_creator_sold_within_60s": 0.6289592760180995,
+   "first_sell_slot_delta": {
+    "p10": 5.0,
+    "p50": 37.5,
+    "p90": 1456.5000000000005
+   },
+   "first_sell_seconds": {
+    "p10": 1.0,
+    "p50": 11.5,
+    "p90": 461.00000000000017
+   },
+   "share_with_dev_buy": 0.8603603603603603,
+   "dev_buy_quote": {
+    "p50": 1.782,
+    "p90": 3.96
+   },
+   "share_with_side_wallet_in_create_slot": 0.6561085972850679,
+   "side_n_create_slot": {
+    "p50": 1,
+    "p90": 3,
+    "max": 6
+   },
+   "share_side_wallets_sold_later": 0.6561085972850679,
+   "mean_wallets_per_coin": 6.16289592760181
+  },
+  "sol_quoted_baseline_from_our_study": {
+   "source": "docs/study_v3/STUDY_V3_RESULTS.md and SIGNAL_STUDY_AND_EXECUTION.md",
+   "creator_sells_within_30_slots_good_creators": 0.76,
+   "creator_sells_within_20_slots_by_class": "0.69 (token age 2-10 slots) .. 0.89 (good creators)",
+   "share_with_flagged_affiliated_run_all_lane_c": 0.3,
+   "share_with_flagged_affiliated_run_good_creators": 0.67,
+   "note": "the affiliated-run figures use the stricter curve::classify detector and are NOT directly comparable to the co-slot metric above; the LaunchLab SOL control measured with our own metric is the like-for-like row"
+  },
+  "conclusion": {
+   "launchlab_stock_vs_sol_control": "same lane: creators sell inside 30 slots at 45.8% vs 37.6%, median first sell 20 vs 37 slots, co-slot wallet on 63.3% vs 65.6% of launches. The SOL-lane creator model and affiliated-run detector port to LaunchLab essentially unchanged.",
+   "pump_custom_pairs": "different population: 17.4% sell inside 30 slots, median first sell 162 slots, co-slot wallet on 15.1% of launches, mean 8.9 distinct wallets per coin. Creator-sell and affiliated-run signals will almost never fire in a 20-30 slot window."
+  }
+ },
+ "token2022_transfer_fee": {
+  "launchlab_stock_bonded": {
+   "n": 228,
+   "bps_0_or_none": 25,
+   "bps_100": 124,
+   "bps_300": 79,
+   "other": {},
+   "share_taxed": 0.8903508771929824,
+   "withdraw_withheld_authority": [
+    [
+     "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+     200
+    ],
+    [
+     "9NY7bJqgbJmK17JUpmz9M43jap69VFKD5vnawqn7HCPC",
+     3
+    ],
+    [
+     "Mo5ZZRsdRuJXXeJiTJydMMYXs5hve8ThmaLcFGWW7np",
+     1
+    ]
+   ]
+  },
+  "launchlab_stock_unbonded_sample": {
+   "n": 300,
+   "bps_0_or_none": 52,
+   "bps_100": 191,
+   "bps_300": 57,
+   "other": {},
+   "share_taxed": 0.8266666666666667,
+   "withdraw_withheld_authority": [
+    [
+     "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+     248
+    ]
+   ]
+  },
+  "pump_custom_pairs_stock_sample": {
+   "n": 200,
+   "bps_0_or_none": 200,
+   "bps_100": 0,
+   "bps_300": 0,
+   "other": {},
+   "share_taxed": 0.0,
+   "withdraw_withheld_authority": []
+  }
+ },
+ "launchlab_curve_templates": {
+  "distinct_templates": 5,
+  "templates": [
+   {
+    "supply": 1000000000000000,
+    "total_base_sell": 793100000000000,
+    "n": 10573
+   },
+   {
+    "supply": 1000000000000000000,
+    "total_base_sell": 510000000000000000,
+    "n": 10
+   },
+   {
+    "supply": 1000000000000000,
+    "total_base_sell": 773532788563762,
+    "n": 4
+   },
+   {
+    "supply": 1000000000000000,
+    "total_base_sell": 732050807568877,
+    "n": 2
+   },
+   {
+    "supply": 1000000000000000,
+    "total_base_sell": 750000000000000,
+    "n": 1
+   }
+  ],
+  "bonding_multiple_distribution": {
+   "14.694": 10572,
+   "1.083": 10,
+   "11.667": 4,
+   "7.464": 2,
+   "9.0": 1,
+   "4.372": 1
+  },
+  "bonding_multiple_distribution_bonded_only": {
+   "14.694": 221,
+   "1.083": 7
+  },
+  "share_standard_14_694": 0.998300283286119
+ },
+ "implications": {
+  "entry_sizing": {
+   "binding_constraint": "the post-bond pool quote reserve, not the signal and not the quote asset SOL market",
+   "curve_stage_median_gross_inflow_quote_units": {
+    "launchlab": {
+     "p50": 1.6001085405,
+     "p90": 7.040703072000001
+    },
+    "pump_custom_pairs": {
+     "p50": 1.04942997,
+     "p90": 19.390728786000057
+    }
+   },
+   "bond_stage_total_pot_usd": {
+    "launchlab": 8728.096634126234,
+    "pump_custom_pairs": 12040.980504397718,
+    "pump_sol_curve": 8476.66784
+   },
+   "post_bond_exit_5pct_sol": {
+    "launchlab_cpmm_median": 1.2388192210708766,
+    "pumpswap_median": 0.4079197866095755,
+    "best_cell": 8.1992920985836
+   },
+   "recommended_working_size_sol": "1-2 SOL normal, 4-5 SOL only on the deepest quote assets and only on a pool measured first",
+   "hard_gate": "read the base mint TransferFeeConfig before sizing: 300 bps = do not trade, 100 bps = marginal, 0 bps = normal. 17.3% of StonkFun stock-quoted mints are 0 bps."
+  },
+  "exits": {
+   "launchlab_frozen_window": "PoolState.status != 0 must veto new entries and force-exit open ones; migration lands within 2 slots 95.1% of the time but the worst in the population is 5,628 slots",
+   "time_to_bond_rule": "of the coins that ever bond, 21.4% do so within 60 s, 57.6% within 10 min and 79.9% within 1 h; after an hour a coin is almost certainly one of the 97.85% that never bond",
+   "creator_pending_sell": "ports to LaunchLab with the existing 20-30 slot constants; does not port to pump Custom Pairs (median first sell 174 slots)",
+   "drawdown": "median peak 1.38x (LaunchLab) / 1.08x (pump) on unbonded coins with 92.2% / 78.0% ending at or below 1.05x launch - take the peak or take the fees",
+   "post_bond": "the bonded AMM pool is the only persistent bid; unwind in slices of a few percent of the quote reserve; the pool pays in the stock, not in SOL"
+  },
+  "scorer": {
+   "subscribe": "add LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj to accountInclude and drop the non-SOL-quote skip",
+   "curve_math": "same constant product; read virtual_base/virtual_quote/real_base/real_quote from PoolState (429 B, disc f7ede3f5d7c3de46) instead of BondingCurve",
+   "new_decoder_inputs": [
+    "base mint Token-2022 TransferFeeConfig basis points (per mint, changes every fill size)",
+    "PoolState.status (decides whether a fill is possible at all)",
+    "per-pool bonding multiple (virtual_base/(virtual_base-total_base_sell))**2 - 17 of 10,590 pools are not 14.694x",
+    "quote asset SOL price (every engine threshold is denominated in SOL)",
+    "on pump Custom Pairs: subtract Pool.virtual_quote_reserves before treating a post-bond reserve as exit capacity"
+   ]
+  }
+ },
+ "method": {
+  "launchlab_population": "getProgramAccounts(LanMV9s..., dataSize 429, memcmp[237]=quote mint) for 27 stock quote mints",
+  "sol_control": "same call with memcmp[237]=wSOL and memcmp[173]=StonkFun platform config (both configs)",
+  "migrations": "getSignaturesForAddress on the migrate_to_cpswap wallet, paginated to 2026-09-07, every tx fetched and matched on discriminator",
+  "bonded_timelines": "full signature pagination on all 228 bonded pool accounts",
+  "depth": "vault addresses from the migration instruction / the 301-byte Pool, balances via getMultipleAccounts jsonParsed",
+  "post_bond_flow": "signature count on the AMM pool account after the migration block time",
+  "quote_to_sol": "Jupiter lite-api /swap/v1/quote, ExactIn, 8-point ladder per asset, taken in this pass",
+  "price_paths": "full signature walk of each pool/curve, every successful tx fetched, per-tx price from pool vault deltas, intra-slot order restored",
+  "sample_sizes": {
+   "launchlab_stock_census": 10590,
+   "launchlab_stock_walk": 252,
+   "launchlab_bonded_timeline": 224,
+   "pump_custom_pairs_stock_creates": 4089,
+   "pump_custom_pairs_stock_walk": 293,
+   "sol_control_census": 2911,
+   "sol_control_walk": 227,
+   "total_stock_quoted_walked": 545
+  },
+  "censoring_check": "stock and SOL LaunchLab populations have the same create-time profile (p10/p50/p90 = 09-06 14:30Z / 09-08 18:42Z / 09-10 19:51Z vs 09-06 15:14Z / 09-08 08:36Z / 09-10 17:03Z), so the bond-rate comparison is not an age artefact",
+  "discriminators_checked": {
+   "global:migrate_to_cpswap": "885cc8671cda908c",
+   "global:migrate_to_amm": "cf52c091fecf91df",
+   "account:PoolState": "f7ede3f5d7c3de46",
+   "global:migrate_v2": "bbcb121fceedfe29",
+   "global:create_pool": "e992d18ecf6840bc",
+   "global:init_boost": "8ce9215e845ac28f",
+   "global:lock_cp_liquidity": "d89d1d4e26331f1a",
+   "account:Pool": "f19a6d0411b16dbc",
+   "global:buy_exact_in": "faea0d7bd59c13ec",
+   "global:sell_exact_in": "9527de9bd37c981a",
+   "global:initialize_with_token_2022": "25be7ede2c9aab11",
+   "account:QuoteControl": "38f423eec1d5a2c9"
+  }
+ },
+ "not_established": [
+  "the CPMM trade fee on cpswap_config CRRS5ieQmBrZjWhcj99JuGrT5tyuWDaGAXLXLFjbAtjQ - every exit figure in post_bonding_depth is an upper bound by that fee",
+  "what the 20.690% PumpSwap boost reserve is for, whether it can be released, and who controls the per-pool PDA that holds it",
+  "whether Pool.is_cashback_coin changes the swap maths",
+  "the realised pump-side per-trade fee on a custom-pair AMM trade",
+  "the identity of 5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD beyond being the withdraw_withheld_authority on essentially every taxed StonkFun mint (93.3 SOL balance)",
+  "why 17.3% of StonkFun stock-quoted mints carry no transfer fee and whether the 0/100/300 bps choice is exposed to the launcher",
+  "the pump Custom Pairs bond rate restricted to stock quotes - 1.53% is the all-quote census from CUSTOM_PAIRS.md 2.5",
+  "236 of the 488 intended LaunchLab walk targets could not be fetched (RPC 429 under load) and were dropped, not replaced",
+  "5 of the 34 bonded LaunchLab pools in the walk have price paths too short to reach their curve ceiling",
+  "right-censoring: both populations are days old, so every bond rate is a floor and every time-to-bond is conditioned on having bonded"
+ ]
+}

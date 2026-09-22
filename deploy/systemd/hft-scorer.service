@@ -1,0 +1,40 @@
+# The scorer (pump_scorer): the only producer of the bot's follow list. Same flags as the laptop run it
+# resumed from (state.json is resumed automatically). Its own cgroup: memory-capped, low CPU weight,
+# so it can never starve the bot. SIGTERM writes the final reports and the checkpoint (exit 0).
+# --credit-budget is the LIFETIME meter carried in the checkpoint (7.59M spent at the move), not a per-run figure.
+# 2026-09-21 19:45Z: --venue pump only for the trial (LaunchLab was 34% of the bytes and never reaches the books:
+# scorer/CLAUDE.md 'rows yes, books no'); ceiling 12M.
+[Unit]
+Description=HFT scorer (pump_scorer, out_v1)
+After=network-online.target hft-prices.service
+Wants=network-online.target
+
+[Service]
+User=hft
+Group=hft
+WorkingDirectory=/home/hft/HFT_system/scorer
+ExecStart=/home/hft/HFT_system/scorer/target/release/pump-scorer \
+  --out-dir out_v1 --log-dir logs_v1 \
+  --venue pump --quote-prices prices/latest.json \
+  --credit-budget 12000000 \
+  --dev-trigger-no-buy --record-custom-quote \
+  --record-triggers out_v1/rows --record-keep 168
+StandardOutput=append:/home/hft/HFT_system/scorer/logs_v1/scorer.stdout.log
+StandardError=inherit
+Restart=on-failure
+RestartSec=15
+Nice=10
+MemoryMax=6G
+MemoryHigh=5G
+CPUWeight=50
+KillSignal=SIGTERM
+# the final checkpoint is ~550 MB; give it time
+TimeoutStopSec=180
+LimitNOFILE=65536
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/home/hft/HFT_system/scorer
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

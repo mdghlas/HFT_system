@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Fee / tip / multicast analysis over norm.jsonl.
+Groups the target's transactions into 'intents' (same mint, side, core payload) and measures copies per intent,
+which relay landed, tips, priority fees, CU budgets, deadlines, nonces.
+Usage: analyze_fees.py norm.jsonl out.json"""
+import json, sys, collections, struct, statistics
+
+def u64(h, o):
+    return struct.unpack_from('<Q', bytes.fromhex(h), o)[0]
+
+def pct(xs, p):
+    if not xs:
+        return None
+    xs = sorted(xs)
+    k = (len(xs) - 1) * p
+    f = int(k)
+    c = min(f + 1, len(xs) - 1)
+    return xs[f] + (xs[c] - xs[f]) * (k - f)
+
+def relay_of(addr):
+    if addr.startswith("node1"):
+        return "node1"
+    if addr in ("4ACfpUFoaSD9bfPdeu6DBt89gB6ENTeHBXCAi87NhDEE", "D2L6yPZ2FmmmTKPgzaMKdhu6EWZcTpLy1Vhx8uvZe7NZ", "9bnz4RShgq1hAnLnZbP8kbgBg1kEmcJBYQq3gQbmnSta", "5VY91ws6B2hMmBFRsXkoAAdsPHBJwRfBht4DXox3xkwn", "2nyhqdwKcJZR2vcqCyrYsaPVdAnFoJjiksCXJ7hfEYgD", "2q5pghRs6arqVjRvT5gfgWfWcHWmw1ZuCzphgd5KfWGJ", "wyvPkWjVZz1M8fHQnMMCDTQDbkManefNNhweYk5WkcF", "3KCKozbAaF75qEU33jtzozcJ29yJuaLJTy2jFdzUY8bT", "4vieeGHPYPG2MmyPRcYjdiDmmhN3ww7hsFNap8pVN3Ey", "4TQLFNWK8AovT1gFvda5jfw2oJeRMKEmw7aH6MGBJ3or"):
+        return "helius_sender"
+    if addr in ("96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5", "HFqU5x63VTqvQss8hp11i4wVV8bD44PvwucfZ2bU7gRe", "Cw8CFyM9FkoMi7K7Crf6HNQqf4uEMzpKw6QNghXLvLkY", "ADaUMid9yfUytqMBgopwjb2DTLSokTSzL1zt6iGPaS49", "DfXygSm4jCyNCybVYYK6DwvWqjKee8pbDmJGcLWNDXjh", "ADuUkR4vqLUMWXxW9gh6D6L8pMSawimctcNZ5pGwDcEt", "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL", "3AVi9Tg9Uo68tJfuvoKvqKNWKkC5wPdSSdeBnizKZ6jT"):
+        return "jito"
+    if addr.startswith("TEMPaMe") or addr.startswith("noz"):
+        return "nozomi"
+    if addr.startswith("LandXXx"):
+        return "LandXXx"
+    if addr.startswith("J4cL8c22"):
+        return "J4cL8c22"
+    if addr.startswith("b1oomst2"):
+        return "b1oom"
+    if addr.startswith("Sp1x2Aqp"):
+        return "Sp1x"
+    return "other:" + addr[:6]
+
+def main():
+    recs = [json.loads(l) for l in open(sys.argv[1])]
+    recs.sort(key=lambda r: (r['slot'], r['sig']))
+    out = {}
+    # ---- intents ----
+    intents = collections.defaultdict(list)
+    for r in recs:
+        if not r.get('side'):
+            continue
+        if r['custom']:
+            core = ("CUSTOM", r['custom']['opcode'], r['custom']['data_hex'])
+        elif r['direct']:
+            core = ("DIRECT", r['direct'].get('ix'), r['direct'].get('args_hex'))
+        else:
+            continue
+        # deadline-bearing payloads differ per intent already; group by mint+side+core
+        intents[(r['mint'], r['side'], core)].append(r)
+    copies_hist = collections.Counter()
+    landed_relay = collections.Counter()
+    landed_relay_by_side = collections.defaultdict(collections.Counter)
+    copies_by_side = collections.defaultdict(list)
+    relay_mix_per_intent = collections.Counter()
+    per_intent = []
+    for k, lst in intents.items():
+        n = len(lst)
+        ok = [r for r in lst if r['err'] is None]
+        side = k[1]
+        copies_hist[min(n, 40)] += 1
+        copies_by_side[side].append(n)
+        relays = tuple(sorted(set(relay_of(t['to']) for r in lst for t in r['tips'])))
+        relay_mix_per_intent[(side, relays)] += 1
+        for r in ok:
+            for t in r['tips']:
+                landed_relay[relay_of(t['to'])] += 1
+                landed_relay_by_side[side][relay_of(t['to'])] += 1
+            if not r['tips']:
+                landed_relay['no_tip'] += 1
+                landed_relay_by_side[side]['no_tip'] += 1
+        slots = sorted(r['slot'] for r in lst)
+        per_intent.append({"mint": k[0], "side": side, "route": k[2][0], "op": k[2][1], "copies": n, "ok": len(ok), "slot_min": slots[0], "slot_max": slots[-1], "slot_span": slots[-1] - slots[0],
+                           "relays": relays, "errs": collections.Counter(json.dumps(r['err']) for r in lst if r['err']).most_common(3)})
+    out['intents_total'] = len(intents)
+    out['copies_hist'] = dict(copies_hist)
+    out['copies_by_side_stats'] = {s: {"n": len(v), "mean": statistics.mean(v), "p50": pct(v, .5), "p90": pct(v, .9), "max": max(v)} for s, v in copies_by_side.items()}
+    out['landed_relay'] = dict(landed_relay)
+    out['landed_relay_by_side'] = {s: dict(c) for s, c in landed_relay_by_side.items()}
+    out['relay_mix_per_intent_top'] = [(list(k), v) for k, v in relay_mix_per_intent.most_common(25)]
+    out['intent_multi_ok'] = sum(1 for i in per_intent if i['ok'] > 1)
+    out['intent_slot_span_hist'] = dict(collections.Counter(min(i['slot_span'], 20) for i in per_intent))
+    # ---- tips ----
+    tip_by_relay = collections.defaultdict(list)
+    tip_by_relay_side = collections.defaultdict(list)
+    for r in recs:
+        for t in r['tips']:
+            tip_by_relay[relay_of(t['to'])].append(t['lamports'])
+            tip_by_relay_side[(relay_of(t['to']), r.get('side'), r['route'])].append(t['lamports'])
+    out['tip_by_relay'] = {k: {"n": len(v), "min": min(v), "p50": pct(v, .5), "p90": pct(v, .9), "max": max(v), "distinct": len(set(v)), "top": collections.Counter(v).most_common(6)} for k, v in tip_by_relay.items()}
+    out['tip_by_relay_side_route'] = {"|".join(map(str, k)): {"n": len(v), "p50": pct(v, .5), "p90": pct(v, .9), "max": max(v), "top": collections.Counter(v).most_common(5)} for k, v in tip_by_relay_side.items()}
+    out['tip_addresses'] = dict(collections.Counter(t['to'] for r in recs for t in r['tips']))
+    out['tips_per_tx_hist'] = dict(collections.Counter(len(r['tips']) for r in recs if r.get('side')))
+    # ---- priority fees ----
+    pf = collections.defaultdict(list)
+    for r in recs:
+        if not r.get('side'):
+            continue
+        prio = (r['fee'] or 0) - 5000 * r['n_signers']
+        key = (r['side'], r['route'], (r.get('pump_ix') or ''), 'OK' if r['err'] is None else 'FAIL')
+        pf[key].append(prio)
+    out['priority_fee_lamports'] = {"|".join(map(str, k)): {"n": len(v), "zero_share": sum(1 for x in v if x <= 1) / len(v), "p50": pct(v, .5), "p75": pct(v, .75), "p90": pct(v, .9), "p99": pct(v, .99), "max": max(v)} for k, v in pf.items()}
+    # cu price/limit by shape
+    cu = collections.defaultdict(list)
+    for r in recs:
+        if r.get('side'):
+            cu[(r['side'], r['route'], r.get('pump_ix') or '', r['err'] is None)].append((r['cu_limit'], r['cu_price'], r['cu']))
+    out['cu_by_kind'] = {}
+    for k, v in cu.items():
+        lim = [x[0] for x in v if x[0]]
+        pr = [x[1] for x in v if x[1]]
+        used = [x[2] for x in v if x[2]]
+        ratio = [x[0] / x[2] for x in v if x[0] and x[2]]
+        out['cu_by_kind']["|".join(map(str, k))] = {"n": len(v), "limit_top": collections.Counter(lim).most_common(8), "limit_distinct": len(set(lim)), "price_p50": pct(pr, .5), "price_p90": pct(pr, .9), "price_max": max(pr) if pr else None, "price_share": len(pr) / len(v), "used_p50": pct(used, .5), "used_max": max(used) if used else None, "limit_over_used_p50": pct(ratio, .5), "limit_over_used_min": min(ratio) if ratio else None}
+    # ---- deadlines ----
+    dl = collections.defaultdict(list)
+    for r in recs:
+        for t in r['top']:
+            if t['program'].startswith('L2TE') and t['data_len'] >= 12:
+                dl[('lighthouse', r['route'])].append(u64(t['data_hex'], 3) - r['slot'])
+        c = r['custom']
+        if c and c['opcode'] in (14, 28, 34) and c['data_len'] >= 9:
+            dl[('custom', c['opcode'])].append(u64(c['data_hex'], 1) - r['slot'])
+    out['deadline_minus_landing_hist'] = {"|".join(map(str, k)): dict(collections.Counter(v).most_common(12)) for k, v in dl.items()}
+    # per-intent: deadline - first landing slot
+    dlf = collections.defaultdict(list)
+    for k, lst in intents.items():
+        first = min(r['slot'] for r in lst)
+        r0 = lst[0]
+        for t in r0['top']:
+            if t['program'].startswith('L2TE') and t['data_len'] >= 12:
+                dlf['lighthouse'].append(u64(t['data_hex'], 3) - first)
+        c = r0['custom']
+        if c and c['opcode'] in (14, 28, 34) and c['data_len'] >= 9:
+            dlf[f'custom_{c["opcode"]}'].append(u64(c['data_hex'], 1) - first)
+    out['deadline_minus_first_landing_hist'] = {k: dict(collections.Counter(v).most_common(12)) for k, v in dlf.items()}
+    # ---- nonce ----
+    out['nonce_accounts'] = dict(collections.Counter(r['nonce'] for r in recs if r['nonce']))
+    nonce_per_intent = collections.Counter()
+    for k, lst in intents.items():
+        ns = set(r['nonce'] for r in lst if r['nonce'])
+        if ns:
+            nonce_per_intent[len(ns)] += 1
+    out['distinct_nonces_per_intent_hist'] = dict(nonce_per_intent)
+    out['nonce_use_by_shape'] = dict(collections.Counter((r['side'], r['route'], r['nonce'] is not None, any(t['program'].startswith('L2TE') for t in r['top'])) for r in recs if r.get('side')).items())
+    out['nonce_use_by_shape'] = {"|".join(map(str, k)): v for k, v in out['nonce_use_by_shape'].items()}
+    # ---- cb tail tags ----
+    out['cb_tail_examples'] = collections.Counter(r['cb_tail_hex'] for r in recs if r.get('cb_tail_hex')).most_common(10)
+    out['cb_tail_len_hist'] = dict(collections.Counter(len(r['cb_tail_hex']) // 2 for r in recs if r.get('cb_tail_hex')))
+    # ---- error map ----
+    out['errors_by_shape'] = [(k[0], k[1], v) for k, v in collections.Counter((r['shape'], json.dumps(r['err'])) for r in recs).most_common(40)]
+    out['custom_logs_by_err'] = [(k[0], list(k[1]), v) for k, v in collections.Counter((json.dumps(r['err']), tuple(r['custom_logs'][:3])) for r in recs if r['custom'] or any(t['program'].startswith(('F7hM', 'L2TE')) for t in r['top'])).most_common(30)]
+    # ---- seeds ----
+    out['seed_space_owner'] = dict(collections.Counter((r['seeded']['space'], r['seeded']['owner'][:5], r['seeded']['lamports']) for r in recs if r['seeded']).items())
+    out['seed_space_owner'] = {"|".join(map(str, k)): v for k, v in out['seed_space_owner'].items()}
+    json.dump(out, open(sys.argv[2], 'w'), indent=1, default=str)
+    print(json.dumps(out, indent=1, default=str)[:12000])
+
+main()

@@ -1,0 +1,38 @@
+{
+ "definition": "The target's positions (TARGET_EXIT_TRIGGER_PLAN.md section 3) from decoded3.jsonl, joined to our rows and\ntails on the same coin. Writes positions.jsonl (one line per position), positions_summary.json, and the list of\npositions the recordings do not cover (for the RPC fetch of B.4).\n\nPosition: his landed transactions per mint in (slot, txi) order; opens at a landed buy while none is open;\ncloses at the landed sell that leaves tok_post == 0 (or keep == 0); a landed buy while open marks re-entry.\nChunk share = (tok_pre - tok_post) / tok_pre. Exit type from the first landed sell: D (>= 95%), L40 / L35 /\nL30 (+-1 point), other. Failed transactions of the mint inside the window are attached (attempt vs skip;\nfees). Market join: the row on the mint whose trigger slot s lies in [entry - 30, entry], latest; covered\nwhen the final exit slot <= s + 90 and the tail exists; slot offset k = event_slot - s.",
+ "n_positions": 2812,
+ "counts": {
+  "sell_without_open": 2900,
+  "open_at_end": 31
+ },
+ "by_exit_type": {
+  "other": 332,
+  "L30": 475,
+  "L40": 628,
+  "unclosed": 31,
+  "L35": 628,
+  "D": 718
+ },
+ "by_entry_venue": {
+  "pump_curve": 2688,
+  "pump_amm": 124
+ },
+ "by_entry_lane": {
+  "1": 1403,
+  "16": 1230,
+  "0": 179
+ },
+ "reentry": 49,
+ "covered": 2781,
+ "uncovered_pump_curve": 260,
+ "uncovered_slots_total": 11156,
+ "uncovered_with_row": 69,
+ "coverage": {
+  "pump_amm|covered": 1,
+  "pump_amm|no_row": 122,
+  "pump_amm|row_no_tail_or_beyond90": 1,
+  "pump_curve|covered": 2397,
+  "pump_curve|no_row": 222,
+  "pump_curve|row_no_tail_or_beyond90": 69
+ }
+}

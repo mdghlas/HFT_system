@@ -1,0 +1,102 @@
+[
+ {
+  "tag": "GMgnVFR8",
+  "program": "GMgnVFR8Jb39LoXsEVzb3DvBy3ywCmdmJquHUy1Lrkqb",
+  "signatures_scanned": 1000,
+  "slot_range": [
+   448287608,
+   448292587
+  ],
+  "failed_signatures": 20,
+  "failed_share": 0.02,
+  "bodies_decoded": 450,
+  "versions": {
+   "legacy": 447,
+   "0": 1,
+   "1": 2
+  },
+  "failed_bodies": 15,
+  "failure_reasons": {
+   "{\"InstructionError\": [3, {\"Custom\": 6002}]}": 10,
+   "{\"InstructionError\": [2, {\"Custom\": 6003}]}": 1,
+   "{\"InstructionError\": [1, {\"Custom\": 6021}]}": 1,
+   "{\"InstructionError\": [3, {\"Custom\": 6021}]}": 1,
+   "{\"InstructionError\": [2, {\"Custom\": 6023}]}": 1,
+   "{\"InstructionError\": [3, {\"Custom\": 1}]}": 1
+  },
+  "failure_logs": {
+   "Program GMgnVFR8Jb39LoXsEVzb3DvBy3ywCmdmJquHUy1Lrkqb failed: custom program error: 0x1772": 10,
+   "Program GMgnVFR8Jb39LoXsEVzb3DvBy3ywCmdmJquHUy1Lrkqb failed: custom program error: 0x1785": 2,
+   "Program GMgnVFR8Jb39LoXsEVzb3DvBy3ywCmdmJquHUy1Lrkqb failed: custom program error: 0x1773": 1,
+   "Program GMgnVFR8Jb39LoXsEVzb3DvBy3ywCmdmJquHUy1Lrkqb failed: custom program error: 0x1787": 1,
+   "Program GMgnVFR8Jb39LoXsEVzb3DvBy3ywCmdmJquHUy1Lrkqb failed: custom program error: 0x1": 1
+  },
+  "top_level_pump_or_amm_instruction_txs": 0,
+  "top_level_shapes": {
+   "cb cb atok GMGN sys sys": 252,
+   "cb cb GMGN sys": 195,
+   "atok GMGN sys sys": 2,
+   "cb cb GMGN tok sys": 1
+  },
+  "system_transfer_ix_count_per_tx": {
+   "2": 254,
+   "1": 196
+  },
+  "max_copies_of_one_(slot,payer)": 2,
+  "(slot,payer)_seen_more_than_once": 5,
+  "identical_(payer,ix bytes)_more_than_once": 9
+ },
+ {
+  "tag": "GMGNreQc",
+  "program": "GMGNreQcJFufBiCTLDBgKhYEfEe9B454UjpDr5CaSLA1",
+  "signatures_scanned": 1000,
+  "slot_range": [
+   448290356,
+   448292633
+  ],
+  "failed_signatures": 42,
+  "failed_share": 0.042,
+  "bodies_decoded": 450,
+  "versions": {
+   "0": 439,
+   "legacy": 5,
+   "1": 6
+  },
+  "failed_bodies": 30,
+  "failure_reasons": {
+   "{\"InstructionError\": [7, {\"Custom\": 6009}]}": 19,
+   "{\"InstructionError\": [4, {\"Custom\": 1}]}": 3,
+   "{\"InstructionError\": [3, {\"Custom\": 1}]}": 3,
+   "{\"InstructionError\": [5, {\"Custom\": 6009}]}": 2,
+   "{\"InstructionError\": [2, {\"Custom\": 1}]}": 1,
+   "{\"InstructionError\": [4, {\"Custom\": 6009}]}": 1,
+   "{\"InstructionError\": [8, {\"Custom\": 6009}]}": 1
+  },
+  "failure_logs": {
+   "Program GMGNreQcJFufBiCTLDBgKhYEfEe9B454UjpDr5CaSLA1 failed: custom program error: 0x1779": 23,
+   "Program GMGNreQcJFufBiCTLDBgKhYEfEe9B454UjpDr5CaSLA1 failed: custom program error: 0x1": 4,
+   "Program 11111111111111111111111111111111 failed: custom program error: 0x1": 3
+  },
+  "top_level_pump_or_amm_instruction_txs": 0,
+  "top_level_shapes": {
+   "cb cb atok sys tok atok atok GMGN tok sys sys": 194,
+   "cb cb atok atok GMGN tok sys sys": 117,
+   "cb cb atok atok GMGN tok sys": 45,
+   "cb cb atok sys tok atok atok atok GMGN tok sys sys": 43,
+   "cb cb atok atok atok GMGN tok sys sys": 34,
+   "cb cb atok atok GMGN tok tok sys sys": 10,
+   "atok atok GMGN tok sys": 2,
+   "atok atok GMGN tok sys sys": 2,
+   "cb cb atok atok atok GMGN tok sys": 1,
+   "atok atok atok GMGN tok sys sys": 1
+  },
+  "system_transfer_ix_count_per_tx": {
+   "3": 238,
+   "2": 164,
+   "1": 48
+  },
+  "max_copies_of_one_(slot,payer)": 2,
+  "(slot,payer)_seen_more_than_once": 1,
+  "identical_(payer,ix bytes)_more_than_once": 4
+ }
+]

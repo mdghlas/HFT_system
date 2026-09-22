@@ -1,0 +1,381 @@
+{
+ "files": [
+  {
+   "i": 0,
+   "file": "tails_20260913T145944Z.jsonl.gz",
+   "tails": 8070
+  },
+  {
+   "i": 1,
+   "file": "tails_20260913T160006Z.jsonl.gz",
+   "tails": 4145
+  },
+  {
+   "i": 2,
+   "file": "tails_20260913T162405Z.jsonl.gz",
+   "tails": 11264
+  },
+  {
+   "i": 3,
+   "file": "tails_20260913T172627Z.jsonl.gz",
+   "tails": 13792
+  },
+  {
+   "i": 4,
+   "file": "tails_20260913T182719Z.jsonl.gz",
+   "tails": 8971
+  },
+  {
+   "i": 5,
+   "file": "tails_20260913T192303Z.jsonl.gz",
+   "tails": 11547
+  },
+  {
+   "i": 6,
+   "file": "tails_20260913T202304Z.jsonl.gz",
+   "tails": 10066
+  },
+  {
+   "i": 7,
+   "file": "tails_20260913T212307Z.jsonl.gz",
+   "tails": 11092
+  },
+  {
+   "i": 8,
+   "file": "tails_20260913T222309Z.jsonl.gz",
+   "tails": 12150
+  },
+  {
+   "i": 9,
+   "file": "tails_20260913T232311Z.jsonl.gz",
+   "tails": 10597
+  },
+  {
+   "i": 10,
+   "file": "tails_20260914T002313Z.jsonl.gz",
+   "tails": 8851
+  },
+  {
+   "i": 11,
+   "file": "tails_20260914T012315Z.jsonl.gz",
+   "tails": 8199
+  },
+  {
+   "i": 12,
+   "file": "tails_20260914T035514Z.jsonl.gz",
+   "tails": 6565
+  },
+  {
+   "i": 13,
+   "file": "tails_20260914T045721Z.jsonl.gz",
+   "tails": 4980
+  },
+  {
+   "i": 14,
+   "file": "tails_20260914T055918Z.jsonl.gz",
+   "tails": 5797
+  },
+  {
+   "i": 15,
+   "file": "tails_20260914T070124Z.jsonl.gz",
+   "tails": 5541
+  },
+  {
+   "i": 16,
+   "file": "tails_20260914T080310Z.jsonl.gz",
+   "tails": 5508
+  },
+  {
+   "i": 17,
+   "file": "tails_20260914T090513Z.jsonl.gz",
+   "tails": 6004
+  },
+  {
+   "i": 18,
+   "file": "tails_20260914T100640Z.jsonl.gz",
+   "tails": 6916
+  },
+  {
+   "i": 19,
+   "file": "tails_20260914T110804Z.jsonl.gz",
+   "tails": 7028
+  },
+  {
+   "i": 20,
+   "file": "tails_20260914T120810Z.jsonl.gz",
+   "tails": 8782
+  },
+  {
+   "i": 21,
+   "file": "tails_20260914T130819Z.jsonl.gz",
+   "tails": 9287
+  },
+  {
+   "i": 22,
+   "file": "tails_20260914T140823Z.jsonl.gz",
+   "tails": 12546
+  },
+  {
+   "i": 23,
+   "file": "tails_20260914T150831Z.jsonl.gz",
+   "tails": 11592
+  },
+  {
+   "i": 24,
+   "file": "tails_20260914T161013Z.jsonl.gz",
+   "tails": 14864
+  },
+  {
+   "i": 25,
+   "file": "tails_20260914T171017Z.jsonl.gz",
+   "tails": 8837
+  },
+  {
+   "i": 26,
+   "file": "tails_20260914T182634Z.jsonl.gz",
+   "tails": 10974
+  },
+  {
+   "i": 27,
+   "file": "tails_20260914T192636Z.jsonl.gz",
+   "tails": 16996
+  },
+  {
+   "i": 28,
+   "file": "tails_20260914T202640Z.jsonl.gz",
+   "tails": 14230
+  },
+  {
+   "i": 29,
+   "file": "tails_20260914T212641Z.jsonl.gz",
+   "tails": 10460
+  },
+  {
+   "i": 30,
+   "file": "tails_20260914T222641Z.jsonl.gz",
+   "tails": 13292
+  },
+  {
+   "i": 31,
+   "file": "tails_20260914T232642Z.jsonl.gz",
+   "tails": 11846
+  },
+  {
+   "i": 32,
+   "file": "tails_20260915T002704Z.jsonl.gz",
+   "tails": 12730
+  },
+  {
+   "i": 33,
+   "file": "tails_20260915T012729Z.jsonl.gz",
+   "tails": 11980
+  },
+  {
+   "i": 34,
+   "file": "tails_20260915T022733Z.jsonl.gz",
+   "tails": 7705
+  },
+  {
+   "i": 35,
+   "file": "tails_20260915T032734Z.jsonl.gz",
+   "tails": 9125
+  },
+  {
+   "i": 36,
+   "file": "tails_20260915T042737Z.jsonl.gz",
+   "tails": 7268
+  },
+  {
+   "i": 37,
+   "file": "tails_20260915T052738Z.jsonl.gz",
+   "tails": 6682
+  },
+  {
+   "i": 38,
+   "file": "tails_20260915T062750Z.jsonl.gz",
+   "tails": 5656
+  },
+  {
+   "i": 39,
+   "file": "tails_20260915T072751Z.jsonl.gz",
+   "tails": 7185
+  },
+  {
+   "i": 40,
+   "file": "tails_20260915T082756Z.jsonl.gz",
+   "tails": 5618
+  },
+  {
+   "i": 41,
+   "file": "tails_20260915T092757Z.jsonl.gz",
+   "tails": 8165
+  },
+  {
+   "i": 42,
+   "file": "tails_20260915T102801Z.jsonl.gz",
+   "tails": 6109
+  },
+  {
+   "i": 43,
+   "file": "tails_20260915T112803Z.jsonl.gz",
+   "tails": 7939
+  },
+  {
+   "i": 44,
+   "file": "tails_20260915T122805Z.jsonl.gz",
+   "tails": 8789
+  },
+  {
+   "i": 45,
+   "file": "tails_20260915T132808Z.jsonl.gz",
+   "tails": 10801
+  },
+  {
+   "i": 46,
+   "file": "tails_20260915T142813Z.jsonl.gz",
+   "tails": 14809
+  },
+  {
+   "i": 47,
+   "file": "tails_20260915T152818Z.jsonl.gz",
+   "tails": 15017
+  },
+  {
+   "i": 48,
+   "file": "tails_20260915T162822Z.jsonl.gz",
+   "tails": 13923
+  },
+  {
+   "i": 49,
+   "file": "tails_20260915T172824Z.jsonl.gz",
+   "tails": 15871
+  },
+  {
+   "i": 50,
+   "file": "tails_20260915T182825Z.jsonl.gz",
+   "tails": 16583
+  },
+  {
+   "i": 51,
+   "file": "tails_20260915T192827Z.jsonl.gz",
+   "tails": 18640
+  },
+  {
+   "i": 52,
+   "file": "tails_20260915T202838Z.jsonl.gz",
+   "tails": 18310
+  },
+  {
+   "i": 53,
+   "file": "tails_20260915T212839Z.jsonl.gz",
+   "tails": 28875
+  },
+  {
+   "i": 54,
+   "file": "tails_20260915T222857Z.jsonl.gz",
+   "tails": 22985
+  },
+  {
+   "i": 55,
+   "file": "tails_20260915T232859Z.jsonl.gz",
+   "tails": 10312
+  },
+  {
+   "i": 56,
+   "file": "tails_20260916T002901Z.jsonl.gz",
+   "tails": 22523
+  },
+  {
+   "i": 57,
+   "file": "tails_20260916T012934Z.jsonl.gz",
+   "tails": 24706
+  },
+  {
+   "i": 58,
+   "file": "tails_20260916T022951Z.jsonl.gz",
+   "tails": 13689
+  },
+  {
+   "i": 59,
+   "file": "tails_20260916T032954Z.jsonl.gz",
+   "tails": 11976
+  },
+  {
+   "i": 60,
+   "file": "tails_20260916T042954Z.jsonl.gz",
+   "tails": 6976
+  },
+  {
+   "i": 61,
+   "file": "tails_20260916T052956Z.jsonl.gz",
+   "tails": 4729
+  },
+  {
+   "i": 62,
+   "file": "tails_20260916T062958Z.jsonl.gz",
+   "tails": 5643
+  },
+  {
+   "i": 63,
+   "file": "tails_20260916T073001Z.jsonl.gz",
+   "tails": 5508
+  },
+  {
+   "i": 64,
+   "file": "tails_20260916T083001Z.jsonl.gz",
+   "tails": 5534
+  },
+  {
+   "i": 65,
+   "file": "tails_20260916T093002Z.jsonl.gz",
+   "tails": 4437
+  },
+  {
+   "i": 66,
+   "file": "tails_20260916T103003Z.jsonl.gz",
+   "tails": 6772
+  },
+  {
+   "i": 67,
+   "file": "tails_20260916T113005Z.jsonl.gz",
+   "tails": 7752
+  },
+  {
+   "i": 68,
+   "file": "tails_20260916T123006Z.jsonl.gz",
+   "tails": 9452
+  },
+  {
+   "i": 69,
+   "file": "tails_20260916T133009Z.jsonl.gz",
+   "tails": 10148
+  },
+  {
+   "i": 70,
+   "file": "tails_20260916T143011Z.jsonl.gz",
+   "tails": 13475
+  },
+  {
+   "i": 71,
+   "file": "tails_20260916T153025Z.jsonl.gz",
+   "tails": 11573
+  },
+  {
+   "i": 72,
+   "file": "tails_20260916T163028Z.jsonl.gz",
+   "tails": 16174
+  },
+  {
+   "i": 73,
+   "file": "tails_20260916T173030Z.jsonl.gz",
+   "tails": 6302
+  }
+ ],
+ "counts": {
+  "tails": 789235,
+  "kept": 381777,
+  "no_vec_row": 407454,
+  "duplicate": 4
+ },
+ "seconds": 379.2167384624481
+}

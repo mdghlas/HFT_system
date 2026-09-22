@@ -1,0 +1,1229 @@
+{
+ "summary": "TRANSACTION-LANDING MODEL of 2CQgjcdN\u2026 (38,128 target-paid txs, 2026-09-01/02). All numbers reproducible from /tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/ (scripts a1..a9, assemble_blueprint.py; consolidated landing_blueprint.json).\n\n1. INTENT RECONSTRUCTION. Copies grouped by (mint, side, payload) with payload = custom data_hex (0x0e/0x1c/0x22/0x07/0x09/0x1f) or the pump/AMM ix args_hex (direct buys; failed sells keyed on custom.mint_acct2), split when >12 slots apart -> 14,302 intents. Per route: SELL 0x07 7,046 intents (98.75% landed; on-chain copies 3=3,459 / 4=2,206 / 1=1,193; relay sets node1x3 3,961, jito+node1x3 2,251, helius 377, jito 179, astralane 99, no-tip/bundle 71); SELL 0x09 1,378 (52%); SELL 0x1f 42 (52%); BUY direct-nonce 4,649 (34.4% landed, 4,635 show exactly ONE on-chain copy because the shared durable nonce kills every other copy before execution -> fan-out unobservable); BUY 0x0e 739 (99.2%, always 1 copy, channels jito 329 / tip-less bundle 199 / helius 182 / bloom 19 / node1 5 / nozomi 4); BUY direct-LH 50 (54%, 12 copies = 3 per relay to {J4cL8c22, LandXXx, Helius Sender, Nozomi}, 1-3 slots); BUY 0x1c 311 (6.4%, 4/8/12 copies to the same 4 relays), 0x22 19 (0%), direct-plain 66 (100%). Relay 'win' per on-chain copy: node1 5,326/22,742 = 23.4% (33.2% when it is the only relay; sells carry 3 node1 copies so ~1/3 must fail with Custom 170), Helius 25.4% (79.8% solo), bloom 36.9%, ste11 34.9%, Sp1x 14.2%, DiTm 11.0%, LandXXx 3.5% (30.4% solo), Nozomi 2.4% (22.7% solo), J4cL8c22 1.6% (13.1% solo); Jito/Astralane/BNA/bundle = 100% only because losing bundle copies never appear on chain. Per-intent landing rate by relay set: sells node1-only 97.8%, jito+node1 100%, helius 99.7%; direct-nonce buys: node1 36.5% (956/2,618), helius 42.1%, bloom 21%, LandXXx 31.9%, ste11 19.9%, Sp1x 14.7%, J4cL 13.9%, DiTm 11.4%, nozomi 11%; 0x1c 4-relay multicast 6.5%. Head-to-head: jito vs node1 on sells 2,246-9 and the Jito copy ALWAYS has the lowest tx index (1,591/1,591, gap p50 160 positions) -> Jito bundles are placed at block top; among the 4-relay multicast (all copies land, dedup on-chain) first arrival is LandXXx 26.6% / Helius 26% / Nozomi 23% / J4cL 22.9% with txi gaps p50 2-5 (near-simultaneous). The earliest-executing copy is the winner in 4,979/4,984 sells. RETRY: failed direct-nonce buys are almost never re-sent (2,882 single attempts; 66 re-sent once and failed, 14 re-sent once and landed, 6 twice; gaps 1-12 slots); 0x0e failures (6) never retried; 0x1c re-sent within the SAME slot (gap 0 in 119/141) up to 12 times; 0x07 retried once in 14 cases (all then landed); AMM 0x09 sells are re-sent every 8-9 slots (238/380 gaps) up to 9 times, chain span p50 17 / p90 41 / max 52 slots, and all such chains end in Custom(170) 'nothing to sell' (phantom positions, e.g. mint ADyA8hdefv with zero in-window buys) -> give-up after ~6 attempts/~50 slots.\n\n2. TIP SCHEDULE (flat constants except three cases). node1 (4 accounts): sells 1,000,000 (17,680/17,948; 110,000 in 183, 1,500,000 in 80), direct-nonce buys 1,100,000 (2,669/2,803) or 11,000,000 (131; used for size>=6 SOL: 6 SOL 32 vs 25, 7 SOL 22 vs 5, 8 SOL 15 vs 9, 9.2/13.5/15 SOL always 11M; 4.2 SOL 17 vs 62). Helius Sender (10 documented accounts): sells 200,000 (264 = Sender dual-mode minimum 0.0002 SOL), 1,500,000 (92), 1,000,000 (14); direct-nonce buys 1,100,000 (196) / 11M (5) / occasional huge (286,007,000 x4, 125,000,001 x4, max 5.3 SOL); direct-plain copies 35,000,000 (40/40); 0x0e buys = the 'bid' (p50 54.54M, max 18 SOL). Jito (8 accounts): sells 110,000 (2,399/2,433; 1,500,000 in 29); 0x0e buys = bid (p50 54,540,000, p75 112.8M, p90 232.9M, max 2.325 SOL); Engine-A direct copies pay 0 priority fee and a Jito tip of the form competitor+1 (31,050,001 x8, 32,000,001, 31,000,001, 60,001,201, 106,806,001, 264,000,001 ... 90 of 599 big tips end in ...001) max 1.811 SOL. Multicast copies (LH/0x1c/0x22) pay exactly 1,000,000 to each of LandXXx/Nozomi/Helius/J4cL8c22 (1,451+620 / 1,368+619 / 1,357+619 / 1,329+619). Sp1x, ste11, DiTm, J4cL8c22, LandXXx, Nozomi, bloom direct-nonce copies: 1,100,000 (11,000,000 for big sizes). Astralane/BNA/bloom sells 110,000 or 1,500,000; ste11 sells 1,500,000/1,020,000; treasury-sweep txs carry 100,000 to node1 (444) or Jito (171). THE ONLY NON-FLAT TIPS: (a) the 0x0e 'bid' delivered interchangeably as Jito tip, Helius tip or bundle-carrier priority fee: a per-size ladder with x1.01 escalation steps (14,910,000->15,059,100; 15,750,000->15,907,500; 51,120,000->51,631,200; 54,000,000->54,540,000; 97,270,000->98,242,700; 102,750,000->103,777,500; 95,625,000->96,581,250; 986,250,000->996,112,500); bid/size p50 = 1.31% (1.2 SOL), 3.03% (1.8), 3.2-5.8% (3.0), 4.4-7% (4.2), 2.7% (6 SOL, fresh curve) vs 16.6% (6 SOL, 8-16 SOL pre-entry), 3.4% vs 22.6% (7 SOL), 25% (9.2 SOL); overall ratio p10/p50/p90/p99 = 0.65%/2.95%/8.3%/25%; the bid rises with pre-entry curve SOL within a size (e.g. 1.8 SOL: 51-55M at pre<=8 SOL, 100-150M at pre 8-32); (b) competitor+1-lamport outbids on Engine-A Jito/Helius copies; (c) 1.1M->11M step by size. No hour-of-day effect (node1 sell tip 1,000,000 in every hour).\n\n3. PRIORITY-FEE MODEL (direct buys, 7,047 buy_exact_sol_in). fee == 5000*n_signers + ceil(cu_price*cu_limit/1e6) in 14,062/14,062 txs. cu_price = floor(F*1e6/cu_limit) for a ROUND lamport target F (fee lands exactly on F: 1,559 copies) or floor(...)+111 microlamports (fee = F+11 lamports: 1,450 copies, ONLY on node1-landed copies). Two buy engines: ENGINE B (nonces 59YRdA/C6LciT, tail byte4 in {0,1}, sizes 1.2/1.8/3.0/4.2/6/7/9.2 SOL, 93% slot-0 entries, pre-entry SOL p50 6.1, OK 48.7%, CU limit fixed 97,290 or 89,790): F ladder 1.2 SOL -> 10,500,000 | 10,605,000; 1.8 -> 36,000,000 | 36,360,000; 3.0 -> 68,500,000 | 69,185,000; 4.2 -> 127,500,000 | 128,775,000 or 115,000,000; 6/7/8 SOL -> 115,000,000 (cap); 1.5 -> 7,800,000; 1.7 -> 7,300,000/7,800,000; second value = first x1.01, both lanes co-exist at all hours (43/57, 45/55, 50/50 split) and the x1.01 lane does not land better (OK 54.9% vs 60.2% at 1.2 SOL; 20.8% vs 52.9% at 4.2 SOL). ENGINE A (nonce B6hb9T, tail byte4 = 0x10, sizes 2-8 SOL mostly 3.0/2.0/4.0/3.5/4.5/4.3, entries on existing tokens: pre-entry SOL p50 21.5, only 27/201 slot-0, OK 24.7%, per-tx simulated CU limits): fee 0 (Jito/bundle-tipped copies) or a low lane 2,280,000 / 3,100,000 / 3,680,000 / 3,800,000 (~0.1% of size, ~50% of landed copies when pre-entry > 8 SOL) or 23M/32.8M/56M/58.446M/63.805M/115M. Aggregate OK p50 13.9M / p75 55.5M / p90 105.6M / p99 765M / max 6.94 SOL; FAIL p50 3.1M / p90 68.5M / max 4.15 SOL. Apparent dependences on first-buyer, txi, hour and attempt are engine-mix artefacts (attempt p50: 3.68M, 4.31M, 16.2M, 4.34M, 10.6M for attempts 0-4); no continuous formula in buy size or curve state beyond the ladders; LH/plain multicast copies pay a token priority fee (4,750 / 11,000 / 950,000 lamports) and rely on 4x1M tips. BUNDLE MODE: 363 CB|CB carriers (limit 304, consumed 300); 339 sit at txi+1 behind a tip-less target trade (185 0x0e buys, 83 direct-nonce buys, 5 direct-plain, 66 0x07 sells); carrier fee p50 51.6M, p90 286M, max 9.438 SOL, 71.11 SOL total; for buys it is the same bid ladder (15,059,100 / 15,907,500 / 51,636,200 / 54,545,000 ...) scaled by size (1.2 SOL p50 15.8M; 1.8 SOL 54M; 3 SOL 113M; 4.2 SOL 263M; 6 SOL 996M; 7 SOL 1.58 SOL; 9.2 SOL 2.56 SOL; 22 SOL 9.44 SOL); for sells 115,000/1,025,000/1,505,000 (= 110k/1.02M/1.5M sell tip + 5,000). It lands only on 54 leaders (22.3% of slots; 52 of them also Jito leaders; JUPiTERr 40, CAo1dCGY 29, BtsmiEEv 20, 5ZqveVff 18, FNKgX9dY 17, FBKFWadX 17, A1vqhA2f 13, Hz5aLvpK 13, 9UM8wQ8F 12, 3psxMyr7 12, shftkxns 11, ...). Routing is leader-aware: on those leaders the landed 0x0e buys are bundle 199 / jito 134 / helius 4 (vs jito 195 / helius 178 elsewhere) and landed direct-nonce buys are bundle 86 / jito 53 / node1 7 (vs node1 986 elsewhere). Hypothesis: a Jito-fork bundle stage whose auction value is the carrier's priority fee (Paladin P3-style); the 54-leader list is in the blueprint for verification. 48h SPEND (lamports): base 190,640,000; priority fees 326,698,933,907 (incl. carriers 71.11 SOL); fees on FAILED txs 155,558,727,948 = 47.6% of all fees (mostly 6042 slippage failures that still pay the full priority fee); tips on landed txs 146,308,509,665 (Jito 64.16 SOL, Helius 73.36, node1 6.61, bloom 1.69, others <0.15 each); tips reverted on failed txs 28.80 SOL; rent 5.32 SOL on 2,468 seeded accounts, 2,452 closed (~0.035 SOL net); treasury sweeps 499.20 SOL (9Bhka 463.17 in 35 txs of ~11.6 SOL, GBXn 21.04/46, 3UEJ 14.99/32; balance restored to a 90-SOL floor: post-sweep p50 89.9998, pre p50 94.5); wallet net +4.56 SOL over the window.\n\n4. COMPUTE BUDGET. Fixed constants per template (unchanged across the 2 days and across Token vs Token-2022): Engine-B direct buy 97,290 (1,259) / 89,790 (223) with consumed OK p50 72,773, max 96,773 (ratio p50 1.284, min 1.048; Token-2022 p50 72,625 vs legacy 68,412); routed 0x0e 100,990 (651) / 94,490 (77) / 94,000, consumed p50 76,777 max 99,279 (ratio 1.31); sells 0x07 160,000 (consumed 56,944-59,749, max 85,250, ratio 2.7) and 100,000 for nonce sells (58,645, max 76,745, ratio 1.70); 0x09 160,000 (consumed 83,738-86,326, max 107,324); AMM buy_exact_quote_in 138,500 (90,256-90,470, max 111,183); LH/0x1c/0x22 multicast copies round 150,000/300,000/400,000/500,000 (+218,285/546,000/159,580/275,000); carriers 304; sweeps 600/1,000; standalone close 50,000. Engine A instead uses per-transaction simulated limits (1,849 distinct values; limit-consumed p10/p50 3,308/6,030, ratio p10/p50 1.046/1.077). CU-exhaustion failures: 2 of 38,128. Verdict on the user's hypothesis: fixed per-template budgets are real for Engine B, 0x0e, sells and AMM (set near the observed maximum, ratio ~1.3 for buys, ~2.7 for sells); Engine A is per-tx simulation with ~5-8% headroom; the 97,290 vs 89,790 and 100,990 vs 94,490 pairs (7,500 / 6,500 apart) coexist in every 4h bucket and are not explained by token program or account count.\n\n5. DEDUP/ORDERING. Nonces: B6hb9T = Engine A (3,159 direct buys); 59YRdA (759 direct, 364 0x0e) and C6LciT (731, 375) = Engine B; BqA2ay = sell nonce (970 0x07, 30 0x09, 2 0x1f). Never more than 3 distinct nonces in one slot (5,172 slots with 1, 603 with 2, 5 with 3), a nonce is never reused in the same slot (gap0 = 0), earliest reuse = next slot (17 cases for B6hb9T; p50 91 slots) -> pool-of-4 with 'in-flight' locking observed at sub-slot latency. Nonce sells = the first take-profit chunk of multi-chunk exits (959/970 keep>0; chunk #0 of 401/524 two-chunk, 188/280 three-chunk, 102/182 four-chunk, 76/121 five-chunk positions; 0/590 single-chunk dumps), sent as ONE copy via Helius 200k (392) / node1 (287) / Astralane (103) / bundle (71) / Jito (38) / ste11 (38); dumps (keep=0) use 3 node1 copies (1,305) or Jito+3 node1 (791) with no nonce. Deadlines: 0x0e deadline = decision slot + 1 (680 intents): landed in the decision slot 543 (79.9%), next slot 137; a +8 variant (59, mostly Helius) exists; by channel same-slot landing = bundle 94.5% (188/199), Helius 87.1% (115/132), Jito 67.8% (217/320). Lighthouse deadline = first landing + 8 (31) or + 7 (19) -> decision+8 with 62% same-slot landing; the 8 copies at deadline+1 failed Custom(6001). 0x1c deadline +8/+7 (149/158). CB tail: u32 tag (14-bit, 580 distinct, NOT per intent: top tag 0x204c on 2,531 txs / 197 mints over 51 h; 2,926 mints carry one tag, 645 two, 232 three; re-sends of one mint can carry 5 tags) + u8 copy index (0/1/2 uniform on the 3 node1 sell copies, 3 rare, the Jito copy re-uses 0/1/2) for 5-byte tails; 7-byte tails = tag | {0x10 Engine A & multicast, 0x00/0x01 Engine B} | u8 x (0..22, repeats within an intent) | u8 y in {7,9,15,18}. Falsified: per-intent id, trigger-wallet id, restart-seeded hash (tag switches spread over 263 of 273 2,000-slot buckets), slot/blockhash derivation. Seeds: 12 hex chars random per intent (13,828; 19 with 13), identical across copies, Token-2022 space 182 / 2,157,600 lamports (13,650) vs legacy 165 / 2,039,290 (197).\n\n6. RELAYS. Helius Sender (10 accounts, docs-confirmed: min tip 0.0002 SOL dual mode, 0.001 SOL Sender-Max priority buffer), Jito (8), Nozomi/Temporal (TEMPa/noz3/noz6/noz9, swept), Astralane (12 astra*) confirmed. node1{CVxt,EoLo,L7Xa,VwH1}: System-owned, 0.6-4.3 SOL balances, 6-7 distinct payers in the last 100 landed txs (target 40-48%), other payers 6szYcVRM/Fzo9V7Qe/Bw41ajZM/GxDyPFCj/BY88KD81/H8UKNvUe -> private relay; its copies landed on 560/676 leaders (97.4% slot coverage) = full TPU/SWQoS forwarding; Jito copies on 385 leaders (90.3%); Helius on 162 (70.2%; Fd7btgy 17.8%, HEL1USMZ 16.8%, E1r4Psq 9.6% -> its SWQoS partner set); bundle carriers 54 (22.3%); bloom 56, astralane 67, nozomi 40, ste11 33, J4cL 24, DiTm 11. Unidentified (System-owned, guesses only): LandXXx (0.52 SOL, 3 payers), J4cL8c22 (0.045 SOL, 2 payers), Sp1x2Aqp (165 SOL, 1 payer), ste11* (5 accounts of ~200 SOL, 7-17 payers), DiTmWENJ (41 payers, tips 100,037/100,029 -> public relay), BNAcDKtU/BnaRMjoD (21 payers), b1oom*/B1ooM* (4 accounts ~1 SOL, 12 payers, swept), Gq21dP (1 use). Treasury: 9BhkaAyb (69.8 SOL balance, 463 SOL received in 35 chunks of 10-29 SOL), GBXnrHXZ (38.8 SOL, small 0.01-3 SOL sweeps), 3UEJbmdd (32.4 SOL, 0.01-3.4 SOL); sweeps every p50 3,093 slots restoring a ~90 SOL working balance.\n\n7. LATENCY. 590 positions with token_ctx: 60.2% entered in the create slot, landing p10/p50/p90 = 36/100/417 tx indices after the create (min 1) with 0-5 (p50 2) trades in between; 92.4% of entries land in the same slot as the last other-wallet trade (dtxi p50 64, p10 3); 0x0e reacts and lands in the decision slot 80% of the time (bundle 94.5%). RPC check of 213 Custom(481) 'too fast' copies on 22 mints: 201 landed 12-6,457 slots AFTER the create, 12 in the create slot after it, 0 before -> 481 is a router-side state/price guard, not a 'landed before create' signal (corrects PHASE1). Together (same-slot landing after a trigger seen in the same slot; nonce reuse one slot later; deadline = decision+1) this requires pre-confirmation data (shreds/LaserStream-class feed) plus direct-to-leader submission.",
+ "findings": [
+  {
+   "id": "L1",
+   "claim": "fee == 5000*n_signers + ceil(cu_price*cu_limit/1e6) for every tx; cu_price is derived from a ROUND lamport target F as floor(F*1e6/cu_limit) (fee lands exactly on F) or floor(...)+111 microlamports (fee = F+11), the +111 variant occurring only on node1-landed copies",
+   "evidence": "a3_summary.fee_identity exact=14062, diff=0; a5 cu_price_minus_ceil hist {-1:1559, 110:1450, far:1150}; a6 regime_by_relay node1 p110=1450, all other relays p110=0; examples 107,924,761*97,290/1e6 -> 10,500,000; 109,004,119 -> 10,605,011",
+   "confidence": "proven"
+  },
+  {
+   "id": "L2",
+   "claim": "Direct buys come from two engines: Engine B (nonces 59YRdA/C6LciT, CB tail byte4 0/1, sizes 1.2/1.8/3.0/4.2/6/7/9.2 SOL, slot-0 sniping, fixed CU 97,290/89,790, fee ladder 10.5M/36M/68.5M/127.5M with a x1.01 second lane, cap 115M) and Engine A (nonce B6hb9T, tail byte4 0x10, sizes 2-8 SOL on existing curves with pre-entry SOL p50 21.5, per-tx simulated CU limits, fee 0 + Jito outbid tip or low lane 2.28M-3.8M or 23M-115M)",
+   "evidence": "a9_summary: engine_n A 2951 / B 1552 / LH 2544; engine_byte4 A {16:2951} B {1:1367,0:185}; engine_slot0 B slot0 195/210 vs A 27/201; engine_pre_sol_OK p50 B 6.12 vs A 21.5; engine_culimit B 97290 (1259) 89790 (223) vs A scattered; engine_F0_top; engine_ok_rate A 0.247 B 0.487",
+   "confidence": "strong"
+  },
+  {
+   "id": "L3",
+   "claim": "The routed-buy (0x0e) 'bid' is one value delivered as Jito tip, Helius Sender tip, or as the priority fee of a 304-CU carrier tx (bundle mode); it is a per-size ladder with x1.01 escalation steps, ~1.3% of size at 1.2 SOL, ~3% at 1.8 SOL, 3-6% at 3 SOL, and 16-25% of size for 6-9.2 SOL buys on curves with 8-16 SOL pre-entry",
+   "evidence": "a5 bid_n=692, bid_by_chan p50 jito 54,540,000 / bundle 54,540,000 / helius 62,640,000; bid_base_values_top (15,059,100=14,910,000x1.01; 51,631,200=51,120,000x1.01; 996,112,500=986,250,000x1.01); bid_over_size_by_size_pre (1.2|<=8: 0.01312; 1.8|<=8: 0.0303; 6.0|<=16: 0.166; 7.0|<=16: 0.2257; 9.2|<=16: 0.2527); a3 routed_buy_tip_ratio_to_size p50 0.0295 p99 0.253",
+   "confidence": "strong"
+  },
+  {
+   "id": "L4",
+   "claim": "Bundle mode (tip-less trade + CB|CB carrier at txi+1) lands only on a 54-leader subset (22.3% of slots, 52 also Jito leaders) and the bot routes leader-aware: on those leaders Helius/node1 copies almost never land (0x0e: bundle 199 / jito 134 / helius 4 vs helius 178 elsewhere; direct-nonce: bundle 86 / jito 53 / node1 7 vs node1 986 elsewhere); same-slot landing via bundle 94.5%",
+   "evidence": "a3 bundle_n 363, notip_followed_by_cbcb 339/363, bundle_fee_total_sol 71.11; a4 relay_leaders.bundle_carrier distinct 54, leader_set_overlap bundle&jito 52; a6 bundle_set_slot_share 0.2226, channel_by_leader_in_bundle_set; a4 x0e_deadline_offset_by_relay no_tip 1:188 vs 0:11",
+   "confidence": "proven"
+  },
+  {
+   "id": "L5",
+   "claim": "Tips are flat constants per relay/route/side except (a) the 0x0e bid, (b) competitor+1-lamport outbids on Engine-A Jito/Helius copies, (c) node1 direct-buy tip 1.1M -> 11M for sizes >= 6 SOL; Helius sells use the 0.0002 SOL dual-mode minimum, multicast copies pay exactly 1,000,000 per relay",
+   "evidence": "a3 tip_table: node1|SELL|0x07 1,000,000 in 17,680/17,948; node1|BUY|direct-nonce 1,100,000 2,669/2,803, 11,000,000 131; helius|SELL 200,000 264; LandXXx/nozomi/helius/J4cL|BUY|0x1c 1,000,000 in 100%; a5 node1_direct_tip_by_size (6 SOL 11M 32 vs 1.1M 25; 9.2 SOL 11M 10/10); big_tip_last3_hist 001 in 90 of 599+; examples 31,050,001 x8; Helius docs (web) min tip 0.0002 dual / 0.001 Sender Max",
+   "confidence": "strong"
+  },
+  {
+   "id": "L6",
+   "claim": "Compute limits are fixed per template for Engine B buys (97,290 / 89,790; consumed p50 72.8k, max 96.8k, ratio 1.28), 0x0e (100,990 / 94,490; ratio 1.31), sells (160,000; nonce sells 100,000; ratio 1.7-2.8), AMM buys (138,500), unchanged across days and token programs; Engine A uses per-tx simulation-derived limits (ratio p10/p50 1.046/1.077); CU exhaustion caused only 2 failures",
+   "evidence": "a3 cu_by_template (limit_top, used, ratio per template), cu_limit_direct_by_day identical, cu_limit_direct_by_tokprog; a5 simulated_limit_regime n=308 limit_minus_used p50 6,030; a3 cu_exhaustion_errs 2",
+   "confidence": "proven"
+  },
+  {
+   "id": "L7",
+   "claim": "Nonce policy: pool of 4 durable nonces with engine affinity (B6hb9T Engine A, 59YRdA/C6LciT Engine B incl. 0x0e, BqA2ay sells), max 3 distinct nonces per slot, never reused within a slot, reused as early as the next slot; nonce'd sells are the single-copy first take-profit chunk (keep>0) while dumps use 3 node1 (+1 Jito) copies",
+   "evidence": "a4 nonce_by_route_side, distinct_nonces_per_slot_hist {1:5172,2:603,3:5}, nonce_reuse_gap_slots gap0=0 gap1=17 (B6hb9T), sell_nonce_chunk_position (chunk0: 401/524, 188/280, 102/182; single-chunk 0/590); a5 sell_keep0_by_nonce nonce keep0 11/970; sell_relayset_by_keep0",
+   "confidence": "proven"
+  },
+  {
+   "id": "L8",
+   "claim": "0x0e deadline = decision slot + 1; the bot lands in the decision slot 79.9% of the time (bundle 94.5%, Helius 87.1%, Jito 67.8%); Lighthouse/0x1c deadlines = decision + 8 with 62%/48% same-slot landing; slot-0 entries land 36-417 tx indices after the create with 0-5 trades in between; 92% of entries share the slot of the last preceding trade",
+   "evidence": "a4 deadline_minus_landing_by_route 0x0e {1:543,0:137,8:56,7:3}; x0e_deadline_offset_by_relay; deadline_minus_first_landing direct-lh {8:31,7:19}; latency_n 590, slot0_share 0.602, slot0_txi_gap p10/p50/p90 36/100/417, slot0_trades_between p50 2, last_trade_before_dslot {0:545,1:45}",
+   "confidence": "strong"
+  },
+  {
+   "id": "L9",
+   "claim": "Custom(481) 'too fast' 0x1c failures are NOT copies that landed before the token's create (PHASE1 claim is wrong): sampled copies executed 12-6,457 slots after the create (12 in the same slot, after it), so 481 is a router-side price/state guard",
+   "evidence": "a8_rpc481.py, c481_rpc_check.json: 22 mints / 213 copies: after_slot 201, same_slot_after 12, before 0; first_fail_minus_create_slot values 12..6457",
+   "confidence": "proven"
+  },
+  {
+   "id": "L10",
+   "claim": "Failed direct buys still pay their priority fee: 155.56 SOL (47.6% of all 326.9 SOL fees) went to failed txs (dominated by 6042 BuySlippageBelowMinTokensOut: 2,747 Engine-A/B copies); tips on failed copies (28.8 SOL) revert",
+   "evidence": "a3 totals_lamports fee_on_failed 155,558,727,948 of fees 326,889,573,907; tips_reverted_failed 28,800,610,001; direct_errs 6042 2,747+253",
+   "confidence": "proven"
+  },
+  {
+   "id": "L11",
+   "claim": "The CB-tail u32 is a 14-bit tag that is NOT a per-intent id (580 values, top value on 2,531 txs / 197 mints over 51 h; one mint can carry up to 5 tags across re-sends); the 5th byte is a copy index (0/1/2 uniform on the 3 node1 sell copies, Jito copy shares them); 7-byte tails carry {0x10 | 0/1} engine marker + two undecoded bytes (y in 7/9/15/18)",
+   "evidence": "a2/a1: max tag 14,014 (14 bits), n_distinct 580, tags-per-mint hist {1:2926,2:645,3:232,...}; a6 copybyte_by_route, sell_copybyte_vs_relay; a5 copybyte_vs_node1_endpoint uniform; hypotheses tested: trigger-wallet (no signer concentration), restart hash (switches in 263/273 buckets)",
+   "confidence": "strong"
+  },
+  {
+   "id": "L12",
+   "claim": "Relay identity/importance: node1 (private 4-account relay, 97.4% leader coverage) carries 59.6% of landed direct buys and 62% of sells; Jito bundles win every sell they appear in because they execute at block top (txi gap p50 160); Helius Sender lands on a 162-leader set (Fd7btgy/HEL1USMZ/E1r4Psq = 48% of its landings); LandXXx/J4cL8c22/Nozomi/Helius multicast copies arrive within 2-5 tx indices of each other",
+   "evidence": "a4 relay_leaders, relay_leader_slot_coverage (node1 0.974, jito 0.903, helius 0.702, bundle 0.223); a7 relay_first_arrival (LandXXx 0.266, helius 0.26, nozomi 0.23, J4cL 0.229), relay_txi_gap_p50 jito>node1 160, sell_ok_copy_is_earliest 4979/5; tip_accounts.json owners/payers",
+   "confidence": "strong"
+  },
+  {
+   "id": "L13",
+   "claim": "Bundle-mode leaders run a Jito-fork bundle stage that prices bundles by the carrier's priority fee (Paladin P3-style whitelisted set)",
+   "evidence": "tip-less atomic 2-tx placement at consecutive tx indices, 54-leader whitelist (JUPiTERr, CAo1dCGY, BtsmiEEv, 5ZqveVff, FNKgX9dY, FBKFWadX ...), 52/54 also Jito leaders, carrier fee = bid ladder; P3 docs (web) describe direct-to-leader bundle-stage submission gated by priority fee; not independently verified",
+   "confidence": "speculative"
+  },
+  {
+   "id": "L14",
+   "claim": "Treasury sweeps (113 txs, 499.2 SOL) restore a ~90 SOL working balance: post-sweep balance p50 89.9998 SOL, pre p50 94.5; 9Bhka receives ~11.6 SOL chunks (35), GBXn/3UEJ small residuals; sweep txs tip 100,000 to node1/Jito",
+   "evidence": "a5 sweeps_by_dest, sweep_post_balance_sol p10/p50/p90 87.3/90.0/96.6, sweep_gap_slots p50 3,093, tip_100k context node1 444 / jito 171",
+   "confidence": "proven"
+  }
+ ],
+ "data": {
+  "files": {
+   "blueprint": "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/landing_blueprint.json",
+   "intents": "agent_out/landing/intents.json (14,302 intents: mint, side, route, copies, relays, win relay, slots, deadline, nonce, seed, fees, tips, tags)",
+   "direct_buy_rows": "agent_out/landing/direct_buy_rows.json (7,047 direct buys with prio, cu_price, size, pre-entry SOL, relay, attempt)",
+   "routed_bids": "agent_out/landing/routed_bids.json",
+   "bundle_mode": "agent_out/landing/bundle_mode.json",
+   "c481_rpc_check": "agent_out/landing/c481_rpc_check.json"
+  },
+  "fee_identity": {
+   "formula": "fee = 5000*n_signers + ceil(cu_price_ulam * cu_limit / 1e6)",
+   "verified_txs": 14062,
+   "mismatch": 0
+  },
+  "cu_price_rule": {
+   "formula": "cu_price = floor(F_target_lamports*1e6/cu_limit) + {0 | 111}",
+   "regime_counts_direct_nonce": {
+    "exact": 1559,
+    "plus111_node1_only": 1450,
+    "non_round_F": 1150
+   },
+   "round_F_share_direct_buys": {
+    "1e6": 431,
+    "1e5": 620,
+    "1e4": 768,
+    "1e3": 922,
+    "none": 2327,
+    "zero": 328
+   }
+  },
+  "engines": {
+   "A": {
+    "nonce": "B6hb9TFcRkM873EueXBVmKRu5nDuBvaMkLY5q5PQfMoi",
+    "cb_tail_byte4": 16,
+    "txs": 2951,
+    "ok_rate": 0.247,
+    "sizes_lamports_top": [
+     3000000000,
+     2000000000,
+     4000000000,
+     3500000000,
+     4500000000,
+     4300000000,
+     2500000000,
+     5000000000,
+     6000000000,
+     8000000000
+    ],
+    "entry_type": "existing curves (pre-entry SOL p10/p50/p90 6.4/21.5/41.7; slot0 27/201)",
+    "cu_limit": "per-tx simulated: limit-used p10/p50/p90 3308/6030/24798; ratio p10/p50 1.046/1.077",
+    "priority_fee_lanes": {
+     "zero_with_jito_or_bundle_tip": true,
+     "low_lane": [
+      2280000,
+      3100000,
+      3680000,
+      3800000
+     ],
+     "high_lane": [
+      23000000,
+      32800000,
+      56000000,
+      58446000,
+      63805000,
+      115000000
+     ],
+     "OK_p50": 3856004,
+     "OK_p90": 69000000,
+     "FAIL_p50": 21606000
+    },
+    "tips": {
+     "node1": 1100000,
+     "node1_big_size": 11000000,
+     "jito_outbid_examples": [
+      31050001,
+      32000001,
+      31000001,
+      60001201,
+      106806001,
+      264000001
+     ]
+    },
+    "landed_relay_share": {
+     "node1": 1634,
+     "helius_sender": 221,
+     "bloom": 186,
+     "J4cL8c22": 141,
+     "jito": 132,
+     "nozomi": 129,
+     "LandXXx": 129,
+     "Sp1x": 112,
+     "DiTm": 102,
+     "ste11": 93,
+     "bundle": 72
+    }
+   },
+   "B": {
+    "nonces": [
+     "59YRdATerESghxAzt1sj13mwkknrkC9X6UQUfWCZqyoC",
+     "C6LciTeT8gGcw4jByfwPM89Rfpa5jaKzvgqjBgw39ykY"
+    ],
+    "cb_tail_byte4": [
+     1,
+     0
+    ],
+    "txs": 1552,
+    "ok_rate": 0.487,
+    "sizes_lamports": [
+     1200000000,
+     1800000000,
+     3000000000,
+     4200000000,
+     6000000000,
+     7000000000,
+     1500000000,
+     1700000000,
+     9200000000
+    ],
+    "entry_type": "slot-0 (195/210 with ctx); pre-entry SOL p10/p50/p90 0.01/6.12/11.85",
+    "cu_limit": {
+     "primary": 97290,
+     "secondary": 89790,
+     "consumed_ok_p50": 72773,
+     "consumed_ok_max": 96773,
+     "ratio_p50": 1.284
+    },
+    "priority_fee_ladder_lamports": {
+     "1200000000": [
+      10500000,
+      10605000
+     ],
+     "1500000000": [
+      7800000
+     ],
+     "1700000000": [
+      7300000,
+      7800000
+     ],
+     "1800000000": [
+      36000000,
+      36360000
+     ],
+     "3000000000": [
+      68500000,
+      69185000
+     ],
+     "4200000000": [
+      127500000,
+      128775000,
+      115000000
+     ],
+     "6000000000": [
+      115000000,
+      105000000
+     ],
+     "7000000000": [
+      115000000
+     ],
+     "8000000000": [
+      115000000
+     ],
+     "lane_rule": "lane1 = lane0 * 1.01; lanes split ~45/55; lane1 OK-rate not higher (1.2 SOL: 0.549 vs 0.602; 4.2 SOL: 0.208 vs 0.529)",
+     "OK_p50": 36360000,
+     "OK_p90": 127500005,
+     "FAIL_p50": 68298900
+    },
+    "tips": {
+     "node1": 1100000,
+     "node1_size_ge_6SOL": 11000000,
+     "others": 1100000
+    },
+    "landed_relay_share": {
+     "node1": 1076,
+     "LandXXx": 146,
+     "helius_sender": 60,
+     "bloom": 59,
+     "ste11": 51,
+     "J4cL8c22": 48,
+     "Sp1x": 43,
+     "nozomi": 36,
+     "DiTm": 33
+    }
+   },
+   "routed_0x0e": {
+    "nonces": {
+     "59YRdA": 364,
+     "C6LciT": 375
+    },
+    "intents": 739,
+    "landed": 733,
+    "cu_limit": [
+     100990,
+     94490,
+     94000
+    ],
+    "consumed_p50": 76777,
+    "priority_fee": 0,
+    "deadline": "decision_slot + 1 (680 intents) or +8 (59, mostly Helius)",
+    "channels_landed": {
+     "jito": 329,
+     "bundle_notip": 199,
+     "helius_sender": 182,
+     "bloom": 19,
+     "node1": 5,
+     "nozomi": 4
+    },
+    "same_slot_landing": {
+     "bundle": 0.945,
+     "helius_sender": 0.871,
+     "jito": 0.678,
+     "all": 0.799
+    }
+   },
+   "LH_multicast": {
+    "intents": {
+     "direct-lh": 50,
+     "direct-plain": 66,
+     "0x1c": 311,
+     "0x22": 19
+    },
+    "fanout": "3 copies x 4 relays {J4cL8c22, LandXXx, Helius Sender, Nozomi} (+ optional node1 nonce copy + Helius 35M plain copy)",
+    "tip_per_copy": 1000000,
+    "priority_fee_per_copy_typical": [
+     4750,
+     11000,
+     950000
+    ],
+    "cu_limits": [
+     500000,
+     300000,
+     150000,
+     400000,
+     218285,
+     546000
+    ],
+    "deadline": "first landing + 8 or + 7 (Lighthouse assert slot <= deadline); 0x1c/0x22 same",
+    "landing_rate": {
+     "direct-lh": 0.54,
+     "0x1c": 0.064,
+     "0x22": 0
+    }
+   }
+  },
+  "bid_0x0e": {
+   "definition": "same value as Jito tip / Helius tip / bundle carrier priority fee",
+   "n": 692,
+   "p50_lamports": {
+    "jito": 54540000,
+    "bundle": 54540000,
+    "helius_sender": 62640000
+   },
+   "ladder_base_values_by_size": {
+    "1200000000": [
+     14910000,
+     15059100,
+     15750000,
+     15907500,
+     19300000,
+     11076000,
+     11700000
+    ],
+    "1500000000": [
+     10950000
+    ],
+    "1700000000": [
+     11076000,
+     10950000
+    ],
+    "1800000000": [
+     51120000,
+     51631200,
+     54000000,
+     54540000,
+     150000000,
+     63275100,
+     104408700
+    ],
+    "3000000000": [
+     97270000,
+     98242700,
+     102750000,
+     103777500,
+     375000000,
+     120381900,
+     48635000
+    ],
+    "4200000000": [
+     95625000,
+     96581250,
+     90525000
+    ],
+    "6000000000": [
+     986250000,
+     996112500
+    ],
+    "7000000000": [
+     1580000000,
+     237000000,
+     316000000,
+     790000000
+    ],
+    "9200000000": [
+     2325000000
+    ]
+   },
+   "escalation_step": 1.01,
+   "bid_over_size_p50_by_size_pre": {
+    "1.2|<=8": 0.01312,
+    "1.8|<=8": 0.0303,
+    "1.8|<=16": 0.0303,
+    "3.0|<=8": 0.03766,
+    "3.0|<=16": 0.058,
+    "4.2|<=8": 0.06951,
+    "6.0|<=0": 0.02689,
+    "6.0|<=16": 0.16602,
+    "7.0|<=0": 0.03386,
+    "7.0|<=16": 0.22571,
+    "9.2|<=16": 0.25272
+   },
+   "ratio_to_size_percentiles": {
+    "p10": 0.0065,
+    "p25": 0.0125,
+    "p50": 0.0295,
+    "p75": 0.0431,
+    "p90": 0.0833,
+    "p99": 0.2527,
+    "max": 0.72
+   },
+   "max_observed": {
+    "helius": 18000000000,
+    "jito": 2325000000,
+    "bundle": 9438450000
+   }
+  },
+  "tip_table_lamports": {
+   "node1": {
+    "sell_0x07": {
+     "110000": 183,
+     "1000000": 17680,
+     "1500000": 80
+    },
+    "sell_0x09": {
+     "1000000": 1916
+    },
+    "buy_direct_nonce": {
+     "1100000": 2669,
+     "11000000": 131
+    },
+    "sweep_tx": 100000
+   },
+   "jito": {
+    "sell_0x07": {
+     "110000": 2399,
+     "1500000": 29
+    },
+    "sell_0x09": {
+     "110000": 271
+    },
+    "buy_0x0e": "bid",
+    "buy_direct_nonce_engineA": "competitor+1 (e.g. 31050001), 11000000, up to 1811000000",
+    "sweep_tx": 100000
+   },
+   "helius_sender": {
+    "sell_0x07": {
+     "200000": 264,
+     "1000000": 14,
+     "1500000": 92
+    },
+    "sell_0x09": {
+     "200000": 11,
+     "1500000": 4
+    },
+    "buy_direct_nonce": {
+     "1100000": 196,
+     "11000000": 5,
+     "big": "286007000 x4, 125000001 x4, max 5300000000"
+    },
+    "buy_direct_plain": 35000000,
+    "buy_0x0e": "bid (p50 62.6M, max 18 SOL)",
+    "buy_multicast_copy": 1000000
+   },
+   "LandXXx": {
+    "multicast_copy": 1000000,
+    "direct_nonce": {
+     "1000000": 55,
+     "1100000": 211,
+     "11000000": 13
+    }
+   },
+   "nozomi": {
+    "multicast_copy": 1000000,
+    "direct_nonce": {
+     "1100000": 165,
+     "11000000": 10
+    },
+    "sell": {
+     "1000000": 6,
+     "1500000": 15
+    }
+   },
+   "J4cL8c22": {
+    "multicast_copy": 1000000,
+    "direct_nonce": {
+     "1100000": 189,
+     "11000000": 10
+    }
+   },
+   "Sp1x": {
+    "direct_nonce": {
+     "1100000": 153,
+     "11000000": 9
+    }
+   },
+   "ste11": {
+    "direct_nonce": {
+     "1100000": 141,
+     "11000000": 10
+    },
+    "sell": {
+     "1000000": 4,
+     "1020000": 6,
+     "1500000": 28
+    }
+   },
+   "DiTm": {
+    "direct_nonce": {
+     "1100000": 142,
+     "11000000": 3
+    }
+   },
+   "bloom": {
+    "direct_nonce": {
+     "1100000": 246,
+     "11000000": 9
+    },
+    "direct_plain": 35000000,
+    "sell": {
+     "110000": 19,
+     "1500000": 12
+    },
+    "buy_0x0e": {
+     "1100000": 13,
+     "11000000": 3
+    }
+   },
+   "astralane": {
+    "sell": {
+     "110000": 64,
+     "1000000": 4,
+     "1500000": 28
+    }
+   },
+   "BNA": {
+    "sell": {
+     "110000": 9,
+     "1500000": 3
+    }
+   },
+   "rule_11M": "node1 direct buy tip 11,000,000 when size >= 6 SOL (6 SOL 32/57, 7 SOL 22/27, 8 SOL 15/24, 9.2+ SOL 100%), 1,100,000 otherwise"
+  },
+  "bundle_mode": {
+   "carrier_shape": "[SetComputeUnitPrice, SetComputeUnitLimit 304]",
+   "n": 363,
+   "paired_with_prev_notip_trade": 339,
+   "prev_kind": {
+    "BUY_0x0e": 185,
+    "BUY_direct_nonce": 83,
+    "BUY_direct_plain": 5,
+    "SELL_0x07": 66,
+    "unpaired": 24
+   },
+   "carrier_fee_lamports": {
+    "p10": 1025000,
+    "p50": 51636200,
+    "p75": 117737679,
+    "p90": 285892970,
+    "p99": 2521855000,
+    "max": 9438455000,
+    "total_sol": 71.115
+   },
+   "sell_carrier_fees": [
+    115000,
+    1025000,
+    1505000
+   ],
+   "buy_carrier_fee_p50_by_size": {
+    "1200000000": 15755000,
+    "1800000000": 54005000,
+    "2000000000": 53688668,
+    "3000000000": 113143014,
+    "4200000000": 262957609,
+    "6000000000": 996117500,
+    "7000000000": 1580005000,
+    "9200000000": 2557505000,
+    "22000000000": 9438455000
+   },
+   "leaders": {
+    "distinct": 54,
+    "slot_share": 0.2226,
+    "also_jito_leaders": 52,
+    "top": [
+     [
+      "JUPiTERrZqgf1jUyR7dSkhMx4Kn2qJyekWsg3LT1h4b",
+      40
+     ],
+     [
+      "CAo1dCGYrB6NhHh5xb1cGjUiu86iyCfMTENxgHumSve4",
+      29
+     ],
+     [
+      "BtsmiEEvnSuUnKxqXj2PZRYpPJAc7C34mGz8gtJ1DAaH",
+      20
+     ],
+     [
+      "5ZqveVffQPiUbkjBg4KD9kib1MKHLqiFno4ke9jSq9qk",
+      18
+     ],
+     [
+      "FNKgX9dYUhYQFRTM9bkeKoRpsyEtZGNMxbdQLDzfqB8a",
+      17
+     ],
+     [
+      "FBKFWadXZJahGtFitAsBvbqh5968gLY7dMBBJUoUjeNi",
+      17
+     ],
+     [
+      "A1vqhA2fS6K7CvHsJKX1ACcHJFEmyRg4KuR5pctHANy4",
+      13
+     ],
+     [
+      "Hz5aLvpKScNWoe9YZWxBLrQA3qzHJivBGtfciMekk8m5",
+      13
+     ],
+     [
+      "9UM8wQ8F5oMiRcP5YdqD6Lr4krpBWCD8LtgQYoisJd9i",
+      12
+     ],
+     [
+      "3psxMyr7rQzywVp1MXKd1XFmFz33NjydzCoJx9t2sMQW",
+      12
+     ],
+     [
+      "shftkxnsXmqAkmLgz9Mn7bNB5Fr6mKgFc58kFHfVikj",
+      11
+     ]
+    ],
+    "full_list": "landing_blueprint.json bundle_mode.leaders"
+   },
+   "leader_aware_routing": {
+    "0x0e_ok_on_bundle_leaders": {
+     "bundle": 199,
+     "jito": 134,
+     "bloom": 5,
+     "helius": 4
+    },
+    "0x0e_ok_elsewhere": {
+     "jito": 195,
+     "helius": 178,
+     "bloom": 10,
+     "node1": 5
+    },
+    "direct_nonce_ok_on_bundle_leaders": {
+     "bundle": 86,
+     "jito": 53,
+     "node1": 7,
+     "bloom": 6
+    },
+    "direct_nonce_ok_elsewhere": {
+     "node1": 986,
+     "helius": 125,
+     "jito": 101,
+     "LandXXx": 69,
+     "bloom": 49
+    },
+    "sell_0x07_ok_on_bundle_leaders": {
+     "jito": 664,
+     "node1": 642,
+     "helius": 109,
+     "bundle": 71
+    }
+   },
+   "hypothesis": "Jito-fork bundle stage priced by carrier priority fee (Paladin P3-style whitelisted validators) - unverified"
+  },
+  "cu_limits": {
+   "engineB_direct_buy": {
+    "limits": {
+     "88000": 15,
+     "89790": 223,
+     "97290": 1259
+    },
+    "consumed_ok": {
+     "p50": 72773,
+     "max": 96773
+    },
+    "ratio_p50": 1.284,
+    "ratio_min": 1.048,
+    "token2022_consumed_p50": 72625,
+    "legacy_consumed_p50": 68412
+   },
+   "engineA_direct_buy": "simulated per tx: limit = consumed_sim * ~1.05-1.08 (limit-used p50 6030)",
+   "routed_0x0e": {
+    "limits": {
+     "94000": 5,
+     "94490": 77,
+     "100990": 651
+    },
+    "consumed_p50": 76777,
+    "consumed_max": 99279,
+    "ratio_p50": 1.313
+   },
+   "sell_0x07": {
+    "limit": 160000,
+    "consumed_p50": [
+     56944,
+     59749
+    ],
+    "consumed_max": 85250,
+    "ratio_p50": 2.7
+   },
+   "sell_0x07_nonce": {
+    "limit": 100000,
+    "consumed_p50": 58645,
+    "consumed_max": 76745,
+    "ratio_p50": 1.705
+   },
+   "sell_0x09": {
+    "limit": 160000,
+    "consumed_p50": [
+     83738,
+     86326
+    ],
+    "consumed_max": 107324
+   },
+   "sell_0x1f_gsaj3": {
+    "limit": 160000,
+    "consumed_p50": [
+     94045,
+     96698
+    ],
+    "consumed_max": 112967
+   },
+   "amm_buy_exact_quote_in": {
+    "limit": 138500,
+    "consumed_p50": 90339,
+    "consumed_max": 111183,
+    "ratio_p50": 1.53
+   },
+   "buy_exact_quote_in_v2": {
+    "limits": [
+     150000,
+     148475,
+     136360,
+     123037
+    ],
+    "consumed_p50": 97202
+   },
+   "multicast_copies": [
+    500000,
+    300000,
+    150000,
+    400000,
+    218285,
+    546000,
+    220000,
+    213603,
+    209089,
+    520000
+   ],
+   "0x1c": [
+    150000,
+    300000,
+    159580,
+    400000
+   ],
+   "0x22": [
+    275000,
+    400000,
+    321767,
+    229095
+   ],
+   "carrier": 304,
+   "sweep": [
+    600,
+    1000
+   ],
+   "standalone_close": 50000,
+   "cu_exhaustion_failures": 2,
+   "stable_across_days": true,
+   "stable_across_token_program": true
+  },
+  "nonce_policy": {
+   "accounts": {
+    "B6hb9TFcRkM873EueXBVmKRu5nDuBvaMkLY5q5PQfMoi": "Engine A direct buys (3159) +1 0x1c",
+    "59YRdATerESghxAzt1sj13mwkknrkC9X6UQUfWCZqyoC": "Engine B direct (759) + 0x0e (364) + 0x1e",
+    "C6LciTeT8gGcw4jByfwPM89Rfpa5jaKzvgqjBgw39ykY": "Engine B direct (731) + 0x0e (375) + 0x1e",
+    "BqA2ayyTY2VkjiSM6urtYETn6vtjRRnZiRJp3bMfyPfs": "sells: 0x07 970, 0x09 30, 0x1f 2"
+   },
+   "max_distinct_nonces_per_slot": 3,
+   "slots_with_1_2_3": [
+    5172,
+    603,
+    5
+   ],
+   "reuse_gap_slots": {
+    "same_slot": 0,
+    "next_slot_B6hb9T": 17,
+    "le3_B6hb9T": 82,
+    "p50": {
+     "B6hb9T": 91,
+     "59YRdA": 327,
+     "C6LciT": 324,
+     "BqA2ay": 371
+    }
+   },
+   "transition_top": [
+    [
+     "B6hb9T",
+     "B6hb9T",
+     1708
+    ],
+    [
+     "B6hb9T",
+     "59YRdA",
+     566
+    ],
+    [
+     "C6LciT",
+     "B6hb9T",
+     531
+    ],
+    [
+     "59YRdA",
+     "B6hb9T",
+     465
+    ],
+    [
+     "BqA2ay",
+     "B6hb9T",
+     456
+    ]
+   ],
+   "nonce_sells": {
+    "intents": 1002,
+    "copies": 1,
+    "keep_gt0": 959,
+    "keep0": 11,
+    "chunk0_of_multichunk": {
+     "2": "401/524",
+     "3": "188/280",
+     "4": "102/182",
+     "5": "76/121",
+     "6": "23/311"
+    },
+    "single_chunk_dumps": "0/590",
+    "channels": {
+     "helius_sender": 392,
+     "node1": 287,
+     "astralane": 103,
+     "bundle": 71,
+     "jito": 38,
+     "ste11": 38
+    }
+   },
+   "non_nonce_sells": {
+    "keep0": {
+     "node1x3": 1305,
+     "jito+node1x3": 791,
+     "jito": 63,
+     "node1x2": 40,
+     "node1": 34
+    },
+    "keep_gt0": {
+     "node1x3": 2104,
+     "jito+node1x3": 1327,
+     "jito": 367,
+     "tip1.5M_single": 274,
+     "helius200k": 261
+    }
+   }
+  },
+  "deadlines": {
+   "0x0e": {
+    "N": 1,
+    "deadline_minus_landing": {
+     "0": 137,
+     "1": 543,
+     "7": 3,
+     "8": 56
+    },
+    "decision_slot": "deadline-1",
+    "same_slot_share": 0.799
+   },
+   "direct_lh": {
+    "N_assumed": 8,
+    "deadline_minus_first_landing": {
+     "7": 19,
+     "8": 31
+    },
+    "deadline_plus1_copies_failed_6001": 8
+   },
+   "0x1c": {
+    "deadline_minus_first_landing": {
+     "6": 4,
+     "7": 158,
+     "8": 149
+    }
+   },
+   "0x22": {
+    "7": 9,
+    "8": 10
+   }
+  },
+  "cb_tail": {
+   "format_5B": "u32 tag (14-bit) | u8 copy_index",
+   "format_7B": "u32 tag | u8 engine_marker {0x10 EngineA/multicast, 0x00/0x01 EngineB} | u8 x (0..22) | u8 y in {7,9,15,18}",
+   "counts": {
+    "5B": 23322,
+    "7B": 13828
+   },
+   "tag": {
+    "bits": 14,
+    "max": 14014,
+    "distinct": 580,
+    "top": [
+     [
+      "0000204c",
+      2531,
+      197
+     ],
+     [
+      "00000290",
+      1467,
+      105
+     ],
+     [
+      "00002aee",
+      1380,
+      301
+     ],
+     [
+      "00000f76",
+      1213,
+      126
+     ],
+     [
+      "000036a3",
+      1133,
+      107
+     ]
+    ],
+    "tags_per_mint": {
+     "1": 2926,
+     "2": 645,
+     "3": 232,
+     "4": 92,
+     "5": 27
+    },
+    "semantics": "unknown; not per-intent, not trigger wallet, not restart hash, not slot/blockhash"
+   },
+   "copy_index_sells": {
+    "0": 6548,
+    "1": 7128,
+    "2": 7025,
+    "3": 335
+   },
+   "copy_index_vs_node1_endpoint": "uniform (independent)"
+  },
+  "seed": {
+   "chars": 12,
+   "hex": true,
+   "random_per_intent": true,
+   "same_across_copies": true,
+   "count_12": 13828,
+   "count_13": 19,
+   "token2022": {
+    "space": 182,
+    "lamports": 2157600,
+    "n": 13650
+   },
+   "legacy": {
+    "space": 165,
+    "lamports": 2039290,
+    "n": 197
+   }
+  },
+  "relays": {
+   "node1": {
+    "accounts": [
+     "node1CVxtFas2Pw5Vcf86Pq89Hqx4jveo1ntY7ARFMK",
+     "node1EoLojAvoUmyDytcvgdXs6GPtY3zpQXPCRVncEA",
+     "node1L7Xat2tSkRNNi6TSuUScMYfj64ovhr2aceJm9g",
+     "node1VwH169UqyJHr5MYCH3EBuwrdvn5KHXAkhEEfav"
+    ],
+    "identity": "unidentified private relay (System-owned, 6-7 payers, target 40-48% of recent landings)",
+    "landed": 5401,
+    "distinct_leaders": 560,
+    "slot_coverage": 0.974,
+    "copies_sent_onchain": 22742,
+    "won": 5326
+   },
+   "jito": {
+    "accounts": 8,
+    "landed": 3369,
+    "distinct_leaders": 385,
+    "slot_coverage": 0.903,
+    "note": "losing copies never on-chain; sell copy always lowest txi"
+   },
+   "helius_sender": {
+    "accounts": 10,
+    "landed": 758,
+    "distinct_leaders": 162,
+    "slot_coverage": 0.702,
+    "top_leaders": [
+     [
+      "HEL1USMZKAL2",
+      0.168
+     ],
+     [
+      "Fd7btgySsrju",
+      0.178
+     ],
+     [
+      "E1r4Psq84tHf",
+      0.096
+     ]
+    ],
+    "tip_rules_docs": {
+     "dual_mode_min": 200000,
+     "swqos_only_min": 5000,
+     "sender_max_priority_buffer_min": 1000000
+    }
+   },
+   "nozomi_temporal": {
+    "accounts": [
+     "TEMPaMeCRFAS9EKF53Jd6KpHxgL47uWLcpFArU1Fanq",
+     "noz3jAjPiHuBPqiSPkkugaJDkJscPuRhYnSpbi8UvC4",
+     "noz6uoYCDijhu1V7cutCpwxNiSovEwLdRHPwmgCGDNo",
+     "noz9EPNcT7WH6Sou3sr3GGjHQYVkN3DNirpbvDkv9YJ"
+    ],
+    "landed": 54,
+    "distinct_leaders": 40,
+    "slot_coverage": 0.301
+   },
+   "astralane": {
+    "accounts": 12,
+    "landed": 103,
+    "distinct_leaders": 67,
+    "slot_coverage": 0.385
+   },
+   "bloom_b1oom": {
+    "accounts": [
+     "b1oomst2baE3FqxFPHaA9JwhXgFG9HdTLmbNKDen1kK",
+     "b1ooMngj7WbNPMZpWpnYRjxQ96RcDZ9ZFpRfjw1g7tg",
+     "B1ooMZfUJmAvppzc5cr7eYG8Cenig4FbQGBytr4DGCh",
+     "B1ooMsWjc4SUVVuLyCu1ig2RdomQnHKgMzBMfmSo3DK"
+    ],
+    "identity": "guess: 'Bloom' relay (12 payers, ~1 SOL balances, swept)",
+    "landed": 122,
+    "distinct_leaders": 56,
+    "slot_coverage": 0.366
+   },
+   "LandXXx": {
+    "account": "LandXXxDXaSS8MjrqG9nri51htrfM6V4R3zXDVCeV8R",
+    "identity": "unidentified (0.52 SOL, 3 payers)",
+    "landed": 85,
+    "sent": 2432,
+    "slot_coverage": 0.193
+   },
+   "J4cL8c22": {
+    "account": "J4cL8c22KNLHwheuWxK1SCYBWASWPGhEi6xvcGyf6o3S",
+    "identity": "unidentified (0.045 SOL, 2 payers)",
+    "landed": 35,
+    "sent": 2224,
+    "slot_coverage": 0.173
+   },
+   "Sp1x": {
+    "account": "Sp1x2AqpQckPLaWnWCJUNg8k6qQexfaEWcSRKf5JcDV",
+    "identity": "unidentified (165 SOL balance, 1 payer)",
+    "landed": 23,
+    "sent": 162,
+    "slot_coverage": 0.121
+   },
+   "ste11": {
+    "accounts": 6,
+    "identity": "unidentified (~200 SOL balances, 7-17 payers)",
+    "landed": 66,
+    "sent": 189,
+    "slot_coverage": 0.253
+   },
+   "DiTm": {
+    "account": "DiTmWENJsHQdawVUUKnUXkconcpW4Jv52TnMWhkncF6t",
+    "identity": "unidentified public relay (41 payers, tips 100037/100029)",
+    "landed": 16,
+    "sent": 145,
+    "slot_coverage": 0.113
+   },
+   "BNA": {
+    "accounts": [
+     "BNAcDKtUhn1wtGDTjUh4j8Ahna35PQz67R2FThgh9aSt",
+     "BnaRMjoDWpEr49x1MDB2wuwNC6jSds51Cg68BVwhoaST"
+    ],
+    "identity": "unidentified (21 payers)",
+    "landed": 13,
+    "slot_coverage": 0.152
+   },
+   "treasury": {
+    "9BhkaAybG824w5Hk2A1Np22ZwYN74f6kisJtLEK9C6Ns": {
+     "sweeps": 35,
+     "total_sol": 463.17,
+     "p50_sol": 11.6
+    },
+    "GBXnrHXZENJZrpCHjSX177XR78e9Pmjmawp2ZukiJcv6": {
+     "sweeps": 46,
+     "total_sol": 21.04,
+     "p50_sol": 0.25
+    },
+    "3UEJbmddD8zWDKUKZQieGQwTEXrHhyy3MXbsNk6pZFnq": {
+     "sweeps": 32,
+     "total_sol": 14.99,
+     "p50_sol": 0.32
+    },
+    "floor_balance_sol": 90,
+    "post_sweep_balance_p50": 89.9998,
+    "sweep_gap_slots_p50": 3093
+   }
+  },
+  "multicast_fanout": {
+   "sell_0x07_dump": "3 node1 copies (+1 Jito bundle copy in 32%), no nonce; Helius/Astralane/ste11 single copies for some",
+   "sell_0x07_first_chunk": "1 nonce copy",
+   "sell_0x09": "1-3 node1 copies or 1 Jito",
+   "buy_direct_nonce": "1 nonce copy visible (fan-out unobservable); landed relay share node1 59.6%",
+   "buy_0x0e": "1 copy: bundle (P3-set leader) | Jito | Helius",
+   "buy_LH_0x1c_0x22": "3 copies x 4 relays (12) + optional nonce copy + Helius 35M plain copy"
+  },
+  "retry_rules": {
+   "direct_nonce_buy": "no retry in 2882/2968 failed intents; 80 re-sent once (14 OK), 6 twice; gaps 1-12 slots",
+   "0x0e": "no retry (6 fails)",
+   "0x1c": "re-sent within same slot (gap 0: 119, gap 1: 10) up to 12 intents",
+   "0x07": "14 retried once, all OK",
+   "0x09": "re-send every 8-9 slots up to 9 times; chain span p50 17, p90 41, max 52 slots; all end in Custom(170)"
+  },
+  "latency": {
+   "positions_with_ctx": 590,
+   "slot0_share": 0.602,
+   "slot0_txi_gap_after_create": {
+    "min": 1,
+    "p10": 36,
+    "p50": 100,
+    "p90": 417
+   },
+   "trades_between_create_and_entry": {
+    "p50": 2,
+    "max": 5
+   },
+   "same_slot_as_last_other_trade": 0.924,
+   "dtxi_from_last_trade": {
+    "p10": 3,
+    "p50": 64,
+    "p90": 340
+   },
+   "x0e_same_slot_landing": 0.799,
+   "custom481_vs_create": {
+    "sampled_copies": 213,
+    "after_create_slot": 201,
+    "same_slot_after_create": 12,
+    "before_create": 0
+   }
+  },
+  "spend_48h_lamports": {
+   "base_fees": 190640000,
+   "priority_fees_total": 326698933907,
+   "bundle_carrier_fees": 71112951138,
+   "fees_on_failed_txs": 155558727948,
+   "fees_on_failed_share": 0.476,
+   "tips_paid_landed": 146308509665,
+   "tips_by_relay": {
+    "jito": 64164237558,
+    "helius_sender": 73358697384,
+    "node1": 6612034369,
+    "bloom": 1685450354,
+    "LandXXx": 131500000,
+    "ste11": 92420000,
+    "nozomi": 87950000,
+    "astralane": 57930000,
+    "J4cL8c22": 47500000,
+    "Sp1x": 45100000,
+    "DiTm": 17600000,
+    "BNA": 6990000,
+    "Gq21dP": 1100000
+   },
+   "tips_reverted_on_failed": 28800610001,
+   "rent_paid_seeded": 5318686370,
+   "seeded_accounts_ok": 2468,
+   "closes_ok": 2452,
+   "treasury_sweeps": 499200300878,
+   "wallet_net_delta": 4560080891,
+   "fees_plus_tips_total_sol": 473.2
+  }
+ },
+ "open_questions": [
+  "Semantics of the 14-bit CB-tail tag and of bytes x/y in 7-byte tails (y in {7,9,15,18}) remain undecoded; per-mint persistence suggests a per-position/config key but re-sends of one mint carry different tags.",
+  "What the 54 bundle-mode leaders run: verify against a Paladin P3 (or other fee-priced bundle stage) validator list; also whether the bot sends the Jito copy in parallel with the tip-less bundle or chooses one.",
+  "Actual fan-out of direct-nonce buys (only the winning copy is observable because losing copies are nonce-invalidated); relay speed for node1 vs others can only be bounded by the 4-relay LH multicast first-arrival data.",
+  "Determinant of the paired CU constants 97,290 vs 89,790 (Engine B) and 100,990 vs 94,490 (0x0e): coexist at all hours, independent of token program and account count in norm_slim; needs full account lists (norm.jsonl) to test e.g. creator-vault/fee-config differences.",
+  "Exact formula behind the 0x0e bid base values (14,910,000 / 51,120,000 / 97,270,000 / 986,250,000 ...) and the Engine-A low-fee vs high-fee lane choice; ladders and x1.01 steps are proven, the generating function is not.",
+  "Meaning of Custom(481) 'too fast' in the router (now proven to occur 12-6,457 slots after the create): likely a price/reserve-move guard using the extra 0x1c payload fields - router-dimension agent should decode."
+ ],
+ "files_written": [
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/landing_blueprint.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/extract_compact.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/lib.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/target_compact.jsonl",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/a1_intents.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/a1_summary.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/intents.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/retry_chains.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/a2_tags.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/a3_fee_tip_cu.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/a3_summary.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/direct_buy_rows.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/bundle_mode.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/tip_rows.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/a4_nonce_relay_latency.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/a4_summary.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/latency_rows.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/a5_ladders.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/a5_summary.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/routed_bids.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/a6_more.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/a6_summary.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/c481.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/a7_lanes_speed.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/a7_summary.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/a8_rpc481.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/c481_rpc_check.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/a9_engines.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/a9_summary.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/assemble_blueprint.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/landing/samples_by_shape.json"
+ ]
+}

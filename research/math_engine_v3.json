@@ -1,0 +1,3829 @@
+{
+  "schema": "math_engine_v3",
+  "generated": "2026-09-10",
+  "companion_document": "MATH_ENGINE_V3.md",
+  "units": "SOL of profit per 1 SOL of position, net of the 1.25% pump fee per side, a 0.0011 SOL buy tip and 0.001005 SOL per sell, with our own fill priced on the constant product (K = vs_end_k * vt_end_k, vs_live = vs_end_k + s_net - out_gross, vt_live = K // vs_live). \"win\" is the share of positions with positive net profit.",
+  "provenance": {
+    "tags": {
+      "measured": "computed on the study v3 six-hour dataset; every value carries its n",
+      "proven": "exact on the target 48 h dataset or its disassembly (ANALYSIS_REPORT.md / MATH_ENGINE_V2.md)",
+      "math": "follows from the curve arithmetic, checked numerically",
+      "design": "proposal, not measured"
+    },
+    "sources": {
+      "study_v3.json": "docs/study_v3/study_v3.json",
+      "exit_variants.json": "docs/study_v3/exit_variants.json",
+      "rows_v3.jsonl.gz": "docs/study_v3/rows_v3.jsonl.gz (streamed; used where no table carries the figure)",
+      "run_meta.json": "docs/study_v3/run_meta.json",
+      "SPEC.md": "docs/study_v3/SPEC.md"
+    },
+    "positions": "0 = directly behind the lead and AHEAD of its side wallets (the old study's \"+1\"); k >= 1 = behind the last affiliated buy plus k - 1 further non-affiliated buys of the same slot; late = the end of the trigger slot. When the detector flags nothing, position 1 IS position 0.",
+    "dataset": {
+      "windows": [
+        443300000,
+        443390000,
+        443480000,
+        443570000,
+        443660000,
+        443750000
+      ],
+      "trades": 739085,
+      "mints": 16116,
+      "rows_C": 4614,
+      "rows_W": 26917,
+      "creates_mayhem_dropped": 1480,
+      "mints_broken_dropped": 608,
+      "creates_no_trades_dropped": 392,
+      "horizon_slots": 20,
+      "rug_window_slots": 30,
+      "sanity": {
+        "n": 2799,
+        "mean": 0.0059,
+        "win_rate": 0.2369,
+        "expected": {
+          "n": 2799,
+          "mean": 0.0059,
+          "win": 0.2369
+        }
+      },
+      "source": "study_v3.json:run_meta.totals, study_v3.json:sanity"
+    }
+  },
+  "lane_C": {
+    "class_definition": {
+      "value": "walk-forward from prior launches with slot_prior + 5 < s: good = median F5 >= 1 SOL, bad = median F5 < 0.5, mid = between, unknown = no prior launch. F5 = net non-affiliated other-wallet inflow behind the lead through s + 5.",
+      "tag": "measured",
+      "source": "study_v3.json:definitions.creator_class"
+    },
+    "class_features": {
+      "all": {
+        "n": 4614,
+        "share_of_rows": 1.0,
+        "dev_buy_p50": 0.988,
+        "has_dev_buy": 0.9293,
+        "side_n_p50": 0.0,
+        "F5_p50": 0.009,
+        "F5_ge1": 0.2349,
+        "creator_sells_within_30": 0.4085,
+        "creator_sells_within_5": 0.1372,
+        "tag": "measured",
+        "source": "study_v3.json:lane_C.class_features.all"
+      },
+      "good": {
+        "n": 576,
+        "share_of_rows": 0.1248,
+        "dev_buy_p50": 3.0,
+        "has_dev_buy": 0.8819,
+        "side_n_p50": 3.0,
+        "F5_p50": 1.924,
+        "F5_ge1": 0.6406,
+        "creator_sells_within_30": 0.7569,
+        "creator_sells_within_5": 0.2986,
+        "tag": "measured",
+        "source": "study_v3.json:lane_C.class_features.good"
+      },
+      "mid": {
+        "n": 195,
+        "share_of_rows": 0.0423,
+        "dev_buy_p50": 3.0,
+        "has_dev_buy": 0.8872,
+        "side_n_p50": 2.0,
+        "F5_p50": 0.502,
+        "F5_ge1": 0.3179,
+        "creator_sells_within_30": 0.6974,
+        "creator_sells_within_5": 0.2615,
+        "tag": "measured",
+        "source": "study_v3.json:lane_C.class_features.mid"
+      },
+      "bad": {
+        "n": 1679,
+        "share_of_rows": 0.3639,
+        "dev_buy_p50": 0.594,
+        "has_dev_buy": 0.9702,
+        "side_n_p50": 0.0,
+        "F5_p50": 0.0,
+        "F5_ge1": 0.0881,
+        "creator_sells_within_30": 0.3979,
+        "creator_sells_within_5": 0.1209,
+        "tag": "measured",
+        "source": "study_v3.json:lane_C.class_features.bad"
+      },
+      "unknown": {
+        "n": 2164,
+        "share_of_rows": 0.469,
+        "dev_buy_p50": 0.494,
+        "has_dev_buy": 0.914,
+        "side_n_p50": 0.0,
+        "F5_p50": 0.02,
+        "F5_ge1": 0.2334,
+        "creator_sells_within_30": 0.2981,
+        "creator_sells_within_5": 0.0957,
+        "tag": "measured",
+        "source": "study_v3.json:lane_C.class_features.unknown"
+      }
+    },
+    "entry_gates": {
+      "class_allowed": {
+        "value": [
+          "good",
+          "unknown"
+        ],
+        "tag": "measured",
+        "source": "study_v3.json:lane_C.by_class.{mid,bad}.1.1",
+        "note": "mid only at position 0/1 and reduced size (n=195, +0.0321 flip at position 1); bad never (-0.0161 at position 1, best of 45 policies -0.0063)"
+      },
+      "dev_buy_gate": {
+        "value": 0.0,
+        "tag": "measured",
+        "source": "study_v3.json:lane_C.by_dev_bucket",
+        "note": "no dev-buy gate: bucket \"0\" (no dev buy at all) is the best bucket, +0.1290 / 43% flip at position 1, n=326"
+      },
+      "dust_dev_buy_veto": {
+        "value": 0.001,
+        "tag": "measured",
+        "n": 549,
+        "source": "study_v3.json:lane_C.by_dev_bucket.dust.1.1.flip",
+        "note": "a dev buy under 0.001 SOL is -0.0234 / 3% at position 1, -0.0262 at position 2 and -0.0268 at late (flip, 1 SOL, n = 549), and all 17 policies are negative at every position >= 1 and every size; at position 0 it is POSITIVE (+0.0255 / 4% flip, +0.0211 at 2 SOL, +0.0256 hold5, +0.0257 harvest_a50, +0.0297 oracle - all 51 cells of 3 sizes x 17 policies above zero). The veto is therefore a risk decision on the 4.0% win rate (a heavy-tail lottery), not a negative-mean argument, and it applies to the position-0 bundle lane as well.",
+        "scope": "all positions, including position 0 in the backrun-bundle lane",
+        "position_1_flip": {
+          "value": -0.0234,
+          "win": 0.0255,
+          "n": 549,
+          "tag": "measured",
+          "source": "study_v3.json:lane_C.by_dev_bucket.dust.1.1.flip"
+        },
+        "position_0_flip": {
+          "value": 0.0255,
+          "win": 0.0401,
+          "n": 549,
+          "tag": "measured",
+          "source": "study_v3.json:lane_C.by_dev_bucket.dust.1.0.flip"
+        },
+        "veto_basis": {
+          "value": "win rate, not mean EV",
+          "tag": "measured",
+          "source": "study_v3.json:lane_C.by_dev_bucket.dust"
+        }
+      },
+      "mayhem": {
+        "value": false,
+        "tag": "measured",
+        "source": "SPEC.md",
+        "note": "mayhem mints excluded everywhere"
+      },
+      "decoder_hygiene": {
+        "value": "drop any mint with a trade record carrying vs == 0, or q == 0 while t > 0, and any create with no trade in the window",
+        "tag": "measured",
+        "source": "study_v3.json:definitions.data_hygiene",
+        "note": "608 broken mints and 392 trade-less creates; keeping them moved lane C headline by 2-4x (run_meta.fix_impact)"
+      }
+    },
+    "dev_bucket_table": {
+      "0": {
+        "n": 326,
+        "flip_pos1": 0.129,
+        "win_pos1": 0.4264,
+        "hold5_pos1": 0.2386,
+        "tag": "measured",
+        "source": "study_v3.json:lane_C.by_dev_bucket.0.1.1"
+      },
+      "dust": {
+        "n": 549,
+        "flip_pos1": -0.0234,
+        "win_pos1": 0.0255,
+        "hold5_pos1": -0.0231,
+        "tag": "measured",
+        "source": "study_v3.json:lane_C.by_dev_bucket.dust.1.1"
+      },
+      "<0.5": {
+        "n": 1212,
+        "flip_pos1": -0.0078,
+        "win_pos1": 0.0974,
+        "hold5_pos1": 0.0001,
+        "tag": "measured",
+        "source": "study_v3.json:lane_C.by_dev_bucket.<0.5.1.1"
+      },
+      "0.5-2": {
+        "n": 859,
+        "flip_pos1": 0.0227,
+        "win_pos1": 0.2806,
+        "hold5_pos1": 0.0303,
+        "tag": "measured",
+        "source": "study_v3.json:lane_C.by_dev_bucket.0.5-2.1.1"
+      },
+      "2-10": {
+        "n": 1505,
+        "flip_pos1": 0.0377,
+        "win_pos1": 0.4066,
+        "hold5_pos1": 0.0447,
+        "tag": "measured",
+        "source": "study_v3.json:lane_C.by_dev_bucket.2-10.1.1"
+      },
+      ">=10": {
+        "n": 163,
+        "flip_pos1": 0.0027,
+        "win_pos1": 0.135,
+        "hold5_pos1": -0.0009,
+        "tag": "measured",
+        "source": "study_v3.json:lane_C.by_dev_bucket.>=10.1.1"
+      }
+    },
+    "edge_by_class_size_position": {
+      "all": {
+        "1": {
+          "0": {
+            "flip": 0.1809,
+            "win": 0.4166,
+            "hold5": 0.1951,
+            "flowx": 0.182,
+            "oracle": 0.3056,
+            "n": 4614,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.all.1.0"
+          },
+          "1": {
+            "flip": 0.0209,
+            "win": 0.2484,
+            "hold5": 0.0343,
+            "flowx": 0.0221,
+            "oracle": 0.1253,
+            "n": 4614,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.all.1.1"
+          },
+          "2": {
+            "flip": -0.0006,
+            "win": 0.1699,
+            "hold5": 0.0125,
+            "flowx": 0.0004,
+            "oracle": 0.0998,
+            "n": 4614,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.all.1.2"
+          },
+          "3": {
+            "flip": -0.009,
+            "win": 0.1279,
+            "hold5": 0.0039,
+            "flowx": -0.0084,
+            "oracle": 0.0894,
+            "n": 4614,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.all.1.3"
+          },
+          "late": {
+            "flip": -0.0173,
+            "win": 0.0841,
+            "hold5": -0.0047,
+            "flowx": -0.0173,
+            "oracle": 0.0794,
+            "n": 4614,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.all.1.late"
+          }
+        },
+        "2": {
+          "0": {
+            "flip": 0.1679,
+            "win": 0.4157,
+            "hold5": 0.1809,
+            "flowx": 0.169,
+            "oracle": 0.2845,
+            "n": 4614,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.all.2.0"
+          },
+          "1": {
+            "flip": 0.0197,
+            "win": 0.2477,
+            "hold5": 0.0322,
+            "flowx": 0.0209,
+            "oracle": 0.1185,
+            "n": 4614,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.all.2.1"
+          },
+          "2": {
+            "flip": -0.0007,
+            "win": 0.1697,
+            "hold5": 0.0115,
+            "flowx": 0.0003,
+            "oracle": 0.0945,
+            "n": 4614,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.all.2.2"
+          },
+          "3": {
+            "flip": -0.0087,
+            "win": 0.1281,
+            "hold5": 0.0033,
+            "flowx": -0.0081,
+            "oracle": 0.0847,
+            "n": 4614,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.all.2.3"
+          },
+          "late": {
+            "flip": -0.0167,
+            "win": 0.0841,
+            "hold5": -0.0049,
+            "flowx": -0.0167,
+            "oracle": 0.0752,
+            "n": 4614,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.all.2.late"
+          }
+        },
+        "3": {
+          "0": {
+            "flip": 0.1562,
+            "win": 0.414,
+            "hold5": 0.1682,
+            "flowx": 0.1576,
+            "oracle": 0.2657,
+            "n": 4614,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.all.3.0"
+          },
+          "1": {
+            "flip": 0.0181,
+            "win": 0.2453,
+            "hold5": 0.0297,
+            "flowx": 0.0196,
+            "oracle": 0.1117,
+            "n": 4614,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.all.3.1"
+          },
+          "2": {
+            "flip": -0.0014,
+            "win": 0.1686,
+            "hold5": 0.01,
+            "flowx": -0.0004,
+            "oracle": 0.0891,
+            "n": 4614,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.all.3.2"
+          },
+          "3": {
+            "flip": -0.0091,
+            "win": 0.1264,
+            "hold5": 0.0022,
+            "flowx": -0.0085,
+            "oracle": 0.0799,
+            "n": 4614,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.all.3.3"
+          },
+          "late": {
+            "flip": -0.0168,
+            "win": 0.0834,
+            "hold5": -0.0057,
+            "flowx": -0.0168,
+            "oracle": 0.0708,
+            "n": 4614,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.all.3.late"
+          }
+        }
+      },
+      "good": {
+        "1": {
+          "0": {
+            "flip": 0.3668,
+            "win": 0.8976,
+            "hold5": 0.3996,
+            "flowx": 0.3701,
+            "oracle": 0.6717,
+            "n": 576,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.good.1.0"
+          },
+          "1": {
+            "flip": 0.1117,
+            "win": 0.6545,
+            "hold5": 0.1418,
+            "flowx": 0.1156,
+            "oracle": 0.3641,
+            "n": 576,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.good.1.1"
+          },
+          "2": {
+            "flip": 0.0545,
+            "win": 0.5035,
+            "hold5": 0.0839,
+            "flowx": 0.0578,
+            "oracle": 0.2951,
+            "n": 576,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.good.1.2"
+          },
+          "3": {
+            "flip": 0.0265,
+            "win": 0.3715,
+            "hold5": 0.0553,
+            "flowx": 0.0282,
+            "oracle": 0.2598,
+            "n": 576,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.good.1.3"
+          },
+          "late": {
+            "flip": -0.0044,
+            "win": 0.2257,
+            "hold5": 0.0234,
+            "flowx": -0.0044,
+            "oracle": 0.2213,
+            "n": 576,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.good.1.late"
+          }
+        },
+        "2": {
+          "0": {
+            "flip": 0.3469,
+            "win": 0.8976,
+            "hold5": 0.3768,
+            "flowx": 0.3501,
+            "oracle": 0.6318,
+            "n": 576,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.good.2.0"
+          },
+          "1": {
+            "flip": 0.1065,
+            "win": 0.6562,
+            "hold5": 0.1343,
+            "flowx": 0.1104,
+            "oracle": 0.345,
+            "n": 576,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.good.2.1"
+          },
+          "2": {
+            "flip": 0.0521,
+            "win": 0.5035,
+            "hold5": 0.0794,
+            "flowx": 0.0553,
+            "oracle": 0.2802,
+            "n": 576,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.good.2.2"
+          },
+          "3": {
+            "flip": 0.0253,
+            "win": 0.3715,
+            "hold5": 0.052,
+            "flowx": 0.027,
+            "oracle": 0.247,
+            "n": 576,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.good.2.3"
+          },
+          "late": {
+            "flip": -0.0043,
+            "win": 0.2257,
+            "hold5": 0.0215,
+            "flowx": -0.0043,
+            "oracle": 0.2105,
+            "n": 576,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.good.2.late"
+          }
+        },
+        "3": {
+          "0": {
+            "flip": 0.3284,
+            "win": 0.8976,
+            "hold5": 0.3558,
+            "flowx": 0.3321,
+            "oracle": 0.5957,
+            "n": 576,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.good.3.0"
+          },
+          "1": {
+            "flip": 0.1011,
+            "win": 0.6528,
+            "hold5": 0.1269,
+            "flowx": 0.1055,
+            "oracle": 0.3272,
+            "n": 576,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.good.3.1"
+          },
+          "2": {
+            "flip": 0.0492,
+            "win": 0.4983,
+            "hold5": 0.0746,
+            "flowx": 0.0522,
+            "oracle": 0.2661,
+            "n": 576,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.good.3.2"
+          },
+          "3": {
+            "flip": 0.0235,
+            "win": 0.3663,
+            "hold5": 0.0485,
+            "flowx": 0.0253,
+            "oracle": 0.2347,
+            "n": 576,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.good.3.3"
+          },
+          "late": {
+            "flip": -0.0049,
+            "win": 0.2222,
+            "hold5": 0.0192,
+            "flowx": -0.0049,
+            "oracle": 0.2,
+            "n": 576,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.good.3.late"
+          }
+        }
+      },
+      "mid": {
+        "1": {
+          "0": {
+            "flip": 0.1864,
+            "win": 0.7385,
+            "hold5": 0.1711,
+            "flowx": 0.1872,
+            "oracle": 0.3858,
+            "n": 195,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.mid.1.0"
+          },
+          "1": {
+            "flip": 0.0321,
+            "win": 0.5385,
+            "hold5": 0.0181,
+            "flowx": 0.0329,
+            "oracle": 0.194,
+            "n": 195,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.mid.1.1"
+          },
+          "2": {
+            "flip": 0.0032,
+            "win": 0.3128,
+            "hold5": -0.0098,
+            "flowx": 0.0046,
+            "oracle": 0.1602,
+            "n": 195,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.mid.1.2"
+          },
+          "3": {
+            "flip": -0.0071,
+            "win": 0.2256,
+            "hold5": -0.0196,
+            "flowx": -0.0042,
+            "oracle": 0.1484,
+            "n": 195,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.mid.1.3"
+          },
+          "late": {
+            "flip": -0.0153,
+            "win": 0.1385,
+            "hold5": -0.0278,
+            "flowx": -0.0153,
+            "oracle": 0.1389,
+            "n": 195,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.mid.1.late"
+          }
+        },
+        "2": {
+          "0": {
+            "flip": 0.1773,
+            "win": 0.7385,
+            "hold5": 0.162,
+            "flowx": 0.1781,
+            "oracle": 0.3645,
+            "n": 195,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.mid.2.0"
+          },
+          "1": {
+            "flip": 0.0307,
+            "win": 0.5385,
+            "hold5": 0.0168,
+            "flowx": 0.0316,
+            "oracle": 0.1848,
+            "n": 195,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.mid.2.1"
+          },
+          "2": {
+            "flip": 0.003,
+            "win": 0.3128,
+            "hold5": -0.0099,
+            "flowx": 0.0045,
+            "oracle": 0.1526,
+            "n": 195,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.mid.2.2"
+          },
+          "3": {
+            "flip": -0.0069,
+            "win": 0.2256,
+            "hold5": -0.0194,
+            "flowx": -0.004,
+            "oracle": 0.1414,
+            "n": 195,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.mid.2.3"
+          },
+          "late": {
+            "flip": -0.0148,
+            "win": 0.1385,
+            "hold5": -0.0273,
+            "flowx": -0.0148,
+            "oracle": 0.1323,
+            "n": 195,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.mid.2.late"
+          }
+        },
+        "3": {
+          "0": {
+            "flip": 0.1683,
+            "win": 0.7385,
+            "hold5": 0.1532,
+            "flowx": 0.17,
+            "oracle": 0.3448,
+            "n": 195,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.mid.3.0"
+          },
+          "1": {
+            "flip": 0.0288,
+            "win": 0.5333,
+            "hold5": 0.0151,
+            "flowx": 0.0304,
+            "oracle": 0.1757,
+            "n": 195,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.mid.3.1"
+          },
+          "2": {
+            "flip": 0.0022,
+            "win": 0.3128,
+            "hold5": -0.0106,
+            "flowx": 0.0037,
+            "oracle": 0.1451,
+            "n": 195,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.mid.3.2"
+          },
+          "3": {
+            "flip": -0.0073,
+            "win": 0.2256,
+            "hold5": -0.0198,
+            "flowx": -0.0044,
+            "oracle": 0.1344,
+            "n": 195,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.mid.3.3"
+          },
+          "late": {
+            "flip": -0.0149,
+            "win": 0.1385,
+            "hold5": -0.0274,
+            "flowx": -0.0149,
+            "oracle": 0.1257,
+            "n": 195,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.mid.3.late"
+          }
+        }
+      },
+      "bad": {
+        "1": {
+          "0": {
+            "flip": 0.0452,
+            "win": 0.2835,
+            "hold5": 0.0557,
+            "flowx": 0.0453,
+            "oracle": 0.12,
+            "n": 1679,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.bad.1.0"
+          },
+          "1": {
+            "flip": -0.0161,
+            "win": 0.0876,
+            "hold5": -0.0066,
+            "flowx": -0.016,
+            "oracle": 0.0502,
+            "n": 1679,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.bad.1.1"
+          },
+          "2": {
+            "flip": -0.0212,
+            "win": 0.0453,
+            "hold5": -0.0119,
+            "flowx": -0.021,
+            "oracle": 0.0442,
+            "n": 1679,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.bad.1.2"
+          },
+          "3": {
+            "flip": -0.023,
+            "win": 0.0357,
+            "hold5": -0.0136,
+            "flowx": -0.023,
+            "oracle": 0.0422,
+            "n": 1679,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.bad.1.3"
+          },
+          "late": {
+            "flip": -0.0241,
+            "win": 0.0232,
+            "hold5": -0.0149,
+            "flowx": -0.0241,
+            "oracle": 0.0407,
+            "n": 1679,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.bad.1.late"
+          }
+        },
+        "2": {
+          "0": {
+            "flip": 0.043,
+            "win": 0.2823,
+            "hold5": 0.0527,
+            "flowx": 0.0431,
+            "oracle": 0.1131,
+            "n": 1679,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.bad.2.0"
+          },
+          "1": {
+            "flip": -0.0155,
+            "win": 0.0864,
+            "hold5": -0.0066,
+            "flowx": -0.0154,
+            "oracle": 0.0471,
+            "n": 1679,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.bad.2.1"
+          },
+          "2": {
+            "flip": -0.0204,
+            "win": 0.0453,
+            "hold5": -0.0117,
+            "flowx": -0.0202,
+            "oracle": 0.0414,
+            "n": 1679,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.bad.2.2"
+          },
+          "3": {
+            "flip": -0.0221,
+            "win": 0.0357,
+            "hold5": -0.0134,
+            "flowx": -0.0221,
+            "oracle": 0.0395,
+            "n": 1679,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.bad.2.3"
+          },
+          "late": {
+            "flip": -0.0232,
+            "win": 0.0232,
+            "hold5": -0.0146,
+            "flowx": -0.0232,
+            "oracle": 0.0381,
+            "n": 1679,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.bad.2.late"
+          }
+        },
+        "3": {
+          "0": {
+            "flip": 0.0404,
+            "win": 0.2817,
+            "hold5": 0.0493,
+            "flowx": 0.0405,
+            "oracle": 0.1063,
+            "n": 1679,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.bad.3.0"
+          },
+          "1": {
+            "flip": -0.0155,
+            "win": 0.0858,
+            "hold5": -0.0073,
+            "flowx": -0.0154,
+            "oracle": 0.0437,
+            "n": 1679,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.bad.3.1"
+          },
+          "2": {
+            "flip": -0.0203,
+            "win": 0.0447,
+            "hold5": -0.0121,
+            "flowx": -0.0201,
+            "oracle": 0.0383,
+            "n": 1679,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.bad.3.2"
+          },
+          "3": {
+            "flip": -0.0218,
+            "win": 0.0351,
+            "hold5": -0.0137,
+            "flowx": -0.0219,
+            "oracle": 0.0365,
+            "n": 1679,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.bad.3.3"
+          },
+          "late": {
+            "flip": -0.023,
+            "win": 0.0226,
+            "hold5": -0.0149,
+            "flowx": -0.023,
+            "oracle": 0.0351,
+            "n": 1679,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.bad.3.late"
+          }
+        }
+      },
+      "unknown": {
+        "1": {
+          "0": {
+            "flip": 0.2361,
+            "win": 0.3628,
+            "hold5": 0.2509,
+            "flowx": 0.2376,
+            "oracle": 0.3449,
+            "n": 2164,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.unknown.1.0"
+          },
+          "1": {
+            "flip": 0.0244,
+            "win": 0.2389,
+            "hold5": 0.0389,
+            "flowx": 0.0258,
+            "oracle": 0.1139,
+            "n": 2164,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.unknown.1.1"
+          },
+          "2": {
+            "flip": 0.0004,
+            "win": 0.165,
+            "hold5": 0.0144,
+            "flowx": 0.0015,
+            "oracle": 0.0855,
+            "n": 2164,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.unknown.1.2"
+          },
+          "3": {
+            "flip": -0.0078,
+            "win": 0.1257,
+            "hold5": 0.0059,
+            "flowx": -0.0072,
+            "oracle": 0.0754,
+            "n": 2164,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.unknown.1.3"
+          },
+          "late": {
+            "flip": -0.0157,
+            "win": 0.0887,
+            "hold5": -0.0021,
+            "flowx": -0.0157,
+            "oracle": 0.0662,
+            "n": 2164,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.unknown.1.late"
+          }
+        },
+        "2": {
+          "0": {
+            "flip": 0.2162,
+            "win": 0.3618,
+            "hold5": 0.23,
+            "flowx": 0.2177,
+            "oracle": 0.3179,
+            "n": 2164,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.unknown.2.0"
+          },
+          "1": {
+            "flip": 0.023,
+            "win": 0.238,
+            "hold5": 0.0365,
+            "flowx": 0.0244,
+            "oracle": 0.1076,
+            "n": 2164,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.unknown.2.1"
+          },
+          "2": {
+            "flip": 0.0003,
+            "win": 0.1645,
+            "hold5": 0.0134,
+            "flowx": 0.0013,
+            "oracle": 0.0811,
+            "n": 2164,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.unknown.2.2"
+          },
+          "3": {
+            "flip": -0.0076,
+            "win": 0.1262,
+            "hold5": 0.0053,
+            "flowx": -0.007,
+            "oracle": 0.0715,
+            "n": 2164,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.unknown.2.3"
+          },
+          "late": {
+            "flip": -0.0152,
+            "win": 0.0887,
+            "hold5": -0.0024,
+            "flowx": -0.0152,
+            "oracle": 0.0628,
+            "n": 2164,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.unknown.2.late"
+          }
+        },
+        "3": {
+          "0": {
+            "flip": 0.1991,
+            "win": 0.3586,
+            "hold5": 0.2119,
+            "flowx": 0.2009,
+            "oracle": 0.2945,
+            "n": 2164,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.unknown.3.0"
+          },
+          "1": {
+            "flip": 0.0211,
+            "win": 0.2348,
+            "hold5": 0.0338,
+            "flowx": 0.0228,
+            "oracle": 0.1014,
+            "n": 2164,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.unknown.3.1"
+          },
+          "2": {
+            "flip": -0.0005,
+            "win": 0.164,
+            "hold5": 0.0119,
+            "flowx": 0.0005,
+            "oracle": 0.0764,
+            "n": 2164,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.unknown.3.2"
+          },
+          "3": {
+            "flip": -0.008,
+            "win": 0.1243,
+            "hold5": 0.0041,
+            "flowx": -0.0075,
+            "oracle": 0.0674,
+            "n": 2164,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.unknown.3.3"
+          },
+          "late": {
+            "flip": -0.0153,
+            "win": 0.0887,
+            "hold5": -0.0033,
+            "flowx": -0.0153,
+            "oracle": 0.0591,
+            "n": 2164,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.by_class.unknown.3.late"
+          }
+        }
+      }
+    },
+    "size_rule": {
+      "per_sol_decay_per_extra_sol": {
+        "value": -0.005,
+        "tag": "measured",
+        "n": 576,
+        "source": "study_v3.json:lane_C.by_class.good.{1,2,3}.1.flip",
+        "note": "+0.1117 / +0.1065 / +0.1011 per SOL at 1 / 2 / 3 SOL"
+      },
+      "size_sol_by_class": {
+        "value": {
+          "good": 3.0,
+          "unknown": 1.0,
+          "mid": 1.0,
+          "bad": 0.0
+        },
+        "tag": "design",
+        "note": "total SOL of profit at good position 1: 0.112 / 0.213 / 0.303 at 1 / 2 / 3 SOL (n=576); nothing above 3 SOL is measured"
+      },
+      "impact_cap": {
+        "value": "keep MATH_ENGINE_V2 s_cap(I) = vsol*(sqrt(1+I)-1), I_max 20% at grade A = 2.9 SOL on a fresh curve",
+        "tag": "math",
+        "source": "MATH_ENGINE_V2.md section 2",
+        "note": "the study does not model the followers a large fill scares off"
+      }
+    },
+    "positions_to_bid": {
+      "position_0": {
+        "policy": {
+          "value": "backrun bundle only, and only when a contiguous run is expected",
+          "tag": "design"
+        },
+        "with_run": {
+          "value": 0.576,
+          "win": 0.9836,
+          "n": 1404,
+          "tag": "measured",
+          "source": "study_v3.json:lane_C.position_decomposition.all, run.1.0.flip"
+        },
+        "without_run": {
+          "value": 0.008,
+          "win": 0.1685,
+          "n": 3210,
+          "tag": "measured",
+          "source": "study_v3.json:lane_C.position_decomposition.all, no run.1.0.flip"
+        },
+        "bid": {
+          "value": "0.30 x EV capped at 6% of size, carried as the bundle tip",
+          "tag": "design",
+          "source": "LIVE_SYSTEM_DESIGN.md section 6"
+        }
+      },
+      "position_1": {
+        "policy": {
+          "value": "the target for every ordinary lane",
+          "tag": "design"
+        },
+        "all": {
+          "value": 0.0209,
+          "win": 0.2484,
+          "n": 4614,
+          "tag": "measured",
+          "source": "study_v3.json:lane_C.by_class.all.1.1.flip"
+        },
+        "good": {
+          "value": 0.1117,
+          "win": 0.6545,
+          "n": 576,
+          "tag": "measured",
+          "source": "study_v3.json:lane_C.by_class.good.1.1.flip"
+        }
+      },
+      "position_2": {
+        "policy": {
+          "value": "good class only",
+          "tag": "measured"
+        },
+        "good": {
+          "value": 0.0545,
+          "win": 0.5035,
+          "n": 576,
+          "tag": "measured",
+          "source": "study_v3.json:lane_C.by_class.good.1.2.flip"
+        },
+        "all": {
+          "value": -0.0006,
+          "win": 0.1699,
+          "n": 4614,
+          "tag": "measured",
+          "source": "study_v3.json:lane_C.by_class.all.1.2.flip"
+        }
+      },
+      "late": {
+        "policy": {
+          "value": "abort; deadline = frame slot + 1, never + 2 for a creation",
+          "tag": "design"
+        },
+        "all": {
+          "value": -0.0173,
+          "win": 0.0841,
+          "n": 4614,
+          "tag": "measured",
+          "source": "study_v3.json:lane_C.by_class.all.1.late.flip"
+        },
+        "good": {
+          "value": -0.0044,
+          "win": 0.2257,
+          "n": 576,
+          "tag": "measured",
+          "source": "study_v3.json:lane_C.by_class.good.1.late.flip"
+        }
+      }
+    },
+    "cross_study_decomposition": {
+      "old_study_plus1": {
+        "value": 0.225,
+        "tag": "measured",
+        "n": 2802,
+        "source": "SIGNAL_STUDY_AND_EXECUTION.md section 4",
+        "note": "launches with a dev buy >= 0.3 SOL, T1 = flip, 1 SOL"
+      },
+      "reproduced_at_position_0": {
+        "value": 0.2128,
+        "win": 0.6078,
+        "n": 2708,
+        "tag": "measured",
+        "source": "study_v3.json:lane_C.position_decomposition.dev buy >= 0.3.1.0.flip"
+      },
+      "residual_explained": {
+        "value": 0.011,
+        "tag": "measured",
+        "source": "study_v3.json:readings (C.8)",
+        "note": "constant-product pricing fix at position 0, plus the dropped broken and trade-less launches"
+      },
+      "cost_of_the_run_all": {
+        "value": -0.16,
+        "tag": "measured",
+        "n": 4614,
+        "source": "study_v3.json:lane_C.position_decomposition.all.1.{0,1}.flip"
+      },
+      "cost_of_the_run_dev03": {
+        "value": -0.184,
+        "tag": "measured",
+        "n": 2708,
+        "source": "study_v3.json:lane_C.position_decomposition.dev buy >= 0.3.1.{0,1}.flip"
+      },
+      "cost_of_the_run_good": {
+        "value": -0.255,
+        "tag": "measured",
+        "n": 576,
+        "source": "study_v3.json:lane_C.position_decomposition.good.1.{0,1}.flip"
+      },
+      "position_1_is_a_mixture": {
+        "value": "on the 70% of lane C rows the detector flags nothing, position 1 IS position 0; only position 0 is a single comparable depth across the two studies",
+        "tag": "measured",
+        "source": "study_v3.json:lane_C.position_layout.all.share_last_aff_0"
+      }
+    },
+    "side_wallet_layout": {
+      "share_of_launches_with_run": {
+        "value": 0.3043,
+        "tag": "measured",
+        "n": 4614,
+        "source": "rows_v3.jsonl.gz (last_aff > 0); study_v3.json:lane_C.position_layout.all.share_last_aff_0 = 0.6957"
+      },
+      "share_good_class": {
+        "value": 0.6701,
+        "tag": "measured",
+        "n": 576,
+        "source": "rows_v3.jsonl.gz; study_v3.json:lane_C.position_layout.good.share_last_aff_0 = 0.3299"
+      },
+      "share_dev03": {
+        "value": 0.4874,
+        "tag": "measured",
+        "n": 2708,
+        "source": "rows_v3.jsonl.gz; study_v3.json:lane_C.position_layout.dev buy >= 0.3.share_last_aff_0 = 0.5126"
+      },
+      "side_n_when_run": {
+        "value": {
+          "p50": 3,
+          "mean": 3.036,
+          "p90": 5
+        },
+        "tag": "measured",
+        "n": 1404,
+        "source": "rows_v3.jsonl.gz:side_n"
+      },
+      "side_sol_when_run": {
+        "value": {
+          "p50": 4.283,
+          "mean": 6.426,
+          "p90": 10.9
+        },
+        "tag": "measured",
+        "n": 1404,
+        "source": "rows_v3.jsonl.gz:side_sol"
+      },
+      "side_n_good_with_run": {
+        "value": {
+          "p50": 3,
+          "mean": 3.233,
+          "p90": 5
+        },
+        "tag": "measured",
+        "n": 386,
+        "source": "rows_v3.jsonl.gz"
+      },
+      "side_sol_good_with_run": {
+        "value": {
+          "p50": 4.5,
+          "mean": 5.332,
+          "p90": 11.407
+        },
+        "tag": "measured",
+        "n": 386,
+        "source": "rows_v3.jsonl.gz"
+      },
+      "share_same_transaction_as_lead": {
+        "value": 0.0057,
+        "tag": "measured",
+        "n": 1404,
+        "source": "rows_v3.jsonl.gz:side_same_tx"
+      },
+      "share_fully_contiguous": {
+        "value": 0.9893,
+        "tag": "measured",
+        "n": 1404,
+        "source": "rows_v3.jsonl.gz:side_contiguous == side_n"
+      },
+      "share_with_a_gap": {
+        "value": 0.0107,
+        "tag": "measured",
+        "n": 1404,
+        "source": "rows_v3.jsonl.gz:side_contiguous < side_n"
+      },
+      "first_buy_behind_lead_txi_delta": {
+        "value": {
+          "same_transaction": 8,
+          "+1": 1390,
+          "+2": 11,
+          ">=+3": 790,
+          "no_buy_behind_lead": 2415
+        },
+        "tag": "measured",
+        "n": 4614,
+        "source": "rows_v3.jsonl.gz:after_buys0[0][0]"
+      },
+      "detector_rule_counts_buys": {
+        "value": {
+          "run": 4240,
+          "route": 2233,
+          "balance": 383,
+          "payer": 20,
+          "sell_hindsight_only": 1038
+        },
+        "tag": "measured",
+        "n": 4614,
+        "source": "rows_v3.jsonl.gz:rules"
+      },
+      "detector_rule_counts_launches": {
+        "value": {
+          "run": 1398,
+          "route": 825,
+          "balance": 165,
+          "payer": 12,
+          "sell_hindsight_only": 513
+        },
+        "tag": "measured",
+        "n": 4614,
+        "source": "rows_v3.jsonl.gz:rules"
+      }
+    },
+    "timing_rule": {
+      "definition": {
+        "value": "txi_frac = the lead transaction index over the highest transaction index of any record in that slot in the dataset",
+        "tag": "measured",
+        "source": "study_v3.json:definitions.txi_frac"
+      },
+      "rule": {
+        "value": "do not filter on txi_frac; switch the exit on it. At txi_frac >= 0.75 the fill-slot flow is structurally gone, so run the fixed hold and never the no-flow exit; below 0.5 arm the quick chunk.",
+        "tag": "design"
+      },
+      "table": {
+        "all": {
+          "<0.25": {
+            "n": 1103,
+            "flip_pos1": 0.0247,
+            "hold5_pos1": 0.0411,
+            "G_ge1_behind_pos1": 0.1813,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.timing.all.<0.25"
+          },
+          "0.25-0.5": {
+            "n": 859,
+            "flip_pos1": 0.0137,
+            "hold5_pos1": 0.0246,
+            "G_ge1_behind_pos1": 0.1607,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.timing.all.0.25-0.5"
+          },
+          "0.5-0.75": {
+            "n": 1066,
+            "flip_pos1": 0.0278,
+            "hold5_pos1": 0.0373,
+            "G_ge1_behind_pos1": 0.1726,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.timing.all.0.5-0.75"
+          },
+          ">=0.75": {
+            "n": 1586,
+            "flip_pos1": 0.0175,
+            "hold5_pos1": 0.0328,
+            "G_ge1_behind_pos1": 0.0832,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.timing.all.>=0.75"
+          }
+        },
+        "good": {
+          "<0.25": {
+            "n": 140,
+            "flip_pos1": 0.1194,
+            "hold5_pos1": 0.1785,
+            "G_ge1_behind_pos1": 0.5071,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.timing.good.<0.25"
+          },
+          "0.25-0.5": {
+            "n": 109,
+            "flip_pos1": 0.0871,
+            "hold5_pos1": 0.083,
+            "G_ge1_behind_pos1": 0.5046,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.timing.good.0.25-0.5"
+          },
+          "0.5-0.75": {
+            "n": 138,
+            "flip_pos1": 0.1536,
+            "hold5_pos1": 0.1625,
+            "G_ge1_behind_pos1": 0.5652,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.timing.good.0.5-0.75"
+          },
+          ">=0.75": {
+            "n": 189,
+            "flip_pos1": 0.0896,
+            "hold5_pos1": 0.1334,
+            "G_ge1_behind_pos1": 0.2381,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.timing.good.>=0.75"
+          }
+        },
+        "unknown": {
+          "<0.25": {
+            "n": 518,
+            "flip_pos1": 0.0283,
+            "hold5_pos1": 0.0387,
+            "G_ge1_behind_pos1": 0.1834,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.timing.unknown.<0.25"
+          },
+          "0.25-0.5": {
+            "n": 390,
+            "flip_pos1": 0.0176,
+            "hold5_pos1": 0.0297,
+            "G_ge1_behind_pos1": 0.1462,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.timing.unknown.0.25-0.5"
+          },
+          "0.5-0.75": {
+            "n": 479,
+            "flip_pos1": 0.026,
+            "hold5_pos1": 0.0478,
+            "G_ge1_behind_pos1": 0.142,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.timing.unknown.0.5-0.75"
+          },
+          ">=0.75": {
+            "n": 777,
+            "flip_pos1": 0.0243,
+            "hold5_pos1": 0.0381,
+            "G_ge1_behind_pos1": 0.0837,
+            "tag": "measured",
+            "source": "study_v3.json:lane_C.timing.unknown.>=0.75"
+          }
+        }
+      }
+    },
+    "per_creator_inputs": {
+      "side_wallets_p50": {
+        "value": {
+          "good": 3.0,
+          "mid": 2.0,
+          "bad": 0.0,
+          "unknown": 0.0,
+          "all": 0.0
+        },
+        "tag": "measured",
+        "source": "study_v3.json:lane_C.class_features.<class>.side_n_p50"
+      },
+      "side_sol_p50_when_run": {
+        "value": {
+          "good": 4.5,
+          "all": 4.283
+        },
+        "tag": "measured",
+        "source": "rows_v3.jsonl.gz:side_sol"
+      },
+      "rug_share_within_30": {
+        "value": {
+          "good": 0.7569,
+          "mid": 0.6974,
+          "bad": 0.3979,
+          "unknown": 0.2981,
+          "all": 0.4085
+        },
+        "tag": "measured",
+        "source": "study_v3.json:lane_C.class_features.<class>.rug_30"
+      },
+      "rug_slot_percentiles": {
+        "value": {
+          "good": {
+            "p10": 2,
+            "p50": 6,
+            "p90": 15
+          },
+          "mid": {
+            "p10": 2,
+            "p50": 6,
+            "p90": 15
+          },
+          "bad": {
+            "p10": 2,
+            "p50": 8,
+            "p90": 20
+          },
+          "unknown": {
+            "p10": 2,
+            "p50": 8,
+            "p90": 22
+          },
+          "all": {
+            "p10": 2,
+            "p50": 8,
+            "p90": 20
+          }
+        },
+        "tag": "measured",
+        "source": "rows_v3.jsonl.gz:rug_slot"
+      },
+      "hard_deadline_slots": {
+        "value": "rug_slot_p50 - 1 of the creator (good: 5, all: 7); a pending creator sell >= 0.5 SOL overrides everything",
+        "tag": "design",
+        "source": "LIVE_SYSTEM_DESIGN.md section 7 precedence 1"
+      },
+      "dev_buy_p50": {
+        "value": {
+          "good": 3.0,
+          "mid": 3.0,
+          "bad": 0.594,
+          "unknown": 0.494,
+          "all": 0.988
+        },
+        "tag": "measured",
+        "source": "study_v3.json:lane_C.class_features.<class>.dev_buy_p50"
+      },
+      "per_creator_persistence": {
+        "value": "not detectable: 35 of 190 creators with n >= 5 clear +0.05 at position 1 against a label-permutation null of 33.3 [26-41]; 62 of 346 at n >= 3 against 62.5 [52-72]; under each creator best exit only 92 of 190 are positive against a null of 143.5 [134-153]",
+        "tag": "measured",
+        "source": "study_v3.json:creator_label_null; exit_variants.json:per_creator_null",
+        "note": "trade the class, never a hand-picked wallet list"
+      }
+    },
+    "G_behind_the_fill": {
+      "all": {
+        "0": {
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 1.83,
+          "share_ge05": 0.1866,
+          "share_ge1": 0.1426,
+          "n": 4614
+        },
+        "1": {
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 1.8,
+          "share_ge05": 0.1853,
+          "share_ge1": 0.1417,
+          "n": 4614
+        },
+        "2": {
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 0.546,
+          "share_ge05": 0.1045,
+          "share_ge1": 0.0724,
+          "n": 4614
+        },
+        "3": {
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 0.0,
+          "share_ge05": 0.0572,
+          "share_ge1": 0.0371,
+          "n": 4614
+        },
+        "late": {
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 0.0,
+          "share_ge05": 0.0,
+          "share_ge1": 0.0,
+          "n": 4614
+        }
+      },
+      "good": {
+        "0": {
+          "p10": 0.0,
+          "p50": 0.635,
+          "p90": 5.75,
+          "share_ge05": 0.5191,
+          "share_ge1": 0.434,
+          "n": 576
+        },
+        "1": {
+          "p10": 0.0,
+          "p50": 0.626,
+          "p90": 5.75,
+          "share_ge05": 0.5156,
+          "share_ge1": 0.4323,
+          "n": 576
+        },
+        "2": {
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 3.307,
+          "share_ge05": 0.3403,
+          "share_ge1": 0.2448,
+          "n": 576
+        },
+        "3": {
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 1.543,
+          "share_ge05": 0.1962,
+          "share_ge1": 0.1319,
+          "n": 576
+        },
+        "late": {
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 0.0,
+          "share_ge05": 0.0,
+          "share_ge1": 0.0,
+          "n": 576
+        }
+      },
+      "bad": {
+        "0": {
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 0.293,
+          "share_ge05": 0.0637,
+          "share_ge1": 0.0375,
+          "n": 1679
+        },
+        "1": {
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 0.284,
+          "share_ge05": 0.0637,
+          "share_ge1": 0.0375,
+          "n": 1679
+        },
+        "2": {
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 0.0,
+          "share_ge05": 0.0268,
+          "share_ge1": 0.0167,
+          "n": 1679
+        },
+        "3": {
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 0.0,
+          "share_ge05": 0.0131,
+          "share_ge1": 0.0077,
+          "n": 1679
+        },
+        "late": {
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 0.0,
+          "share_ge05": 0.0,
+          "share_ge1": 0.0,
+          "n": 1679
+        }
+      },
+      "unknown": {
+        "0": {
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 1.677,
+          "share_ge05": 0.171,
+          "share_ge1": 0.1331,
+          "n": 2164
+        },
+        "1": {
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 1.643,
+          "share_ge05": 0.1696,
+          "share_ge1": 0.1317,
+          "n": 2164
+        },
+        "2": {
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 0.448,
+          "share_ge05": 0.0947,
+          "share_ge1": 0.0642,
+          "n": 2164
+        },
+        "3": {
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 0.0,
+          "share_ge05": 0.0499,
+          "share_ge1": 0.0319,
+          "n": 2164
+        },
+        "late": {
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 0.0,
+          "share_ge05": 0.0,
+          "share_ge1": 0.0,
+          "n": 2164
+        }
+      },
+      "source": "study_v3.json:lane_C.G_fill",
+      "tag": "measured"
+    }
+  },
+  "lane_W": {
+    "trigger": {
+      "value": "every buy >= 1 SOL by a wallet that is not the mint creator, on a curve with <= 60 SOL real before the trade, non-mayhem, non-broken mint",
+      "tag": "measured",
+      "source": "study_v3.json:definitions.lane_W_trigger"
+    },
+    "age_dimension": {
+      "definition": {
+        "value": "age = trigger slot - create slot; buckets 0 / 1-300 / >300 / unknown (created before the window). age >= 1 (\"ge1\") = every bucket except 0.",
+        "tag": "measured",
+        "source": "study_v3.json:definitions.lane_W_age"
+      },
+      "age_0_is_lane_C": {
+        "rule": {
+          "value": "never score an age-0 trigger as a wallet trigger: it is one of the create slot side wallets",
+          "tag": "measured"
+        },
+        "flip": {
+          "value": 0.0255,
+          "win": 0.4743,
+          "n": 1729,
+          "se": 0.0028,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_W.ge2.age0_all.s1_p1.flip"
+        },
+        "hold5": {
+          "value": 0.0349,
+          "win": 0.491,
+          "n": 1729,
+          "se": 0.006,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_W.ge2.age0_all.s1_p1.hold5"
+        }
+      },
+      "by_age": {
+        "quiet": {
+          "all": {
+            "all": {
+              "flip": 0.0345,
+              "win": 0.366,
+              "n": 1757,
+              "source": "study_v3.json:lane_W.main.quiet.ge2.all.all.1.1.flip",
+              "tag": "measured"
+            },
+            "ge1": {
+              "flip": 0.0359,
+              "win": 0.3423,
+              "n": 1262,
+              "source": "study_v3.json:lane_W.main.quiet.ge2.all.ge1.1.1.flip",
+              "tag": "measured"
+            },
+            "0": {
+              "flip": 0.0308,
+              "win": 0.4263,
+              "n": 495,
+              "source": "study_v3.json:lane_W.main.quiet.ge2.all.0.1.1.flip",
+              "tag": "measured"
+            },
+            "1-300": {
+              "flip": 0.0893,
+              "win": 0.4796,
+              "n": 367,
+              "source": "study_v3.json:lane_W.main.quiet.ge2.all.1-300.1.1.flip",
+              "tag": "measured"
+            },
+            ">300": {
+              "flip": 0.022,
+              "win": 0.2985,
+              "n": 459,
+              "source": "study_v3.json:lane_W.main.quiet.ge2.all.>300.1.1.flip",
+              "tag": "measured"
+            },
+            "unknown": {
+              "flip": 0.0057,
+              "win": 0.2729,
+              "n": 436,
+              "source": "study_v3.json:lane_W.main.quiet.ge2.all.unknown.1.1.flip",
+              "tag": "measured"
+            }
+          },
+          "hot": {
+            "all": {
+              "flip": 0.0754,
+              "win": 0.4572,
+              "n": 304,
+              "source": "study_v3.json:lane_W.main.quiet.ge2.hot.all.1.1.flip",
+              "tag": "measured"
+            },
+            "ge1": {
+              "flip": 0.162,
+              "win": 0.6833,
+              "n": 120,
+              "source": "study_v3.json:lane_W.main.quiet.ge2.hot.ge1.1.1.flip",
+              "tag": "measured"
+            },
+            "0": {
+              "flip": 0.0189,
+              "win": 0.3098,
+              "n": 184,
+              "source": "study_v3.json:lane_W.main.quiet.ge2.hot.0.1.1.flip",
+              "tag": "measured"
+            },
+            "1-300": {
+              "flip": 0.2018,
+              "win": 0.7121,
+              "n": 66,
+              "source": "study_v3.json:lane_W.main.quiet.ge2.hot.1-300.1.1.flip",
+              "tag": "measured"
+            },
+            ">300": {
+              "flip": 0.1323,
+              "win": 0.6774,
+              "n": 31,
+              "source": "study_v3.json:lane_W.main.quiet.ge2.hot.>300.1.1.flip",
+              "tag": "measured"
+            },
+            "unknown": {
+              "flip": 0.0877,
+              "win": 0.6087,
+              "n": 23,
+              "source": "study_v3.json:lane_W.main.quiet.ge2.hot.unknown.1.1.flip",
+              "tag": "measured"
+            }
+          },
+          "not_hot": {
+            "all": {
+              "flip": 0.0259,
+              "win": 0.3469,
+              "n": 1453,
+              "source": "study_v3.json:lane_W.main.quiet.ge2.not_hot.all.1.1.flip",
+              "tag": "measured"
+            },
+            "ge1": {
+              "flip": 0.0227,
+              "win": 0.3065,
+              "n": 1142,
+              "source": "study_v3.json:lane_W.main.quiet.ge2.not_hot.ge1.1.1.flip",
+              "tag": "measured"
+            },
+            "0": {
+              "flip": 0.0378,
+              "win": 0.4952,
+              "n": 311,
+              "source": "study_v3.json:lane_W.main.quiet.ge2.not_hot.0.1.1.flip",
+              "tag": "measured"
+            },
+            "1-300": {
+              "flip": 0.0646,
+              "win": 0.4286,
+              "n": 301,
+              "source": "study_v3.json:lane_W.main.quiet.ge2.not_hot.1-300.1.1.flip",
+              "tag": "measured"
+            },
+            ">300": {
+              "flip": 0.014,
+              "win": 0.271,
+              "n": 428,
+              "source": "study_v3.json:lane_W.main.quiet.ge2.not_hot.>300.1.1.flip",
+              "tag": "measured"
+            },
+            "unknown": {
+              "flip": 0.0011,
+              "win": 0.2542,
+              "n": 413,
+              "source": "study_v3.json:lane_W.main.quiet.ge2.not_hot.unknown.1.1.flip",
+              "tag": "measured"
+            }
+          }
+        },
+        "active": {
+          "all": {
+            "all": {
+              "flip": 0.0473,
+              "win": 0.4529,
+              "n": 4522,
+              "source": "study_v3.json:lane_W.main.active.ge2.all.all.1.1.flip",
+              "tag": "measured"
+            },
+            "ge1": {
+              "flip": 0.0563,
+              "win": 0.4377,
+              "n": 3288,
+              "source": "study_v3.json:lane_W.main.active.ge2.all.ge1.1.1.flip",
+              "tag": "measured"
+            },
+            "0": {
+              "flip": 0.0233,
+              "win": 0.4935,
+              "n": 1234,
+              "source": "study_v3.json:lane_W.main.active.ge2.all.0.1.1.flip",
+              "tag": "measured"
+            },
+            "1-300": {
+              "flip": 0.0598,
+              "win": 0.4816,
+              "n": 2170,
+              "source": "study_v3.json:lane_W.main.active.ge2.all.1-300.1.1.flip",
+              "tag": "measured"
+            },
+            ">300": {
+              "flip": 0.0532,
+              "win": 0.3366,
+              "n": 814,
+              "source": "study_v3.json:lane_W.main.active.ge2.all.>300.1.1.flip",
+              "tag": "measured"
+            },
+            "unknown": {
+              "flip": 0.0394,
+              "win": 0.3947,
+              "n": 304,
+              "source": "study_v3.json:lane_W.main.active.ge2.all.unknown.1.1.flip",
+              "tag": "measured"
+            }
+          },
+          "hot": {
+            "all": {
+              "flip": 0.083,
+              "win": 0.5961,
+              "n": 812,
+              "source": "study_v3.json:lane_W.main.active.ge2.hot.all.1.1.flip",
+              "tag": "measured"
+            },
+            "ge1": {
+              "flip": 0.1143,
+              "win": 0.6174,
+              "n": 494,
+              "source": "study_v3.json:lane_W.main.active.ge2.hot.ge1.1.1.flip",
+              "tag": "measured"
+            },
+            "0": {
+              "flip": 0.0344,
+              "win": 0.5629,
+              "n": 318,
+              "source": "study_v3.json:lane_W.main.active.ge2.hot.0.1.1.flip",
+              "tag": "measured"
+            },
+            "1-300": {
+              "flip": 0.1188,
+              "win": 0.6416,
+              "n": 385,
+              "source": "study_v3.json:lane_W.main.active.ge2.hot.1-300.1.1.flip",
+              "tag": "measured"
+            },
+            ">300": {
+              "flip": 0.1008,
+              "win": 0.5128,
+              "n": 78,
+              "source": "study_v3.json:lane_W.main.active.ge2.hot.>300.1.1.flip",
+              "tag": "measured"
+            },
+            "unknown": {
+              "flip": 0.0935,
+              "win": 0.5806,
+              "n": 31,
+              "source": "study_v3.json:lane_W.main.active.ge2.hot.unknown.1.1.flip",
+              "tag": "measured"
+            }
+          },
+          "not_hot": {
+            "all": {
+              "flip": 0.0395,
+              "win": 0.4216,
+              "n": 3710,
+              "source": "study_v3.json:lane_W.main.active.ge2.not_hot.all.1.1.flip",
+              "tag": "measured"
+            },
+            "ge1": {
+              "flip": 0.046,
+              "win": 0.4059,
+              "n": 2794,
+              "source": "study_v3.json:lane_W.main.active.ge2.not_hot.ge1.1.1.flip",
+              "tag": "measured"
+            },
+            "0": {
+              "flip": 0.0195,
+              "win": 0.4694,
+              "n": 916,
+              "source": "study_v3.json:lane_W.main.active.ge2.not_hot.0.1.1.flip",
+              "tag": "measured"
+            },
+            "1-300": {
+              "flip": 0.0471,
+              "win": 0.4471,
+              "n": 1785,
+              "source": "study_v3.json:lane_W.main.active.ge2.not_hot.1-300.1.1.flip",
+              "tag": "measured"
+            },
+            ">300": {
+              "flip": 0.0482,
+              "win": 0.3179,
+              "n": 736,
+              "source": "study_v3.json:lane_W.main.active.ge2.not_hot.>300.1.1.flip",
+              "tag": "measured"
+            },
+            "unknown": {
+              "flip": 0.0332,
+              "win": 0.3736,
+              "n": 273,
+              "source": "study_v3.json:lane_W.main.active.ge2.not_hot.unknown.1.1.flip",
+              "tag": "measured"
+            }
+          }
+        }
+      },
+      "best_band": {
+        "value": "1-300 slots",
+        "tag": "measured",
+        "note": "quiet >= 2 SOL: 1-300 +0.089 (n=367) against >300 +0.022 (n=459) and unknown +0.006 (n=436)"
+      }
+    },
+    "context": {
+      "quiet_definition": {
+        "value": "pre_uniq_same + pre_uniq_prev == 0: no other non-creator wallet traded the mint in the trigger slot before the trigger or in the previous slot",
+        "tag": "measured",
+        "source": "study_v3.json:definitions.quiet"
+      },
+      "quiet_vs_active_all": {
+        "quiet": {
+          "value": 0.0359,
+          "win": 0.3423,
+          "n": 1262,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.main.quiet.ge2.all.ge1.1.1.flip"
+        },
+        "active": {
+          "value": 0.0563,
+          "win": 0.4377,
+          "n": 3288,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.main.active.ge2.all.ge1.1.1.flip"
+        }
+      },
+      "quiet_vs_active_hot": {
+        "quiet": {
+          "value": 0.162,
+          "win": 0.6833,
+          "n": 120,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.main.quiet.ge2.hot.ge1.1.1.flip"
+        },
+        "active": {
+          "value": 0.1143,
+          "win": 0.6174,
+          "n": 494,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.main.active.ge2.hot.ge1.1.1.flip"
+        }
+      },
+      "verdict": {
+        "value": "the hot flag is the lane selector, not quiet-versus-active: at the all-wallet cut active leads by +0.020, at the hot cut quiet leads by +0.048 +/- 0.038 which is not separated at n = 120",
+        "tag": "measured"
+      },
+      "active_sub_buckets": {
+        "1-2": {
+          "flip": 0.0489,
+          "win": 0.4093,
+          "n": 1439,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.active_sub.1-2.ge2.all.ge1"
+        },
+        "3-5": {
+          "flip": 0.0639,
+          "win": 0.4416,
+          "n": 1001,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.active_sub.3-5.ge2.all.ge1"
+        },
+        "6+": {
+          "flip": 0.06,
+          "win": 0.4811,
+          "n": 848,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.active_sub.6+.ge2.all.ge1"
+        }
+      },
+      "alternative_quiet_definitions": {
+        "main_same_prev": {
+          "flip": 0.0359,
+          "n": 1262,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.alt_quiet.main_same_prev.quiet.ge2.all.ge1"
+        },
+        "pre_uniq_5==0": {
+          "flip": 0.0506,
+          "n": 660,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.alt_quiet.pre_uniq_5==0.quiet.ge2.all.ge1"
+        },
+        "pre_uniq_20==0": {
+          "flip": 0.0836,
+          "n": 339,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.alt_quiet.pre_uniq_20==0.quiet.ge2.all.ge1"
+        },
+        "gap>=20": {
+          "flip": 0.0769,
+          "n": 310,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.alt_quiet.gap>=20.quiet.ge2.all.ge1"
+        },
+        "gap>=100": {
+          "flip": 0.1022,
+          "n": 144,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.alt_quiet.gap>=100.quiet.ge2.all.ge1"
+        }
+      }
+    },
+    "size_thresholds": {
+      "score_threshold_sol": {
+        "value": 2.0,
+        "tag": "measured",
+        "source": "study_v3.json:lane_W.main",
+        "note": "1-2 SOL triggers are +0.020 (active, n=12758) and +0.018 (quiet, n=4920) at position 1, inside a fee"
+      },
+      "size_up_threshold_sol": {
+        "value": 3.0,
+        "tag": "measured",
+        "source": "study_v3.json:lane_W.main.<qa>.3-5.all.ge1.1.1.flip",
+        "note": "3-5 SOL bucket: active +0.129 / 51% (n=1034), quiet +0.097 / 32% (n=285)"
+      },
+      "by_size_bucket": {
+        "quiet": {
+          "1-2": {
+            "flip": 0.0178,
+            "win": 0.3616,
+            "n": 4920,
+            "tag": "measured",
+            "source": "study_v3.json:lane_W.main.quiet.1-2.all.ge1.1.1.flip"
+          },
+          "2-3": {
+            "flip": 0.0168,
+            "win": 0.3508,
+            "n": 915,
+            "tag": "measured",
+            "source": "study_v3.json:lane_W.main.quiet.2-3.all.ge1.1.1.flip"
+          },
+          "3-5": {
+            "flip": 0.0967,
+            "win": 0.3228,
+            "n": 285,
+            "tag": "measured",
+            "source": "study_v3.json:lane_W.main.quiet.3-5.all.ge1.1.1.flip"
+          },
+          ">=5": {
+            "flip": 0.0394,
+            "win": 0.3065,
+            "n": 62,
+            "tag": "measured",
+            "source": "study_v3.json:lane_W.main.quiet.>=5.all.ge1.1.1.flip"
+          }
+        },
+        "active": {
+          "1-2": {
+            "flip": 0.0199,
+            "win": 0.4333,
+            "n": 12758,
+            "tag": "measured",
+            "source": "study_v3.json:lane_W.main.active.1-2.all.ge1.1.1.flip"
+          },
+          "2-3": {
+            "flip": 0.0232,
+            "win": 0.4028,
+            "n": 2093,
+            "tag": "measured",
+            "source": "study_v3.json:lane_W.main.active.2-3.all.ge1.1.1.flip"
+          },
+          "3-5": {
+            "flip": 0.1285,
+            "win": 0.5135,
+            "n": 1034,
+            "tag": "measured",
+            "source": "study_v3.json:lane_W.main.active.3-5.all.ge1.1.1.flip"
+          },
+          ">=5": {
+            "flip": 0.0223,
+            "win": 0.4037,
+            "n": 161,
+            "tag": "measured",
+            "source": "study_v3.json:lane_W.main.active.>=5.all.ge1.1.1.flip"
+          }
+        }
+      },
+      "copy_size_sol": {
+        "value": {
+          "hot": 3.0,
+          "cold": 1.0
+        },
+        "tag": "design",
+        "note": "per-SOL decay -0.004 per extra SOL on active x hot >= 2 SOL: +0.1143 / +0.1104 / +0.1060 at 1 / 2 / 3 SOL, n = 494"
+      }
+    },
+    "hot_flag": {
+      "definition": {
+        "value": ">= 2 prior triggers of the 0.5 SOL pool with slot + 5 < s, median all-wallet F5 >= 1 SOL, px5 >= 1.10 in at least 50%",
+        "tag": "measured",
+        "source": "study_v3.json:definitions.hot"
+      },
+      "hot_vs_cold_ge2": {
+        "quiet_hot": {
+          "value": 0.162,
+          "win": 0.6833,
+          "n": 120,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.main.quiet.ge2.hot.ge1.1.1.flip"
+        },
+        "quiet_cold": {
+          "value": 0.0227,
+          "win": 0.3065,
+          "n": 1142,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.main.quiet.ge2.not_hot.ge1.1.1.flip"
+        },
+        "active_hot": {
+          "value": 0.1143,
+          "win": 0.6174,
+          "n": 494,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.main.active.ge2.hot.ge1.1.1.flip"
+        },
+        "active_cold": {
+          "value": 0.046,
+          "win": 0.4059,
+          "n": 2794,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.main.active.ge2.not_hot.ge1.1.1.flip"
+        },
+        "quiet_hot_minus_quiet_cold": {
+          "value": 0.1393,
+          "se": 0.0357,
+          "z": 3.9,
+          "n": 1262,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.main.quiet.ge2.{hot,not_hot}.ge1.1.1.flip; SE recomputed from rows_v3.jsonl.gz",
+          "note": "the quiet hot-vs-cold contrast. NOT +0.116, which is quiet-hot minus ACTIVE-cold, a cross-cell comparison"
+        },
+        "active_hot_minus_active_cold": {
+          "value": 0.0683,
+          "se": 0.0154,
+          "z": 4.42,
+          "n": 3288,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.main.active.ge2.{hot,not_hot}.ge1.1.1.flip; SE recomputed from rows_v3.jsonl.gz"
+        }
+      },
+      "hot_vs_cold_ge3": {
+        "active_hot": {
+          "value": 0.1705,
+          "win": 0.6772,
+          "n": 189,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.main.active.ge3.hot.ge1.1.1.flip"
+        },
+        "active_cold": {
+          "value": 0.1036,
+          "win": 0.4652,
+          "n": 1006,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.main.active.ge3.not_hot.ge1.1.1.flip"
+        }
+      }
+    },
+    "same_slot_requirement": {
+      "rule": {
+        "value": "land in the trigger slot behind the trigger or do not trade",
+        "tag": "measured"
+      },
+      "G_share_ge1": {
+        "quiet": {
+          "0": {
+            "share_ge1": 0.2369,
+            "p90": 3.223,
+            "n": 1262,
+            "tag": "measured",
+            "source": "study_v3.json:lane_W.G_fill.quiet.ge2.all.ge1.0"
+          },
+          "1": {
+            "share_ge1": 0.2338,
+            "p90": 3.173,
+            "n": 1262,
+            "tag": "measured",
+            "source": "study_v3.json:lane_W.G_fill.quiet.ge2.all.ge1.1"
+          },
+          "2": {
+            "share_ge1": 0.1117,
+            "p90": 1.211,
+            "n": 1262,
+            "tag": "measured",
+            "source": "study_v3.json:lane_W.G_fill.quiet.ge2.all.ge1.2"
+          },
+          "late": {
+            "share_ge1": 0.0,
+            "p90": 0.0,
+            "n": 1262,
+            "tag": "measured",
+            "source": "study_v3.json:lane_W.G_fill.quiet.ge2.all.ge1.late"
+          }
+        },
+        "active": {
+          "0": {
+            "share_ge1": 0.3558,
+            "p90": 5.331,
+            "n": 3288,
+            "tag": "measured",
+            "source": "study_v3.json:lane_W.G_fill.active.ge2.all.ge1.0"
+          },
+          "1": {
+            "share_ge1": 0.3504,
+            "p90": 5.152,
+            "n": 3288,
+            "tag": "measured",
+            "source": "study_v3.json:lane_W.G_fill.active.ge2.all.ge1.1"
+          },
+          "2": {
+            "share_ge1": 0.2175,
+            "p90": 3.15,
+            "n": 3288,
+            "tag": "measured",
+            "source": "study_v3.json:lane_W.G_fill.active.ge2.all.ge1.2"
+          },
+          "late": {
+            "share_ge1": 0.0,
+            "p90": 0.0,
+            "n": 3288,
+            "tag": "measured",
+            "source": "study_v3.json:lane_W.G_fill.active.ge2.all.ge1.late"
+          }
+        }
+      },
+      "late_fill": {
+        "active_ge2": {
+          "value": -0.0122,
+          "win": 0.2284,
+          "n": 3288,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.main.active.ge2.all.ge1.1.late.flip"
+        },
+        "active_hot_ge2": {
+          "value": -0.0179,
+          "win": 0.2368,
+          "n": 494,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.main.active.ge2.hot.ge1.1.late.flip"
+        },
+        "quiet_hot_ge2": {
+          "value": 0.0027,
+          "win": 0.275,
+          "n": 120,
+          "tag": "measured",
+          "source": "study_v3.json:lane_W.main.quiet.ge2.hot.ge1.1.late.flip"
+        }
+      }
+    },
+    "late_in_block": {
+      "rule": {
+        "value": "a late trigger (txi_frac >= 0.75) is a hold, not a flow trade: arm the fixed horizon, disable the quick chunk and the no-flow exit",
+        "tag": "design"
+      },
+      "table": {
+        "quiet": {
+          "all": {
+            "<0.25": {
+              "flip": 0.0431,
+              "n": 325,
+              "tag": "measured",
+              "source": "study_v3.json:lane_W.timing.quiet.all.<0.25.ge1"
+            },
+            "0.25-0.5": {
+              "flip": 0.0264,
+              "n": 270,
+              "tag": "measured",
+              "source": "study_v3.json:lane_W.timing.quiet.all.0.25-0.5.ge1"
+            },
+            "0.5-0.75": {
+              "flip": 0.0376,
+              "n": 292,
+              "tag": "measured",
+              "source": "study_v3.json:lane_W.timing.quiet.all.0.5-0.75.ge1"
+            },
+            ">=0.75": {
+              "flip": 0.0353,
+              "n": 375,
+              "tag": "measured",
+              "source": "study_v3.json:lane_W.timing.quiet.all.>=0.75.ge1"
+            }
+          },
+          "hot": {
+            "<0.25": {
+              "flip": 0.1927,
+              "n": 35,
+              "tag": "measured",
+              "source": "study_v3.json:lane_W.timing.quiet.hot.<0.25.ge1"
+            },
+            "0.25-0.5": {
+              "flip": 0.1242,
+              "n": 28,
+              "tag": "measured",
+              "source": "study_v3.json:lane_W.timing.quiet.hot.0.25-0.5.ge1"
+            },
+            "0.5-0.75": {
+              "flip": 0.1093,
+              "n": 29,
+              "tag": "measured",
+              "source": "study_v3.json:lane_W.timing.quiet.hot.0.5-0.75.ge1"
+            },
+            ">=0.75": {
+              "flip": 0.2159,
+              "n": 28,
+              "tag": "measured",
+              "source": "study_v3.json:lane_W.timing.quiet.hot.>=0.75.ge1"
+            }
+          }
+        },
+        "active": {
+          "all": {
+            "<0.25": {
+              "flip": 0.0695,
+              "n": 838,
+              "tag": "measured",
+              "source": "study_v3.json:lane_W.timing.active.all.<0.25.ge1"
+            },
+            "0.25-0.5": {
+              "flip": 0.0384,
+              "n": 644,
+              "tag": "measured",
+              "source": "study_v3.json:lane_W.timing.active.all.0.25-0.5.ge1"
+            },
+            "0.5-0.75": {
+              "flip": 0.0393,
+              "n": 684,
+              "tag": "measured",
+              "source": "study_v3.json:lane_W.timing.active.all.0.5-0.75.ge1"
+            },
+            ">=0.75": {
+              "flip": 0.0671,
+              "n": 1122,
+              "tag": "measured",
+              "source": "study_v3.json:lane_W.timing.active.all.>=0.75.ge1"
+            }
+          },
+          "hot": {
+            "<0.25": {
+              "flip": 0.1564,
+              "n": 139,
+              "tag": "measured",
+              "source": "study_v3.json:lane_W.timing.active.hot.<0.25.ge1"
+            },
+            "0.25-0.5": {
+              "flip": 0.0743,
+              "n": 95,
+              "tag": "measured",
+              "source": "study_v3.json:lane_W.timing.active.hot.0.25-0.5.ge1"
+            },
+            "0.5-0.75": {
+              "flip": 0.0914,
+              "n": 104,
+              "tag": "measured",
+              "source": "study_v3.json:lane_W.timing.active.hot.0.5-0.75.ge1"
+            },
+            ">=0.75": {
+              "flip": 0.1166,
+              "n": 156,
+              "tag": "measured",
+              "source": "study_v3.json:lane_W.timing.active.hot.>=0.75.ge1"
+            }
+          }
+        }
+      }
+    }
+  },
+  "exit_engine": {
+    "default_policy_by_group": {
+      "lane_C_good": {
+        "policy": {
+          "value": "hold 6 slots with the lead-sell exit armed",
+          "tag": "measured"
+        },
+        "leader": {
+          "value": 0.1453,
+          "win": 0.5729,
+          "n": 576,
+          "se": 0.0152,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_C_by_class.good.s1_p1.hold_6_lead"
+        },
+        "hold5": {
+          "value": 0.1418,
+          "win": 0.6024,
+          "n": 576,
+          "se": 0.0147,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_C_by_class.good.s1_p1.hold5"
+        },
+        "flowx": {
+          "value": 0.1156,
+          "win": 0.6545,
+          "n": 576,
+          "se": 0.01,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_C_by_class.good.s1_p1.flowx"
+        },
+        "flip": {
+          "value": 0.1117,
+          "win": 0.6545,
+          "n": 576,
+          "se": 0.0095,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_C_by_class.good.s1_p1.flip"
+        },
+        "guard": {
+          "value": 6,
+          "tag": "measured",
+          "source": "exit_variants.json:headline.C_good.n_within_1se"
+        }
+      },
+      "lane_C_unknown": {
+        "policy": {
+          "value": "hold 6 slots with the lead-sell exit armed",
+          "tag": "measured"
+        },
+        "leader": {
+          "value": 0.042,
+          "win": 0.2652,
+          "n": 2164,
+          "se": 0.0052,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_C_by_class.unknown.s1_p1.hold_6_lead"
+        },
+        "flip": {
+          "value": 0.0244,
+          "win": 0.2389,
+          "n": 2164,
+          "se": 0.0039,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_C_by_class.unknown.s1_p1.flip"
+        },
+        "guard": {
+          "value": 4,
+          "tag": "measured",
+          "source": "exit_variants.json:headline.C_unknown.n_within_1se"
+        }
+      },
+      "lane_C_mid": {
+        "policy": {
+          "value": "flip or flow - NEVER a fixed hold: the hold family is the worst family on this class. Do not narrow to the argmax (trail) while 29 of 45 policies sit within one standard error of it.",
+          "tag": "measured"
+        },
+        "argmax": {
+          "value": 0.0429,
+          "win": 0.4154,
+          "n": 195,
+          "se": 0.0225,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_C_by_class.mid.s1_p1.trail"
+        },
+        "flow": {
+          "value": 0.0383,
+          "win": 0.5282,
+          "n": 195,
+          "se": 0.0107,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_C_by_class.mid.s1_p1.flow"
+        },
+        "flowx": {
+          "value": 0.0329,
+          "win": 0.5385,
+          "n": 195,
+          "se": 0.0065,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_C_by_class.mid.s1_p1.flowx"
+        },
+        "flip": {
+          "value": 0.0321,
+          "win": 0.5385,
+          "n": 195,
+          "se": 0.0066,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_C_by_class.mid.s1_p1.flip"
+        },
+        "hold5": {
+          "value": 0.0181,
+          "win": 0.441,
+          "n": 195,
+          "se": 0.0146,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_C_by_class.mid.s1_p1.hold5"
+        },
+        "hold_6_lead": {
+          "value": 0.0165,
+          "win": 0.4205,
+          "n": 195,
+          "se": 0.0144,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_C_by_class.mid.s1_p1.hold_6_lead"
+        },
+        "hold_6": {
+          "value": 0.0124,
+          "win": 0.4308,
+          "n": 195,
+          "se": 0.0149,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_C_by_class.mid.s1_p1.hold_6"
+        },
+        "guard": {
+          "value": 29,
+          "tag": "measured",
+          "source": "exit_variants.json:headline.C_mid.n_within_1se",
+          "note": "29 of 45 policies within one standard error of the argmax; separated = false"
+        },
+        "warning": {
+          "value": "the +0.0420 / n=2164 figure of the lane C hold default is the UNKNOWN class only; mid was never measured at it",
+          "tag": "measured"
+        }
+      },
+      "lane_C_all": {
+        "leader": {
+          "value": 0.0356,
+          "win": 0.2544,
+          "n": 4614,
+          "se": 0.0036,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_C_by_class.all.s1_p1.hold_6_lead"
+        },
+        "flip": {
+          "value": 0.0209,
+          "win": 0.2484,
+          "n": 4614,
+          "se": 0.0023,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_C_by_class.all.s1_p1.flip"
+        },
+        "guard": {
+          "value": 1,
+          "tag": "measured",
+          "source": "exit_variants.json:headline.C_all.n_within_1se"
+        }
+      },
+      "lane_C_bad": {
+        "policy": {
+          "value": "no position: no exit rescues a class whose launches draw no flow",
+          "tag": "measured"
+        },
+        "leader": {
+          "value": -0.0063,
+          "win": 0.1149,
+          "n": 1679,
+          "se": 0.0038,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_C_by_class.bad.s1_p1.hold_4"
+        },
+        "flip": {
+          "value": -0.0161,
+          "win": 0.0876,
+          "n": 1679,
+          "se": 0.001,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_C_by_class.bad.s1_p1.flip"
+        }
+      },
+      "lane_W_hot_active_ge2": {
+        "policy": {
+          "value": "hold 7 slots",
+          "tag": "measured"
+        },
+        "leader": {
+          "value": 0.1242,
+          "win": 0.6012,
+          "n": 494,
+          "se": 0.0225,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_W.ge2.active_hot.s1_p1.hold_7"
+        },
+        "hold5": {
+          "value": 0.1191,
+          "win": 0.5931,
+          "n": 494,
+          "se": 0.0221,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_W.ge2.active_hot.s1_p1.hold5"
+        },
+        "flip": {
+          "value": 0.1143,
+          "win": 0.6174,
+          "n": 494,
+          "se": 0.0147,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_W.ge2.active_hot.s1_p1.flip"
+        },
+        "flowx": {
+          "value": 0.1097,
+          "win": 0.6255,
+          "n": 494,
+          "se": 0.0145,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_W.ge2.active_hot.s1_p1.flowx"
+        },
+        "guard": {
+          "value": 12,
+          "tag": "measured",
+          "source": "exit_variants.json:headline.W_ge2_active_hot.n_within_1se"
+        }
+      },
+      "lane_W_hot_quiet_ge2": {
+        "policy": {
+          "value": "hold 8 slots",
+          "tag": "measured"
+        },
+        "leader": {
+          "value": 0.1811,
+          "win": 0.6417,
+          "n": 120,
+          "se": 0.0515,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_W.ge2.quiet_hot.s1_p1.hold_8"
+        },
+        "flip": {
+          "value": 0.162,
+          "win": 0.6833,
+          "n": 120,
+          "se": 0.0351,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_W.ge2.quiet_hot.s1_p1.flip"
+        },
+        "guard": {
+          "value": 16,
+          "tag": "measured",
+          "source": "exit_variants.json:headline.W_ge2_quiet_hot.n_within_1se"
+        }
+      },
+      "lane_W_hot_active_ge3": {
+        "policy": {
+          "value": "hold 4 slots",
+          "tag": "measured"
+        },
+        "leader": {
+          "value": 0.2197,
+          "win": 0.6296,
+          "n": 189,
+          "se": 0.0522,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_W.ge3.active_hot.s1_p1.hold_4"
+        },
+        "flip": {
+          "value": 0.1705,
+          "win": 0.6772,
+          "n": 189,
+          "se": 0.034,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_W.ge3.active_hot.s1_p1.flip"
+        },
+        "guard": {
+          "value": 9,
+          "tag": "measured",
+          "source": "exit_variants.json:headline.W_ge3_active_hot.n_within_1se"
+        }
+      },
+      "lane_W_cold_active_ge2": {
+        "policy": {
+          "value": "flow: sell on the first slot with net non-affiliated flow <= 0, or price <= 0.90 x peak, or s + 10",
+          "tag": "measured"
+        },
+        "leader": {
+          "value": 0.0477,
+          "win": 0.398,
+          "n": 2794,
+          "se": 0.0053,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_W.ge2.active_cold.s1_p1.flow"
+        },
+        "flip": {
+          "value": 0.046,
+          "win": 0.4059,
+          "n": 2794,
+          "se": 0.0049,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_W.ge2.active_cold.s1_p1.flip"
+        },
+        "hold5": {
+          "value": 0.0393,
+          "win": 0.4173,
+          "n": 2794,
+          "se": 0.0065,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_W.ge2.active_cold.s1_p1.hold5"
+        },
+        "guard": {
+          "value": 3,
+          "tag": "measured",
+          "source": "exit_variants.json:headline.W_ge2_active_cold.n_within_1se"
+        }
+      },
+      "lane_W_cold_active_ge3": {
+        "policy": {
+          "value": "tied - leave it on the flow until the recorder separates it. The argmax here is a fixed hold, so the 'never hold a cold lane W trigger' rule is scoped to 2-3 SOL and does not reach this cell.",
+          "tag": "measured"
+        },
+        "argmax": {
+          "value": 0.1112,
+          "win": 0.4702,
+          "n": 1006,
+          "se": 0.0171,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_W.ge3.active_cold.s1_p1.hold_8"
+        },
+        "flip": {
+          "value": 0.1036,
+          "win": 0.4652,
+          "n": 1006,
+          "se": 0.012,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_W.ge3.active_cold.s1_p1.flip"
+        },
+        "flow": {
+          "value": 0.1021,
+          "win": 0.4533,
+          "n": 1006,
+          "se": 0.0123,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_W.ge3.active_cold.s1_p1.flow"
+        },
+        "hold5": {
+          "value": 0.1027,
+          "win": 0.4682,
+          "n": 1006,
+          "se": 0.015,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_W.ge3.active_cold.s1_p1.hold5"
+        },
+        "flowx": {
+          "value": 0.0969,
+          "win": 0.4682,
+          "n": 1006,
+          "se": 0.0113,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_W.ge3.active_cold.s1_p1.flowx"
+        },
+        "guard": {
+          "value": 8,
+          "tag": "measured",
+          "source": "exit_variants.json:headline.W_ge3_active_cold.n_within_1se",
+          "note": "tie set contains flip and flow as well as hold10 / hold_4 / hold_10 / ladder / hold_8_g / costfirst_a50; separated = false"
+        },
+        "quiet_cold_ge3": {
+          "value": 0.0726,
+          "win": 0.3046,
+          "n": 325,
+          "tag": "measured",
+          "source": "exit_variants.json:headline.W_ge3_quiet_cold",
+          "note": "argmax is costfirst_a50, neither the flip nor the flow"
+        }
+      },
+      "lane_W_all_ge2_pooled": {
+        "leader": {
+          "value": 0.0508,
+          "win": 0.4042,
+          "n": 4550,
+          "se": 0.0041,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_W.ge2.all.s1_p1.flow"
+        },
+        "flip": {
+          "value": 0.0507,
+          "win": 0.4112,
+          "n": 4550,
+          "se": 0.0039,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_W.ge2.all.s1_p1.flip"
+        },
+        "hold_curve_peak": {
+          "value": {
+            "k": 2,
+            "mean": 0.048
+          },
+          "tag": "measured",
+          "n": 4550,
+          "source": "exit_variants.json:hold_curve.lane_W_all_ge2.s1_p1",
+          "note": "no horizon on this curve rises above the flip: any fixed hold must be gated on the hot flag"
+        }
+      },
+      "unscored": {
+        "value": "flip: sell all at the end of s + 1",
+        "tag": "design"
+      }
+    },
+    "multiplicity_guard": {
+      "value": "every leader above is the largest of 45 correlated sample means and none is separated from its runner-up at one standard error; the honest answer per group is its tied set (n_within_1se), and the separated statements are the family ones: holds beat the flow family in lane C by +0.010 to +0.030 per SOL, and the flow family beats the holds in cold lane W by +0.005 to +0.009",
+      "tag": "measured",
+      "source": "exit_variants.json:headline, definitions.best_guard"
+    },
+    "why_flow_rules_lose": {
+      "statement": {
+        "value": "the flow behind the fill arrives in the following slots, not in the fill slot, so flowx two fill-slot decisions fire on missing information in about 6 rows out of 7",
+        "tag": "measured"
+      },
+      "G_ge1_share_lane_C_pos1": {
+        "value": 0.1417,
+        "tag": "measured",
+        "n": 4614,
+        "source": "study_v3.json:lane_C.G_fill.all.1.share_ge1"
+      },
+      "G_ge1_share_lane_C_good_pos1": {
+        "value": 0.4323,
+        "tag": "measured",
+        "n": 576,
+        "source": "study_v3.json:lane_C.G_fill.good.1.share_ge1"
+      },
+      "cost_of_the_fill_rule_lane_C_good": {
+        "value": -0.019,
+        "tag": "measured",
+        "n": 576,
+        "source": "exit_variants.json:findings (best pure hold +0.142 against best hold with the flowx fill rule +0.123)"
+      },
+      "cost_of_the_fill_rule_lane_W_hot_active": {
+        "value": -0.003,
+        "tag": "measured",
+        "n": 494,
+        "source": "exit_variants.json:findings"
+      },
+      "G_split_lane_C_good": {
+        "<0.5": {
+          "flip": 0.017,
+          "flowx": 0.017,
+          "hold5": 0.047,
+          "n": 279,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_C_good_by_G.s1_p1.<0.5"
+        },
+        "0.5-1": {
+          "flip": 0.0266,
+          "flowx": 0.0174,
+          "hold5": 0.0787,
+          "n": 48,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_C_good_by_G.s1_p1.0.5-1"
+        },
+        ">=1": {
+          "flip": 0.2342,
+          "flowx": 0.245,
+          "hold5": 0.2602,
+          "n": 249,
+          "tag": "measured",
+          "source": "exit_variants.json:lane_C_good_by_G.s1_p1.>=1"
+        }
+      }
+    },
+    "where_flow_still_earns_its_place": {
+      "quick_chunk": {
+        "value": {
+          "gate": "G_lam >= max(0.5 * S, 1 SOL) at the end of the fill slot",
+          "action": "sell 40% of the original tokens"
+        },
+        "tag": "measured",
+        "source": "exit_variants.json:lane_C_good_by_G.s1_p1.>=1",
+        "note": "true on 14% of lane C rows and 43% of good-class rows; where true the position is +0.234 (flip) to +0.260 (hold5) per SOL, n = 249"
+      },
+      "no_flow_exit": {
+        "value": "DO NOT use \"G < 0.5 -> sell all at s + 1\" as a default",
+        "tag": "measured",
+        "n": 279,
+        "source": "exit_variants.json:lane_C_good_by_G.s1_p1.<0.5",
+        "note": "on those rows flip +0.017 against hold5 +0.047"
+      },
+      "lead_sell_exit": {
+        "value": {
+          "gate": "lead_sell_lam_k >= 500000000 in slot k",
+          "action": "sell all at the end of k"
+        },
+        "tag": "measured",
+        "source": "exit_variants.json:lane_C_by_class.{all,good}.s1_p1.{hold_6,hold_6_lead}",
+        "note": "+0.0356 against +0.0348 all classes, +0.1453 against +0.1422 on good"
+      },
+      "rug_deadline": {
+        "value": "hard_deadline_slots = creator rug_slot_p50 - 1 (good 5, all 7); sell unconditionally one slot before it",
+        "tag": "design",
+        "source": "rows_v3.jsonl.gz:rug_slot; study_v3.json:lane_C.class_features"
+      },
+      "peak_stop": {
+        "value": {
+          "gate": "price <= 0.85 x peak since entry from k >= 2",
+          "verdict": "neutral, keep as risk control"
+        },
+        "tag": "measured",
+        "source": "exit_variants.json:lane_C_by_class.good.s1_p1.hold_5_stop",
+        "note": "+0.1448 against hold_5 +0.1418 on good, +0.0350 against +0.0343 all classes"
+      }
+    },
+    "tier1_only_cost": {
+      "exit_lag": {
+        "value": "+/-0.004 per SOL, positive as often as negative",
+        "tag": "measured",
+        "source": "study_v3.json:lane_C.by_class / lane_W.main flowx_t1 against flowx",
+        "note": "lane C all +0.0247 against +0.0221 (n=4614); good +0.1188 against +0.1156 (n=576); W active x hot +0.1061 against +0.1097 (n=494); W quiet x hot +0.1533 against +0.1513 (n=120)"
+      },
+      "entry_lag": {
+        "value": {
+          "lane_C_all": -0.038,
+          "lane_C_good": -0.116,
+          "lane_W_active_ge2": -0.069,
+          "lane_W_quiet_hot_ge2": -0.159
+        },
+        "tag": "measured",
+        "source": "study_v3.json:*.1.late.flip against *.1.1.flip",
+        "note": "n = 4614 / 576 / 3288 / 120; the fill at the end of the trigger slot instead of position 1"
+      },
+      "conclusion": {
+        "value": "budget tier 0 as an entry cost, not an exit cost",
+        "tag": "design"
+      }
+    },
+    "per_slot_inputs": [
+      {
+        "field": "net_lam_k",
+        "type": "i64 lamports",
+        "definition": "net flow of non-affiliated other wallets in slot k (lead, creator and every flagged side wallet excluded per wallet for the whole horizon)",
+        "stream": "tier 1 confirmed; tier 0 frames for the fill slot",
+        "used_by": "flow exits, harvest sizing"
+      },
+      {
+        "field": "G_lam",
+        "type": "i64 lamports",
+        "definition": "the same, restricted to what landed behind our own transaction index inside the fill slot",
+        "stream": "tier 0 frames after our own frame",
+        "used_by": "quick-chunk gate"
+      },
+      {
+        "field": "lead_sell_lam_k",
+        "type": "u64 lamports",
+        "definition": "SOL the lead (creator in lane C, trigger wallet in lane W) sold in slot k",
+        "stream": "tier 0 pending, confirmed by tier 1",
+        "used_by": "lead-sell exit at >= 500000000"
+      },
+      {
+        "field": "creator_sell_lam_k",
+        "type": "u64 lamports",
+        "definition": "SOL the creator sold in slot k",
+        "stream": "tier 0 / tier 1",
+        "used_by": "rug exit"
+      },
+      {
+        "field": "vs_end_k, vt_end_k",
+        "type": "u64",
+        "definition": "curve virtual reserves at the end of slot k",
+        "stream": "tier 1 BondingCurve account stream",
+        "used_by": "live price: K = vs_end_k*vt_end_k, vs_live = vs_end_k + s_net - out_gross, vt_live = K // vs_live"
+      },
+      {
+        "field": "price_end_k",
+        "type": "f64",
+        "definition": "end-of-slot price derived from the live state",
+        "stream": "derived",
+        "used_by": "0.90 / 0.85 x peak stops"
+      },
+      {
+        "field": "slot clock, slots_since_last_buy",
+        "type": "u64",
+        "definition": "slot progression and stagnation counter",
+        "stream": "tier 1",
+        "used_by": "stagnation, hard deadline, hold horizon"
+      }
+    ],
+    "integer_flow_rule": {
+      "value": "every flow test reads integer lamports, never floats; that is what makes a recorded row re-simulate bit-for-bit",
+      "tag": "measured",
+      "source": "exit_variants.json:reproduction_check",
+      "note": "max deviation 5e-6 (the row rounding), exactly 0 after rounding"
+    },
+    "scope_notes": {
+      "cold_lane_W_fixed_hold": {
+        "value": "'no fixed hold on a cold lane W trigger' holds at 2-3 SOL only (pooled >= 2 SOL curve peaks at k = 2, +0.048, never above the flip's +0.051, n = 4,550). At >= 3 SOL the cold cell's argmax IS a fixed hold (hold_8 +0.1112 against flip +0.1036, n = 1,006) inside an 8-policy tie set.",
+        "tag": "measured",
+        "source": "exit_variants.json:headline.{W_ge2_all,W_ge3_active_cold}"
+      }
+    }
+  },
+  "scorer_changes": {
+    "recorder": {
+      "purpose": {
+        "value": "turn the scorer into the study data source so study_v3.py re-runs unchanged on days of live stream data",
+        "tag": "design"
+      },
+      "flags": {
+        "value": {
+          "--record-triggers": "none (off); the directory to write into",
+          "--record-lanes": "c,w",
+          "--record-sizes": "1,2,3",
+          "--record-sim": "writer (off | writer)",
+          "--record-rotate": "1h",
+          "--record-gzip": "gzip (cmd | none)",
+          "--record-keep": 48,
+          "--record-queue": 4096,
+          "--pre-window-slots": 40
+        },
+        "tag": "design",
+        "source": "SCORER_V3_PLAN.md section 1.7"
+      },
+      "emit_condition": {
+        "value": "only when the row H window has closed (s + max(H, RUG) <= last finalised slot)",
+        "tag": "design",
+        "source": "SPEC.md section 0"
+      },
+      "never_record": {
+        "value": [
+          "mayhem mints",
+          "decoder-broken mints (vs == 0, or q == 0 while t > 0)",
+          "creates with no trade in the window"
+        ],
+        "tag": "measured",
+        "source": "study_v3.json:definitions.data_hygiene"
+      },
+      "hindsight_separation": {
+        "value": "side_n_hind / last_aff_hind are written but never read by any live decision",
+        "tag": "measured",
+        "source": "study_v3.json:definitions.detector"
+      },
+      "credit_neutral": {
+        "value": "adds no subscription, no RPC call and no credit: it consumes the streams the scorer already subscribes to",
+        "tag": "design"
+      },
+      "disk_budget": {
+        "value": {
+          "bytes_per_row_raw": 11100,
+          "bytes_per_row_gz": 970,
+          "rows_per_hour_live": "5000-15000",
+          "mb_per_hour_gz": "5-15",
+          "mb_per_hour_raw": "55-165"
+        },
+        "tag": "measured",
+        "source": "docs/study_v3/rows_v3.jsonl.gz (31,531 rows = 350,097,387 raw bytes = 30.6 MB gz over six hours)"
+      },
+      "separate_from_realized_jsonl": {
+        "value": "the recorder measures the market, realized.jsonl measures us",
+        "tag": "design",
+        "source": "LIVE_SYSTEM_DESIGN.md section 3"
+      },
+      "cli_authority": {
+        "value": "docs/study_v3/SCORER_V3_PLAN.md section 1.7 is the canonical recorder CLI surface; the earlier --record-rows / --rows-* names are superseded and must not be implemented",
+        "tag": "design"
+      },
+      "record_sizes_note": {
+        "value": "must be 1,2,3: study_v3.py has SIZES = (1.0, 2.0, 3.0) at line 47 and indexes r['sim'][str(int(sz))] at line 1022, so a row whose sim carries only key '1' raises KeyError on '2' in --tables-only",
+        "tag": "measured",
+        "source": "docs/study_v3/study_v3.py:47,1022"
+      },
+      "retention": {
+        "value": 48,
+        "tag": "design",
+        "note": "48 hourly files = 2 days at 5-15 MB/h gzipped = 240-720 MB. 14 days would be --record-keep 336 = 1.7-5 GB. One default, shared by MATH_ENGINE_V3.md section 5.1 and SCORER_V3_PLAN.md section 1.7."
+      },
+      "schema_version_field": {
+        "value": "written in the meta line at the head of every file (schema_version = 3), not as a CLI flag",
+        "tag": "design"
+      }
+    },
+    "reproduce_tables": {
+      "commands": {
+        "value": [
+          "python3 study_v3.py <out_dir> --tables-only",
+          "python3 exit_variants.py <rows_dir>"
+        ],
+        "tag": "design"
+      },
+      "invariant_1": {
+        "value": "a recorded row re-simulates its stored sim bit-for-bit under study_v3.simulate",
+        "tag": "measured",
+        "source": "exit_variants.json:reproduction_check"
+      },
+      "invariant_2": {
+        "value": "every flow vector is integer lamports and net_lam_k == buys_lam_k - sells_lam_k",
+        "tag": "measured",
+        "source": "study_v3.json:definitions.flows"
+      }
+    },
+    "scoring_changes": [
+      {
+        "id": "c1",
+        "change": "creator triggers without a dev-buy gate; dev_bucket becomes a feature with dust as a hard veto",
+        "tag": "measured",
+        "source": "study_v3.json:lane_C.by_dev_bucket",
+        "evidence": "bucket 0 (no dev buy) +0.1290 / 43% at position 1, n=326; dust (<0.001) -0.0234 / 3% at position 1 and negative at every position >= 1 and every exit, n=549, but +0.0255 / 4% at position 0 - the dust veto is a win-rate risk call, not a negative-mean one, and it covers the position-0 bundle lane too"
+      },
+      {
+        "id": "c2",
+        "change": "age and context split in lane W: age, age_bucket, pre_uniq_same/prev/5/20/100, pre_sol_5/20, last_trade_gap, quiet, activity per trigger; edges reported per age bucket; age-0 triggers never enter a wallet edge",
+        "tag": "measured",
+        "source": "study_v3.json:lane_W.main.<qa>.ge2.<hot>.<age>",
+        "evidence": "active x hot age 0 +0.034 (n=318) against age >= 1 +0.114 (n=494); all-ages +0.083 (n=812)"
+      },
+      {
+        "id": "c3",
+        "change": "size-aware edges at 1, 2 and 3 SOL: replace IMPACT_CAP_SOL = 1.0 with a sizes sweep; edge, edge_reach and exit_means become per-size; bot_hints.size_hint_sol comes from the entry own table",
+        "tag": "measured",
+        "source": "study_v3.json:lane_C.by_class.good.{1,2,3}.1.flip",
+        "evidence": "+0.1117 / +0.1065 / +0.1011 per SOL, n=576"
+      },
+      {
+        "id": "c4",
+        "change": "new exit policies hold4/hold6/hold7/hold8, hold_k_lead, hold_k_stop; the class default of the exit engine becomes the advice; best_exit overrides it only past --exit-margin on >= --exit-min-rows rows; report n_within_1se beside best_exit",
+        "tag": "measured",
+        "source": "exit_variants.json:headline",
+        "evidence": "lane C good hold_6_lead +0.1453 against flip +0.1117, n=576; every leader unseparated from its runner-up"
+      },
+      {
+        "id": "c5",
+        "change": "side-wallet expectations in bot_hints: side_wallets_p50, side_sol_p50, run_share, first_gap_p50 beside affiliated_buys_p50 and expected_g_sol_p50",
+        "tag": "measured",
+        "source": "rows_v3.jsonl.gz; study_v3.json:lane_C.position_layout",
+        "evidence": "run on 30.4% of launches (67.0% of good), 3 wallets and 4.283 SOL at the median, first buy at txi+1 in 1,390 of 2,199"
+      },
+      {
+        "id": "c6",
+        "change": "--exclude-wallet <pubkey> (repeatable): our own trades never count as follower flow, as G, as F5 or as a trigger; applied with the study per-wallet exclusion semantics",
+        "tag": "design",
+        "source": "LIVE_SYSTEM_DESIGN.md section 3; study_v3.json:definitions.exclusion"
+      },
+      {
+        "id": "c7",
+        "change": "fill-time-only detector: move the sells-with-the-lead rule out of classify into a hindsight field, and stop extending the contiguous-run flag past the 8 candidates",
+        "tag": "measured",
+        "source": "study_v3.json:definitions.detector; readings (C.0)",
+        "evidence": "the look-ahead rule adds +0.095 affiliated buys per lane C launch and moves the last affiliated index on 6.7% of them (lane W +0.179 and 11.2%)"
+      }
+    ],
+    "default_changes": [
+      {
+        "flag": "--min-dev-buy-sol",
+        "now": 0.3,
+        "v3": 0.0,
+        "tag": "measured",
+        "n": 326,
+        "source": "study_v3.json:lane_C.by_dev_bucket.0.1.1.flip",
+        "reason": "the no-dev-buy bucket is the best bucket, +0.1290 / 43% at position 1"
+      },
+      {
+        "flag": "--veto-dust-dev-buy",
+        "now": null,
+        "v3": 0.001,
+        "tag": "measured",
+        "n": 549,
+        "source": "study_v3.json:lane_C.by_dev_bucket.dust.1.1.flip",
+        "reason": "-0.0234 / 3% at position 1 and negative at every position >= 1 and every exit (n = 549); POSITIVE at position 0 (+0.0255 / 4%), so the veto is a win-rate risk call that also covers the bundle lane"
+      },
+      {
+        "flag": "--min-trigger-sol",
+        "now": 0.5,
+        "v3": 0.5,
+        "tag": "design",
+        "reason": "unchanged: the hot flag is computed on the 0.5 SOL pool"
+      },
+      {
+        "flag": "--wallet-trigger-min-sol",
+        "now": null,
+        "v3": 2.0,
+        "tag": "measured",
+        "n": 12758,
+        "source": "study_v3.json:lane_W.main.active.1-2.all.ge1.1.1.flip",
+        "reason": "1-2 SOL triggers are +0.020 (active) and +0.018 (quiet), inside a fee; 3-5 SOL is +0.129 (n=1034)"
+      },
+      {
+        "flag": "--wallet-min-age-slots",
+        "now": null,
+        "v3": 1,
+        "tag": "measured",
+        "n": 1729,
+        "source": "exit_variants.json:lane_W.ge2.age0_all.s1_p1.flip",
+        "reason": "age-0 triggers are lane C side wallets: +0.025 / 47%"
+      },
+      {
+        "flag": "--exit-margin",
+        "now": 0.005,
+        "v3": 0.005,
+        "tag": "design",
+        "reason": "unchanged: the margin was never the problem, the row count was"
+      },
+      {
+        "flag": "--exit-min-rows",
+        "now": 3,
+        "v3": 30,
+        "tag": "measured",
+        "source": "study_v3.json:readings (PROVISIONAL tagging)",
+        "reason": "every study cell below 30 rows is tagged provisional and dropped from every ranking"
+      },
+      {
+        "flag": "IMPACT_CAP_SOL / --sizes",
+        "now": 1.0,
+        "v3": [
+          1,
+          2,
+          3
+        ],
+        "tag": "measured",
+        "n": 576,
+        "source": "study_v3.json:lane_C.by_class.good.{1,2,3}.1.flip",
+        "reason": "per-SOL decay is only -0.005 per extra SOL"
+      },
+      {
+        "flag": "exit advice default",
+        "now": "flip",
+        "v3": "class default of exit_engine.default_policy_by_group",
+        "tag": "measured",
+        "n": 576,
+        "source": "exit_variants.json:headline.C_good",
+        "reason": "hold_6_lead +0.1453 against flip +0.1117"
+      },
+      {
+        "flag": "--horizon",
+        "now": 20,
+        "v3": 20,
+        "tag": "design",
+        "reason": "unchanged: H = 20 is the study horizon and the hold family tops out at k = 8"
+      },
+      {
+        "flag": "--record-triggers / --record-lanes / --record-sizes / --record-sim / --record-rotate / --record-gzip / --record-keep / --record-queue / --pre-window-slots",
+        "now": null,
+        "v3": [
+          "off",
+          "c,w",
+          "1,2,3",
+          "writer",
+          "1h",
+          "gzip",
+          48,
+          4096,
+          40
+        ],
+        "tag": "design",
+        "reason": "the live recorder; names and defaults per SCORER_V3_PLAN.md section 1.7, which is canonical",
+        "source": "SCORER_V3_PLAN.md section 1.7"
+      },
+      {
+        "flag": "--exclude-wallet",
+        "now": null,
+        "v3": "none",
+        "tag": "design",
+        "reason": "our own fills must not feed the scores"
+      },
+      {
+        "flag": "detector sells-with-lead rule",
+        "now": "inside classify",
+        "v3": "hindsight field only",
+        "tag": "measured",
+        "source": "study_v3.json:definitions.detector",
+        "reason": "it reads up to 30 slots after the fill and moves 6.7% of lane C fills"
+      }
+    ],
+    "must_not_change": [
+      {
+        "item": "the curve arithmetic and the fee constants (buy_tokens, sell_sol, 1.25% per side, unit = R // 100)",
+        "tag": "proven",
+        "source": "ANALYSIS_REPORT.md section 7 (5,068 of 5,068 non-final sells)"
+      },
+      {
+        "item": "the walk-forward discipline: every prior feature uses only trades with slot + 5 < s, and no fill or flow figure reads anything after the fill slot",
+        "tag": "measured",
+        "source": "SPEC.md section 0"
+      },
+      {
+        "item": "mayhem exclusion and the decoder-hygiene rules",
+        "tag": "measured",
+        "source": "run_meta.json:fix_impact",
+        "reason": "dropping 608 broken mints and 392 trade-less creates moved lane C headline by 2-4x"
+      },
+      {
+        "item": "H = 20 and the 30-slot rug window, and the rule that a row is valid only when both fit inside the data",
+        "tag": "measured",
+        "source": "SPEC.md [A1c]"
+      },
+      {
+        "item": "per-wallet exclusion semantics: one flagged slot-0 buy removes that wallet trades from every slot of the horizon",
+        "tag": "measured",
+        "source": "study_v3.json:definitions.exclusion"
+      },
+      {
+        "item": "--dev-bundle-floor 1 as a floor on top of the detection, never instead of it",
+        "tag": "measured",
+        "n": 2199,
+        "source": "rows_v3.jsonl.gz:after_buys0",
+        "reason": "63% of launches with any buy behind the lead have it at the very next index; the floor makes the reported edge conservative"
+      },
+      {
+        "item": "min_samples, the confirmed/provisional split and the reduced size multiplier for provisional entries",
+        "tag": "design",
+        "source": "LIVE_SYSTEM_DESIGN.md section 3",
+        "reason": "the per-creator table is exactly the failure mode those guards exist for"
+      },
+      {
+        "item": "the flip as the fallback advice whenever a class default has no rows behind it",
+        "tag": "design"
+      }
+    ]
+  },
+  "recorder_row_schema": {
+    "file": "rows_v3.jsonl.gz: one JSON object per line, one line per trigger, gzip; a row is self-sufficient (any new exit rule re-simulates from the row alone, exactly, because every flow figure is an integer lamport count)",
+    "source": "docs/study_v3/SPEC.md section 4 and docs/study_v3/study_v3.py; the shipped rows are the reference instance",
+    "horizon": "vectors are indexed k = 0..H with H = 20; k = 0 is the trigger (fill) slot",
+    "fields": {
+      "lane": {
+        "type": "str enum {C, W}",
+        "lane": "both",
+        "definition": "which lane produced the row: C = a creation, W = a tracked-wallet buy"
+      },
+      "m": {
+        "type": "str pubkey",
+        "lane": "both",
+        "definition": "the mint"
+      },
+      "s": {
+        "type": "u64",
+        "lane": "both",
+        "definition": "the trigger slot (the create slot in lane C, the buy slot in lane W)"
+      },
+      "w": {
+        "type": "u64",
+        "lane": "both",
+        "definition": "the first slot of the source window the row was produced from"
+      },
+      "creator": {
+        "type": "str pubkey",
+        "lane": "both",
+        "definition": "the mint creator"
+      },
+      "lead_u": {
+        "type": "str pubkey",
+        "lane": "both",
+        "definition": "the lead: the creator in lane C, the trigger wallet U in lane W"
+      },
+      "lead_txi": {
+        "type": "u64",
+        "lane": "both",
+        "definition": "the transaction index of the lead trade in its slot"
+      },
+      "txi_max": {
+        "type": "u64",
+        "lane": "both",
+        "definition": "the highest transaction index of any record in that slot in the dataset (a lower bound of the block size)"
+      },
+      "txi_frac": {
+        "type": "f64",
+        "lane": "both",
+        "definition": "lead_txi / txi_max"
+      },
+      "txi_bucket": {
+        "type": "str enum {<0.25, 0.25-0.5, 0.5-0.75, >=0.75}",
+        "lane": "both",
+        "definition": "bucketed txi_frac"
+      },
+      "create_ixn": {
+        "type": "str enum {create, create_v2}",
+        "lane": "C",
+        "definition": "the creation instruction seen"
+      },
+      "create_txi": {
+        "type": "u64",
+        "lane": "C",
+        "definition": "the transaction index of the create itself"
+      },
+      "dev_buy_sol": {
+        "type": "f64 SOL",
+        "lane": "C",
+        "definition": "the creator own first buy in the create slot; 0 when there is none"
+      },
+      "has_dev_buy": {
+        "type": "bool",
+        "lane": "C",
+        "definition": "dev_buy_sol > 0"
+      },
+      "dev_bucket": {
+        "type": "str enum {0, dust, <0.5, 0.5-2, 2-10, >=10}",
+        "lane": "C",
+        "definition": "0 = no dev buy at all; dust = a dev buy under 0.001 SOL"
+      },
+      "creator_class": {
+        "type": "str enum {good, mid, bad, unknown}",
+        "lane": "C",
+        "definition": "walk-forward class from prior launches only (median F5 >= 1 / < 0.5 / between / none)"
+      },
+      "prior_launches": {
+        "type": "u32",
+        "lane": "C",
+        "definition": "launches by this creator already closed in the data"
+      },
+      "prior_f5_median": {
+        "type": "f64|null SOL",
+        "lane": "W",
+        "definition": "median F5 of those triggers"
+      },
+      "prior_rug_rate": {
+        "type": "f64|null",
+        "lane": "C",
+        "definition": "share of prior launches with a creator sell inside 30 slots, counted only over launches with s_prior + 30 < s"
+      },
+      "prior_rug_n": {
+        "type": "u32",
+        "lane": "C",
+        "definition": "how many prior launches that rate averages"
+      },
+      "prior_side_n_median": {
+        "type": "f64|null",
+        "lane": "C",
+        "definition": "median flagged side-wallet count of prior launches"
+      },
+      "prior_dev_buy_median": {
+        "type": "f64|null SOL",
+        "lane": "C",
+        "definition": "median dev buy of prior launches"
+      },
+      "rug_slot": {
+        "type": "u32|null",
+        "lane": "C",
+        "definition": "slots from the create to the creator first sell within 30 slots"
+      },
+      "rug_sol": {
+        "type": "f64|null SOL",
+        "lane": "C",
+        "definition": "the SOL of that first sell"
+      },
+      "rug_sol_30": {
+        "type": "f64 SOL",
+        "lane": "C",
+        "definition": "the SOL the creator sold within 30 slots"
+      },
+      "creator_sold_5": {
+        "type": "bool",
+        "lane": "C",
+        "definition": "the creator sold within 5 slots"
+      },
+      "ahead_of_lead": {
+        "type": "u32",
+        "lane": "C",
+        "definition": "buys of the create slot that landed ahead of the lead"
+      },
+      "G0": {
+        "type": "f64 SOL",
+        "lane": "C",
+        "definition": "G at position 0 (SOL form)"
+      },
+      "G0_lam": {
+        "type": "i64 lamports",
+        "lane": "C",
+        "definition": "G at position 0, the integer every flow test reads"
+      },
+      "F5_class": {
+        "type": "f64 SOL",
+        "lane": "C",
+        "definition": "net non-affiliated other-wallet inflow behind the lead through s + 5 (the figure the creator class is built from)"
+      },
+      "n_trades_mint": {
+        "type": "u32",
+        "lane": "C",
+        "definition": "trades on this mint inside the horizon"
+      },
+      "q": {
+        "type": "f64 SOL",
+        "lane": "W",
+        "definition": "the trigger buy size"
+      },
+      "size_bucket": {
+        "type": "str enum {1-2, 2-3, 3-5, >=5}",
+        "lane": "W",
+        "definition": "bucketed trigger size, computed from the raw size (never the rounded q)"
+      },
+      "curve_sol": {
+        "type": "f64 SOL",
+        "lane": "W",
+        "definition": "real SOL in the curve before the trigger trade"
+      },
+      "age": {
+        "type": "u32|null",
+        "lane": "W",
+        "definition": "trigger slot - create slot; null when the mint was created before the window"
+      },
+      "age_bucket": {
+        "type": "str enum {0, 1-300, >300, unknown}",
+        "lane": "W",
+        "definition": "bucketed age; \"age >= 1\" means every bucket except 0"
+      },
+      "pre_uniq_same": {
+        "type": "u32",
+        "lane": "W",
+        "definition": "distinct non-creator wallets other than U that traded the mint in slot s before the trigger (txi, intra)"
+      },
+      "pre_uniq_prev": {
+        "type": "u32",
+        "lane": "W",
+        "definition": "the same in slot s - 1"
+      },
+      "pre_uniq_5": {
+        "type": "u32",
+        "lane": "W",
+        "definition": "distinct such wallets in [s - 5, s) plus the same-slot ones"
+      },
+      "pre_uniq_20": {
+        "type": "u32",
+        "lane": "W",
+        "definition": "the same over 20 slots"
+      },
+      "pre_uniq_100": {
+        "type": "u32",
+        "lane": "W",
+        "definition": "the same over 100 slots"
+      },
+      "pre_sol_5": {
+        "type": "f64 SOL",
+        "lane": "W",
+        "definition": "their net SOL over 5 slots"
+      },
+      "pre_sol_20": {
+        "type": "f64 SOL",
+        "lane": "W",
+        "definition": "their net SOL over 20 slots"
+      },
+      "last_trade_gap": {
+        "type": "u32|null",
+        "lane": "W",
+        "definition": "slots since the previous trade on the mint"
+      },
+      "quiet": {
+        "type": "bool",
+        "lane": "W",
+        "definition": "pre_uniq_same + pre_uniq_prev == 0"
+      },
+      "activity": {
+        "type": "u32",
+        "lane": "W",
+        "definition": "pre_uniq_same + pre_uniq_prev"
+      },
+      "hot": {
+        "type": "bool",
+        "lane": "W",
+        "definition": "walk-forward hot flag: >= 2 prior triggers of the 0.5 SOL pool with slot + 5 < s, median F5 >= 1, px5 >= 1.10 in >= 50%"
+      },
+      "prior_triggers": {
+        "type": "u32",
+        "lane": "W",
+        "definition": "prior pool triggers of this wallet"
+      },
+      "prior_hit": {
+        "type": "f64|null",
+        "lane": "W",
+        "definition": "share of those triggers with px5 >= 1.10"
+      },
+      "trigger_route": {
+        "type": "str",
+        "lane": "W",
+        "definition": "the router prefix the trigger came through (DIRECT for a direct pump instruction)"
+      },
+      "u_share": {
+        "type": "f64|null",
+        "lane": "W",
+        "definition": "trigger SOL over the buyer pre-balance when known"
+      },
+      "trigger_sold_k": {
+        "type": "u32|null",
+        "lane": "W",
+        "definition": "slot of U first sell within H"
+      },
+      "n_buys0": {
+        "type": "u32",
+        "lane": "both",
+        "definition": "buys behind the lead inside the trigger slot"
+      },
+      "n_cands": {
+        "type": "u32",
+        "lane": "both",
+        "definition": "candidates the detector saw (at most the first 8 buys behind the lead)"
+      },
+      "run": {
+        "type": "u32",
+        "lane": "both",
+        "definition": "length of the contiguous run behind the lead inside those candidates"
+      },
+      "side_n": {
+        "type": "u32",
+        "lane": "both",
+        "definition": "affiliated buys flagged at FILL TIME (no look-ahead)"
+      },
+      "side_sol": {
+        "type": "f64 SOL",
+        "lane": "both",
+        "definition": "their SOL"
+      },
+      "side_same_tx": {
+        "type": "u32",
+        "lane": "both",
+        "definition": "of them, how many are in the lead own transaction"
+      },
+      "side_contiguous": {
+        "type": "u32",
+        "lane": "both",
+        "definition": "of them, how many are inside the contiguous run"
+      },
+      "side_n_hind": {
+        "type": "u32",
+        "lane": "both",
+        "definition": "affiliated buys under the hindsight rule set (adds sells-with-the-lead, which reads up to 30 slots after the fill); REPORTING ONLY, never read by a live decision"
+      },
+      "last_aff": {
+        "type": "u32",
+        "lane": "both",
+        "definition": "ordinal of the last fill-time affiliated buy; position 1 sits behind it"
+      },
+      "last_aff_hind": {
+        "type": "u32",
+        "lane": "both",
+        "definition": "the same under the hindsight rules; reporting only"
+      },
+      "rules": {
+        "type": "object {payer, run, balance, route, sell: u32}",
+        "lane": "both",
+        "definition": "how many candidate buys each detector rule flagged; \"sell\" is the hindsight rule and is reported only"
+      },
+      "verdicts": {
+        "type": "array[bool]",
+        "lane": "both",
+        "definition": "per candidate, whether it was flagged at fill time"
+      },
+      "after_buys0": {
+        "type": "array of [txi_delta i64, intra u32, sol f64, affiliated bool, vs_post u64, vt_post u64]",
+        "lane": "both",
+        "definition": "every buy behind the lead in the fill slot, in order: the slot transaction-index layout the entry engine bids into"
+      },
+      "positions": {
+        "type": "object {\"0\"..\"6\"|\"late\": {vs u64, vt u64, before_fill u32, at_end bool, others_ahead u32, G f64, F5 f64, G_lam i64, F5_lam i64}}",
+        "lane": "both",
+        "definition": "the reserves of every simulated fill, the non-affiliated buys ahead of it, and the flow behind it"
+      },
+      "buys_k": {
+        "type": "array[f64] SOL, len H+1",
+        "lane": "both",
+        "definition": "non-affiliated other-wallet buys in slot k (reading form)"
+      },
+      "sells_k": {
+        "type": "array[f64] SOL, len H+1",
+        "lane": "both",
+        "definition": "their sells (reading form)"
+      },
+      "buys_lam_k": {
+        "type": "array[i64] lamports, len H+1",
+        "lane": "both",
+        "definition": "the same as integers"
+      },
+      "sells_lam_k": {
+        "type": "array[i64] lamports, len H+1",
+        "lane": "both",
+        "definition": "the same as integers"
+      },
+      "net_lam_k": {
+        "type": "array[i64] lamports, len H+1",
+        "lane": "both",
+        "definition": "net non-affiliated flow of slot k; equals buys_lam_k - sells_lam_k; EVERY flow test reads this field"
+      },
+      "buys_all_k": {
+        "type": "array[f64] SOL, len H+1",
+        "lane": "both",
+        "definition": "all-wallet buys of slot k (the hot flag F5 / px5 stay all-wallet)"
+      },
+      "sells_all_k": {
+        "type": "array[f64] SOL, len H+1",
+        "lane": "both",
+        "definition": "all-wallet sells of slot k"
+      },
+      "lead_sell_k": {
+        "type": "array[f64] SOL, len H+1",
+        "lane": "both",
+        "definition": "SOL the lead sold in slot k (reading form)"
+      },
+      "lead_sell_lam_k": {
+        "type": "array[u64] lamports, len H+1",
+        "lane": "both",
+        "definition": "the same as integers; the lead-sell exit fires at >= 500000000"
+      },
+      "creator_sell_k": {
+        "type": "array[f64] SOL, len H+1",
+        "lane": "both",
+        "definition": "SOL the creator sold in slot k (reading form)"
+      },
+      "creator_sell_lam_k": {
+        "type": "array[u64] lamports, len H+1",
+        "lane": "both",
+        "definition": "the same as integers"
+      },
+      "price_end_k": {
+        "type": "array[f64], len H+1",
+        "lane": "both",
+        "definition": "end-of-slot price of the curve"
+      },
+      "vs_end_k": {
+        "type": "array[u64], len H+1",
+        "lane": "both",
+        "definition": "virtual SOL reserves at the end of slot k"
+      },
+      "vt_end_k": {
+        "type": "array[u64], len H+1",
+        "lane": "both",
+        "definition": "virtual token reserves at the end of slot k"
+      },
+      "n_trades_20": {
+        "type": "u32",
+        "lane": "both",
+        "definition": "trades on the mint inside the horizon"
+      },
+      "complete_20": {
+        "type": "bool",
+        "lane": "both",
+        "definition": "the curve completed (real token reserves 0) inside the horizon"
+      },
+      "F5_all": {
+        "type": "f64 SOL",
+        "lane": "both",
+        "definition": "all-wallet net flow through s + 5 (the hot flag input)"
+      },
+      "px5_all": {
+        "type": "f64",
+        "lane": "both",
+        "definition": "price at s + 5 over the entry price, all-wallet (the hot flag input)"
+      },
+      "sim": {
+        "type": "object {size \"1\"|\"2\"|\"3\": {position: {policy: f64}}}",
+        "lane": "both",
+        "definition": "the stored simulation: SOL of profit per 1 SOL of position for every policy, size and position; stored as float64 rounded to 5 decimals"
+      }
+    },
+    "exclusions": "rows are produced only for non-mayhem, non-broken mints inside the valid range [lo + 100, lo + 8999 - max(H, RUG)]; the lead, the creator and every FILL-TIME flagged wallet are excluded from buys_k / sells_k / net_lam_k / G / F5 for the whole horizon, per wallet",
+    "policies_in_sim": [
+      "flip",
+      "flow",
+      "flowx",
+      "flowx_t1",
+      "flowx_rel",
+      "ladder",
+      "trail",
+      "hold5",
+      "hold10",
+      "oracle",
+      "flowx_harvest_a25",
+      "flowx_harvest_a50",
+      "flowx_harvest_a75",
+      "harvest_a25",
+      "harvest_a50",
+      "harvest_a75",
+      "costfirst_a50"
+    ],
+    "positions_in_sim": {
+      "C": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "late"
+      ],
+      "W": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "late"
+      ]
+    }
+  }
+}

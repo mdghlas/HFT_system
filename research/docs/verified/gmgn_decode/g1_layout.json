@@ -1,0 +1,388 @@
+{
+ "buy": {
+  "n_total": 526,
+  "n_failed": 13,
+  "n_decoded": 513,
+  "dlen": {
+   "24": 526
+  },
+  "naccts": {
+   "18": 526
+  },
+  "counts": {
+   "_n": 513,
+   "a1 == inner.max_sol_cost": 0,
+   "a1 >= inner.max_sol_cost": 0,
+   "a2 == inner.amount": 0,
+   "a2 <= inner.amount (min_out floor)": 513,
+   "a2 == 0": 12,
+   "a1 >= TradeEvent.sol_amount": 513,
+   "inner.amount == TradeEvent.token_amount": 513,
+   "a2 <= TradeEvent.token_amount": 513
+  },
+  "samples": [
+   {
+    "sig": "3QqSUazir5VkRGJ4w7p43XudMACpLvMXKKnaeoPhhRjnN3uq5erbtaEHTBcDy4g3EjkSWTBkYSyt9h4pmZrh6u4Z",
+    "a1": 900000000,
+    "a2": 4680124192919,
+    "inner": {
+     "amount": 7191909060206,
+     "max_sol_cost": 900000001,
+     "track_volume": "<{\"defined\": {\"name\": \"OptionBool\"}}>"
+    },
+    "event": {
+     "sol_amount": 888888887,
+     "token_amount": 7191909060206,
+     "is_buy": true,
+     "fee_basis_points": 95
+    },
+    "tail_hex": "00e9a4350000000097d823ad41040000",
+    "lam_delta": -915518839
+   },
+   {
+    "sig": "4dA4AYbZgMUhpp75dAMgokWpY2zpSxTzd1UWRqnZSi7P82sYtY6ezFEmLzSGTsEMLNdsdDSYA1AjASgEjqNDeLWh",
+    "a1": 1000000000,
+    "a2": 13552025505533,
+    "inner": {
+     "amount": 19360036436476,
+     "max_sol_cost": 1000000001,
+     "track_volume": "<{\"defined\": {\"name\": \"OptionBool\"}}>"
+    },
+    "event": {
+     "sol_amount": 987654320,
+     "token_amount": 19360036436476,
+     "is_buy": true,
+     "fee_basis_points": 95
+    },
+    "tail_hex": "00ca9a3b00000000fd8eaa53530c0000",
+    "lam_delta": -1012641561
+   },
+   {
+    "sig": "2pMMfXQWGHxrqDiKtjhNQDqmTpjUd6TYsfDhiegMGqaHN8j6geiJi5PTG3PMWwmjJUsYjcuUhsjmxe1eLRyFPq32",
+    "a1": 1532730000,
+    "a2": 17622493763607,
+    "inner": {
+     "amount": 19533644900533,
+     "max_sol_cost": 1532730001,
+     "track_volume": "<{\"defined\": {\"name\": \"OptionBool\"}}>"
+    },
+    "event": {
+     "sol_amount": 1513807406,
+     "token_amount": 19533644900533,
+     "is_buy": true,
+     "fee_basis_points": 95
+    },
+    "tail_hex": "909a5b5b0000000017187b0e07100000",
+    "lam_delta": -1549676140
+   },
+   {
+    "sig": "B3pvRYMitd5qp8jS8mac3xSbMeZMwi8Bb2PRdLvUifno6ZsrQqopFjW5P1PjSiutzxDWDabb4wK3xtRC9cQStAX",
+    "a1": 2213922704,
+    "a2": 10542912563133,
+    "inner": {
+     "amount": 17571520938555,
+     "max_sol_cost": 2213922705,
+     "track_volume": "<{\"defined\": {\"name\": \"OptionBool\"}}>"
+    },
+    "event": {
+     "sol_amount": 2186590323,
+     "token_amount": 17571520938555,
+     "is_buy": true,
+     "fee_basis_points": 95
+    },
+    "tail_hex": "90c7f58300000000bde78eb696090000",
+    "lam_delta": -2238749889
+   },
+   {
+    "sig": "3ASvAGAZfNFQ3MqMa3zkWCZ7TPY87XmCRgQzPEh7799Dn5oeXLxpuYLK4qaGRDKWrj2CTt5YDwScHhicepeXj3kn",
+    "a1": 1000000000,
+    "a2": 5117420408855,
+    "inner": {
+     "amount": 7096439211391,
+     "max_sol_cost": 1000000001,
+     "track_volume": "<{\"defined\": {\"name\": \"OptionBool\"}}>"
+    },
+    "event": {
+     "sol_amount": 987654320,
+     "token_amount": 7096439211391,
+     "is_buy": true,
+     "fee_basis_points": 95
+    },
+    "tail_hex": "00ca9a3b000000001790067ea7040000",
+    "lam_delta": -1012794221
+   },
+   {
+    "sig": "46pcHZt2VxrY457YSVFfy5cF8qCLEzcwZzRAfsSjqgi8Y3uWV3h2YHwwfJm4KM6FoUpw5UVQ3rqUbCi9DBUuDwgX",
+    "a1": 1250000000,
+    "a2": 10439715854171,
+    "inner": {
+     "amount": 14913879791674,
+     "max_sol_cost": 1250000001,
+     "track_volume": "<{\"defined\": {\"name\": \"OptionBool\"}}>"
+    },
+    "event": {
+     "sol_amount": 1234567900,
+     "token_amount": 14913879791674,
+     "is_buy": true,
+     "fee_basis_points": 95
+    },
+    "tail_hex": "807c814a000000005b178eaf7e090000",
+    "lam_delta": -1265118840
+   }
+  ],
+  "a1_over_inner_max_sol_cost": {
+   "min": 0.999990000099999,
+   "p50": 0.9999999985663494,
+   "max": 0.9999999998333333,
+   "distinct_rounded_6dp": {
+    "1.0": 509,
+    "0.999999": 3,
+    "0.99999": 1
+   }
+  },
+  "account_map": {
+   "0": {
+    "global": 513
+   },
+   "1": {
+    "fee_recipient": 513
+   },
+   "2": {
+    "mint": 513
+   },
+   "3": {
+    "bonding_curve": 513
+   },
+   "4": {
+    "associated_bonding_curve": 513
+   },
+   "5": {
+    "associated_user": 513
+   },
+   "6": {
+    "user": 513
+   },
+   "7": {
+    "system_program": 513
+   },
+   "8": {
+    "token_program": 513
+   },
+   "9": {
+    "creator_vault": 513
+   },
+   "10": {
+    "event_authority": 513
+   },
+   "11": {
+    "program": 513
+   },
+   "12": {
+    "global_volume_accumulator": 513
+   },
+   "13": {
+    "user_volume_accumulator": 513
+   },
+   "14": {
+    "fee_config": 513
+   },
+   "15": {
+    "fee_program": 513
+   },
+   "16": {
+    "OTHER:vdEkuekXaMLBuL8U6LEcAYiJceduuofoxKF6EQBQziw": 49,
+    "OTHER:2XUGuGHxSHihXMACgtqTnPtCV5viYsax2dn8QSLHJCFE": 24,
+    "OTHER:GM8H1SyofpBYeXiiYHRUNUfzdk58ad89RsCBd5PhjM6E": 19
+   },
+   "17": {
+    "OTHER:5YxQFdt3Tr9zJLvkFccqXVUwhdTWJQc1fFg2YPbxvxeD": 492,
+    "OTHER:EHAAiTxcdDwQ3U4bU6YcMsQGaekdzLS3B5SmYo46kJtL": 7,
+    "OTHER:GXPFM2caqTtQYC2cJ5yJRi9VDkpsYZXzYdwYpGnLmtDL": 4
+   }
+  }
+ },
+ "sell": {
+  "n_total": 196,
+  "n_failed": 2,
+  "n_decoded": 194,
+  "dlen": {
+   "24": 196
+  },
+  "naccts": {
+   "18": 196
+  },
+  "counts": {
+   "_n": 194,
+   "a1 == inner.amount": 194,
+   "a2 == inner.min_sol_output": 194,
+   "a2 == 0": 1,
+   "inner.min_sol_output == 0": 1,
+   "a1 == TradeEvent.token_amount": 194,
+   "a2 <= TradeEvent.sol_amount": 194
+  },
+  "samples": [
+   {
+    "sig": "4NNT4Zc1tKwBsULrdoPNaBxMMHbt3xCQB5FLFaSAcbPBZ3y38cdU4NdRBPe5WwsCenBup62rPqjo4bPUsVBzTMnZ",
+    "a1": 446513559988,
+    "a2": 9629132,
+    "inner": {
+     "amount": 446513559988,
+     "min_sol_output": 9629132
+    },
+    "event": {
+     "sol_amount": 13930031,
+     "token_amount": 446513559988,
+     "is_buy": false,
+     "fee_basis_points": 95
+    },
+    "tail_hex": "b43948f667000000cced920000000000",
+    "lam_delta": 12438747
+   },
+   {
+    "sig": "5nBjnASMjHaDr3cznqGVPL9V5QPEtx1F1RcsJ74GjUSV5hetbZDcNVW2w8M13Dup256HKYS32uWZjeBcigseR8eU",
+    "a1": 102007813350,
+    "a2": 7205810,
+    "inner": {
+     "amount": 102007813350,
+     "min_sol_output": 7205810
+    },
+    "event": {
+     "sol_amount": 8292073,
+     "token_amount": 102007813350,
+     "is_buy": false,
+     "fee_basis_points": 95
+    },
+    "tail_hex": "e6b423c017000000b2f36d0000000000",
+    "lam_delta": 8081537
+   },
+   {
+    "sig": "5h8eNME3hCZfTEqYzyXT9VEF5ZCvV5TGcGVuK3qUsKaz56CTVmtPUL3jiUdt5Y6gVLpVy2ZMspmdXvbgDcwbuGYj",
+    "a1": 291944104554,
+    "a2": 17355227,
+    "inner": {
+     "amount": 291944104554,
+     "min_sol_output": 17355227
+    },
+    "event": {
+     "sol_amount": 25112435,
+     "token_amount": 291944104554,
+     "is_buy": false,
+     "fee_basis_points": 95
+    },
+    "tail_hex": "6a8239f943000000dbd1080100000000",
+    "lam_delta": 23369152
+   },
+   {
+    "sig": "2aof3ZZSoZM6HjiJpMJaGrzpbEWT27FSoKB6bDQR85DiYapTnaz1RszKRk3ouNYQcQw5jMQ4iDAXEJUjKyFbf2zg",
+    "a1": 992359771336,
+    "a2": 67095047,
+    "inner": {
+     "amount": 992359771336,
+     "min_sol_output": 67095047
+    },
+    "event": {
+     "sol_amount": 93053750,
+     "token_amount": 992359771336,
+     "is_buy": false,
+     "fee_basis_points": 95
+    },
+    "tail_hex": "c86c400de700000007caff0300000000",
+    "lam_delta": 89780491
+   },
+   {
+    "sig": "56aB7Zq5XT92FyNqiaPpNF5vbxgXogvv66CMLdnxrWSVDgVx8C1Y6UauZWwQWoBxPA8F8fnjnQr4GNpEuUMVpTTV",
+    "a1": 110204980985,
+    "a2": 7156791,
+    "inner": {
+     "amount": 110204980985,
+     "min_sol_output": 7156791
+    },
+    "event": {
+     "sol_amount": 10353407,
+     "token_amount": 110204980985,
+     "is_buy": false,
+     "fee_basis_points": 95
+    },
+    "tail_hex": "f98ebaa81900000037346d0000000000",
+    "lam_delta": 8930568
+   },
+   {
+    "sig": "3KWbez54ezAiHzw6xGZXPRMNdqd6cgphTrS9dX85W3XGk7MkvC1DJ71yVvUYcPeU3gRx7k4BFmHk5uooDAiiYXaA",
+    "a1": 1507622365480,
+    "a2": 36552051,
+    "inner": {
+     "amount": 1507622365480,
+     "min_sol_output": 36552051
+    },
+    "event": {
+     "sol_amount": 61691228,
+     "token_amount": 1507622365480,
+     "is_buy": false,
+     "fee_basis_points": 95
+    },
+    "tail_hex": "28a94b055f01000073bd2d0200000000",
+    "lam_delta": 60265887
+   }
+  ],
+  "account_map": {
+   "0": {
+    "global": 194
+   },
+   "1": {
+    "fee_recipient": 194
+   },
+   "2": {
+    "mint": 194
+   },
+   "3": {
+    "bonding_curve": 194
+   },
+   "4": {
+    "associated_bonding_curve": 194
+   },
+   "5": {
+    "associated_user": 194
+   },
+   "6": {
+    "user": 194
+   },
+   "7": {
+    "system_program": 194
+   },
+   "8": {
+    "creator_vault": 194
+   },
+   "9": {
+    "token_program": 194
+   },
+   "10": {
+    "event_authority": 194
+   },
+   "11": {
+    "program": 194
+   },
+   "12": {
+    "fee_config": 194
+   },
+   "13": {
+    "fee_program": 194
+   },
+   "14": {
+    "OTHER:DymeoWc5WLNiQBaoLuxrxDnDRvLgGZ1QGsEoCAM7Jsrx": 29,
+    "OTHER:DXfkEGoo6WFsdL7x6gLZ7r6Hw2S6HrtrAQVPWYx2A1s9": 28,
+    "OTHER:3t9EKmRiAUcQUYzTZpNojzeGP1KBAVEEbDNmy6wECQpK": 25
+   },
+   "15": {
+    "system_program": 194
+   },
+   "16": {
+    "OTHER:FMSx82MwSwm8Z7NqZJhio6oqvPGRF1iuM7tp6SNjNUM": 19,
+    "OTHER:2XUGuGHxSHihXMACgtqTnPtCV5viYsax2dn8QSLHJCFE": 19,
+    "OTHER:vdEkuekXaMLBuL8U6LEcAYiJceduuofoxKF6EQBQziw": 19
+   },
+   "17": {
+    "OTHER:5YxQFdt3Tr9zJLvkFccqXVUwhdTWJQc1fFg2YPbxvxeD": 194
+   }
+  }
+ }
+}

@@ -1,0 +1,7 @@
+   Compiling svm-tests v0.1.0 (/home/mdghlas/HFT_system/program/svm-tests)
+    Finished `test` profile [unoptimized] target(s) in 4.25s
+  Executable unittests src/lib.rs (target/debug/deps/svm_tests-220e06c7363e2f53)
+  Executable tests/guard.rs (target/debug/deps/guard-1b9d1f4199eafdd0)
+  Executable tests/sell_keep.rs (target/debug/deps/sell_keep-9946565414358386)
+  Executable tests/sell_keep_amm.rs (target/debug/deps/sell_keep_amm-120f4f71e069e892)
+  Executable tests/smoke.rs (target/debug/deps/smoke-3be7946c34b6e92d)

@@ -1,0 +1,1224 @@
+{
+"6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx": {
+"symbol": "STONK",
+"decimals": 9,
+"token_program": "spl",
+"priced": true,
+"ll": {
+"rank": 1,
+"legs": 632
+},
+"census_legs": 31
+},
+"GRNDYDpqwpCm6jVxpbh4xT5AM4r3p391qYsKTHqgaET2": {
+"symbol": "GRND",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 2,
+"legs": 540
+},
+"census_legs": 1
+},
+"3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh": {
+"symbol": "WBTC",
+"decimals": 8,
+"token_program": "spl",
+"priced": true,
+"ll": {
+"rank": 3,
+"legs": 476
+},
+"pc": {
+"rank": 10,
+"legs": 36
+},
+"census_legs": 47
+},
+"Xsv9hRk1z5ystj9MhnA7Lq4vjSsLwzL2nxrwmwtD3re": {
+"symbol": "GLDx",
+"decimals": 8,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 4,
+"legs": 254
+},
+"pc": {
+"rank": 15,
+"legs": 20
+},
+"census_legs": 35
+},
+"XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W": {
+"symbol": "SPYx",
+"decimals": 8,
+"token_program": "t22",
+"priced": true,
+"ll": {
+"rank": 5,
+"legs": 240
+},
+"pc": {
+"rank": 2,
+"legs": 222
+},
+"census_legs": 40
+},
+"Pren1FvFX6J3E4kXhJuCiAD5aDmGEb7qJRncwA8Lkhw": {
+"symbol": "ANTHROPIC",
+"decimals": 9,
+"token_program": "t22",
+"priced": true,
+"ll": {
+"rank": 6,
+"legs": 236
+},
+"census_legs": 12
+},
+"Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8": {
+"symbol": "SPCXx",
+"decimals": 8,
+"token_program": "t22",
+"priced": true,
+"ll": {
+"rank": 7,
+"legs": 213
+},
+"census_legs": 29
+},
+"4sWNB8zGWHkh6UnmwiEtzNxL4XrN7uK9tosbESbJFfVs": {
+"symbol": "xSOL",
+"decimals": 6,
+"token_program": "spl",
+"priced": true,
+"ll": {
+"rank": 8,
+"legs": 213
+},
+"census_legs": 1
+},
+"Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh": {
+"symbol": "NVDAx",
+"decimals": 8,
+"token_program": "t22",
+"priced": true,
+"ll": {
+"rank": 9,
+"legs": 207
+},
+"pc": {
+"rank": 6,
+"legs": 75
+},
+"census_legs": 31
+},
+"PreweJYECqtQwBtpxHL171nL2K6umo692gTm7Q3rpgF": {
+"symbol": "OPENAI",
+"decimals": 9,
+"token_program": "t22",
+"priced": true,
+"ll": {
+"rank": 10,
+"legs": 206
+},
+"census_legs": 2
+},
+"So11111111111111111111111111111111111111112": {
+"symbol": "SOL",
+"decimals": 9,
+"token_program": "spl",
+"priced": true,
+"ll": {
+"rank": 11,
+"legs": 184
+},
+"census_legs": 21
+},
+"oPAiAikWTaFj9RYoRFD35ccfwhnMcB3ThgBZRHSkjTZ": {
+"symbol": "tOpenAI",
+"decimals": 9,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 12,
+"legs": 176
+},
+"census_legs": 8
+},
+"SiLVFMgD3eD2rgK628NbTBq9MnuJF5FW2CRaVyTB35L": {
+"symbol": "SILV",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 13,
+"legs": 174
+},
+"census_legs": 9
+},
+"DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R": {
+"symbol": "DOGE",
+"decimals": 8,
+"token_program": "spl",
+"priced": true,
+"ll": {
+"rank": 14,
+"legs": 158
+},
+"pc": {
+"rank": 18,
+"legs": 15
+},
+"census_legs": 1
+},
+"he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A": {
+"symbol": "hSOL",
+"decimals": 9,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 15,
+"legs": 154
+},
+"census_legs": 1
+},
+"JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": {
+"symbol": "JUP",
+"decimals": 6,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 16,
+"legs": 144
+},
+"census_legs": 0
+},
+"Xsf9mBktVB9BSU5kf4nHxPq5hCBJ2j2ui3ecFGxPRGc": {
+"symbol": "GMEx",
+"decimals": 8,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 17,
+"legs": 127
+},
+"pc": {
+"rank": 8,
+"legs": 65
+},
+"census_legs": 1
+},
+"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": {
+"symbol": "USDC",
+"decimals": 6,
+"token_program": "spl",
+"priced": true,
+"ll": {
+"rank": 18,
+"legs": 127
+},
+"census_legs": 4
+},
+"DJTu7vi8norVzdVAffgvb39VP7wjKeTsgaMBJrzfxvoF": {
+"symbol": "DJT",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 19,
+"legs": 116
+},
+"pc": {
+"rank": 3,
+"legs": 132
+},
+"census_legs": 0
+},
+"pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn": {
+"symbol": "PUMP",
+"decimals": 6,
+"token_program": "t22",
+"priced": true,
+"ll": {
+"rank": 20,
+"legs": 107
+},
+"pc": {
+"rank": 1,
+"legs": 641
+},
+"census_legs": 6
+},
+"XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN": {
+"symbol": "GOOGLx",
+"decimals": 8,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 21,
+"legs": 105
+},
+"pc": {
+"rank": 21,
+"legs": 12
+},
+"census_legs": 2
+},
+"DNUTsCvKbKwu2RM72cUuW3TD9YpzArzACcqYQssjPLSk": {
+"symbol": "DNUT",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 22,
+"legs": 102
+},
+"census_legs": 1
+},
+"Pre8AREmFPtoJFT8mQSXQLh56cwJmM7CFDRuoGBZiUP": {
+"symbol": "POLYMARKET",
+"decimals": 9,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 23,
+"legs": 91
+},
+"census_legs": 0
+},
+"XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp": {
+"symbol": "AAPLx",
+"decimals": 8,
+"token_program": "t22",
+"priced": true,
+"ll": {
+"rank": 24,
+"legs": 85
+},
+"pc": {
+"rank": 7,
+"legs": 67
+},
+"census_legs": 10
+},
+"Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg": {
+"symbol": "AMZNx",
+"decimals": 8,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 25,
+"legs": 83
+},
+"pc": {
+"rank": 11,
+"legs": 35
+},
+"census_legs": 28
+},
+"A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS": {
+"symbol": "ZEC",
+"decimals": 8,
+"token_program": "spl",
+"priced": true,
+"ll": {
+"rank": 26,
+"legs": 77
+},
+"pc": {
+"rank": 27,
+"legs": 8
+},
+"census_legs": 0
+},
+"8RVBk8vxLiUHueLUW1f4izFVqN3nWippLhkohKg6EGkS": {
+"symbol": "KNOTS",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 27,
+"legs": 66
+},
+"census_legs": 22
+},
+"CARDSccUMFKoPRZxt5vt3ksUbxEFEcnZ3H2pd3dKxYjp": {
+"symbol": "CARDS",
+"decimals": 6,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 28,
+"legs": 65
+},
+"census_legs": 0
+},
+"XspzcW1PRtgf6Wj92HCiZdjzKCyFekVD8P5Ueh3dRMX": {
+"symbol": "MSFTx",
+"decimals": 8,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 29,
+"legs": 64
+},
+"pc": {
+"rank": 12,
+"legs": 34
+},
+"census_legs": 0
+},
+"9gP2kCy3wA1ctvYWQk75guqXuHfrEomqydHLtcTCqiLa": {
+"symbol": "WBNB",
+"decimals": 8,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 30,
+"legs": 62
+},
+"census_legs": 4
+},
+"RDDTGbhHwVXfyCvQMXzzowKjf5qrYBZAnehoXW83ooh": {
+"symbol": "RDDT",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 31,
+"legs": 61
+},
+"pc": {
+"rank": 19,
+"legs": 15
+},
+"census_legs": 0
+},
+"BArimz1PcKZr8PcPh3tcZ2dg4S7FJLk3cw6R5F8GsHKg": {
+"symbol": "BA",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 32,
+"legs": 59
+},
+"pc": {
+"rank": 37,
+"legs": 3
+},
+"census_legs": 4
+},
+"Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump": {
+"symbol": "CATE",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 33,
+"legs": 59
+},
+"census_legs": 0
+},
+"98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g": {
+"symbol": "HYPE",
+"decimals": 9,
+"token_program": "spl",
+"priced": true,
+"ll": {
+"rank": 34,
+"legs": 50
+},
+"census_legs": 16
+},
+"RBLXDGRD64AtRamHMFVcjqne3Ar7NLWtFtYNtsrf1cE": {
+"symbol": "RBLX",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 35,
+"legs": 50
+},
+"census_legs": 1
+},
+"2zCo6bUowJMvr89ajxuWsPadAqJ2F9akCkxumNsSdgsL": {
+"symbol": "xBTC",
+"decimals": 6,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 36,
+"legs": 44
+},
+"census_legs": 1
+},
+"Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ": {
+"symbol": "QQQx",
+"decimals": 8,
+"token_program": "t22",
+"priced": true,
+"ll": {
+"rank": 37,
+"legs": 43
+},
+"pc": {
+"rank": 28,
+"legs": 8
+},
+"census_legs": 1
+},
+"XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB": {
+"symbol": "TSLAx",
+"decimals": 8,
+"token_program": "t22",
+"priced": true,
+"ll": {
+"rank": 38,
+"legs": 40
+},
+"pc": {
+"rank": 23,
+"legs": 11
+},
+"census_legs": 0
+},
+"DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": {
+"symbol": "Bonk",
+"decimals": 5,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 39,
+"legs": 40
+},
+"census_legs": 1
+},
+"Xs7ZdzSHLU9ftNJsii5fCeJhoRWSC32SQGzGQtePxNu": {
+"symbol": "COINx",
+"decimals": 8,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 40,
+"legs": 38
+},
+"pc": {
+"rank": 34,
+"legs": 4
+},
+"census_legs": 311
+},
+"SNAPcESrvnH8yUdgeMF6xm1hym9b6hW6s8YeqeHdZFz": {
+"symbol": "SNAP",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 41,
+"legs": 38
+},
+"census_legs": 1
+},
+"XsoBhf2ufR8fTyNSjqfU71DYGaE6Z3SUGAidpzriAA4": {
+"symbol": "PLTRx",
+"decimals": 8,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 42,
+"legs": 37
+},
+"pc": {
+"rank": 9,
+"legs": 64
+},
+"census_legs": 0
+},
+"UPSqUeMHcWbkdg784XuBUEF9DtySSnW9ur5LAVdcuB9": {
+"symbol": "UPS",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 43,
+"legs": 34
+},
+"census_legs": 1
+},
+"SV151D5pjygAKA8aJJcKzm4wFnRX5G92Fye94jQJk7g": {
+"symbol": "SV151",
+"decimals": 6,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 44,
+"legs": 33
+},
+"census_legs": 3
+},
+"Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB": {
+"symbol": "USDT",
+"decimals": 6,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 45,
+"legs": 33
+},
+"census_legs": 3
+},
+"7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs": {
+"symbol": "WETH",
+"decimals": 8,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 46,
+"legs": 33
+},
+"pc": {
+"rank": 14,
+"legs": 22
+},
+"census_legs": 4
+},
+"BULL151gUXcFV5wXEUqu9Am2L7Qt4bTJRLRuAUjkcspC": {
+"symbol": "BULL",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 47,
+"legs": 33
+},
+"census_legs": 0
+},
+"6UpQcMAb5xMzxc7ZfPaVMgx3KqsvKZdT5U718BzD5We2": {
+"symbol": "wXRP",
+"decimals": 6,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 48,
+"legs": 33
+},
+"census_legs": 0
+},
+"6ogzHhzdrQr9Pgv6hZ2MNze7UrzBMAFyBBWUYp1Fhitx": {
+"symbol": "RETARDIO",
+"decimals": 6,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 49,
+"legs": 32
+},
+"census_legs": 0
+},
+"TKLSidmLVt3cqGaaodG8tyRzoANfQwoh67AccjmubeZ": {
+"symbol": "tKalshi",
+"decimals": 9,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 50,
+"legs": 26
+},
+"census_legs": 0
+},
+"8rWNVQoFyhWgKfBQGo1o7va5imP9rYT9jNroDqN4pump": {
+"symbol": "OFFICIAL",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 51,
+"legs": 26
+},
+"census_legs": 0
+},
+"EicWvteVi2fWepEzS3FYWsnuPoP6caZfjnKqNvydLjCH": {
+"symbol": "LIT",
+"decimals": 8,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 52,
+"legs": 25
+},
+"census_legs": 0
+},
+"63LfDmNb3MQ8mw9MtZ2To9bEA2M71kZUUGq5tiJxcqj9": {
+"symbol": "GIGA",
+"decimals": 5,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 53,
+"legs": 25
+},
+"census_legs": 0
+},
+"METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL": {
+"symbol": "MET",
+"decimals": 6,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 54,
+"legs": 24
+},
+"census_legs": 1
+},
+"RcZmt84VMJv9bDhKqmw1uWDahYrUT468VwAChTnfD8p": {
+"symbol": "RIVN",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 55,
+"legs": 23
+},
+"census_legs": 0
+},
+"BABANGA4JE7Kkam4nTrALAwAVgsNJUuFJnnkF7S16BZp": {
+"symbol": "BABA",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 56,
+"legs": 23
+},
+"census_legs": 0
+},
+"taoC6xyv2v8tDLcev4uaGUgV4vdQsWJrGft2kcBRrBY": {
+"symbol": "TAO",
+"decimals": 9,
+"token_program": "spl",
+"priced": true,
+"ll": {
+"rank": 57,
+"legs": 23
+},
+"census_legs": 0
+},
+"6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN": {
+"symbol": "TRUMP",
+"decimals": 6,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 58,
+"legs": 23
+},
+"census_legs": 0
+},
+"J8PSdNP3QewKq2Z1JJJFDMaqF7KcaiJhR7gbr5KZpump": {
+"symbol": "TripleT",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 59,
+"legs": 22
+},
+"census_legs": 0
+},
+"XsP7xzNPvEHS1m6qfanPUGjNmdnmsLKEoNAnHjdxxyZ": {
+"symbol": "MSTRx",
+"decimals": 8,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 60,
+"legs": 22
+},
+"census_legs": 0
+},
+"uniHfuPhEQSrtpzXpJZDCSq53yaejKKpNhFUiKoHKHV": {
+"symbol": "UNI",
+"decimals": 8,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 61,
+"legs": 22
+},
+"census_legs": 0
+},
+"EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm": {
+"symbol": "$WIF",
+"decimals": 6,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 62,
+"legs": 22
+},
+"census_legs": 0
+},
+"XsqE9cRRpzxcGKDXj1BJ7Xmg4GRhZoyY1KpmGSxAWT2": {
+"symbol": "MCDx",
+"decimals": 8,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 63,
+"legs": 21
+},
+"pc": {
+"rank": 22,
+"legs": 11
+},
+"census_legs": 0
+},
+"4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R": {
+"symbol": "RAY",
+"decimals": 6,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 64,
+"legs": 21
+},
+"census_legs": 1
+},
+"BPxxfRCXkUVhig4HS1Lh7kZqV6SPJhzfEk4x6fVBjPCy": {
+"symbol": "BP",
+"decimals": 9,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 65,
+"legs": 20
+},
+"pc": {
+"rank": 38,
+"legs": 3
+},
+"census_legs": 1
+},
+"LMT3i1BHgixFqPUgcyteJhnEz2dpy9i3cYy4pi9BoeV": {
+"symbol": "LMT",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 66,
+"legs": 19
+},
+"pc": {
+"rank": 32,
+"legs": 6
+},
+"census_legs": 0
+},
+"MGMuubtUEirmkhfEQdmGUh4pr7HuUdMWcZXFtpPbVJD": {
+"symbol": "MGM",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 67,
+"legs": 19
+},
+"pc": {
+"rank": 5,
+"legs": 91
+},
+"census_legs": 0
+},
+"LULUmT9VMttkfAJE236LXJcYJ2tTP7nunrSWR5G1BdS": {
+"symbol": "LULU",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 68,
+"legs": 18
+},
+"pc": {
+"rank": 30,
+"legs": 7
+},
+"census_legs": 0
+},
+"GPRR2u6NS5yBQHWGauoJ9HXgjrTH8dDsrBfTV5zAYvDH": {
+"symbol": "GPRO",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 69,
+"legs": 17
+},
+"pc": {
+"rank": 29,
+"legs": 8
+},
+"census_legs": 0
+},
+"AMC1qwR9KhiyrQBRPrxnfo4JfMeMZqEBvt5tgTytNNoc": {
+"symbol": "AMC",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 70,
+"legs": 17
+},
+"census_legs": 0
+},
+"2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv": {
+"symbol": "PENGU",
+"decimals": 6,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 71,
+"legs": 16
+},
+"census_legs": 0
+},
+"9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump": {
+"symbol": "Fartcoin ",
+"decimals": 6,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 72,
+"legs": 15
+},
+"census_legs": 9
+},
+"Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk": {
+"symbol": "USELESS",
+"decimals": 6,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 73,
+"legs": 15
+},
+"census_legs": 36
+},
+"PreLWGkkeqG1s4HEfFZSy9moCrJ7btsHuUtfcCeoRua": {
+"symbol": "KALSHI",
+"decimals": 9,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 74,
+"legs": 14
+},
+"census_legs": 0
+},
+"HJvNXZ64yZeB2aZWyFEP7D35W8eRLfLDcbfUKRyHpump": {
+"symbol": "CASHAPP",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 75,
+"legs": 14
+},
+"census_legs": 0
+},
+"Xs78JED6PFZxWc2wCEPspZW9kL3Se5J7L5TChKgsidH": {
+"symbol": "STRCx",
+"decimals": 8,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 76,
+"legs": 13
+},
+"census_legs": 0
+},
+"QUBTAD8C9bMU9LvmMNgKPhrmBGbHvxpu6vfWQtThxxw": {
+"symbol": "QUBT",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 77,
+"legs": 13
+},
+"census_legs": 0
+},
+"8wXtPeU6557ETkp9WHFY1n1EcU6NxDvbAggHGsMYiHsB": {
+"symbol": "GME",
+"decimals": 9,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 78,
+"legs": 13
+},
+"census_legs": 0
+},
+"CaWZeUM4FvX9dPkjGc2xHS6tSN3qJfTWyvaG77aM5o7h": {
+"symbol": "AGI",
+"decimals": 9,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 79,
+"legs": 12
+},
+"census_legs": 13
+},
+"GPzpoXpD74E2C4CJNayuoyBqPQJEsPtdse3nhntrpump": {
+"symbol": "LOOKSMAX",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 80,
+"legs": 12
+},
+"census_legs": 0
+},
+"B5WTLaRwaUQpKk7ir1wniNB6m5o8GgMrimhKMYan2R6B": {
+"symbol": "Pepe",
+"decimals": 6,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 81,
+"legs": 11
+},
+"census_legs": 0
+},
+"BMKdM4yUxX12moFqVk195k7coMbaybd4RUKCUdm7D1Sk": {
+"symbol": "IBM",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 82,
+"legs": 11
+},
+"census_legs": 0
+},
+"MRNAzXzhNcaEXJPibHEn8cd4vyekCDiivTyEwswLUCT": {
+"symbol": "MRNA",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 83,
+"legs": 11
+},
+"census_legs": 0
+},
+"MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1": {
+"symbol": "MU",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 84,
+"legs": 10
+},
+"pc": {
+"rank": 20,
+"legs": 12
+},
+"census_legs": 0
+},
+"WXMRyRZhsa19ety5erZhHg4N3xj3EVN92u94422teJp": {
+"symbol": "XMR",
+"decimals": 12,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 85,
+"legs": 10
+},
+"pc": {
+"rank": 16,
+"legs": 18
+},
+"census_legs": 37
+},
+"METAwkXcqyXKy1AtsSgJ8JiUHwGCafnZL38n3vYmeta": {
+"symbol": "META",
+"decimals": 6,
+"token_program": "spl",
+"priced": false,
+"ll": {
+"rank": 86,
+"legs": 10
+},
+"census_legs": 0
+},
+"BoTx8y9ynfdxf5ZjWtCoBVkff52qKA82ysaLU8ZM6d8T": {
+"symbol": "BOT",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 87,
+"legs": 9
+},
+"pc": {
+"rank": 33,
+"legs": 5
+},
+"census_legs": 0
+},
+"XsvNBAYkrDRNhA7wPHQfX3ZUXZyZLdnCQDfHZ56bzpg": {
+"symbol": "HOODx",
+"decimals": 8,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 88,
+"legs": 9
+},
+"pc": {
+"rank": 26,
+"legs": 9
+},
+"census_legs": 0
+},
+"9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump": {
+"symbol": "ANSEM",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"ll": {
+"rank": 89,
+"legs": 9
+},
+"census_legs": 0
+},
+"SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb": {
+"symbol": "SPCX",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"pc": {
+"rank": 4,
+"legs": 108
+},
+"census_legs": 0
+},
+"poNSfquKq512ApeYjVghwViSun4x1MhCqHVH2Paq4jN": {
+"symbol": "PONS",
+"decimals": 8,
+"token_program": "spl",
+"priced": false,
+"pc": {
+"rank": 13,
+"legs": 32
+},
+"census_legs": 6
+},
+"PFER6ENqP8r8NF3CqVt4mFowxsin3V5MLidBNQFCC3x": {
+"symbol": "PFE",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"pc": {
+"rank": 17,
+"legs": 16
+},
+"census_legs": 0
+},
+"NKEda5nHhNGgjrE9nDdMvaEmkmJ96qqxzBVZEcKmjSg": {
+"symbol": "NKE",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"pc": {
+"rank": 24,
+"legs": 10
+},
+"census_legs": 0
+},
+"Xsa62P5mvPszXL1krVUnU5ar38bBSVcWAB6fmPCo5Zu": {
+"symbol": "METAx",
+"decimals": 8,
+"token_program": "t22",
+"priced": false,
+"pc": {
+"rank": 25,
+"legs": 9
+},
+"census_legs": 2
+},
+"MRVLSjkR2ceUBukujaD3xCyHP1H3B2SzpsNTZF546jo": {
+"symbol": "MRVL",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"pc": {
+"rank": 31,
+"legs": 7
+},
+"census_legs": 0
+},
+"SH55hfaipFAbwT42nQYhRoM5o5t61QpkmJ6p62vXB3m": {
+"symbol": "SHOP",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"pc": {
+"rank": 35,
+"legs": 4
+},
+"census_legs": 0
+},
+"CashcatZMRn4Jv8sPQZUSsbTLi2PcPe1ssqbHcnaJqSS": {
+"symbol": "CASHCAT",
+"decimals": 8,
+"token_program": "spl",
+"priced": false,
+"pc": {
+"rank": 36,
+"legs": 3
+},
+"census_legs": 0
+},
+"LLYuwZ33keFihgwoxXsBawy31AiRFLFSva32TYq5TvD": {
+"symbol": "LLY",
+"decimals": 6,
+"token_program": "t22",
+"priced": false,
+"pc": {
+"rank": 39,
+"legs": 2
+},
+"census_legs": 0
+},
+"4TyZGqRLG3VcHTGMcLBoPUmqYitMVojXinAmkL8xpump": {
+"symbol": null,
+"decimals": null,
+"token_program": null,
+"priced": false,
+"census_only": true,
+"census_legs": 53
+},
+"SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3": {
+"symbol": "SKR",
+"decimals": 6,
+"token_program": "spl",
+"priced": false,
+"census_only": true,
+"census_legs": 22
+},
+"991L48va9rMiysu3fCpeg5p9bN4NLzhujojzmFtkgacE": {
+"symbol": null,
+"decimals": null,
+"token_program": null,
+"priced": false,
+"census_only": true,
+"census_legs": 14
+}
+}

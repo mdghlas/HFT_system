@@ -1,0 +1,42 @@
+{
+ "buy": {
+  "counts": {
+   "_n": 513,
+   "transfer_to_ix_account16": 0,
+   "inner_sys_transfers_4": 480,
+   "top_sys_transfers_2": 494,
+   "inner_sys_transfers_3": 33,
+   "top_sys_transfers_1": 19
+  },
+  "fee_over_size_ratio": {}
+ },
+ "sell": {
+  "counts": {
+   "_n": 194,
+   "transfer_to_ix_account16": 0,
+   "inner_sys_transfers_1": 194,
+   "top_sys_transfers_1": 194
+  },
+  "fee_over_size_ratio": {}
+ },
+ "trailing_account_identities": {
+  "5YxQFdt3Tr9zJLvkFccqXVUwhdTWJQc1fFg2YPbxvxeD": {
+   "owner": "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+   "lamports": 4701622855,
+   "executable": false,
+   "space": 208
+  },
+  "vdEkuekXaMLBuL8U6LEcAYiJceduuofoxKF6EQBQziw": {
+   "owner": null,
+   "lamports": null,
+   "executable": null,
+   "space": null
+  },
+  "2XUGuGHxSHihXMACgtqTnPtCV5viYsax2dn8QSLHJCFE": {
+   "owner": null,
+   "lamports": null,
+   "executable": null,
+   "space": null
+  }
+ }
+}

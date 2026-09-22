@@ -1,0 +1,1183 @@
+# Decisions, with the alternative each one rejected
+
+Dated. A decision changes only with a new dated entry that names what changed the evidence.
+
+1. **2026-09-16 — Entries come from a pre-confirmation-class feed; gRPC is the backbone, not the
+   trigger.** Rejected: "a post-execution stream is enough". Reason: the target lands 89.5% of creation
+   snipes in the creation slot and 52% of copies in the tracked wallet's slot; post-execution delivers
+   100–400 ms late (`research/docs/target_live/ENTRY_LATENCY.md`). This reverses the assistant's
+   conversational position of 09-14, which the user challenged.
+2. **2026-09-16 — The bot decodes terminal instruction data itself, in two tiers.** Rejected: waiting
+   for parsed events. Reason: pre-confirmation feeds carry no logs or inner instructions; a
+   layout-free tier keeps 24/7 detection alive through terminal updates.
+3. **2026-09-16 — No follow-list logic on-chain; the program is a thin executor.** Rejected: an on-chain
+   allow-list. Reason: the list changes every scoring round; on-chain state costs SOL and time; the
+   target's program is also a thin executor with a per-transaction guard.
+4. **2026-09-16 — No plaintext signal tags in our transactions.** Rejected: copying the target's
+   compute-budget tail. Reason: that tail is what let us decode him; a copy-trader would do the same
+   to us.
+5. **2026-09-16 — Narrow first: pump.fun curve + PumpSwap, SOL-quoted.** Rejected: copying his full
+   breadth (13 opcodes, Meteora, CPMM, 42 quote mints, quote inventory). Reason: none of it is measured
+   on our side; the study covers pump.fun; widen after proof.
+6. **2026-09-16 — Program before bot.** Rejected: bot first. Reason: smaller, stable interface, one
+   deployment, and the landing test (a stop criterion) needs it.
+7. **2026-09-16 — The TUI is a separate process over a lossy Unix socket.** Rejected: in-process
+   rendering. Reason: a render loop or blocking write on the hot thread costs exactly the milliseconds
+   the design is built to save.
+8. **2026-09-16 — The scorer stays the only producer of the list; the bot never scores.** Reason: one
+   implementation of the gates and one of the exit engine, shared with the study, so a confirmed rule
+   cannot drift.
+9. **2026-09-16 — Every trading number comes from `FINAL_MATH_ENGINE.json`.** Rejected: constants in
+   code. Reason: the study, not the builder, decides; and the pinned rule against best-of-N applies to
+   the builder too.
+10. **2026-09-16 — The bar is +8.1% net per SOL.** Rejected: "any positive edge". Reason: the user's
+    stated purpose; a small edge that loses to the wallet we copy is not a result.
+11. **2026-09-16 — Frankfurt, with Amsterdam failover.** Rejected: US-East. Reason: ~35% of leader
+    slots in Frankfurt, ~52% with Amsterdam (provisional; re-measure).
+12. **2026-09-16 (revised the same day by the user) — Helius only; node1 is not trialled.** Reason: the
+    user chose one vendor to avoid a stream comparison; node1's upstream is unstated and whether the
+    target uses it is not established. Revisit only if the same-slot landing test fails on Helius alone.
+13. **2026-09-16 — The laptop never trades.** Reason: 3.7 GB; it starved the scorer twice.
+14. **2026-09-14 — Follow-list strictness is a consistency test, not a depth floor.** Rejected: "more
+    history". Reason: depth decays to zero past ~10 coins; consistency separates +0.070 from −0.007.
+15. **2026-09-14 — `strict_list_design/DESIGN.md` is not implemented.** Reason: 17 red-team findings,
+    including thresholds chosen after looking and an unfalsifiable promotion rule.
+16. **2026-09-13 — Study discipline: tie sets, split-half, few hypotheses, agents refute.** Reason: the
+    pinned rule that wide search finds confident noise.
+17. **2026-09-12 — Keep everything under `research/`.** Reason: scorer code and engine constants cite
+    those files; disk is not constrained.
+
+18. **2026-09-16 — Transaction version 1 is supported everywhere, from day one.** Rejected: staying on
+    v0 until it matters. Reason: it already matters — mainnet carried v1 from ~09-15, a version-0
+    subscriber gets empty frames, and the target moved 80% of his traffic to v1 within a day
+    (`research/docs/study_final/TX_VERSION_1_BLINDNESS.md`). The scorer is upgraded before it runs again.
+
+19. **2026-09-16 — Only two measurements gate the build: 24 h of shadow mode (free) and the same-slot
+    landing test (~0.01 SOL, C2 criterion 3).** Rejected: the five-test programme. Reason: the user
+    wants the build driven by the study, not by tests; the pre-confirmation hit rate is read from the
+    bot's own counters during shadow, and credits from its own meter.
+20. **2026-09-16 — The session decides routine matters itself and logs them here.** It asks the user
+    only about spending SOL, mainnet deploys, keys, creating or pushing repositories, deleting under
+    research/, and the go at each phase boundary.
+
+Open, with the evidence that would close them: Helius pre-confirmation hit rate on our list (read during shadow); which relays add coverage; whether durable nonces beat blockhash refresh; whether a
+second Newark box earns its keep against ~18–20% US leader stake.
+
+21. **2026-09-16 (study session) — The confirmatory row set is the pre-declared five days, 09-11 17:52
+    → 09-16 17:52 UTC.** Rejected: the whole archive from 09-10 01:32. Reason: `PRE_REGISTRATION.md` §8
+    registers "five days from 2026-09-11 17:52 UTC" as the test set and `DAY5_EXECUTION_PLAN.md` §D forbids
+    moving the window; the earlier 40 hours come from the v3-era recorder (65 keys, pump only) and serve
+    as prior history only. The whole-archive figures are reported as a sensitivity.
+22. **2026-09-16 (study session) — The crowd baseline for W0–W3 is the second-half in-scope lane-W rows,
+    leave-own-wallet-out.** Rejected: the all-rows baseline of `crowd_forward_check.py`. Reason: the
+    triggers being judged and their crowd should come from the same period so a regime shift between
+    halves does not masquerade as wallet skill; the all-rows version is reported beside it.
+23. **2026-09-16 (study session) — Part B's RPC fetch of uncovered target positions runs under a credit
+    ledger capped at 300,000 credits, declared before the count is known.** Reason: the brief authorises
+    routine RPC calls for it; the cap keeps "routine" bounded and measurable, and the count of uncovered
+    positions is measured before any call. If the cap would be exceeded the remainder is reported as not
+    fetched and the user decides.
+24. **2026-09-16 (study session) — Pure-stdlib Python, streaming, with compact on-disk extracts.** Reason:
+    no numpy or pandas on this box, 3.7 GB of RAM; one pass over the rows and one over the tails write
+    compact per-row records that every later step reads, so no step re-reads the 1.7 GB archive.
+
+25. **2026-09-16 21:31 UTC (study session 2) — One analysis job at a time, under ~1 GB of RSS, every log
+    flushed.** Reason: session 1's conversation was lost when VS Code closed at 21:28 UTC while two
+    study scripts (1.5 GB and 0.3 GB resident, both partly swapped) ran beside the editor on the 3.7 GB
+    box. The two jobs survived (nice'd, detached) and were left to finish; nothing else heavy starts
+    until one ends. Progress is written to `research/docs/study_final/results/SESSION_LOG.md` after
+    every step so a crash costs nothing but the conversation.
+26. **2026-09-16 21:38 UTC (study session 2) — A landed sell that closes the token account with `keep = 0` is a
+    full dump (share 1.0).** Reason: 3,329 of his landed sells have no post-balance because the account was
+    closed in the same transaction; every one of them carries keep 0 and close_account, and none has a
+    missing post-balance for any other reason. Without this rule 711 single-dump positions were untyped.
+27. **2026-09-16 21:45 UTC (study session 2) — On our tails his exit types are replayed one by one, plus a mix
+    weighted by his lane's type shares; his signal-id assignment (Q2) is not applied.** Reason: our triggers
+    carry no signal id, and his Q2 rule only reaches 33.5% accuracy on his own confirm half anyway.
+28. **2026-09-16 21:45 UTC (study session 2) — The B.4 fetch of the 260 uncovered positions (11,156 slots) runs
+    only after every step that works on the covered 84% has finished, under the 300,000-credit ledger of
+    decision 23, and is reported as pending if the session runs out before it.** Reason: the covered set
+    (1,778 positions in scope) answers B.5 and B.6; the remainder refines the long-hold tail and must not
+    block the verdict. The brief's own estimate was ~84% coverage.
+29. **2026-09-16 22:40 UTC (study session 2) — Age-0 lane-W triggers replayed as a post-hoc, exploratory cell,
+    carried in FINAL_MATH_ENGINE.json as `exploratory_addendum`, not as an acting class.** Reason: the user asked
+    why the target's main lane was left unpriced; the plan's age ≥ 1 filter had dropped 53,707 tails-era rows
+    (age 0 and unknown age) that all carry position-1 fills. The cell was not declared before looking, so it
+    cannot adopt; it is second-half checked and becomes a declared cell in the next recording's plan.
+30. **2026-09-17 (study session 3) — The user's congestion-entry idea (unique wallets + net SOL in a tight window,
+    entered from a post-execution stream) was tested as ONE exploratory step with its plan written before looking
+    (`results/14_congestion_entry/PLAN.md`): fixed bands, one primary metric (land one slot after the signal, hold 5),
+    derive on the first half, confirm on the second. Result: rejected on the derive half (no positive cell of 30 at
+    any fill). No further signals, bands or exits are tried on this recording.** Reason: the user asked for a
+    better strategy "if the current one is not worth it"; a wide search on the same five days would manufacture a
+    winner (standing rule), so the idea got one honest, declared test instead. Also logged: the report's wording
+    "position 2 = one slot late" was wrong and is corrected everywhere it appeared (position 2 = one other buyer
+    ahead of us in the trigger's own slot; late = the end of that slot).
+31. **2026-09-17 (study session 3) — The B.4 fetch ran on the user's go, frugally: signatures between his own entry
+    and last curve sell, then one `getTransaction` per slot (the last successful signature), with a second pass of
+    up to 15 signatures for slots whose newest transactions were other bots' no-ops. Ledger: 10 credits per HTTP
+    attempt (the census's conservative rate), 117,120 of the 300,000 cap used; validated on 3 recorded coins first.**
+    Reason: the price and net-flow path per slot is what the exit questions need; fetching every trade would have
+    cost 5–15× more for one candidate (largest single buy) that stays measured on the covered set.
+32. **2026-09-17 (study session 3) — Steps 17 (his deferrals valued on his own positions), 18 (skilled or lucky) and
+    19 (exits after his landing costs) are descriptive / held-out measurements with plans written before running;
+    they are carried in `FINAL_MATH_ENGINE.json` under `session3_exploratory` and change no acting class.** What
+    they do change, as recommendations for Phase 2: the shadow bot acts on HOT buys of GATED wallets, prices every
+    paper trade under the three landing-cost scenarios of step 19, sizes at 3 SOL on paper, and runs the plain hold
+    and the one-green-deferral hold side by side on the same triggers, the comparison declared now (mean difference
+    per SOL with coin-clustered SE, decided only after ≥ 2,000 paired triggers).
+33. **2026-09-17 (session 3, pre-Phase-1 design; `docs/PROGRAM_AND_BOT_DESIGN.md`) — Five build decisions from the
+    target's verified surface, each with its measured reason:** (a) pump's curve buy is a **CPI inside `buy_guarded`**,
+    never a top-level `buy_exact_sol_in`: his top-level direct lane burned 58.1 SOL of failed-copy fees in 75 h
+    (losers reach the CPI and fail on slippage `6042` with the priority fee committed) against 0.24 SOL on his guarded
+    router lane (losers abort at the guard, pre-CPI); (b) the token account is a **seeded account**
+    (`CreateAccountWithSeed` + `InitializeAccount3`, both as CPIs inside `buy_guarded`), never an ATA — ~5k CU vs
+    ~25k, and the deterministic per-intent address makes duplicate multicast copies collide and fail cheaply;
+    (c) buys run on the **durable-nonce lane** (a pool of 2–4 System nonce accounts) so one signed transaction
+    multicasts across relays and slots; `deadline_slot` in the instruction is the expiry; (d) an **AMM `sell` exists
+    only as the migration fallback** (curve `6005 BondingCurveComplete` → re-issue on PumpSwap), never as an entry;
+    (e) **LaserStream subscribes to the whole pump.fun program once**, not per mint — no subscribe/unsubscribe per
+    position, zero subscribe latency on a new coin, ~5–14 GB/day at the recorded 36–113 msg/s; pre-confirmation
+    carries only the ≤500-address list, re-subscribed each scorer round (900 s), since it has no in-place update.
+    The late-sell overlay is NOT in the exit engine; it runs as a paper arm in shadow (decision 32).
+34. **2026-09-17 (session 3, later) — Decision 33(a) is withdrawn: the priority fee is charged on the compute-unit
+    LIMIT whenever a transaction lands, success or failure (verified: 5,802 of 5,802 of his failed curve buys paid
+    exactly 5,000 × signers + cu_limit × cu_price while consuming a median 44,712 of 150,000 CU). Aborting early
+    inside a program saves no fee, and a CPI adds no latency either way. Revised: pump.fun's buy and sell are
+    top-level instructions built by the bot; the program is a single `guard` instruction (deadline + tracked-wallet
+    token balance) placed before the buy; the copy lane's fee-safe channel is a direct Jito bundle (a failed bundle
+    is never included and costs nothing), with Sender and node1 as the speed channels.** Reason: the user asked for
+    certainty on the fee claim; the data refuted it.
+35. **2026-09-17 (session 3, final design answer) — No custom on-chain program (proposed to the user at the phase
+    boundary; supersedes 33/34 and CLAUDE.md §3.4's `buy_guarded`/`sell_keep`).** Reason, all measured: his router's
+    original job (exact-SOL-in computed at execution) is now pump.fun's native `buy_exact_sol_in`; his guarded buy is a
+    pre-execution spraying tool that a pre-confirmation feed makes pointless and that he has all but abandoned
+    (739 copies → 4 landings); his keep-semantics sells exist to make sprayed sell copies idempotent, which explicit-
+    amount top-level sells also are (a duplicate fails for 5,000 lamports); the tracked-wallet hold-check would abort
+    0.5% of hot triggers that average +0.082 per SOL (value ≈ 0); the deadline is Lighthouse `AssertSysvarClock`, an
+    immutable program (upgrade authority NONE, verified on chain) that he uses himself. Latency and fees are identical
+    to a program (fee on the CU limit; same bytes). Phase 1 = transaction templates + local-SVM tests; the guard program
+    stays as the fallback.
+36. **2026-09-17 (session 3, final program decision) — Supersedes 35: a two-instruction pinocchio program after all,
+    `guard` (deadline + optional tracked-wallet hold check, no CPI, before a top-level `buy_exact_sol_in`) and
+    `sell_keep` (reads our balance at execution, CPI `pump.sell(balance − keep)`, accounts forwarded verbatim).**
+    Reason: (1) the next-slot sale must be sent before our fill is confirmed (processed stream 100–400 ms on 317 ms
+    slots), which only an on-chain balance read allows; (2) the user excludes a third-party guard program, so the
+    deadline lives in our own; (3) the census shows programs buy execution-time conditions and idempotency, never
+    speed — 88% of successful pump trades are direct — so the buy stays top-level. Decision 35's "no program" was
+    right about fees/latency and wrong about the blind sell. Also corrected: he still runs the Lighthouse lane
+    (112–224 buys a day through 09-16).
+37. **2026-09-17 (session 3) — Lane W hot exit: the acting rule stays the flip; the scorer's `flow` policy (hold while
+    net flow > 0, sell on the first slot with flow ≤ 0 or price ≤ 0.90× peak, at the latest s+10) is the leading
+    shadow candidate, measured +0.0055 ± 0.0015 (first half) and +0.0044 ± 0.0014 (second half) over the flip on hot
+    buys, +0.004 to +0.011 over hold5, with our own impact priced. Adoption: paired flow-minus-flip ≥ +2 coin-clustered
+    SE on ≥ 2,000 shadow triggers, positive in both halves of the shadow period, then it becomes the class's exit in
+    FINAL_MATH_ENGINE.json. Chunked exits and unconditional longer holds are not candidates (measured worse).**
+    Reason: the candidate was chosen after the user's question, so it does not adopt on the recording alone; it is the
+    one dynamic exit the data supports.
+38. **2026-09-17 (Phase 1) — The program ships with three instructions (`guard`, `sell_keep`, `sell_keep_amm`), the buy as a
+    top-level pump instruction, and one guard beyond SPEC_CORE's first cut: `sell_keep_amm` also verifies the WSOL payout
+    account (index 6) is ours (final review, item 1; +75 CU).** Measured limits for the bot: BUY 105,000 CU, curve SELL 81,000,
+    migrated SELL 127,000; `min_tokens_out ≥ 1` on every buy (pump 6020 otherwise). Reason: every check is either free or
+    cheaper than one wrong sale, and a redeploy later costs the cold-key ceremony.
+39. **2026-09-19 — Sides to fix at the START of Phase 2, kept here so they are not lost (user's instruction):** (1) the
+    Helius plan — shadow runs on the existing Enhanced WebSocket; pre-confirmation + LaserStream (Professional) are needed to
+    measure the hit rate and for the landing test; (2) order the Frankfurt box early so shadow's second half runs there;
+    (3) the scorer's v1 parsing + consistency gate before any list is fed to the bot; (4) dump the four missing fixtures
+    (cashback coin, real inverted pool, USDC-quoted pool, <300-byte pool); (5) the bot's error classifier is built from the
+    measured (template, index, code) table in SPEC_CORE §6/§8, never from codes alone; (6) sizing vs spend gates — early
+    gates lose small amounts by design; (7) write the Phase-2 exit criterion before shadow runs (replay-clean transactions,
+    measured pre-confirmation hit rate, paired exit arms with adoption margins); (8) the program keypair is generated
+    deliberately at deploy time, not the build artifact; (9) terminal-layout drift and GMGN coverage (see 40).
+40. **2026-09-19 — Terminal instruction layouts are a two-tier dependency, by design (CLAUDE.md §3.3).** Tier 1 needs no
+    layout: a top-level instruction whose account list holds the pump.fun program, a bonding curve and a listed wallet as
+    signer is a pump trade by that wallet on that coin, whatever router it went through — a changed discriminator or byte
+    order cannot break it. Tier 2 (side and size from the verified layouts of Axiom, Padre, pump mobile, the IDLs) can go
+    stale mid-flight; when it fails the bot falls back to tier 1 + the LaserStream trade event one slot later, or enters at
+    a conservative default size, and alarms when the unknown-layout share rises above the recorded "other" share. GMGN's
+    two program ids are known and labelled in the scorer (`GMgnVFR8…`, `GMGNreQc…`) but its layout is not decoded; it
+    carried 1.8% of the follow list's pump.fun trades in the recording (Axiom 69%, Padre 16%, Jupiter 4.4%). Decode it in
+    Phase 2 only if its share on the live list justifies it; until then GMGN trades are tier-1 triggers.
+41. **2026-09-19 — Detector policy corrected (supersedes the fallbacks in 40 and CLAUDE.md §3.3 item 1):** a trigger whose
+    terminal layout cannot be decoded is DISCARDED, never entered late and never entered at a default size — the one-slot-late
+    fill is the end-of-slot fill, −0.4% on hot buys. The LaserStream trade event one slot later is used only to attribute the
+    discard to its terminal; discards per terminal per hour above the recorded baseline = the layout changed → alarm and
+    redecode, that terminal untraded meanwhile. Unlabelled routers (0.3–0.9% of hot buys each, 35–65 coins, one negative)
+    are not acted on. Decode GMGN before Phase 2 (3.3% of hot buys, +11.5%); not Jupiter (0.5%, an aggregator). Measured on
+    hot buys, coin age ≥ 1 (session 4): Axiom 59.7% +10.9%, direct 15.3% +4.5%, Padre 11.9% +16.2%, GMGN 3.3% +11.5%,
+    pump mobile 2.4% +13.1%.
+42. **2026-09-19 — GMGN decoded (`research/docs/verified/gmgn_verified.json`).** The scorer's one `gmgn` label covers two
+    products: `GMgnVFR8…` (crate `gmgn-pump-fun`, a thin pump.fun curve proxy, SOL only) carries 93.8% of the follow list's
+    gmgn pump-curve trades (272/290); `GMGNreQc…` (`gmgn-solana-dex-swap`) is a multi-venue aggregator, 65.6% of whose traffic
+    never touches pump.fun. Tier-2 rule for GMgnVFR8: 24 data bytes, 18 accounts in pump's own IDL order (mint 2, curve 3,
+    user ATA 5, user 6 = fee payer, 707/707); buy disc `66063d1201daebea` with u64@8 = SOL in fee-inclusive (max_sol_cost =
+    @8+1, 513/513), u64@16 = min tokens out; sell disc `33e685a4017f83ad` with u64@8 = exact token amount (194/194) and @16 =
+    min SOL out. TRAP: the buy discriminator equals pump.fun's own but the argument meaning is reversed — route by program id
+    first. Layout-free in pre-confirmation frames: 721/722 use no lookup tables. Failure rate 2.0%; no multicast; emits v1.
+    GMGNreQc swap is NOT decoded for size (u64@8 is not even an upper bound on buys) → its triggers are discarded and counted.
+    Scorer fixes for Phase 2: split the two ids in `route.rs`; add a `preconf.rs` row for GMgnVFR8 (none exists; the existing
+    GMGNreQc row's `DeclaredSellAt(8)` is a sell-side upper bound only).
+43. **2026-09-19 (Phase 2, W-B) — Template-bug codes at our sell instruction stop the position, never re-route it.** Our codes
+    201/202/203/204/213/221/222 (and 224/225/226 on the AMM) landing at `sell_keep`/`sell_keep_amm` mean the transaction we built is
+    wrong; the program-free fallback carries the same account list, so it cannot succeed and only pays a fee per attempt.
+    The bot therefore moves the position to `Paused{TemplateBug}` with alarm 4 and sends nothing more until the operator repairs the
+    template (the position stays in the book and in the orphan sweep). `program/SPEC_CORE.md` §8 already said so; `program/SPEC.md`
+    §5.2 (older) routed them to the fallback — superseded. The fallback remains for non-inclusion and for a non-`Custom` error at our
+    index (CU limit, `ProgramFailedToComplete`), where a program-free twin genuinely avoids the failure. Also from W-B step 1a
+    (measured on the real binaries): a cashback coin's sell floor is compared net of the cashback bps as well (bot/SPEC.md §6.2);
+    AMM `6053` is `BuybackFeeRecipientNotAuthorized`, dust only when the remainder ≤ 1,000 base units; `pool_v2` is consumed only
+    when `Pool.coin_creator` is set (every canonical graduated pool).
+44. **2026-09-19 (Phase 2, W-B step 2) — On the Enhanced WebSocket the shadow bot subscribes to the pump.fun program only.**
+    Measured on the 10-minute recording (`bot/out/rec10_20260919T084649Z`): pump.fun + PumpSwap at processed = 341 frames/s,
+    3.99 MB/s, **47,875 credits per 10 minutes (≈ 6.9M/day)** — PumpSwap carries ~5× pump.fun's transactions on this feed and the
+    feed is billed per 0.1 MB; the scorer's pump.fun-only feed cost ~37k/h. Nothing the shadow measures needs PumpSwap on the
+    trigger feed (the acting classes are curve trades at coin age 0–300 slots; a migrated paper position reads its pool by RPC on
+    demand, 1 credit, and is otherwise marked unpriced). The program list becomes a config key (`streams.ws.programs`, default
+    pump.fun). The design's "one LaserStream subscription to both programs" stands for the Professional plan, where LaserStream is
+    billed by data tier, not per message. The 24-hour shadow run on this feed is therefore ≈ 0.9–1.1M credits, not ≈ 7M.
+45. **2026-09-19 (Phase 2, W-B step 2) — The verified terminal layouts went stale in two weeks; the two-tier design held, and
+    Padre is now untraded until it is re-decoded.** Measured on the 10-minute live recording (`bot/out/rec10_20260919T084649Z`,
+    204,640 frames): **Axiom renumbered its hop ids** since the 2026-09-05 verification (curve buy `21`→`2c`, curve sell `1a`→`2b`,
+    AMM `1f 00`→`2a 00`; byte layout and curve account positions unchanged, the AMM block moved from index 9 to 10, the account
+    list from 44/45 to 43, every envelope v1). The new ids were re-derived and checked against the recording's own TradeEvents —
+    83 buys where declared SOL in − (sol + fee + creator fee) ∈ {0, −1}, 491 of 491 sells where the declared bound ≥ the event's
+    token amount — and added as provisional routes, so Axiom (59.7% of hot buys) keeps trading. **Padre now routes through a
+    `Route` instruction (`e517cb97…`, 60/86 data bytes, accounts in a lookup table)**, never the verified `a0bb`/`9ae7` forms:
+    67 of 67 Padre transactions by listed wallets in the window. Per decision 41 its triggers are **discarded and counted**
+    (11.9% of hot buys at +16.2% — the cost of the outage is real and measured, not hidden). Consequences adopted: the discard
+    counter per terminal is the alarm that caught this in ten minutes; re-decoding Padre's `Route` (it needs the lookup tables
+    resolved, so an ALT cache) is a Phase-2 task ahead of the 24-hour run; every "verified" layout carries its verification date
+    and is re-checked against live TradeEvents before a shadow run, never trusted by age.
+46. **2026-09-19 (Phase 2) — Address lookup tables: a cache is SAFE and is now required; tier 1 is layout-free but not
+    resolution-free (corrects decision 40).** Evidence: `bot/facts/lookup_tables.md`, measured on the 10-minute recording
+    (204,640 frames) plus the runtime docs. (a) **The decisive property**: an ALT's address list is append-only — no
+    instruction overwrites or removes an index, and a closed table's address can never be re-created — so a cached
+    `(table, index) → address` pair can go MISSING, never WRONG. A local cache is therefore safe **provided a miss discards
+    instead of guessing**. (b) **Exposure is a v0 phenomenon**: 68,687 of 204,640 frames (33.6%) carry a table and **all of
+    them are v0** — 0 of 18,970 v1 and 0 of 59,459 legacy. Axiom's move to v1 removed its exposure without any work by us.
+    (c) **What it costs today**: 78 of 82 discards are "venue-blind" — in 74 of 81 cases the pump.fun/PumpSwap program our
+    tier-1 rule looks for is reachable only through the table, so the trade is not even recognised as a pump trade. That is
+    67 lost buy triggers per 600 s (402/hour), 37.6% of the buy-side events in the window, and about 22.8% of the
+    share-weighted hot-buy edge (Padre + pump mobile). (d) **Therefore decision 45's Padre re-decode is not sufficient on
+    its own**: with the venue program in the table, tier 1 cannot fire at all — the cache is a prerequisite, not a
+    substitute. (e) **The safety rule that makes the cache un-dangerous**: resolve **infrastructure addresses only**;
+    discard, with its own counter, whenever a real-SOL buy's **mint** or **curve/pool** index is ALT-resolved. It costs
+    nothing today (0 of the 83 addresses ever ALT-loaded in the window was a coin mint; Padre keeps the mint in the static
+    keys 67 of 67) and it means a cached resolution can never name the wrong coin. (f) **Cost of the fix**: a
+    `HashMap<Pubkey, Vec<Pubkey>>` below both tiers in `envelope.rs`; one hash lookup on the hot path, never a network call;
+    ten tables cover every listed-wallet frame in the window; a 30 s refresh by `getMultipleAccounts` is 2,880 credits/day
+    (0.3% of the shadow budget) and ≤ 528 KB of memory. Two counters: `alt_unknown_table` (benign, self-healing) and
+    `alt_index_oob` (the table was extended); thresholds set from the 24-hour run, not now. (g) **Our own transactions never
+    use an ALT**: every template fits the 1,232-byte cap, v1 gives 4,096 bytes if one ever outgrows it, and an ALT adds a
+    flat 8,248 bytes to the loaded-accounts data size we must budget in v1. The ALT question is a decoding problem for us,
+    never a landing-cost one. Work owed before the 24-hour shadow run: the cache, the refusal rule and its counters, then
+    Padre's `Route` layout (whether its 60/86-byte payload yields side and size is still open).
+    **46 (refinement, same day)** — only the **pre-confirmation** lane is ALT-blind. The Enhanced WebSocket and LaserStream
+    both hand us the resolution in `meta.loadedAddresses` / `loaded_*_addresses`, which the scorer already uses
+    (`scorer/src/decode.rs:1196-1220`). Three consequences. (i) **Padre's `Route` layout can be decoded now**, from the
+    recording's own metadata, without waiting for the cache — the cache is needed to ACT on Padre live, not to study it.
+    (ii) The bot must keep resolving from the cache alone, never from the metadata, or shadow would overstate what the live
+    pre-confirmation lane can see; the metadata is used **only** as ground truth. (iii) That gives a free, exact
+    measurement the 24-hour run should report: cache hit rate per terminal against `meta.loadedAddresses`, i.e. precisely
+    which triggers a live bot would have missed. Also recorded from the runtime sources: a **frozen** table (authority
+    `None`) can never be extended, deactivated or closed — a permanently immutable, ideal cache entry; and addresses
+    appended in slot X are not usable until X+1, so a cache read can only ever be one slot AHEAD of the runtime, never
+    behind-and-wrong.
+47. **2026-09-19 (Phase 2) — Padre's `Route` is decoded, verified out of sample, and may be traded ONLY behind intent
+    dedup. Two corrections to decisions 45 and 46 follow.** Sheet: `bot/facts/padre_route.md`; independent second
+    derivation `bot/out/analysis/padre_route_independent.md`; script `bot/scripts/analysis/padre_size_rule.py`.
+    **The rule** (`e517cb977ae3ad2a` = `sha256("global:route")`): the payload is a leg grammar —
+    `disc | u32 n_pre | pre-block | u32 n_legs | legs of (venue u8, op u8, has_amount u8, u64 amount if has_amount) |
+    u64 quoted_out at len-13 | 5 trailing bytes` — which parses 358 of 358 with exactly one candidate offset per row.
+    **Side** is the pump leg's op byte: `0x18` buy (209/209), `0x17` sell (142/142); venue `0x05` = the pump curve.
+    **Size**: buy = the `u64` at offset 14 (60-byte form), **fee-inclusive lamports and EXACT** — it equals the executed
+    `quote_amount + fee + creator_fee` on 177/177; sell = the `u64` at offset 30, **exact tokens**, 121/121. Out of
+    sample on a fresh, non-overlapping RPC window (780 transactions fetched, 365 testable, 801 credits): **side 365/365,
+    size 365/365 exact, zero bound-only, zero violations.** Two independent derivations (an agent's and the
+    orchestrator's) agree on every offset.
+    **Correction to decision 46**: its corollary "re-decoding Padre's `Route` alone recovers nothing, the ALT cache is a
+    prerequisite" is **WRONG for the two forms that matter**. The mint, the bonding curve and the user are all in the
+    STATIC keys (the curve confirmed by deriving `PDA(["bonding-curve", mint])` and finding it at the curve index,
+    298/298); only the pump program itself is ALT-loaded, and the leg's venue byte names the venue without it. So a
+    decoded `Route` is a complete trigger with **no ALT resolution**, and `lookup_tables.md` §6 item 7 (is the curve in
+    the table?) is closed: it is static. The ALT cache remains worth building for pump mobile and for the general case,
+    but it is no longer on Padre's critical path.
+    **Correction to decision 45's damage estimate**: of the 67 discarded listed-wallet Padre transactions in the
+    10-minute window, only **40 are SOL-denominated pump.fun trades** (35 buys, 5 sells) — the rest are quoted in the
+    PUMP token or `CARDS…` and must be discarded whatever we decode — and the 67 come from **3 wallets**, with all 35
+    listed buys being the same 0.005 SOL clip from one of them. "402 lost buys/hour" and "23% of the hot-buy edge" are
+    therefore NOT what that window shows; decision 41's five-day share (11.9% at +16.2%) stands as the reason to decode
+    Padre, but this window is not evidence of recovering it. **Do not size on it.**
+    **The condition of shipping — intent dedup, from the refuters**: Padre multicasts. Measured, 91 SOL-form `Route`
+    copies over 187 slots collapse to **36 intents** by `(fee payer, u16 nonce at ValidateNonce data[8..10])` — fan-out
+    3 on 22 of them — and 59.6% of Padre signatures fail (1,191 of 2,000). On a pre-confirmation feed the bot meets each
+    intent 2–3 times, so **without dedup before sizing our position would be about 2.5× the wallet's**, which is exactly
+    the error the study's edge is not measured at. Dedup by that key is mandatory before any Padre trigger sizes a trade.
+    Related: **4 of 36 intents (11%) landed no copy at all** — a pre-confirmation trigger for a trade that never
+    happened; our on-chain `guard` (`tracked_min = 1`) is what refuses those, which is the case it was built for.
+    **Still open** (each a discard, never a guess): whether the buy amount can ever be a CEILING rather than exact — it
+    was exact on 177/177 but every one of those buys was fully absorbed, and pump's own legacy `buy` declares a
+    `max_sol_cost` above the executed gross on 23.9% of rows, so an exact-out op almost certainly exists and simply did
+    not occur; unmapped venue/op pairs (`0x00:0x07`, `0x01:0x10`, and ops `0x12`/`0x14`); the multi-leg forms
+    (63/64/71/73/77/86 bytes), whose pump leg carries no amount; and a length-71 form seen only in the out-of-sample
+    window. Every one of them is discarded and counted — recall lost, never a wrong size.
+
+48. **2026-09-19 (Phase 2, W-B step 3) — The whole decision path is fed by the subscription the run already pays
+    for; the only RPC in a shadow run is four credits at start-up.** The decision engine needs, per trigger: the
+    coin's `create_slot` (for the age gate), its reserves before the trigger's own buy, its creator, its mayhem /
+    cashback flags and its live fee basis points. Every one of those is in the pump.fun events the Enhanced
+    WebSocket already delivers — `CreateEvent` seeds the mint (and is the **only** source of `create_slot`, so a coin
+    whose creation we did not see is `AgeUnknown` and is never bought, exactly as the study dropped unknown-age rows),
+    every `TradeEvent` updates the reserves and the tier, `CompleteEvent` completes it. So `book::CurveCache` is built
+    from the feed, bounded at 50,000 mints with counted evictions, and **no per-trigger RPC read exists**. The four
+    reads a run does make are once, at start-up, and are RECORDED as kind-5 records so a replay of the frames is
+    self-contained: pump `Global` (the fee recipients and the lane-C initial reserves), the rent sysvar (the seeded
+    account's rent-exempt minimum — never a constant, SPEC §6.1), pump `FeeConfig` (the tier a lane-C seed reads at the
+    coin's market cap — never a constant), and `getBalance` on the throw-away key (SPEC §6.5: non-zero raises alarm 4
+    and is **not** fatal). Consequence for the credit budget: a shadow hour costs what the subscription costs
+    (~24,000 credits/h measured pump-only) plus four credits, not one credit per trigger.
+    Two `SkipReason`s were added beyond SPEC §2's list because conflating them would misreport the §11 join:
+    `CurveUnknown` ("the cache has no entry for this mint" — distinct from `AgeUnknown`, "the entry has no create
+    slot") and `ListStale` (the `list.max_age_s` fail-closed stop of §9.6, which would otherwise have been reported
+    as `EngineKeysMissing`).
+49. **2026-09-19 (Phase 2) — The discard rule (41) is reaffirmed against a default-size fallback, for a reason we did
+    not have in September; and the alarm gains an automatic decode kit.** The user asked whether a per-class default
+    size could keep a terminal trading while its decoding is repaired, and whether that means entering one slot late.
+    **It does, and worse.** Measured (`results/18_wallet_luck/gated_hot_by_fill.json`, 7,965 hot buys of gated wallets,
+    2,001 coins, 1 SOL, net of fees and study tips): directly behind the wallet **+0.1586 ± 0.0038** (win 0.84), at the
+    engine's fill **+0.1367 ± 0.0035** (0.80), one other buyer ahead **+0.0826 ± 0.0031** (0.67), **end of the trigger's
+    slot −0.0037 ± 0.0017 (win 0.30)** — and that last row is still INSIDE the trigger's slot. An undecodable trigger
+    lands later than that, because **what is missing is the side, not the size**: tier 1 identifies a pump trade by a
+    listed wallet on a coin but cannot tell a buy from a sell, and side without the layout only arrives with the trade
+    event after the slot closes. A default-size entry would therefore buy blind into the wallet's exit about half the
+    time, at a fill whose measured edge is already negative before landing costs. Two further reasons: the edge is
+    measured at the tracked wallet's OWN size and their size is part of the signal (copy rate 1.8% on 0.5–1 SOL buys,
+    20% on 3–5 SOL — design doc §9); and **terminals multicast** (decision 47: Padre sends 2–3 copies per intent), while
+    the dedup key sits in an instruction the broken layout hides — so a default-size entry on a dark terminal could fire
+    three times. **Adopted instead, both halves of the user's idea:** (a) when a terminal's discard rate crosses its
+    baseline the bot writes a **decode kit** automatically — the undecodable transactions' signatures and raw bytes,
+    their resolved account lists, and the matching `TradeEvent`s the backbone delivers one slot later — which is exactly
+    the input a re-decode needs and is what had to be assembled by hand for Padre and Axiom today; (b) the default-size
+    late entry runs as a **paper arm** on precisely the discarded triggers, valued net of landing costs, so it is
+    adopted or dropped by numbers rather than by argument. Neither moves money.
+50. **2026-09-19 (Phase 2) — Axiom never changed its format; what changed is WHAT it routes. The derived rule was
+    partly refuted and is NOT implemented as written.** Sheet: `bot/facts/axiom_v3.md`. (a) **No drift.** The envelope is
+    unchanged on 1,058 of 1,058 well-formed instructions: `0x00 | u64 p1@1 | u64 p2@9 | u8 is_sell@17 | u8 n@18 |
+    route[n]@19 | 2 config bytes`, `len == 21+n`. My BUILD_LOG reading ("amount, min-out, hop ids at the tail") was
+    wrong — the bytes I saw were `data[1..]` with the leading `0x00` dropped, and the "tail hops" were the route slice
+    at offset 19. Side is `data[17]`, unchanged, agreeing with the executed trade on 692/692, 45/45 and 47/47 in three
+    windows; `scorer/src/preconf.rs` `SideRule::AxiomByte` needs no change. (b) **What actually changed**: Axiom began
+    routing pump.fun's **non-SOL-quoted** curves through two new hop ids, `2d` (sell) and `2e` (buy), whose pump account
+    block is 30/31 wide instead of 14. `TradeEvent.sol_amount == 0` on 487/487 and the quote mint is never WSOL
+    (0 of 544). **None is a tradable trigger**; they are correctly discarded, and decision 41's Axiom edge share, measured
+    on SOL-quoted curve trades, is untouched. The value of decoding them is naming: ~94% of Axiom's `unknown` discards
+    become `non_sol_quote` rows, so the drift alarm watches a ~6% residual instead of a 53% baseline. (c) **What the
+    refuters broke, and why nothing ships as derived**: a SOL-quoted curve BUY exists whose pump hop is **not**
+    `route[0]`, where `p1` over-states the pump leg by **8.85×** (the "publish a size only at route[0]" guard is therefore
+    load-bearing, not cosmetic); `p1 > token_amount` on sells is **not** a rounding clamp but **percentage sells**,
+    over-stating by 33–300% (2 of 362 on `2b`, 15 of 96 on `2d`) — which matters for the protect rule, since a lead's
+    sell read 3× too large would fire a spurious exit; the anchor `ta[5] == PUMP` is **false** on the new block (the
+    lowest PUMP index is 15/27/34/35/37/39 on gap-31 instructions), and the old-block trader rule `ta[14]` returned the
+    **Axiom program itself** on a counterexample; hop `1a` is **live** (3 of 550) against a claim of "never observed";
+    and a curve trade exists with **no allow-listed hop id at all**, so `len != 21+n` is not a safe discard. (d) **The
+    safe subset, for whoever implements it**: keep the existing `2c`/`2b` SOL-quoted decoding; anchor on the LOWEST
+    index of the pump program and verify the coin by `PDA(["bonding-curve", mint])` — never on a fixed `ta[5]`/`ta[14]`,
+    because a wrong offset there yields a real but wrong pubkey and only the PDA comparison fails safe; publish a size
+    only when the pump hop is `route[0]`; classify `2d`/`2e` as `non_sol_quote` rather than `unknown`. (e) **Alarm
+    calibration [measured]**: the new block was 22% of Axiom's pump-curve instructions in one window and **70%** an hour
+    later. A discard-RATE alarm calibrated on a morning baseline will cry wolf; calibrate on the named `non_sol_quote`
+    counter and on `unknown` alone. (f) Axiom multicasts too: the measured buy inflation of **1.018×** is a floor, since
+    RPC cannot see copies that never landed — only the pre-confirmation feed can measure it (shadow, Phase 3).
+51. **2026-09-19 (Phase 2) — stonk.fun / Raydium LaunchLab: the target trades it heavily, the study never measured it,
+    no alarm exists, and the venue is structurally hostile to our size. It stays out, and the reason is now written
+    down.** Sheet: `bot/facts/other_venues.md`. (a) **What it is**: stonk.fun is not a program but two `PlatformConfig`
+    PDAs inside Raydium LaunchLab `LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj` (29,336 pools); LaunchLab traffic is
+    **99.2% stonk.fun** (262 of 264 trade instructions in a 48 h census). (b) **Correction to our own dossier**: what
+    `CLAUDE.md` §4, `docs/TARGET_WALLET.md` and `research/docs/target_live/CENSUS_RESULT.md` call **"Meteora" is this
+    venue** — the constant is literally named `METEORA` in `decode_v3.py:67` while holding the LaunchLab program id. Our
+    files therefore read his stonk.fun lane as an exotic tail. CLAUDE.md §4 is corrected; the research files are left as
+    they are (read-only evidence) with the correction recorded here. (c) **He trades it heavily**: **12.9% of all 46,985
+    transactions** he sent in 75 h (6,055 attempts, 2,804 landed), and his LaunchLab buys are lane 16 — his
+    **wallet-copy** lane, not a creation lane. (d) **The study never measured an edge there, ours or his**: the scope
+    line `results/00_data_layer/build_rows.py:91` admits only `venue == "pump_curve"` and SOL-quoted, so all **223,871**
+    recorded LaunchLab rows were excluded from every figure; `PRE_REGISTRATION.md:231-235` states the rule "was never
+    measured on LaunchLab"; `FINAL_MATH_ENGINE` names it zero times; and his own LaunchLab positions were never
+    reconstructed (`by_entry_venue` = pump_curve 2,688, pump_amm 124, **LaunchLab 0**) because the decoder carries no
+    mint on those rows. **So there is no edge figure, and the honest answer is "unmeasured", not "zero".** (e) **No
+    alarm exists and volume is not the blocker**: the only mention of LaunchLab in `bot/src/` exists to filter it out;
+    `bot/SPEC.md` names it zero times; every alarm in the spec is operational drift, not venue adoption. Had a volume
+    trigger existed it would already have fired — **22.9% of our own follow list's wallet triggers (7,883 of 34,548 in
+    five days) are on this venue**, and it is 16.3% of all recorded rows. (f) **Why it stays out, on economics rather
+    than dogma**: 97.3% of its trades are non-SOL-quoted, so acting needs standing quote inventory in 182 assets (the
+    target holds ~140 SOL across 11, bought by his treasury in one 53-minute window and never converted at trade time);
+    82.7% of base mints are Token-2022 carrying a **100 or 300 bps transfer fee on every transfer in both directions**
+    (0/200/600 bps round trip) on top of 250 bps of quote fees; and **the median bonded pool absorbs only 1.13 SOL at 5%
+    slippage**, while our own costing (decision from `results/19`) says only entries of **≥ 3 SOL** clear the target's
+    bar at his average landing cost. A venue whose median pool cannot absorb our minimum viable size is not a
+    near-term expansion whatever its volume. (g) **What would change this**: re-decode his LaunchLab rows to recover
+    `mint`, `size` and `quote_mint` (the decoder populates none of them today), reconstruct his positions on that lane,
+    and measure whether it earns or subsidises his +8.1%. That is a study task, not a bot task, and it is the only
+    honest route to an edge figure.
+52. **2026-09-19 (Phase 2) — Holder-reward launches: the refusal is an unverified derivation, not an edge judgement; and
+    the reason lane C would die on the production feed is a PARSING GAP, not missing information.** Sheet:
+    `bot/facts/trigger_funnel.md`. (a) **Why they are refused**: on a holder-reward coin the curve's creator becomes
+    `PDA(PUMP, ["holder-rewards", mint])`, so an unknown flag derives the wrong `creator_vault`
+    (`bot/src/decide.rs:347-352`; `program/SPEC.md:598`, "refused in Phase 2 until T-B9h pins it"). Nothing anywhere
+    claims these coins lose money. Mechanically the flag only changes **who receives the 30 bps creator fee** — a
+    fee-routing variant, not a different market. **The on-chain program needs nothing**: it derives no PDAs and passes
+    `creator_vault` through verbatim. (b) **The bot already trades them on lane W**, safely and by construction: the
+    creator is refreshed from every `TradeEvent`, which carries the on-chain curve creator, so only a coin known solely
+    from its `CreateEvent` can carry the wrong value — which is exactly the lane-C case the gate refuses. (c) **The
+    study never measured them, and the exclusion was a RECORDER BUG, not economics**: `build_rows.py:91` admits only
+    `hr is False`, dropping **197,977 of 792,264** pump.fun SOL rows (25%) because the scorer mis-attributed the launch.
+    The scorer was fixed on 2026-09-12 and v5 rows carry `is_holder_reward` and `creator_raw`, so **an exploratory edge
+    estimate on ~197k archived rows is runnable today** — the cheap way to learn whether these are worth trading before
+    any template work. (d) **CORRECTION to the funnel agent's conclusion** [verified by me against the sources]: it
+    reported that the flag "has no pre-confirmation source", and therefore that all 53 lane-C launches die on the
+    production entry lane. The cause is wrong. `program/SPEC.md:1033` lists the `create_v2` argument order — the three
+    Borsh strings, `creator`, `is_mayhem_mode`, **`is_holder_reward`** — so the flag is IN the instruction data that a
+    pre-confirmation frame carries in full. `bot/src/detector/tier2.rs:471` simply **hard-codes `is_holder_reward: None`**
+    while parsing `is_mayhem` from the same argument list. It is a few lines of parsing, not an information gap. (Its
+    companion finding stands and explains why the shortcut fails: deriving the PDA and matching it to the `creator`
+    ARGUMENT matches 0 of 53, because the argument is the launcher while the stored curve creator is the PDA — the flag
+    must be read, not inferred.) (e) **Order of work**: parse the flag (small); run the exploratory study arm on the
+    recoverable rows (decides whether to act at all); then T-B9h to pin `creator_vault = PDA(["creator-vault",
+    PDA(["holder-rewards", mint])])`; and settle whether the 30 bps holder-rewards fee is ADDITIVE to the creator fee —
+    `bot/src/wire/quote.rs` has no holder-rewards term today, so if it is additive our `min_tokens_out` is ~30 bps
+    optimistic on the lane-W holder-reward buys the bot **already makes**.
+53. **2026-09-19 (Phase 2, user's instruction) — node1 is adopted as a SUBMISSION RELAY (not a stream), and every tip
+    constant is re-verified at wiring time because ours are stale.** (a) **Scope**: decision on `docs/STREAMS_AND_LATENCY.md`
+    / CLAUDE.md §3.2 rejected node1's *Tx Stream* (data in). This is the opposite direction — node1 as a *relay* for
+    transactions out, which is how the target used it most: **1,431 copies, 36% landed, the largest single relay by count**
+    (`docs/PROGRAM_AND_BOT_DESIGN.md` §9), where he bids with the priority fee and pays a flat tip. Frankfurt endpoint
+    `https://fra.node1.me` [doc: node1.me/docs.html, fetched 2026-09-19]; an API key is required; tiers 5/20/50 TPS.
+    (b) **Tip accounts — the published list is INCOMPLETE, verified on chain**: the docs publish six
+    (`node1PqAa…`, `node1Uzz…`, `node1Qm1…`, `node1PUber…`, `node1AyMb…`, `node1YtWC…`) and **none of them appears in the
+    target's 75 h of transactions**; he used four others (`node1CVxt…` 7,663 transfers, `node1L7Xat…` 6,126,
+    `node1EoLoj…` 5,920, `node1VwH1…` 5,860). **All ten were receiving transfers within the same minute** when checked
+    on 2026-09-19 (slots ~448,432,5xx), so node1 runs at least ten and documents six. Use the published six (they are what
+    the operator sanctions) and keep the other four as a recorded observation, never as a hard-coded destination.
+    (c) **THE TIP CONSTANTS IN OUR ENGINE ARE STALE** — the finding that matters. `landing.tips_lamports` carries
+    **1,100,000 buy / 1,000,000 sell**, taken from his 13–16 September transactions (1,000,000 on 23,420 of his node1
+    transfers). node1's docs today state a minimum of **0.002 SOL = 2,000,000 lamports**, i.e. **double** what we would
+    send. Transfers below that do still land (0.0005 SOL observed arriving at `node1PqAa…` on 2026-09-19), so the floor is
+    not enforced at the account — which is the trap: **a tip under the service's threshold buys the transfer, not the
+    acceleration.** Paying 0.001 where 0.002 is required is paying for nothing. (d) **Standing rule [design]**: relay tip
+    minimums and tip-account lists are **provider state, not study results** — they are re-read from each provider's live
+    documentation and cross-checked on chain **at the time the relay is wired**, and they live in
+    `FINAL_MATH_ENGINE.json` `landing` and the bot config, never in code, so a change needs no rebuild. The same
+    re-verification is owed for Jito and Helius Sender before the landing test. Our September figures are evidence of what
+    he paid, not of what works today.
+
+54. **2026-09-20 (Phase 2, W-D) — The scorer's v1 blindness is closed, and the two GMGN ids are two labels.**
+    (a) **`maxSupportedTransactionVersion: 1`** on both `transactionSubscribe` requests (`scorer/src/ws.rs`), with the
+    v1 envelope parsed by the scorer's own hand parser (`decode.rs`: `0x81` first, then header, config mask, blockhash,
+    fixed-width counts, inline addresses, config values, one run of instruction headers, one run of payloads, signatures
+    at the tail). The layout was checked field by field against `solana-message 4.4.1 versions/v1/{config,message}.rs`,
+    not only against the doc table; unknown mask bits and a half-set priority-fee bit pair are refused, exactly as the
+    runtime refuses them.
+    (b) **An empty frame is now its own answer** (`Parsed::NoBody`, `Metrics::frames_no_body`, a warning on the first
+    one, three counters on the status line: `envelopes v1 N (prefix fail N, NO BODY N)`). This is the declared
+    regression test for the whole class: with (a) in place `NO BODY` must stay 0, and any value means the subscription
+    fell back to v0 or a newer envelope arrived. The previous silence — `Ignored` plus a debug line — is what let the
+    scorer go partially blind for its last recorded days with every decode counter reading zero.
+    **Amended 2026-09-20 (W-D review, finding 1)**: "empty" is now decided on **both** halves of the `transaction`
+    object, never on `meta` alone. As first written the variant was returned whenever `meta` was absent, and the body
+    field was never looked at, so the counter could neither confirm that a body was missing nor tell the two faults
+    apart — a frame with `meta` and no base64 body was counted by nothing at all (`count_prefix`'s `(None, _)` arm fell
+    through) and lost its fee payer, its key list and its route in exactly the old silence. The status line now carries
+    all four ways a frame can arrive unusable: `envelopes v1 N (prefix fail N, NO BODY N, no meta N, no tx N, no payer
+    N)` — `NO BODY` = neither half, `no meta` = a body with no `meta` (`Parsed::MetaMissing`), `no tx` = `meta` with no
+    body (`DecodeCounts::body_missing`), `no payer` = the engine's own `payer_unparsed`, which was accumulated and
+    printed nowhere. All four must stay 0. The warnings repeat at 1, 2, 4, 8 … occurrences instead of firing once per
+    process, so a fault that starts mid-run reaches the log rather than only a counter.
+    (c) **`route.rs`**: `GMgnVFR8…` keeps bucket 8 `gmgn` (93.8% of what that bucket ever held), `GMGNreQc…` becomes
+    bucket 12 `gmgn-swap`, **appended after "unknown"** so no recorded position moves, and `UNKNOWN_BUCKET` is a fixed
+    11. The checkpoint row grew 12 → 13 wide; the reader takes a 12-wide row as the first twelve buckets (verified
+    against the archived `state.json`: 2,517 of 2,517 sampled rows are 12 wide) and **refuses** a row wider than this
+    build knows rather than truncating it.
+    (d) **`preconf.rs` carries the pump.fun contract as well as the LaunchLab one**, split by a `Venue` on every row so
+    that no rule is ever read for the venue it was not measured on. `GMgnVFR8` gets two rows (buy `66063d1201daebea`,
+    sell `33e685a4017f83ad`), pump's IDL order at absolute positions (mint 2, curve 3), and an **exact** size from
+    `u64 @8` on both sides. Decision 42's trap is handled by construction: routing is by program id first, so the same
+    24 bytes under the pump.fun program id match no row at all and are refused. `GMGNreQc…` is in the table as
+    explicitly undecoded on pump.fun and is refused by name.
+    (e) **What the audit compares, declared before it runs** [design]: on a live GMGN-proxy trade the scorer re-reads the
+    transaction from its bytes alone and compares **the side and the base mint**, both exactly, against the executed
+    event (`gmgn_preconf_legs / refused / side_wrong / mint_wrong / no_message`, printed once the first such trade is
+    seen). Those two are precisely what 42's rules claim, and either counter rising means the verified layout has moved
+    and the bot's tier-2 decoder for this terminal would read a trade backwards. **The size is deliberately not
+    compared**: a buy's `u64 @8` is fee-inclusive lamports and the event's `sol_amount` is not, so a comparison needs a
+    rule that has not been declared — it stays [open] rather than being fitted after looking. Cost: one whole-message
+    parse per GMGN-proxy frame (3.3% of hot buys), lazily, never on the rest of the pump hot path.
+    (f) **Not done here, and deliberately**: the pump.fun study rows do **not** gain `preconf_*` columns. `RowAudit` is
+    documented as the block a row of a venue *other* than the pump.fun SOL curve carries, and a pump SOL row's key set is
+    exactly the 95/96 keys of schema version 5; adding keys to it would change the recorded schema under the study
+    tooling. The measurement is taken as counters instead, which needs no schema change. Revisit only if a per-row audit
+    is actually wanted, and then as a declared schema version.
+
+54b. **2026-09-20 (Phase 2, W-D) — The consistency gate, the lower-bound tiers, and a demotion rule declared before
+    it runs.** `scorer_changes.md` items 7–9. Every threshold below was declared in
+    `research/docs/study_final/results/13_recommendations/RECOMMENDATIONS.md` C.1 and C.6 and in
+    `FINAL_MATH_ENGINE.json` `list.consistency` **before** this code existed; none was re-tuned here
+    (CLAUDE.md §7). The rejected `strict_list_design/DESIGN.md` spec is **not** implemented (CLAUDE.md §3.1).
+    (a) **The consistency gate** [measured] is a new verdict `inconsistent` in `score.rs` `wallet_gate`, placed
+    **behind** `crowd_rider` and **in front of** `leader / unseparated`: every deployed gate still decides first. It
+    reads the same rows the `thin` gate counts (the ring's context-bearing triggers, `crowd_cell(o).is_some()`), at
+    the **position-1 one-slot flip at 1 SOL** (`WalletOutcome::t1`) — the study's own column, never a reach or a
+    best exit, which would be a policy chosen after the fact. Sorted by slot, split by **trigger** count at
+    `(n + 1) / 2` so the first half takes the odd one; each half is averaged per coin and then over coins; consistent
+    ⇔ both halves > 0 **and** at least 5 distinct coins. Held out: +0.0670 ± 0.0022 (1,443 wallets) against
+    −0.0095 ± 0.0009 (3,314).
+    (b) **Lane C gets the same gate** [measured]: a creator is `listed` only when both halves of its own launches pay,
+    over at least 5 launches (`CreatorOutcome::t1[0]`). Held out +0.0617 ± 0.0048 (82) against −0.0164 ± 0.0014 (219).
+    `--no-wallet-gates` turns this off with every other gate.
+    (c) **The tiers** [measured, C.6] replace the `leader / leader_provisional / unseparated` follow-list groups, which
+    said how a wallet passed rather than how deep its record is; the verdict itself is unchanged and still on every
+    row's `gate.verdict`. `listed` = every gate passed **and** at least 10 coins **and** `edge − 2·SE > 0`;
+    `probation` = every gate passed on fewer coins or without the bound; `act_now` = a listed or probation entry that
+    is hot at this report round (class `hot | strict`), carried both as `tier = "act_now"` and as the separate
+    `hot_now` flag so the durable tier stays readable in `group`. The SE is the **population** SD over per-coin means
+    ÷ √coins, because that is what `results/18_wallet_luck/luck.py` computed; the `crowd_rider / leader` gate keeps
+    its own 1.96 × sample SE, which is a different and separately confirmed test.
+    **Amended 2026-09-20 (W-D review, finding 4)**: the `listed` rung is **lane W only**. Its two thresholds come from
+    `results/18_wallet_luck`, whose loader keeps lane W rows (`luck.py:34`), and C.1 measured lane C for the consistency
+    gate alone (+0.0617 ± 0.0048 on 82 creators). As first written `durable_tier` read the same ladder for both roles
+    and emitted `listed` — and `demoted` — on creator rows from a rule nothing measured for creators. A creator that
+    passes the gate now stops at `probation`; its `lower_bound` is still reported on the row for whoever measures lane C
+    next. Nothing about the order changes: `Group::of` never put a creator on the wallet ladder, and `hot_now` is `None`
+    for a creator, so no creator ever read `act_now` either.
+    (d) **Ranking is by the lower bound, not the mean** [measured, C.6 :145-146]: `rank_key` for a gated wallet is
+    `gate.cons.edge_lb2`. `gate.excess_lb` is still computed, still reported and still what the `crowd_rider / leader`
+    gate decides on; it no longer sets the order. Creators keep `follow_score`. `--follow-top` stays 500.
+    **Second clause, declared 2026-09-20 (W-D review, finding 2) — an entry the new bound was never measured on keeps
+    the old key, and stays off the ladder.** A `registry.json` written before this gate carries a verdict and an
+    `excess_lb` and **no `cons` block at all**: 1,399 of the archived file's wallet entries read `leader` or
+    `unseparated`, 0 carry a consistency block. As first written, `rank_key` was `cons.edge_lb2.unwrap_or(f64::MIN)` and
+    `Group::of` split on `lower_bound_clears()`, so every one of those entries ranked at minus infinity and dropped to
+    `probation` (tier 2) — below every confirmed creator, then ordered by address — on the 2026-09-20 restart, silently
+    re-cutting the top 500 the pre-confirmation subscription is built from. **Not measured is unknown, never failed**,
+    the same convention `consistent: null` states on the row (55(f)): such an entry ranks by `gate.excess_lb`, exactly
+    as it did before this ladder existed, and keeps the pre-ladder `stable / confirmed / provisional` groups until its
+    first live round judges it. No threshold moves; this says only what an absent measurement means.
+    (e) **Demotion — declared here, measured nowhere** [design proposal]. C.6 says in as many words that this rung is
+    a proposal, so the rule is fixed in writing before it runs and labelled as a proposal in the code, in
+    `FOLLOW_TIERS_DEF` and on the row: an entry whose stored tier is `listed` and whose new observation does not clear
+    the listing rule becomes `demoted`, which ranks and filters **exactly** as `probation` and only carries the label;
+    it leaves that state by clearing the listing rule again, which means passing every gate again first. The state is
+    two defaulted fields on `RegistryEntry` (`tier`, `tier_since_slot`), so an older `registry.json` loads as `seen` at
+    slot 0 and is re-tiered on its first live round. **Two deliberate deviations from `scorer_changes.md` §9**: the
+    bound the demotion reads is the same unweighted per-coin bound the listing reads (§8 left the choice open; a
+    second, recency-weighted statistic is measured nowhere and would be a new rule invented at implementation time),
+    and there is **no two-round hysteresis** — the ring's own 50-outcome window already damps a single bad round, and
+    a hysteresis constant would be a second unmeasured number. Revisit both after the first long run measures the
+    churn; the follow-list fingerprint now includes the tier, so every move is visible.
+    **Amended 2026-09-20 (W-D review, finding 3)**: "filters **exactly** as probation" now includes the `act_now` rung.
+    As first written, `list_tier` mapped only `listed | probation` to `act_now`, so a demoted entry that was hot lost
+    the one rung on this ladder that **was** measured (+0.137 ± 0.004 held out, the rung the bot sizes up on) because of
+    a band measured nowhere — an unmeasured proposal silently overriding a measured result, which is exactly backwards.
+    A demoted entry that is hot now reads `act_now`. The label is not lost: `counts.demoted` is taken from the stored
+    durable tier, so such an entry counts in both, and the row carries `hot_now` and `group` beside `tier`.
+    (f) **What the bot reads** [design]: every follow row gains `tier`, `consistent`, `lower_bound`, `hot_now`,
+    `cons_coins`, `cons_triggers`, `cons_half1`, `cons_half2` — the first three names are exactly what
+    `bot/src/list.rs` `FollowEntry` already reserves. `consistent` is `null`, never `false`, on an entry no live round
+    has judged: the bot must read that as "unknown", which is what its `ClassUnmapped` skip already does.
+55. **2026-09-20 — The target's own fill position measured ON THE COIN: he is the very next buyer behind the wallet he
+    copies 86.5% of the time. Position 1 is demonstrably reachable, and his modest net edge is NOT a speed problem.**
+    Prompted by the user correcting me: I had cited his block-index p50 of +362 (`ENTRY_LATENCY.md:39`) as evidence
+    that "same slot" does not mean "immediately behind". That was the wrong measure — a block is overwhelmingly other
+    coins' transactions — and it is why the existing `by_lane_and_same_slot_gap` buckets behave non-monotonically
+    (+0.0411 / +0.0043 / +0.0509 net for 0-10 / 11-50 / 200+, `11_edge_by_position/RESULT.md:24-30`). **Measured**
+    (`bot/scripts/analysis/target_fill_position.py`, `bot/out/analysis/target_fill_position.md`): using the recorder's
+    own per-slot buy list (`after_buys0`) and the study's own fill-position definition verbatim
+    (`study_v3.py:649-687`), on his landed copy-lane buys — **630 of 728 (86.5% ± 1.3pp CR1, 572 coins) had ZERO
+    non-affiliated buyers between him and the trigger**; one between in 11.3%; two or more in 2.2%. The unambiguous
+    single-trigger subset gives the same figure, and 6.7% of his fills land ahead of the lead's own side wallets —
+    better than our `a₁` arm simulates. In the criterion's keys: **f₁ ≈ 0.865, f₂ ≈ 0.113, worse ≈ 0.022**.
+    **Consequence for the landing test**: at that fill mix our own arms give **+12.2% per SOL** (hold5, 1 SOL, rung L0),
+    against break-even 0%, the +8.1% benchmark, and his own measured copy-lane net of +3.2%
+    (`11_edge_by_position/RESULT.md`). **So his shortfall is not speed.** He lands superbly and still nets 3.2%,
+    which locates his gap in *who* he copies (176 ungated wallets) and *how* he exits (chunked ladders, measured worse
+    than a flip) and his ~66.5 SOL/day of costs — precisely the three things our design already does differently.
+    **Caveats, all recorded in the sheet**: it is HIS infrastructure (multicast over four relays, 57.6% of his
+    transactions failing), only **58.7%** of his copies could be placed at all because his real follow list is larger
+    than his transactions reveal, the multi-trigger slots make it an upper bound by construction (the deliberately
+    absurd pessimistic bracket is 41.6%, which the unambiguous subset argues against), and it shows the position is
+    reachable **by someone** — not that we can reach it, which remains exactly what the landing test must show.
+    **Bug found in the study's own code, propagated here**: `08_target_entries_sizing/entries.py:45-50`'s
+    inferred-tracked rule **enrols the target as one of his own tracked wallets**, because the recorder writes a lane-W
+    trigger row for his own buy in 1,048 of his 1,241 copy slots; 323 buys were mis-classified before he was excluded.
+    Anyone reusing that script inherits it. Not fixed here — `research/` is read-only evidence.
+56. **2026-09-20 (user's design call) — The entry deadline is guarded in THREE layers, and the millisecond budget lives
+    off-chain because the chain cannot express it.** The user's requirement: "we guard our fill within a 350 ms window
+    of the trigger's buy, in milliseconds, not by slot numbers" — and slots are expected to fall to ~200 ms.
+    **The criterion is right and the slot is a bad proxy for it**: if the trigger fills at the start of a slot,
+    "same slot" grants us ~350 ms; if it fills at the end, ~5 ms. That variance is why the study's `p0/p1/p2/pL`
+    buckets are a data artifact of the recorder's per-slot buy list, not an economic boundary (decision 55).
+    **But an on-chain millisecond guard is impossible.** `Clock` carries five fields — slot, epoch,
+    `epoch_start_timestamp`, `leader_schedule_epoch`, `unix_timestamp` (`program/facts/runtime_rules.md:291-330`) —
+    and `unix_timestamp` is **per block at second granularity**, derived from validator votes. Nothing on chain knows
+    the wall-clock instant the trigger landed, so no program can abort on "more than 350 ms have passed". Our guard
+    reads `Clock::get()?.slot` and that is the only time primitive available to it (`program/src/guard.rs:47`).
+    **Adopted design — guard the harm, not a proxy for it:**
+    (a) **Off-chain millisecond budget, before sending** — the bot refuses to send when the trigger is older than
+        `landing.max_trigger_age_ms`. Precise because the clock is local, and the one number we retune when slots
+        shorten to 200 ms, with no redeploy. **This does not exist today**: the bot stamps `Trigger.recv_mono_ns`
+        but nothing gates on it (`bot/src/decide.rs`; `list.max_age_s` guards only the follow-list snapshot). New work.
+    (b) **`min_tokens_out` on chain — the real guard.** Time only matters because price moves; the token floor refuses
+        the fill precisely when the price moved past our allowance, which is what "too late" means economically.
+        Being 400 ms behind with nobody in between costs nothing and should fill; being 20 ms behind a 10 SOL buy
+        should abort. A time guard is wrong in both cases; the price guard is right in both.
+    (c) **The slot deadline demoted to a coarse anti-staleness backstop**, so a transaction stranded at a relay cannot
+        land minutes later. Whether it is `trigger_slot` or `trigger_slot + 1` is what the next-slot fill measurement
+        (`bot/out/analysis/next_slot_fill.md`) decides — a backstop setting, no longer the main control.
+    **Free measurement owed from the RUNNING shadow**: the distribution of trigger age at decision time
+    (`recv_mono_ns` → decision), which says what budget is achievable before one is chosen. Set the key from that
+    distribution, never by assertion.
+
+57. **2026-09-20 — The quiet trigger slot is a CLOCK effect, not disinterest — the user's reading is confirmed. But
+    the finding is not directly executable, and the executable form of it is a NEW measurement.**
+    *(Report: `bot/out/analysis/tail_landing.md` + `.json`; script `bot/scripts/analysis/tail_landing.py`.
+    **Status: an independent refutation agent was still re-running the script when this was written — treat the
+    numbers as provisional until the verification entry below is filled in.**)*
+    **The question.** `next_slot_fill.md` found that on `S_pure` — the 10.1% of held-out triggers with nobody at all
+    buying behind the tracked wallet inside his own slot — a first-in-the-next-slot fill is +0.0477 ± 0.0054 per SOL
+    and statistically tied with a position-1 fill, while position 1 *on that subset* is worth only +0.0347 ± 0.0050
+    against +0.1367 ± 0.0035 pooled. Two readings fit, with opposite deadlines: **adverse selection** (the triggers
+    where a good position is free are the ones nobody wants — deadline stays at `trigger_slot`) or the user's
+    **timing artifact** (a slot is a 350 ms clock; if the lead fills in its last milliseconds nobody can react
+    *inside* it, so the race starts in S+1 — deadline relaxes to `trigger_slot + 1`).
+    **The discriminator and the result.** Split by `txi_frac`, where in the slot's pump traffic the lead landed.
+    The strong test compares `S_pure` rows against their own band-mates, so both groups are equally late by the only
+    clock the archive has. In the tail band (`txi_frac ≥ 0.90`, 14.7% of triggers) `S_pure` rows draw **the same S+1
+    flow that ordinary triggers draw inside their own slot — ratio 1.00**, and 88% of them see some S+1 buy against
+    48% in the earliest band. The crowd is not absent; it is one slot late. Band-by-band, the next-slot fill goes
+    −0.0203 → −0.0145 → −0.0097 → +0.0130 → **+0.0568 ± 0.0069** (t +8.2), replicated at +0.0523 ± 0.0074 on the
+    mirror half. On `S_pure` ∩ tail band it is **+0.0828 ± 0.0083**. All three pre-declared pass conditions met.
+    **ADOPTED: relax `deadline_slot` to `trigger_slot + 1`, keeping a tight `min_tokens_out` floor.** Rule D1 passed
+    all three pre-declared conditions and was not re-tuned to reach them.
+    **Why the pooled null does not block this — the argument that settles it.** `next_slot_fill.md`'s pooled
+    −0.0008 ± 0.0022 asks what a next-slot fill is worth on a **random** trigger. That is the wrong population. *A
+    relaxed deadline only ever fires when we could not make slot S* — and with roughly constant bot latency, whether
+    we make slot S is decided by how much of the 350 ms remained when the trigger landed, which is exactly what
+    `txi_frac` measures. **The relaxation self-selects into the tail band.** So the band figure, not the pooled one,
+    is the relevant expectation, and `txi_frac`'s unknowability at send time stops being an objection: we never have
+    to *identify* the band, because missing slot S already selects it for us.
+    **Three conditions carried with the adoption, from the adversarial pass (report §4b).**
+    (1) **It is worth +0.057 only if we are FIRST in S+1** — last in S+1 is **−0.0237 ± 0.0030**, and the crowd this
+    decision just proved arrives in S+1 is exactly who we are racing. The multicast and the tip must be treated as
+    buying the front of S+1, not as a formality. The probability of winning that race is a live quantity the archive
+    cannot supply (`build_rows.py:125-129` keeps only aggregates for k ≥ 1); **the landing test settles it, not more
+    analysis.**
+    (2) **The price floor stays tight and remains the only executable selector.** It is what converts the bracket
+    into a decision without predicting which end we are on: near the front the shortfall is inside the allowance and
+    we fill; behind the crowd it is not and we abort for a fee. See decision 58.
+    (3) **This adds HIT RATE, not edge per SOL — do not raise the expected edge in any engine document on it.**
+    +0.057 is below the +8.1% bar, and it applies to triggers we would otherwise have missed entirely. In the tail
+    band a fill merely *last inside his own slot* already pays +0.0541 ± 0.0065, within one SE of first-in-S+1, so
+    the extension itself buys only the exit-anchor shift (+0.0027); the band is valuable because the curve barely
+    moves after him there, not because S+1 is special.
+    **And adverse selection is not eliminated, only outweighed.** At the *same* `txi_frac`, `S_pure` triggers are
+    worth **0.0846 ± 0.0133 less at position 1** than their band-mates (t −6.3; replication −0.0896 ± 0.0145), and it
+    survives inside the wallet. Both mechanisms are real; the user's is confirmed and is the larger one in the tail,
+    but the original "adverse selection" reading is not refuted outright.
+    **What IS executable, and it is the user's own 350 ms instinct arriving from the other direction.** The live
+    proxy for `txi_frac` is **the trigger's arrival phase inside its own slot**, measured on our local clock
+    (`recv_mono_ns` against the feed's slot boundary). A trigger that reaches us late in its 350 ms window is a
+    trigger whose own slot is nearly spent — exactly the tail band. So decision 56(a)'s off-chain millisecond gate
+    **inverts** for this case: late arrival is not a reason to abort, it is the one condition under which a
+    next-slot fill is still worth +5.7% per SOL. **This resolves decision 56(c)**: the slot deadline is NOT tightened
+    to `trigger_slot`. `landing.deadline_offset_slots` stays at its SPEC value of **8** (`program/SPEC.md:795`) as the
+    coarse anti-staleness backstop it was demoted to, and `min_tokens_out` adjudicates everything inside it.
+    **Owed from the shadow run to put a weight on this**: log `txi_frac` on every trigger together with whether our
+    own decision timestamp fell inside the trigger's slot. The relaxation's value is the tail-band figure weighted by
+    how often our lateness actually lands there, and that weight does not exist yet. Until it does, the relaxation is
+    adopted on the selection argument above, not on a measured expectation.
+    **Rejected:** "the pooled next-slot number is a null, therefore the next slot is worthless" — the null is a
+    14.7% band at +0.057 averaged against 28% at −0.020. And rejected: conditioning on `txi_frac` itself, which no
+    entry rule can read. **Also rejected, after the adversarial pass:** the first draft of this decision, which read
+    +0.0568 as the value of extending the deadline. It is the value of being *first* in S+1 in the tail band, an
+    outcome we do not control; §4b above prices the other end of that bracket at −0.0237.
+    **Confounds checked and cleared:** `S_pure` triggers are not colder wallets — on the 295 wallets contributing
+    both kinds of row the gap survives inside the wallet (+0.0360 ± 0.0052 against +0.1403 ± 0.0034). The pipeline
+    reproduces `s1p1_flip`, `s1pL_flip` and all three `S_pure` arms to ≤ 3e-7.
+
+58. **2026-09-20 — `landing.buy_slippage_bps`: the recorded-data prior is 25 bps, tie set {1, 25}, hard ceiling 300 —
+    and it does NOT set the key, which still comes from shadow mode.**
+    *(Reports: `bot/out/analysis/slippage_position.md` + `.json` — what a buyer ahead costs; `slippage_choice.json` —
+    which allowance maximises edge net of aborted sends. Scripts in `bot/scripts/analysis/`.)*
+    **What one buyer ahead costs**, in bps of our own quote, held-out fold, 1 SOL, CR1-clustered on the coin:
+    mean **525.6 ± 8.3** (p25 245, p50 432, p75 654, p90 1,059); two ahead 928.3 ± 12.9; the whole slot ahead
+    1,349.2 ± 21.7. The derive fold matches every median within 5%.
+    **The cross-check that makes this trustworthy.** The study's realised fill-position decay, computed from
+    different columns by different code, is `s1p1_flip − s1p2_flip` = 541.2 bps against the 525.6 bps of pure curve
+    arithmetic here, and `s1p1_flip − s1pL_flip` = 1,403.3 against 1,349.2 — agreement to 3–4%. **The fill-position
+    penalty is curve slippage and essentially nothing else**; no "we picked worse coins when we were slow" term is
+    needed to explain it. The fee tier cancels (the shortfall is a ratio of two quotes at the same `net`): at
+    200 + 0 bps instead of 95 + 30 every median moves ≤ 0.1 bps.
+    **How often anyone is ahead** (held-out, 7,963 triggers / 2,001 coins): 0 buyers 13.6%, 1 buyer 13.4%,
+    2 buyers 15.0%, 3+ **58.1%**. On ~1 trigger in 7 nothing contests the coin at all; on the majority the race is
+    crowded.
+    **Why tight wins, and it is not close.** Tightening one grid step (1 → 25 bps) costs 0.384 extra aborted sends
+    per fill ≈ **0.00008 SOL**, and shifts 3.9 points of the admitted mix from the `a₂` arm back to `a₁`, worth
+    0.039 × (0.13373 − 0.08013) = **0.00209 SOL**. The good fill is worth **27×** what the abort costs, so the
+    optimum sits on the tight boundary of any grid, in all four race scenarios, both folds, both cost rungs.
+    **The argmax is 1 bps and is deliberately not adopted** (`CLAUDE.md` §7: tie sets, never argmaxes). A 1 bps
+    allowance refuses a fill short by a single token unit, and nothing in the archive measures the bot's own
+    rounding and staleness error — `R0` is the last *processed* LaserStream snapshot and can be a slot stale, so
+    the corner is the argmax of a model with no rounding in it. **25 bps** is inside the systematic tie set in both
+    folds, costs ≤ 0.0035 SOL per SOL against the corner in the worse fold, and leaves headroom the data cannot
+    price. Above **300 bps** the `WORST` scenario stops clearing the +8.1% bar.
+    **It remains a PRIOR, not the key.** `program/SPEC.md:797` requires the value to come from the live shadow
+    distribution of `1 − fill / t_quote` at position 1, with the quantile declared before looking. The live
+    shortfall is the sum of three terms and this file measures only one: our own `R1` projection error (the
+    trigger's side wallets are invisible pre-confirmation, `program/SPEC.md:527-529`) is in the live number and not
+    in this one. What this decision fixes is the *instruction*: **declare a low quantile.** Declaring too low is
+    bounded by the abort fee (2.05 bps of a 1 SOL position); declaring too high costs the 536 bps fill-position
+    penalty. The one thing that would overturn it is a node1-class tip: the crossover is `c_abort` ≈ 0.0066 SOL,
+    about 32× the current placeholder. The bot stays fail-closed until the key exists (`engine_json.rs:451`).
+    **What this cannot say:** the position shares are what happened to *other* buyers, not what we will achieve —
+    only the landing test settles that (`docs/LANDING_TEST_CRITERION.md` §4). The recommendation was built to be
+    invariant to it: it is the tightest setting at every value of the unknown race parameter below 1.0.
+
+59. **2026-09-20 (user's correction + node1's current documentation) — node1's landing service needs NO paid plan, and
+    the protocol choice for our multicast is QUIC. Corrects decision 53(a) and (c), and the criterion's L2 line.**
+    *(Source: `https://node1.gitbook.io/node1-docs/solana/fast-landing` and its `endpoints`, `http-api`, `quic-api`,
+    `udp-api` pages, fetched 2026-09-20. The 2026-09-19 reading in decision 53 came from the older
+    `node1.me/docs.html`.)*
+    (a) **ACCESS — the user's correction.** The user, who holds the account: *"the node1.me doesnt require a paid plan,
+    you just choose your endpoint and put the account uuid after you sigend in as the api key for auth."* Confirmed:
+    registration alone enables the landing service at a **2 TPS** default quota; a higher quota is requested through
+    support/Discord and is also free to ask for. **Decision 53(a)'s "tiers 5/20/50 TPS" and the criterion's "needs a
+    paid tier" (`LANDING_TEST_CRITERION.md:130`) are withdrawn.** The wrong belief came from node1's public pricing
+    page, which prices the *Tx Stream* and *Shredstream* **receive** products (150–1500 USDC/mo) — a different product
+    from outbound submission on the same dashboard. That conflation had reached the criterion and helped keep node1
+    out of the pre-registered rungs, so it was a design consequence, not a stale note.
+    (b) **THREE SUBMISSION PROTOCOLS, and they are not equivalent on our hot path.**
+    · **HTTP JSON-RPC** — `POST https://fra.node1.me`, header `api-key: <UUID>`, method `sendTransaction`, the
+      transaction **base64-encoded**. Rejected for the hot path: base64 inflates the payload ~33% and costs an encode
+      per copy, for nothing.
+    · **HTTP /v2 raw binary** — `POST http(s)://fra.node1.me/v2`, same header, body = raw `bincode::serialize(&vtx)`.
+      Acceptable fallback. **Never over plaintext `http://`**: the `api-key` header would put the account UUID on the
+      wire in clear on every send.
+    · **QUIC** — `fra.node1.me:16666`. Authenticate **once per connection** (`open_bi()`, then the raw 16-byte UUID;
+      the server answers one byte, 0 = ok; a 5-second timeout on both starting and finishing auth). Then **one bidi
+      stream per transaction**, body = raw bincode `VersionedTransaction` with **no length prefix**, terminated by
+      `finish()`. Response = 6-byte header (u16 status BE, u32 length BE) + UTF-8 body; 200 carries the signature.
+      The docs are explicit that the connection must be **reused**, not re-established per transaction.
+    · **UDP** — `fra.node1.me:16888`, fire-and-forget. Packet = magic `[43, 6, 58, 10]` ‖ method `0` ‖ 16-byte UUID ‖
+      `u16` LE tx length ‖ transaction; `tx_len ≤ 1232`; one transaction per packet; **no response of any kind**.
+    (c) **ADOPTED: QUIC as node1's channel.** Reasons, in order of weight: a warm connection means **no handshake on
+    the hot path** (a per-send `open_bi()` is a stream id, not a round trip); the body is raw bincode, so the hot path
+    does **no encoding** — which matters because our templates are pre-built and byte-exact already; a real status
+    response makes a **rate-limit rejection distinguishable from losing the race**, which UDP cannot do; independent
+    streams mean one stalled submission cannot block the next, unlike TCP head-of-line blocking; and the credential is
+    sent **once, encrypted**, rather than in a header on every request.
+    (d) **UDP is NOT rejected, but it is not the accounted channel.** Its silent-drop rule — *"packets over your
+    API-key rate limit are dropped silently"* — means an over-quota send is indistinguishable from a lost race, which
+    would corrupt the criterion's required **per-relay** `Ĉ` and `fₖ` attribution. It is admissible only as an
+    **additional** duplicate copy alongside QUIC, which the durable-nonce lane makes free on chain (first inclusion
+    advances the nonce, every other copy is dropped without cost). **But it is not free against the TPS quota**: two
+    channels = two transactions counted. Do not add it until the quota is raised.
+    (e) **THE 2 TPS QUOTA IS A REAL CONSTRAINT ON MULTICAST.** Our design sends several copies per intent. The armed
+    act rate is ~18/h, so the *average* is far under 2 TPS — but a multicast is a **burst**, and the quota is
+    per-second. **Ask support for a higher quota before the landing test**; it costs nothing.
+    (f) **THE TIP MINIMUM DISAGREES BETWEEN NODE1'S OWN TWO DOC SURFACES.** `node1.me/docs.html` (2026-09-19) said
+    **0.002 SOL**; the gitbook `endpoints` page (2026-09-20) says **at least 0.001 SOL** = 1,000,000 lamports. This
+    matters because the engine's `landing.tips_lamports` is **1,100,000 buy / 1,000,000 sell**: under the old figure
+    it under-tips by half, under the new one it clears. **Until one source is confirmed, tip the HIGHER value
+    (0.002 SOL)** — decision 53(c)'s trap is that a tip below the threshold buys the transfer and not the
+    acceleration, and that failure is silent. The user can settle it from the dashboard they are signed into. This is
+    decision 53(d) demonstrating itself twice in two days: tip minimums are live provider state.
+    (g) **The published tip-account list is unchanged** — the same six as decision 53(b). Keep using the published
+    six; the target's four `node1CVxt…`/`node1L7Xat…`/`node1EoLoj…`/`node1VwH1…` remain an observation, never a
+    hard-coded destination (the node1.me link rests on a five-character vanity prefix, `NODE1_PROBE.md` §2).
+    (h) **The region list has grown since our probe** — now nine: `ny`, `ams`, `fra`, `lon`, `tk`, `sgp`, **`fra2`**,
+    `tor`, `dub`. `NODE1_PROBE.md` measured only four. **Probe `fra` AND `fra2` from the Frankfurt box and choose by
+    measured RTT**, not by name; the 66 ms figures in that file are from the laptop and say nothing about the box.
+
+    **59(f) RESOLVED, 2026-09-20 — the user checked their signed-in node1 dashboard: the minimum tip is
+    0.001 SOL (1,000,000 lamports).** The 0.002 SOL figure in `node1.me/docs.html` is stale; the gitbook
+    `endpoints` page is current. **Consequence: our engine's existing `landing.tips_lamports` of 1,100,000 buy /
+    1,000,000 sell already CLEAR the minimum** — no node1 re-tip is owed, and decision 53(c)'s "we would under-tip by
+    half" is withdrawn. `LANDING_TEST_CRITERION.md` §2 and precondition 6 corrected. The standing rule 53(d) is
+    unaffected and was just vindicated twice: tip minimums are live provider state, and the authoritative reading came
+    from the account holder, not from a scraped page.
+
+60. **2026-09-20 (user supplied) — The cold upgrade authority is `tnt9zzuWTGSUKgEhUvWuh8GFTQLYHLsrfnE795m8YPt`, and
+    a proof-of-control step is added to the deploy checklist before it is used.**
+    (a) **The key, and why it is safe to record here**: this is a PUBLIC key. It is 43 base58 characters and decodes
+    to exactly 32 bytes (hex `0d44800c6ae43d6608095c9332b53104d673baa09900cf8e95ebaab5945958e3`). A *private* key
+    would have been ~88 base58 characters or a 64-element JSON array — the user sent the right half, and the standing
+    rule (`CLAUDE.md` §7, "hot keys never leave the VPS", secrets never printed or committed) is not engaged by a
+    pubkey, which is published on chain by every transaction it signs.
+    (b) **Validated on the curve, which is not a formality.** The point decompresses: `y < p` and `x²` recovers a
+    valid root, so the key is a genuine ed25519 public key and **can sign**. A 32-byte value that is off the curve is
+    a perfectly good base58 string and a perfectly useless authority — `set-upgrade-authority` would accept it and
+    the program could then never be upgraded or closed. Checked, passes.
+    (c) **OPEN RISK, and it is the reason for a new checklist item.** `getAccountInfo` on mainnet returns `null`: the
+    account **has never existed on chain**. Nothing has ever demonstrated that the user holds the corresponding
+    private key — a pubkey can be typed, derived from the wrong path, or copied from the wrong wallet, and all three
+    look identical to this validation. If the private half is not in hand at upgrade time, the program is
+    **permanently un-upgradeable** and the ~0.121 SOL of program-data rent is unrecoverable by anyone.
+    (d) **RESOLVED the same day — the user confirmed they hold the private key, so (c) is closed and the signature
+    check is DOWNGRADED from a gate to an optional one-liner.** `tnt9zzuWTGSUKgEhUvWuh8GFTQLYHLsrfnE795m8YPt` is
+    **the deploy / upgrade authority**, full stop; it is what `--upgrade-authority` and `set-upgrade-authority` use.
+    The residual risk the signature would still catch is **transcription, not possession**: a single-character slip
+    in 43 base58 characters yields a different 32-byte value that is on the curve about half the time, so it would
+    pass every check above and belong to nobody. `solana sign-offchain-message` costs no SOL, sends no transaction
+    and keeps the key cold, so it remains available as a free confirmation at deploy time — the user's call, not a
+    blocker. `set-upgrade-authority` still runs **in the same session as the deploy** so the authority never rests on
+    the laptop. Rejected as an alternative proof: funding the account with dust and sending it back — it costs SOL,
+    puts the key on chain earlier than necessary, and proves nothing the offline signature does not.
+    (e) **What this unblocks and what it does not.** The deploy is no longer waiting on the user for this input.
+    It is still gated by the reason in the critical-path review: the criterion (`LANDING_TEST_CRITERION.md:33`)
+    requires the 16 golden vectors and the sync test re-run under the REAL program id, and the id is a compile-time
+    constant (`program/svm-tests/src/lib.rs:29`), so that re-run is a cargo compile — forbidden while the shadow run,
+    scorer and sidecar are recording (`CLAUDE.md` §7). The deploy remains a post-run, one-session job.
+
+61. **2026-09-20 (the USER was right; three independent defects found) — "He does not react to creations or creators
+    as such" is WITHDRAWN for lanes 1/0. On 55.5% of his landed entries the target selects on the CREATOR, not on a
+    tracked wallet. And the lane-C exit is NOT an open question, so lane C joins the criterion as a REPORTED row,
+    not an adoption row.**
+    *(Reports: `bot/out/analysis/target_follows_creators.md` and `..._REFUTATION.md`, `lane_c_paired_arms.md`.
+    Two agents, the second tasked to refute the first; it upheld the verdict and killed two of the first's exhibits.)*
+    **THE USER'S OBJECTION**: *"the target wallet doesnt follow any wallets which buy in slot 0-1 he follow the dev
+    himself to buy after his buying, thats whats the creator follow list meant to be doing."* Correct, on the lanes
+    he named. His logical point was the key that opened it: **the dev IS a wallet**, so "copies tracked wallets at
+    age 0–1" and "follows the dev" are the same sentence unless someone compared the two addresses. Nobody had.
+    (a) **DEFECT 1 — the comparison was never made.** `results/08_target_entries_sizing/entries.py:57-62` tests the
+    wallet class first; the creator class is unreachable whenever it fires, and `lead_u` is never compared to
+    `creator` anywhere in the file. The published "the creation = 0.00" is a **residual**, not a competing hypothesis
+    that lost.
+    (b) **DEFECT 2 — the test could not have succeeded.** The archive assigns **lane C when `trade.user == creator`
+    and lane W only otherwise** (`scorer/src/engine.rs:1314-1328`). So "is the copied wallet the creator?" asked of
+    lane W returns 0% by construction — verified, **0 of 1,283,723** lane-W rows, and 0 of 134,561 at age ≤ 1.
+    (c) **DEFECT 3 — the statistics were self-matching.** `entries.py:49-51` builds the inferred tracked list from
+    lane-W rows in his own slot on his own mint, and **his own buy emits such a row**, so the target is in his own
+    tracked list. He is 8.7% of triggers but **51.9% of all "copies"** in the B.2 table. With his address removed,
+    only **5.7–8.1%** of his age-0/1 entries follow a genuine other tracked wallet; **92–94% matched only himself.**
+    The famous "same size, ratio p50 1.01" is **his own size divided by his own size** (99.5% within 2% of 1.0).
+    (d) **WHAT REPLACES IT — creator SELECTION, measured forward-looking.** A creator he has bought behind before is
+    **~8×** more likely (25× on the narrower definition) to have their next launch bought: 1.07% → 26.5% on pump.fun
+    SOL, n 44,012 vs 2,538, 472 distinct creators. ~70% of his age-0/1 entries are on a creator he had already bought
+    behind. **Decisive independent evidence**: all **2,065** of his on-chain `tracked_wallet` guards are on lane 16;
+    **zero** on lanes 1/0 — his own program declares which lane uses wallet-tracking.
+    (e) **WHAT WAS REFUTED IN THE FIRST PASS, and must not be repeated.** "He lands behind the dev 100% of the time"
+    is a **population constant** — 99.78% of all 57,587 age-0/1 buyers are behind the dev, because you cannot buy
+    before the coin exists. The 96.4% dev co-occurrence is near-tautological at age 0–1.
+    **(e2) CORRECTION, same day — the "+102 vs +3, therefore he is slow at age 0–1" reading is WITHDRAWN too, and it
+    was MY error as much as the refutation's.** That gap is a **transaction index within the BLOCK**
+    (`target_follows_creators_REFUTATION.md:154-157`), so it counts every unrelated transaction between the two —
+    and **decision 55 already settled that block index is the wrong measure**, because on the coin's own buyers the
+    target is the very next buyer **86.5%** of the time. The user made exactly this correction earlier and I repeated
+    the error. **Do not cite +102 for anything.**
+    (f) **TWO CLAIMS, ONLY ONE REFUTED.** "He does not react to *creations*" ≠ "he does not react to *creators*".
+    Only the **creators** half is refuted. The creations half is now **untested in either direction** — the evidence
+    I had offered against it was the withdrawn +102. **The open question, and it is cheap to run**: among buyers *of
+    that coin*, how many land between the dev's create-slot buy and his? That is the lane-C analogue of decision 55
+    and it decides whether lane C needs to win a speed race at all.
+    (g) **NOT ESTABLISHED: that following creators PAYS.** The lift proves he does it, not that it earns. The bar is
+    +8.1% per SOL and **no edge number exists for a creator arm.** Nothing in the engine may be changed on (d) alone.
+    (h) **LANE C AND THE PAIRED ARMS — the user's measurement request is already satisfied, and the rule should NOT
+    be extended.** Lane C is **35% of everything the bot acts on** and is already producing paper positions with the
+    full arm set at lane W's rate (238 usable vs 279). The criterion's own command **throws them away at read time**
+    — `EXIT_CRITERION.md:64` passes `--lane W` to a lane-agnostic tool. **Dropping that one flag prints them; no code
+    change, no recompile.** But the adoption rule stays lane W, because **lane C has no open exit decision**: hold5
+    is separated from flip at **4.5 SE on 2,237** creator triggers, while lane W's flip sits in a tie set nothing
+    separates — the asymmetry is the reason, not an oversight. Both arms this run carries have already failed on
+    lane C (`flow` loses to hold5 by ~0.027/SOL; `green1` was lane C's own primary confirmatory cell and did not
+    adopt on either half). Letting ~477 shadow positions overturn 2,237 pre-registered ones is the best-of-N failure
+    `CLAUDE.md` §7 forbids. **Adopted: lane C is a REPORTED row.**
+    (i) **AMBIGUITY TO SETTLE BEFORE THE RUN ENDS, not after**: every trigger writes **two** paper lines (1 SOL and
+    3 SOL) and the paired table's cells are per size, so "≥ 2,000 positions" reads as either ~2,000 or ~4,000 lines.
+    Fix the wording now; choosing afterwards the reading that happens to clear is post-hoc.
+    (j) **Propagated**: `CLAUDE.md` §8's 2026-09-16 entry struck with the replacement; append-only correction markers
+    placed beside `FINAL_MATH_ENGINE.md:95` and `13_recommendations/RECOMMENDATIONS.md:105` (original wording left
+    intact — `research/` is never rewritten). `RECOMMENDATIONS.md:107-111`'s "size ladder = the tracked wallet's
+    size" does not follow for lanes 1/0; at age 0–1 he sizes from his own ladder (1.2 / 1.8 / 3.0 / 4.2).
+
+62. **2026-09-20 (engine owner's two calls, made before any send) — the landing test binds the STRICT error band, and
+    runs at `deadline_slot = trigger_slot + 1`.**
+    (a) **ERROR BAND: strict.** `SE_sample = 0.2122/√M` binds — the study's own CR1 sd per coin — giving 0.012251 at
+    M = 300 and a pass line of **σ = 0.211** (L0), 0.239 (L1), 0.329 (L2). The document had carried two incompatible
+    definitions and the pass line moved between 0.129 and 0.211 depending on which sentence one read; a
+    pre-registration whose threshold can be doubled after the fact is not one. **The narrower multinomial band
+    (0.00392, pass line 12.9%) was offered and DECLINED.** It is the arithmetically exact variance of
+    `Ê = Σ fₖaₖ − Ĉ` when the `aₖ` are fixed constants — but the `aₖ` are a *proxy* for what our trades will earn,
+    and the wide band is what declines to assume the proxy is exact. The call was made in the direction that demands
+    **more** evidence before real money moves, and it was made before any data existed.
+    (b) **DEADLINE: `trigger_slot + 1`, matching DECISIONS 57's live setting.** Precondition 9 had pre-registered
+    offset 0 (`deadline_slot = trigger_slot`) to make a later-slot fill impossible, which contradicted 57 and would
+    have required editing three code sites plus a test — a compile blocked while the recorders run — **and would
+    have measured a configuration the project has decided not to deploy.** Offset 1 is already valid
+    (`engine_json.rs:450` validates 1..=64), so the precondition is now satisfied with **no code change**.
+    (c) **The cost of (b), paid honestly**: a next-slot fill can now occur, so §4 credits it at **`a_N = −0.0008`
+    per SOL** — the pooled held-out value from `next_slot_fill.md` (±0.0022, statistically zero). **Deliberately the
+    POOLED figure, not the +0.0568 of 57's tail band**, because the tail band is identified by `txi_frac`, which is
+    unknowable at send time and therefore cannot be used to choose a credit. Two or more slots later still aborts at
+    211 and is not credited. §2's "the later-slot fill is not measured anywhere" paragraph is struck accordingly —
+    it was written before `next_slot_fill.md` existed.
+    (d) **Note on the interaction**: `a_N ≈ a_L ≈ 0`, so admitting the next-slot category moves the 21.1% pass line
+    only marginally. The two calls are close to independent.
+
+63. **2026-09-20 — DECISION 62(a) REVISED the same day, after the choice was put in plain language: the landing test
+    binds the NARROW (multinomial) error band AND tightens the realised-P&L gate from 2× to 1×. The two are one
+    decision and must not be separated.**
+    (a) **Why 62(a) is revised rather than defended.** The engine owner picked "strict" from options framed in
+    formulas, then said plainly: *"what this call mean i dont get it at all."* A binding pre-registration choice that
+    the person signing cannot restate is not a decision. Re-explained in terms of outcomes and re-taken. **Process
+    note recorded so it is not repeated: lead with what an option means and what it costs if wrong, not with its
+    formula.**
+    (b) **BINDING: `SE_sample(σ) = (a₁ − a_L)·√(σ(1−σ)/M)`** — the multinomial band. `Ê = Σ fₖaₖ − Ĉ` is a weighted
+    sum of fixed archive constants, so run-to-run variation comes only from which fill positions we land in. 0.0032
+    at σ = 0.20, M = 300. The rejected `0.2122/√M` = 0.01225 is the sd of realised per-coin P&L — a different
+    quantity. **Pass lines, solved as the fixed point of `Ê(σ) = 1.645·√(SE_sample(σ)² + SE_syst²)`: L0 12.0%,
+    L1 15.1%, L2 24.4%** (were 21.1 / 23.9 / 32.9).
+    (c) **PAIRED AND INSEPARABLE: the §4 realised-P&L consistency gate goes from 2× to 1× the combined SE.** The
+    narrow band is exact **only if** the archive's `aₖ` describe our trades — an assumption, and this gate is its
+    only test anywhere in the document. At 2× it was slack enough to pass nearly anything, so the wide band had been
+    standing in for it: **a fudge factor substituting for a check.** Adopted: make the arithmetic honest and make the
+    assumption testable. Anyone later relaxing (c) while keeping (b) reopens exactly the hole this closes.
+    (d) **Worth noting for calibration**: at these thresholds `SE_syst` (0.005, the arm-value uncertainty) DOMINATES
+    the sampling term. The band still carries most of the doubt the wide reading was invoked for — it simply carries
+    it in the term that actually represents it.
+    (e) **What the change costs in the other direction, stated before any data**: a run at σ = 0.15 now PASSES where
+    it would have failed. That is the intended effect — such a run earns about +1.3% per SOL, which is real money —
+    and it is why (c) exists as the counterweight.
+
+64. **2026-09-20 — Do NOT stop and recompile to fix the decode bugs mid-run: the data needed to repair them
+    retroactively is already being recorded. And the creator-lane question is a SCORER measurement, not an engine
+    gate.**
+    (a) **The ALT bug is repairable by REPLAY, proved three ways.** `bot/src/alt.rs:447` reads the lookup-table
+    reply at `response["value"]` when `streams/rpc.rs:381` records the whole JSON-RPC envelope, so the accounts sit
+    at `response["result"]["value"]` — the cache has never installed a table in any run (`counters.json`:
+    `tables_wanted 145, tables_fetched 0, tables_cached 0, fetch_failures 0, alt_unknown_table 63,657`). **But the
+    replies ARE on disk**: `rpc.rs:370` records every reply unconditionally *before* error handling;
+    `ingest/mod.rs:719-727` reads those recorded payloads looking for `method == getMultipleAccounts`; `main.rs:815`
+    states in terms that replay takes ALT data from "OWN recorded `getMultipleAccounts` records (kind 5), never from
+    a fetch of its own". **Empirically confirmed**: a streaming scan of one hour of frames found **14
+    `getMultipleAccounts` records**. So `tables_fetched: 0` counts successfully *parsed* tables, not HTTP fetches —
+    the fetches happen, the replies are recorded, only the parse fails. **Fixing the one line and replaying recovers
+    every pump-mobile trigger retroactively.**
+    (b) **Therefore: no mid-run compile.** Stopping to fix now would cost a second data seam, another ~20 minutes of
+    curve-cache re-warm (leg 2's `age_unknown` ran at 29% and settled to 1.7%), and a `cargo` build on a 3.7 GB box
+    with ~1.5 GB free while the scorer holds 787 MB — the exact risk `CLAUDE.md` §7 forbids. It would buy only a
+    more accurate live status line. **Order of work confirmed: run to completion → fix → compile → test → replay
+    both legs.**
+    (c) **THE CREATOR-LANE QUESTION — there is no engine problem to fix.** 1,425 of 1,427 `not_listed` rejections
+    are addresses listed as **creators** trading on lane W, and the engine asks for the wallet role
+    (`decide.rs:293-296`). **The machinery already supports both**: an address may hold a wallet entry AND a creator
+    entry, and 2 of the 498 addresses in the live list already do. Nothing needs relaxing.
+    (d) **What is actually missing is a measurement, and it has never been taken.** The scorer grades a creator on
+    their **launches** — does a coin they create go up? It has never asked "when this person buys **someone else's**
+    coin, does it go up?" So we do not know whether creator trading carries an edge, and acting on it would be
+    trading an unscored signal. **The fix is to let the scorer score creators as wallets too**; any that pass the
+    same `WALLET_GATES_DEF` every other wallet passes get a wallet entry, and the existing lane-W path picks them up
+    with **no engine change at all.**
+    (e) **And the caution is concrete, not theoretical.** One creator produced **1,116 of the 1,427** rejections —
+    1,116 buys across 51 coins in 8 hours, ~140/hour, all through Padre. That is precisely the profile the
+    **`crowd_rider`** gate exists to catch (crowd-adjusted excess not positive). It may be genuine alpha; it may be
+    a bot chasing flow that would fail the gate on its first evaluation. **Measure before following.** Cheap to do:
+    1,502 such triggers in 8 h of shadow, and months of them in the archive. Queued for W-D.
+    (f) **Related defect, fix when compiling**: the counter is named `not_listed` for addresses that ARE listed.
+    Rename to `role_mismatch` and split out the 2 genuinely-absent leads. The misnomer is what led me to tell the
+    engine owner the bot "sees all pump.fun traffic and filters locally" — false; `detector/mod.rs:271-280` requires
+    a listed signer before a trigger row exists (`counters.json` `not_listed: 1,148,603` frame-level rejections
+    against 5,185 triggers).
+
+65. **2026-09-21 — The 14 engine keys are WRITTEN (`bot/engine/FINAL_MATH_ENGINE_v2.json`, forked; `research/` copy
+    untouched; `bot/config.json` now points at the fork; `check-config` exit 0). Three come from the 24 h run, eleven
+    are the engine owner's. Two defects the join surfaced are recorded with them.**
+    *(Sources: `bot/out/analysis/run24h/{paired_table.txt, join.txt, engine_keys_distributions.txt}`.)*
+    (a) **`buy_slippage_bps = 25`** — DECISIONS 58's prior, declared "low" BEFORE looking. What the run added: at
+    position 0 the simulated fill equals the quote on **93.2%** of W-hot 1-SOL rows and is BETTER on the rest
+    (100% ≤ 0; n 994). So **our `R1` projection carries no optimistic bias** — the only term the allowance must
+    cover is the fill-position term the archive already priced (one buyer ahead: p10 91–114 bps). 25 bps sits below
+    that p10, i.e. it refuses essentially any fill with someone ahead, which is the 27:1 abort-vs-fill logic.
+    **Honest limit**: the shadow simulator fills at the projected reserves, so it cannot see the side-wallet /
+    staleness term at all — "93.2% exact" is partly construction. The live number comes from the box.
+    (b) **`sell_slippage_bps = 50`, `sell_slippage_widen_bps = 700`, `sell_slippage_cap_bps = 1800`.** From
+    `1 − sol_live_first / sol_replay` on 2,802 W-flip sales (what the FIRST send would have realised against the
+    projection): p50 **17** bps, p75 457, p90 1,128, p95 1,571; and the slot-to-slot net-payout DROP on falling
+    slots (10,428 steps over 3,120 positions): p50 318, **p75 707**, p95 1,764. First send tolerates the median
+    (50 with margin); each `6003` widens by the p75 drop; the cap is the p95 of both. **Process note, stated rather
+    than hidden**: no quantile was declared for the SELL keys before looking — DECISIONS 58 declared one only for
+    the buy. These are execution tolerances, not edge selectors, so the best-of-N risk is small, but the omission is
+    recorded and the values are **v1, to be re-declared and re-read on the box with real fills** before any size-up.
+    (c) **`deadline_offset_slots = 1`** (DECISIONS 62(b)), replacing the SPEC placeholder 8. **`sell_retry_max_attempts
+    = 2`, `sell_retry_slow_interval_slots = 10`** (the `PROV_` constants, SPEC §5.2). **CU limits 140,000 / 108,000 /
+    169,000** = 1.33 × the harness measurements 105k / 81k / 127k. **`tracked_min` 1 (W) / 0 (C)**;
+    **`min_trigger_lamports` 500,000,000** for W (the 0.5 SOL floor the run already applied as `size_below_floor`).
+    **`protect.lead_sell_lamports` 500,000,000; `protect.creator_sell_lamports` 1,000,000,000.**
+    (d) **DEFECT 1 — the bot never records a creator sell.** `join.txt`: 865 of 865 `creator_sell_lam_k` differences
+    have the bot at **0** where the scorer's row has a value; `lead_sell_lam_k` never differs. So the protect
+    overlay's `creator_sell` condition **cannot fire** regardless of threshold — which, with the thresholds absent,
+    is why `protect` ≡ base to the last digit on all 1,341 W-hot rows. The book's curve-state accumulator drops
+    creator sells (or attributes them elsewhere). Detector/book fix, queued with the ALT line. Until it lands the
+    key in (c) protects on lead sells only.
+    (e) **DEFECT 2 — the join's denominator, and a measurement I got wrong.** Recognition printed **25.75%**
+    (100% required) and engine-class mismatches **985** (0 required), 723 of them "bot classed where the row does
+    not". I passed `--list` the follow list **as it is now**, but the bot reloaded it 32+ times during the run and
+    the scorer's rows carry class-at-row-time. A single snapshot cannot be the denominator for a 24 h window over a
+    list that turns over — every wallet that joined or left mid-run reads as a miss or a mismatch. On top of that
+    sit the 2h40m sleep hole and the 32.7% no-side decode gap, both real. **These two rows are UNMEASURED, not
+    FAILED, until the join is re-run against per-slot list snapshots** (the recorder writes kind-6 list records;
+    the join needs to consume them). Owed.
+    (f) **Also from the join**: `buys_all_k` differs on 319 rows (the bot missing buys the scorer saw — the decode
+    gap, mostly mobile); `vs_end_k`/`vt_end_k` differ by 1–30,000 units on 164 rows (rounding, inside the ±1 lamport
+    tolerance the criterion allows on Axiom; the larger ones are worth a look). **Position-1 re-valuation** on the
+    scorer's own reserves: W hot flip **+0.149/SOL** (n 1,191 / 781 coins; +0.145 after scenario B), every other arm
+    within 1 SE. Study's held-out p1 was +0.137. The run agrees with the study.
+    (g) **Odd, recorded**: section 1's position-0 flip (+0.129) is LOWER than section 2's position-1 (+0.149). They
+    are different row sets (1,341 vs 1,191 joined) valued on different reserves (bot's cache vs scorer's row), so
+    not directly comparable — but position 0 should not read below position 1 on the same coins. Unexplained.
+
+66. **2026-09-21 — The live path is unblocked in code: five fixes compiled and tested on the VPS (288/288), and
+    three design calls made while doing it.**
+    (a) **The ALT parse** (`alt.rs`): reads `result.value`; the cache installs tables for the first time in any run.
+    Regression test feeds the recorder's exact envelope. Recoverable retroactively by replay (DECISIONS 64(a)).
+    (b) **The creator-sell definition** (`CurveState.launcher`): the scorer's rule — `user` on a holder-reward
+    coin, else `creator` — now drives protect's creator-sell and the lane-W self-buy check; the stored `creator`
+    stays for the vault. The 865/865 join differences were all holder-reward coins.
+    (c) **The mint check**: a witnessed `CreateEvent` marks the mint checked (SPEC §4.4's own rule). **DESIGN CALL —
+    the RPC backstop for older coins is NOT wired**: every buyable coin has a witnessed creation (else `AgeUnknown`,
+    DECISIONS 48), so the backstop would spend a credit per new mint, thousands an hour, on coins we cannot buy.
+    Revisit only if the age window is ever opened to pre-run coins.
+    (d) **`RoleMismatch`** split out of `NotListed` (64(f)).
+    (e) **The millisecond gate (56(a)) exists**: `landing.max_trigger_age_ms`, optional, measured on every act into
+    a counters histogram (never onto a diffed line — replay stays byte-clean) and enforced live only, at the send
+    boundary, before the book. **DESIGN CALL — the budget is not yet SET**: the key is `None` until the histogram
+    from the next run on the box says what is achievable, exactly as 56(a) requires ("from that distribution,
+    never by assertion"). The laptop's histogram would measure the WebSocket feed's lateness, not the
+    pre-confirmation path's.
+    (f) **DESIGN CALL — the live position cap CLAMPS the size instead of refusing the trade.** The criterion's
+    §3 "a fixed 0.01 SOL buy … overrides the engine's own size output" was unimplementable under the old veto: a
+    1 SOL class against a 0.01 cap was `Skip(RiskCap(MaxSolPerPosition))` on every live trade. Now live size =
+    `min(class size, cap)`; a cap of 0 still closes the dimension; shadow keeps the engine size so the paper arms
+    stay at the study's 1 / 3 SOL; the override is recorded on the intent line (`size_clamped_from`, absent when
+    nothing clamped). **This is what makes "0.01 SOL positions" a config setting rather than a code change.**
+    (g) **Risk caps set to the criterion's pre-registered L0 values** (§3 precondition 10): 4 / 0.01 / 0.40, plus
+    0.05 SOL/h of failed-copy fees — in `landing.failed_copy_budget_sol_per_hour`, which is where the parser reads
+    the fifth cap (the risk-block key of the same name is ignored). Both the engine fork and `bot/config.json`, since
+    the effective cap is `min(engine, config)` and a zero on either side silently vetoes everything.
+    (h) **LaserStream wired into run mode** (was compile-only): its own recorder, merged by arrival time, and
+    `on_laser` feeding the same `detect_and_log` as the WebSocket, with events and ALT truth read off the meta.
+
+67. **2026-09-21 — Live mode books from the chain, never from the send (`bot/src/runtime/live.rs`), and six design
+    calls made while building it.** Until today the runtime was a paper machine end to end: `build_buy` opened a
+    position the moment copies were "sent" and every sale settled on the slot's end reserves — correct for the shadow
+    study, a fiction live. Now, when `mode.shadow = false`: a BUY waits as a `SentIntent`; the LaserStream `own`
+    filter (our transactions, failed included) delivers the verdict; a landed copy's own TradeEvent books the REAL fill
+    (slot, index, tokens, the reserves it left); a sell closes only on its own event with the realised net; a deadline
+    with nothing seen runs SPEC §5.1b through the already-tested `exit_loop::CloseOut`; the sweep of §5.1c runs for
+    real. The calls:
+    (a) **Blockhash source = LaserStream `blocks_meta`**, one small message per slot, with `getLatestBlockhash` (a
+    read, added to the closed RPC set) as the start-up value. Alternative rejected: polling the RPC every slot — a
+    credit per slot and 100–400 ms stale.
+    (b) **Real nonce accounts are plain keypair-created accounts** (`solana create-nonce-account`, authority = hot),
+    their pubkeys listed in `keys.nonce_pool`, not the seed-derived `create_with_seed(hot, "nonce{i}")` the harness
+    uses for shadow. The bot reads their values at start-up and takes every later value from the chain (`nonces`
+    accounts filter, or a read). **A live nonce is never freed on its spent value**: a re-lease against a spent N
+    would sign copies the validators drop and a RECLAIM that proves nothing. Found by the lifecycle test, fixed.
+    (c) **Tipless service sends go through a plain `sendTransaction` RPC lane** (`landing.service_relay` =
+    `relays.helius_rpc`, the one relay allowed outside the engine's list). SPEC §6.1 says a RECLAIM carries no tip,
+    and no tip relay forwards a tipless transaction. **Deviation stated**: SPEC §5.1c says "SWEEP tips like a sell";
+    the sweep goes tipless through the same lane — it recovers rent, it is not latency-sensitive, and a tip would cost
+    more than the rent it recovers.
+    (d) **A failed sell returns the position to `Open` and the boundary re-sends, one send per slot, up to
+    `sell_retry_max_attempts`, then PAUSES for the operator** — the SPEC's Fast/Slow cadence is not yet implemented
+    (the engine's exits are single dumps; the slow phase matters for a ladder that keeps missing). A landed 6003/6004
+    widens the allowance through the existing `n6003`.
+    (e) **The orphan sweep books an unknown balance with a `Tick(0)` exit and no protect** — sell at the next boundary,
+    whatever the price: the book lost it, there is no entry price to defend, and the alternative (holding an unknown
+    position) is what §5.1c exists to prevent.
+    (f) **The hot key's own balance delta (`post − pre` of the fee payer) is recorded on every landed transaction of
+    ours** beside the event amounts — the landing test's realised-P&L gate (criterion §6) reads the chain's number,
+    not the bot's arithmetic.
+    **Not done, stated**: no live send has happened (the hot key holds 0 SOL, the program is not deployed); the
+    `getTransaction` fallback fill has no block index; `isolcpus` and the core pin are still pending.
+
+68. **2026-09-21/22 — The pre-flight audit before the Professional trial: what it found, what was fixed, what stays.**
+    Six read-only reviewers over the live path (buy path, verdict path, money safety, streams/ops, program & chain,
+    test plan) produced 77 findings; every critical/high one was handed to two independent refuters. The confirmed
+    ones are fixed and tested on the box (`bot/BUILD_LOG.md` 2026-09-21 23:12Z lists all twenty). The three that would
+    have cost real money on the first hour: (a) the LaserStream path never fed the curve cache or the book — with the
+    WebSocket off, no exit could have been priced; (b) one trigger seen on two feeds was two buys; (c) no balance
+    floor, no loss stop, buys in flight not counted, the failed-fee cap dead — the amendment's guards existed only on
+    paper. Design calls made while fixing: **every run end drains** (KILL file → exits finish → streams close) rather
+    than cutting a position; **a live position carried across a restart is re-armed to sell at the next boundary**,
+    not paused; **the SPEC's slow sell phase is restored** (one send per 10 slots after the fast attempts, bounded at
+    100) — a paused position with tokens is worse than a slow one; **`k` is counted against every other buyer** because
+    the follow list carries no same-entity groups — a conservative σ, stated in the report; **the WebSocket is off in
+    run mode when LaserStream is on** (the same firehose twice cost 47k credits/h); **shadow listens to all preconf
+    regions, live to fra+ams** (the user's decision, with the coverage measured first).
+    **Left for after the trial, stated**: the PumpSwap exit (a completed curve pauses the position — sell by hand);
+    the SPEC's `GapUnknown` re-read; a preconf frame ahead of LaserStream opens a boundary on partial observations
+    (the flip is unaffected; protect can be a slot late); an alarm channel to the user's phone.
+
+69. **2026-09-21 23:51Z — The user signed the trial amendment (criterion §9 A–J) and authorised SOL spending by the
+    assistant within it.** Verbatim: "i approve for all whats including spending sol by claude". Recorded in
+    `docs/LANDING_TEST_CRITERION.md` §9's approval block before any send. The hot key `SWATm6pT…` held **2.7 SOL** at
+    that moment (the user funded 2.7, above the 2.5 the plan asked). What this covers: the deploy with the cold key as
+    upgrade authority, the four nonce accounts, the 25 probes at 0.01 SOL, the 1-SOL phase under §9 G (one open
+    position, size follows the float, 0.5 SOL loss stop), the 5M-credit trial budget under §9 H with the 4.5M guard
+    line. What it does not cover: any size above 1 SOL, any rung beyond L2, any spend past the hot key's balance — those
+    need a new approval. Still pending from the user: the Professional key and the node1 UUID in `~/HFT_system/.env`.
+
+70. **2026-09-22 00:45Z — The pre-confirmation feed is OFF for the trial: measured in the shadow window, it delivers
+    the trigger 7–8 ms before LaserStream at ~650k credits/h.** The window (`bot/out_shadow/window_1*`, four
+    settings, 00:24–00:44Z) measured what the design had assumed:
+    - **Lead over the processed backbone**: for triggers seen on both feeds, the pre-confirmation frame arrived
+      **p50 7–8 ms, p90 14–22 ms** before the LaserStream copy — sometimes after it. Not the 100–400 ms the design
+      (`docs/STREAMS_AND_LATENCY.md`, CLAUDE.md §3.2) assumed. From Frankfurt, "pre-confirmation" is post-execution
+      like the backbone, minus a few milliseconds.
+    - **Coverage** (distinct listed-wallet triggers delivered FIRST by pre-confirmation): **10.6%** without BAM
+      (Helius-forwarding leaders only, all regions); **44–69%** with BAM. Precondition 2 (≥ 0.50) fails without BAM.
+    - **Cost**: 10 credits per message; 500 addresses with BAM = 13 msg/s; the 61 hot wallets ALONE = 14–17 msg/s
+      (they are the most active traders); **55–72% of billed messages are duplicates** of the same signature; **~98% are
+      transactions that merely reference a listed address** (not their pump buys). ≈ 650k credits/h for one usable
+      trigger a minute — at the plan's price ~$3/h, which a paid month carries, but 8 ms of lead buys nothing.
+    - Therefore: `streams.preconf.enabled = false` in every trial config; LaserStream (pump only, ~37k/h) is the
+      trigger feed AND the backbone; whether we still land in the trigger's own slot is answered by the probes and the
+      1-SOL phase (`slots_behind` on every `buy_landed` line), not assumed either way. §9 E's region clause is moot for
+      the trial; the knobs (`regions`, `include_bam`, `wallets_only`, `classes`) stay for a paid month.
+    - Credits: at ~83k/h combined (scorer 46k + backbone 37k) the 5M budget carries ~55 h — the whole trial with margin.
+      The window itself cost 98k (mostly the BAM minutes). What the design must revisit after the trial: the entry-trigger
+      section of CLAUDE.md §3.2 and `docs/STREAMS_AND_LATENCY.md` rest on a latency the feed does not deliver; Helius
+      Shred Delivery (UDP shreds, every leader) is the untested alternative, node1's Tx Stream the one the user declined.
+    **Addendum 01:35Z, after the user's challenge and a re-read of the API reference.** Helius's own words: a Helius
+    preconfirmation is "emitted the instant the leader executes the transaction and carrying its execution status";
+    a BAM one "when the validator commits to executing it". So the Helius source is at-execution (post-execution by
+    the leader), BAM is pre-execution; both are "ahead of shreds and processed commitment" — by 7–38 ms at our box,
+    measured on 60+ same-signature pairs (raw pairs listed in the log). The feed CAN be tamed with the filters the
+    docs provide and the user asked for: `accountRequired: [pump.fun]` (the transaction must reference pump — ~93% of
+    the listed wallets' transactions do not: token-2022, system, ATA, other routers), `regionInclude: [fra, ams]` (the
+    3× duplicates were one copy per Helius region), wallets only. Window 3 (01:27Z): **1.5 msg/s, duplicates 6%,
+    ≈ 50k credits/h — but coverage 12% again** (fra+ams sees only near leaders; all regions gave 44–69% at 3× the
+    messages). The 17 tx/s were the hot wallets' own bot activity across every venue — 61 automated wallets at ~4
+    transactions a minute each, plus duplicates. Verdict unchanged: OFF for the trial; the knobs (`require_programs`,
+    `regions`, `classes`, `wallets_only`, `include_bam`) are built and measured for a paid month, where 8–38 ms of lead
+    at ~50–150k credits/h can be weighed against the probes' landing data.
+
+71. **2026-09-22 02:43Z — Two live rules from the first probes (runs 2–3), both routine and both in the bot now.**
+    (a) **A sell copy no relay took never holds the verdict.** Every intent carries one signature per configured lane;
+    the node1 lane refuses every send at the TLS handshake ("UnknownIssuer"), so "every copy failed" was unreachable and
+    the status poll then read two FAILED statuses as "no status yet" and re-armed the position — 50 landed-and-failed
+    curve sells on a completed coin (position 73), 0.025 SOL. Now: the relay client records the signatures it could not
+    place (`relay::Refused`, `Sender::is_refused`), the stream verdict counts live copies only, and the poll applies the
+    same code-aware verdict (`sell_failed_verdict`: all 214 = closed externally; 6003/6004 widen; 6005 pause; 2006 re-read
+    the curve; else re-arm) when every live copy has a failed status. Why a rule and not a node1 fix: any lane can be
+    down for a while, and a verdict must never depend on a copy that was never sent.
+    (b) **The bonding-curve ACCOUNT, not the events, is the truth for a held coin's creator and completion.** pump's
+    fee-sharing program (`pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ`: `CreateFeeSharingConfig` +
+    `MigrateBondingCurveCreator`) moved position 60's curve creator from the human to a config PDA two slots after our
+    lane-C buy; the cache learns the creator from TradeEvents alone, none landed in the window, and every sell failed
+    2006 (`creator_vault` ConstraintSeeds) until one did. Now LaserStream carries a `curves` accounts filter (owner =
+    pump, datasize 151, the BondingCurve discriminator — every curve update, ≈ 50/s, ≈ 1.5k credits/h) and
+    `Runtime::on_curve_account` applies the account's `creator` and `complete` to HELD coins only (a completion pauses
+    the position before a curve sell can burn a 6005); a 2006 verdict also re-reads the curve before the next send.
+    Why the account filter rather than decoding the fee program: the account is what pump checks; any future creator
+    change, by any program, is covered. Lane C is where this bites — the migration follows the launch by a few slots.
+    Tests: `live_refused_sell_copies_never_hold_the_verdict`, `live_poll_reads_codes_and_a_moved_creator_is_re_read`,
+    `live_curve_account_completion_pauses_the_position`.

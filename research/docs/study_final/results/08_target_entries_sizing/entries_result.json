@@ -1,0 +1,3524 @@
+{
+ "definition": "B.1 entries (what he reacted to), B.2 his follow list and copy rule, B.3 sizing. Candidates declared in\nSTUDY_PLAN.md section 3 before this ran. Inputs: decoded3.jsonl (his transactions), rows_slim.tsv.gz (every\nrecorded trigger: scalars), universe. Split: his landed entries / the tracked wallets' triggers ordered by\nslot, first half derives, second half confirms. Mint-clustered SEs.",
+ "n_landed_entries_window": 2791,
+ "median_entry_slot": 447172903,
+ "B1": {
+  "derive": {
+   "classes": {
+    "lane 1": {
+     "n": 688,
+     "shares": {
+      "a_tracked_wallet_buy": 0.8924418604651163,
+      "e_nothing_visible": 0.10755813953488372
+     }
+    },
+    "lane 16": {
+     "n": 628,
+     "shares": {
+      "a_tracked_wallet_buy": 0.8312101910828026,
+      "e_nothing_visible": 0.15764331210191082,
+      "d_large_buy_other": 0.0015923566878980893,
+      "c_repeat_creator": 0.009554140127388535
+     }
+    },
+    "lane 0": {
+     "n": 79,
+     "shares": {
+      "a_tracked_wallet_buy": 0.8607594936708861,
+      "e_nothing_visible": 0.13924050632911392
+     }
+    }
+   },
+   "context": {
+    "lane 1": {
+     "n_with_row": 614,
+     "age_bands": {
+      "0": 284,
+      "unknown": 224,
+      "1": 105,
+      "3-5": 1
+     },
+     "busy_bands": {
+      "1-2": 132,
+      "3-5": 92,
+      "0": 380,
+      "6+": 10
+     },
+     "curve_bands": {
+      "5-15": 100,
+      "35+": 43,
+      "<5": 234,
+      "n/a": 224,
+      "15-35": 13
+     }
+    },
+    "lane 16": {
+     "n_with_row": 531,
+     "age_bands": {
+      "21-300": 248,
+      ">300": 130,
+      "0": 3,
+      "6-20": 87,
+      "unknown": 52,
+      "3-5": 11
+     },
+     "busy_bands": {
+      "6+": 266,
+      "1-2": 104,
+      "3-5": 107,
+      "0": 54
+     },
+     "curve_bands": {
+      "15-35": 119,
+      "35+": 164,
+      "<5": 165,
+      "5-15": 80,
+      "n/a": 3
+     }
+    },
+    "lane 0": {
+     "n_with_row": 68,
+     "age_bands": {
+      "1": 14,
+      "unknown": 36,
+      "0": 18
+     },
+     "busy_bands": {
+      "0": 49,
+      "3-5": 4,
+      "1-2": 13,
+      "6+": 2
+     },
+     "curve_bands": {
+      "<5": 19,
+      "35+": 5,
+      "n/a": 36,
+      "15-35": 3,
+      "5-15": 5
+     }
+    }
+   },
+   "n": 1395,
+   "no_row": 182
+  },
+  "confirm": {
+   "classes": {
+    "lane 16": {
+     "n": 613,
+     "shares": {
+      "a_tracked_wallet_buy": 0.8629690048939641,
+      "e_nothing_visible": 0.12071778140293637,
+      "c_repeat_creator": 0.01468189233278956,
+      "d_large_buy_other": 0.0016313213703099511
+     }
+    },
+    "lane 1": {
+     "n": 689,
+     "shares": {
+      "a_tracked_wallet_buy": 0.97677793904209,
+      "e_nothing_visible": 0.02177068214804064,
+      "b_creation": 0.001451378809869376
+     }
+    },
+    "lane 0": {
+     "n": 94,
+     "shares": {
+      "a_tracked_wallet_buy": 0.9148936170212766,
+      "e_nothing_visible": 0.07446808510638298,
+      "b_creation": 0.010638297872340425
+     }
+    }
+   },
+   "context": {
+    "lane 16": {
+     "n_with_row": 542,
+     "age_bands": {
+      ">300": 133,
+      "21-300": 224,
+      "6-20": 52,
+      "unknown": 128,
+      "3-5": 4,
+      "1": 1
+     },
+     "busy_bands": {
+      "6+": 283,
+      "1-2": 104,
+      "3-5": 97,
+      "0": 58
+     },
+     "curve_bands": {
+      "15-35": 238,
+      "35+": 99,
+      "<5": 93,
+      "5-15": 111,
+      "n/a": 1
+     }
+    },
+    "lane 1": {
+     "n_with_row": 674,
+     "age_bands": {
+      "0": 352,
+      "1": 94,
+      "unknown": 227,
+      "2": 1
+     },
+     "busy_bands": {
+      "3-5": 82,
+      "0": 381,
+      "1-2": 191,
+      "6+": 20
+     },
+     "curve_bands": {
+      "5-15": 193,
+      "<5": 239,
+      "n/a": 223,
+      "35+": 9,
+      "15-35": 10
+     }
+    },
+    "lane 0": {
+     "n_with_row": 87,
+     "age_bands": {
+      "1": 12,
+      "unknown": 42,
+      "0": 32,
+      "2": 1
+     },
+     "busy_bands": {
+      "0": 61,
+      "1-2": 20,
+      "6+": 4,
+      "3-5": 2
+     },
+     "curve_bands": {
+      "<5": 31,
+      "n/a": 42,
+      "5-15": 10,
+      "15-35": 3,
+      "35+": 1
+     }
+    }
+   },
+   "n": 1396,
+   "no_row": 93
+  },
+  "all": {
+   "classes": {
+    "lane 1": {
+     "n": 1377,
+     "shares": {
+      "a_tracked_wallet_buy": 0.934640522875817,
+      "e_nothing_visible": 0.06463326071169208,
+      "b_creation": 0.0007262164124909223
+     }
+    },
+    "lane 16": {
+     "n": 1241,
+     "shares": {
+      "a_tracked_wallet_buy": 0.846897663174859,
+      "e_nothing_visible": 0.13940370668815472,
+      "d_large_buy_other": 0.0016116035455278,
+      "c_repeat_creator": 0.012087026591458501
+     }
+    },
+    "lane 0": {
+     "n": 173,
+     "shares": {
+      "a_tracked_wallet_buy": 0.8901734104046243,
+      "e_nothing_visible": 0.10404624277456648,
+      "b_creation": 0.005780346820809248
+     }
+    }
+   },
+   "context": {
+    "lane 1": {
+     "n_with_row": 1288,
+     "age_bands": {
+      "0": 636,
+      "unknown": 451,
+      "1": 199,
+      "3-5": 1,
+      "2": 1
+     },
+     "busy_bands": {
+      "1-2": 323,
+      "3-5": 174,
+      "0": 761,
+      "6+": 30
+     },
+     "curve_bands": {
+      "5-15": 293,
+      "35+": 52,
+      "<5": 473,
+      "n/a": 447,
+      "15-35": 23
+     }
+    },
+    "lane 16": {
+     "n_with_row": 1073,
+     "age_bands": {
+      "21-300": 472,
+      ">300": 263,
+      "0": 3,
+      "6-20": 139,
+      "unknown": 180,
+      "3-5": 15,
+      "1": 1
+     },
+     "busy_bands": {
+      "6+": 549,
+      "1-2": 208,
+      "3-5": 204,
+      "0": 112
+     },
+     "curve_bands": {
+      "15-35": 357,
+      "35+": 263,
+      "<5": 258,
+      "5-15": 191,
+      "n/a": 4
+     }
+    },
+    "lane 0": {
+     "n_with_row": 155,
+     "age_bands": {
+      "1": 26,
+      "unknown": 78,
+      "0": 50,
+      "2": 1
+     },
+     "busy_bands": {
+      "0": 110,
+      "3-5": 6,
+      "1-2": 33,
+      "6+": 6
+     },
+     "curve_bands": {
+      "<5": 50,
+      "35+": 6,
+      "n/a": 78,
+      "15-35": 6,
+      "5-15": 15
+     }
+    }
+   },
+   "n": 2791,
+   "no_row": 275
+  },
+  "tracked_wallets": {
+   "guard": 18,
+   "inferred_extra": 159,
+   "total": 177
+  }
+ },
+ "B2": {
+  "tracked_wallets": [
+   "111134RmVrGpCE3LnLyjcXp8Zc1MXnDjouB48uqUuv",
+   "2CQgjcdNEo7WtbQLpJTAVcC3Ga61pNvRDTgP5grzctFG",
+   "2W14ahXD3XBfWJchQ4K5NLXmguWWcTTUTuHDhEzeuvP3",
+   "2X4H5Y9C4Fy6Pf3wpq8Q4gMvLcWvfrrwDv2bdR8AAwQv",
+   "2Xjizmu5FwVX36JyVGcWMDaNoQN1VWU25tz1TFk24nd7",
+   "2ZZXARi7DbxYR82vynqSp3GFQy3RqCXr2adcYakXTQbt",
+   "2cyhXkDU8h59UmCimUJW1uPk8oHsZoyUbyB7XuVEmXry",
+   "2fg5QD1eD7rzNNCsvnhmXFm5hqNgwTTG8p7kQ6f3rx6f",
+   "2hN82SXLUffhG3vxpezRmae1sGrCBMqHHBDxjmjpagqk",
+   "2kW5wLFQw1wLuepZTJux1DZsTJSbNi2PGQ1E6hC7xeY8",
+   "2ksQ77e9e5SS6VA6poanRGWfkU3R4R5wZnptbJHb2nx9",
+   "2psU7nzezVZuRjJKo7fAac14jL27MraN5V2Mkhzjw63m",
+   "2x99CJJEGhCkQCsfBdAy5ig2Zx7E5PyjCEzJF4aHnGMY",
+   "33rpvvSdwo93eAxqmDzPWuh6mkB77mdoxJj8h9U4JxwX",
+   "3BLjRcxWGtR7WRshJ3hL25U3RjWr5Ud98wMcczQqk4Ei",
+   "3H7EpggytzVFt32MoFDwT8CGLoxJjLjRHW27PX1KUfuC",
+   "3JG2cWmjFVMU632g6Wpc69i5VYGdYAmXbAQoePqYowik",
+   "3JX2aEPNU4CMFkzwtKUKP2qb33yqWwzPcVFy7p9onXTN",
+   "3T9ggLTET1Ly5uBRibQDcQjb64vaP4S6DEtVY1s5ZF3q",
+   "3USuyHQVNyppevSmNiamBy8eFcjDJKqLWcCuJ6zJMG5H",
+   "3VwmH9qYgqSSunvX1qQ3YNVMGsm4wnB6UYveH15hXK1Q",
+   "3ZR87cLV2PiJHs4LcyRVzpKqurAd9CXbEdH4W5RSq7X1",
+   "3crj9TB2QitxSKBCTz9wSFR4wvEcK3RqEdhHtSxEfhgS",
+   "3h65MmPZksoKKyEpEjnWU2Yk2iYT5oZDNitGy5cTaxoE",
+   "3jdpnZekcUM9qbSUQdRJJTPYH5pktLXFAox68aMZPrsX",
+   "46mzT8wXydUMe8J9RrKwovddW1QL5ayPQSr1RZyKdVbf",
+   "4KbAFxcePqSbLRZWizvo4Ce4KKTANBjmt7h22tYxxuht",
+   "4UwK5AE6Djdf3MfwtPGE8pFYD47MhU9fiStDVmSHJVMB",
+   "4cTuSjRoxbqdiN1UcfnMtVUQtB6DSRDVtcCZUXLEhZbr",
+   "4gtaksjHVZgXAeu7nCg95NhdE42ewEWhEB5enaCcvqUZ",
+   "4k92XBen2ofaTYi5ntXX9TVjMPgFaaZRK5K8UmtLKqez",
+   "4kQcRBfWoFugrHUe4pNZtQBvLzNGhmbEAd9EvUHT9mUv",
+   "4nwfXw7n98jEQn93VWY7Cuf1jnn1scHXuXCPGVYS9k6T",
+   "4poFYqCYzxuGE3h5UPvCTMajXXNFonLx4fX9xmSjmWkC",
+   "4vw54BmAogeRV3vPKWyFet5yf8DTLcREzdSzx4rw9Ud9",
+   "4yo9CUuTBbds9NFhZd4MzPiZZkUvveXdTnAH8qMsE8ku",
+   "57stAMFvwctAjkBS76RXGoK4QKyS1QoxbGMbzFFe4DyZ",
+   "5YRgrP3mjGzrzirYYN5HAQH19cTYREYwGxW6XRJQUzij",
+   "5hAgYC8TJCcEZV7LTXAzkTrm7YL29YXyQQJPCNrG84zM",
+   "5tisrrQvKTLQwWhp1PCtJrajieJmzGfbwRU6XdqJBdkH",
+   "5wEXjGBjyzfTtpSmjHCbphgtFXLkRN2SvACiGXJKqUWf",
+   "5yQK7ctnXhKnmc7SATBVwoMvMbrX1gBvbVQoB4Qc3wsw",
+   "618CHAKV1Ugsbdp4zfP2PYoGDwrfAUgGYPg8BK1sfxJA",
+   "66JyEVRCx4uYnwwzcqmW6Ji2cygp6ubBhEciSqnkxuzm",
+   "688ipxiEfHC8k1xFXhwuF1hxX4yZidyNP93HZ6DGg2MV",
+   "69xWoewjXMGFcmHdLE75dc7oujePHrGpmLGFmiwneYTR",
+   "6QRdkwTSk9Kop6VdqSkSPah7a3HfqKHU5DD4BqMFCUQP",
+   "6S8GezkxYUfZy9JPtYnanbcZTMB87Wjt1qx3c6ELajKC",
+   "6bVJezr39LPgApUDLtpRE8JaodVNAY9CWV1G9p1th1c4",
+   "6ejT3iUNdR6aCyAKS76Y6NKHaupLZNeYtae9XeQaJNm8",
+   "6qudAN2kV8mtCcYJxb5QQ6Vr15itdHHdeVbYm99NKMhy",
+   "6yVb4pxNwDfr6rovwNnBg3SyKSvDcHGD4WdFPN1JJBqm",
+   "71PCu3E4JP5RDBoY6wJteqzxkKNXLyE1byg5BTAL9UtQ",
+   "72LKgbeyzmZRM3xBgKHBSrPcgdb49LZq71rRzqgcEA5H",
+   "76rdHqaie4ooQ8ErhAgDyeifgVYauG2tBG2ofroNj6SG",
+   "7BsVR8tuCzQzwctHbaDurMzXn8CitCSfm9yCQiuHEuFm",
+   "7D7vjy9BAYxY19U4dGUZ56xbkqvGwDGpD2NQ3hokzNbC",
+   "7E4iMy954ZK1JNseXNofZPZ99d1KLXtNCHL2UtCNLtmv",
+   "7JVQMwRj82STgsG57spj6vpE6XY3RqG8B64PczVc7jJr",
+   "7NAd2EpYGGeFofpyvgehSXhH5vg6Ry6VRMW2Y6jiqCu1",
+   "7Sr5FKdYmHQq2kcXisHMMBU6jbnaKqFwiC7dAtFU7Ux4",
+   "7UBjMaYsE3tKcanfgGrtso6aHAMhVNSVHkkX5j3t7f5y",
+   "7VWkskaSfVbyhgiCPW8LeMq5cKvsjq2w8zspc9R2x8mW",
+   "7e2qgUiU7ZFZa1HLNkoBfWuQenUMmeVTL6zkNKaFnXHo",
+   "831yhv67QpKqLBJjbmw2xoDUeeFHGUx8RnuRj9imeoEs",
+   "89HbgWduLwoxcofWpmn1EiF9wEdpgkNDEyPjzZ72mkDi",
+   "8BAXvpH6omY6CNRPkTmsRH72jQKBsXGN6kuXy1FpGAgh",
+   "8DZZsi4aWxbn5BBW5XnksoiC5oMZiZZyg8y5PYG7XNQk",
+   "8DgVVtnNZQRKu4Cx6xeAMTukUHMTE3f2Cqb1wMzJ9beU",
+   "8HFagtU2YAGxhWRPuFQ9Jrj5K387vQpUUTB7goHpump",
+   "8KgFw5PSLLytCKJu6eExWvA5YkJhybonydts8RtELhD6",
+   "8KodEc1uQ2nFhb2MczCQwiceyhXvDLobKpjPDN8joJxx",
+   "8MaVa9kdt3NW4Q5HyNAm1X5LbR8PQRVDc1W8NMVK88D5",
+   "8pisMPgQvkTc1x6jYtqCubVpASKGHAovN87m7XLtbbd5",
+   "8rvAsDKeAcEjEkiZMug9k8v1y8mW6gQQiMobd89Uy7qR",
+   "9188Nh23UuJkkkSGBtVYaYcJv51SXApaESqPoKU6SnJh",
+   "9999huSCf6QpepPHQVFLZ9smhsbwkV4XWPLboiy9qqRj",
+   "99DHCZKtHcDUv2rhmdicE6g5d8rZsDeKcfzFSJXdRogs",
+   "99M5xFGDXxJNiWBjNcLR53ReHJbKBKMtY54BkM8dLN9T",
+   "99xnE2zEFi8YhmKDaikc1EvH6ELTQJppnqUwMzmpLXrs",
+   "9gnJFS3LDgG2Hu9rqt5nA6zwadDNGSiwWBjrqjAhna2X",
+   "9s6jeGZWxA6B5BnywXSd7DFujjoLSBXoi6zeVSrurCiq",
+   "9whLCz7XRCYtKKBtPB19vJ4xcE6WvDkNtd2jyUyiCuhA",
+   "A2XqEiR18CMSk5CQwt6gsKwCnw1Xduyn4BDLnRmWZ18s",
+   "ACTbvbNm5qTLuofNRPxFPMtHAAtdH1CtzhCZatYHy831",
+   "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn",
+   "ASnHDVyjficvu4puf2wtXY9NELDJ64hA9kQLnGniFqvo",
+   "AmMAXw6L2NHWU4kU164Z2GrR1ceJq4L7achaJT7Y9cr4",
+   "AmfPwSWpiYUfD4sGzQfhfAotsF7wH6Z9WwfLjowjCKUz",
+   "ApRnQN2HkbCn7W2WWiT2FEKvuKJp9LugRyAE1a9Hdz1",
+   "AuPp4YTMTyqxYXQnHc5KUc6pUuCSsHQpBJhgnD45yqrf",
+   "B32QbbdDAyhvUQzjcaM5j6ZVKwjCxAwGH5Xgvb9SJqnC",
+   "B6fwTQhdmu3evbd5r161UBt1PcMx4YfYfgUHAyJ1oMAk",
+   "BCagckXeMChUKrHEd6fKFA1uiWDtcmCXMsqaheLiUPJd",
+   "BU99XYHSueULuTN3V3GuTfmXXWgNCrQXWwNsw9Ku1MPk",
+   "BUje8ZH8USSeFNQT66ktfLeK4nmb5h9hfwamsEtpM8Vg",
+   "BX99KLQRTMTRiHVoBw6MdjcN1QxV6japVFqNRgNuB4bM",
+   "BZxtqKj99iYqDZFPxiXtEsCq9ffWPLkFuTkbW4LW23EF",
+   "Be31LTByeatmLtAGbm1ZGaXnceynQgVvir3ZXd6kgiWn",
+   "BeEN5iWBiEfJsNthuQnQKkKVWg9YkygcQHebNGoVUzik",
+   "Bi4rd5FH5bYEN8scZ7wevxNZyNmKHdaBcvewdPFxYdLt",
+   "BprdjjAzFLoS2gVJqUVR1pdJpwCacNK4kctLTiMmcdSh",
+   "BsvjGudtAhqR5YyiZ129KwQK2tugm6u78XvgULAJpTic",
+   "BuekUk3YMmm7Agnb4ni1qMCmShVpeBTdQZYNyihyzr7u",
+   "BwPFmWgirMuf7RDyxxBg8eBHwFuqSTupSdtgG3DRNpDd",
+   "CAmNcBJ82xr1tzXrwZ6tZKwEFs26TG8kT6dJeR1bxjW9",
+   "CCCCQCrL6zVjnDeucDzcxJgxAs5ahNmrhw1CDexPhqrd",
+   "CEUuEUQTmyP4C132H3jNyuV5S2jJa4LWVaHzUvPSiBSg",
+   "CGAZ8ysbcmc6a14uYRqDJfnQvjRF4fVSZBYiTsZgRwcH",
+   "CaR6eeSYZVfXg7BQyAKXQUPNhi4cChZs6b48cHeTeQdD",
+   "CgaA9a1JwAXJyfHuvZ7VW8YfTVRkdiT5mjBBSKcg7Rz5",
+   "CwUHN4zTn5wiEYoZjsP4FrDvAT9heDWewCTQjhgwhJqS",
+   "CxgPWvH2GoEDENELne2XKAR2z2Fr4shG2uaeyqZceGve",
+   "CyaE1VxvBrahnPWkqm5VsdCvyS2QmNht2UFrKJHga54o",
+   "D1qxDozP9EZaZvqwNVyB8pHDTTrSRcTEs1JXkLhpfDAC",
+   "D8pBNrTqzgr6FNWg5umqXcG32UkiBYr5vR71GTRMfujZ",
+   "DA2rThvR3gFSx3F4WZoNAnsHQCU6Zb7U44GSGkXPux8c",
+   "DEdEW3SMPU2dCfXEcgj2YppmX9H3bnMDJaU4ctn2BQDQ",
+   "Dd2nB2vD1XvDsdKqhtmCuh1q6tzWckkqLq3JubznKanL",
+   "DiCKcr9k9fzQVg36api6XGwm12esGS4vVW1qLszGcnoc",
+   "DkSdAVPmpe3doUeuZP8GCuhiZmmzHmrujN8kP68pCwk9",
+   "DnFBY7HPGZzCqLcYfkeyvsNqqcF6c1q84z8iJZfZvUat",
+   "EBWkQGHPc4teggp5ok1oUmoGnbyx4W4bSYTo2ynMVw2z",
+   "EMs5ADozSJSbndHGRaCCATCGFuwGycHbVkXuoJwemoae",
+   "EeHJn4X6FUGEbcjJE5ysB8usN8C7AY75Ej8TrvfgPRrZ",
+   "Eex389GheEPsL2w3YmHgArZ2LKNwenrYyF6TJ9mh3kj2",
+   "Eitce6mvy4ydsexjk4oXdS6QDFP3sy3C3Q661dw1Bo37",
+   "EiyXKQM8Jr8v72H41SVHmLj7bVkrYJ2gZ7eWMUhaFDwj",
+   "F9zT1F46HAoPanR4NC1Yw7TyP8Z9tCavTe48mrzK7aN4",
+   "FAicXNV5FVqtfbpn4Zccs71XcfGeyxBSGbqLDyDJZjke",
+   "FLyBjfWGsxH4zDDfoUJHwA9774TmPVpR8kB5B46PtbaZ",
+   "FZ8pXNZLxGNiyhMXgzS2ZeMzkxiFYse16WVS8XoJeBeZ",
+   "Fhbh1DTUDKt6qu9zVg8Q5VgnZa1WWWbxBxG6pCoJoggA",
+   "Fr9B91h3MrqghrH1pfdw3RTAi34TJckcQMp25EKnXVxo",
+   "FxLXWCGLpJsofyDC9YJgy1XRQv8ZAJunjFoNM3eJgmt4",
+   "FxN3VZ4BosL5urG2yoeQ156JSdmavm9K5fdLxjkPmaMR",
+   "FzczrxtQeuejaiq4wXdzj9kSDQFH8KGAt6ZQjnLjAXfv",
+   "G41Np2aM5W89h7ygwfu4nhhXjdLsyAmedm4mtwdxTsr5",
+   "G4b6DkExrLkEooAzBL8myBf4di51wopgofx4iaKJ3cnF",
+   "GENuYcB1qM279ruLuYgQjox5srG8vLh3LRQnZ2ip5nRh",
+   "GG8hd6XKsDjLpviYEyt3EKaZs8WXmZ86uqVto6zVmsjt",
+   "GJA1HEbxGnqBhBifH9uQauzXSB53to5rhDrzmKxhSU65",
+   "GNHDPRjzuq16gyxTiwd4GLCKC8WTiPfJCsR8JBnvjJJX",
+   "GSa38wneWfyAVsnJo1hZzAeebcqXHMDTTcMGNjKr12dD",
+   "GUjYXh4aR9tDJ1yU1gsa91LtivS5t84CZF3mP5SBkKhz",
+   "GYk1dgkvGn3DxR5GhuuG2mnRmoaCNUtC3FASzeysUkT1",
+   "GZ1yiJKTq8Mc6RiY2WQrzph8wJcizSLGgyhr4RSgnuUo",
+   "GgbCFRHHAPv5i1fqt1D1buf8FPNA31oKrkZvXDyZymsT",
+   "Gi5DyNkCLVQkcjykXVWUheM1EzCg8XjUPdcf7E8Gj2eh",
+   "GijFWw4oNyh9ko3FaZforNsi3jk6wDovARpkKahPD4o5",
+   "GrCixK6bKooXwyFpP2V4p9QLrVsr9PAq2KYhASTZyVdt",
+   "H31vEBxSJk1nQdUN11qZgZyhScyShhscKhvhZZU3dQoU",
+   "H4dxJQN6DRqCPva9yaX2Nt3mAkvgo7pyQZr93fLke1U5",
+   "HaRdZawDfn715cGxrGVujdMz7Q7xgBuF13GNRYG6vBBR",
+   "Hn2MNLTuPyjJdvLusDUV8nMBxykYHez2cjMdBajWmiRJ",
+   "HodLXSGKApwv2ZYi1BTwo5DAwwxWV4zhMGa4Wz17URvd",
+   "J1XAE4onKYG1kTghgaytnyFgR3otQs1xEnJRRWM3djSQ",
+   "J898BLdjUWFPsvqwraj1rjg33rE9B6zJY6HvWFKx71fo",
+   "J9TYAsWWidbrcZybmLSfrLzryANf4CgJBLdvwdGuC8MB",
+   "JDFDma1TMb1tWNFY1pruwCsHBybMdzwxveythZB2dcaG",
+   "JDd3hy3gQn2V982mi1zqhNqUw1GfV2UL6g76STojCJPN",
+   "KStmjwDWsxaSHtFDAoPM2HzwbQMRTtxjSZuEop1z8ai",
+   "NULLioEUhd89Jo5Acm9sX88bwjNjrsAVy6KWkXD7qZh",
+   "PUMPRLSwFoD9Sf1S4mMHKGTQtddLHif3oSqB5F1scdS",
+   "Q4J6vefnKFmg5gAxGwnhthk5sewKDpnC8YNLD7Lv9ng",
+   "TWiNYzgnpqKYePVgLxZ3W6epLg7FbC4KmGZZ1S93oms",
+   "VJSDW6S74YXR4rRR9P4xwhMvLZJQMhrUb8XMFirUsy1",
+   "a16ZRRPYzkCgED9ECcFd9vdrFzW775Z2DqmAEsSZDGE",
+   "ardinRsN1mNYVeoJWTBsWeYeXvuR9UUDGMsCDKpb6AT",
+   "fRECQzM5DMh9cmzzDv8guiXgEdMQExjChvpQozQNhCT",
+   "iNivqt2BCoTbx7hHimJ1DNtubxaGyn4HMQrurzHrc54",
+   "mwamTohZTS8VVDXhJBwEFzmWbbaax5sSYY8e8Vxu6HG",
+   "niggerd597QYedtvjQDVHZTCCGyJrwHNm2i49dkm5zS",
+   "odP3hGDYncSu1ndeoWnCQibpyCAKuV5fn2VDsQsPQAc",
+   "sAdNbe1cKNMDqDsa4npB3TfL62T14uAo2MsUQfLvzLT",
+   "suqh5sHtr8HyJ7q8scBimULPkPpA557prMG47xCHQfK",
+   "yMUb7aPTWX4jSkWqzPEaHXL1Bh5k8VwUkJKwwPT8JBC"
+  ],
+  "derive": {
+   "n": 9774,
+   "copy_rate": 0.07755269081235933,
+   "attempt_rate": 0.1497851442602824,
+   "cuts": {
+    "size": {
+     "0.5-1": {
+      "n": 5208,
+      "copy_rate": 0.01804915514592934,
+      "se": 0.002711101273192414,
+      "attempt_rate": 0.0478110599078341
+     },
+     "1-2": {
+      "n": 2903,
+      "copy_rate": 0.1271098863244919,
+      "se": 0.009386708722655285,
+      "attempt_rate": 0.22218394764037203
+     },
+     "2-3": {
+      "n": 952,
+      "copy_rate": 0.17542016806722688,
+      "se": 0.01601191591967543,
+      "attempt_rate": 0.3550420168067227
+     },
+     "3-5": {
+      "n": 535,
+      "copy_rate": 0.2,
+      "se": 0.021708798105310005,
+      "attempt_rate": 0.35700934579439253
+     },
+     "5+": {
+      "n": 176,
+      "copy_rate": 0.11931818181818182,
+      "se": 0.031164864196248292,
+      "attempt_rate": 0.23295454545454544
+     }
+    },
+    "age": {
+     "0": {
+      "n": 697,
+      "copy_rate": 0.35581061692969873,
+      "se": 0.01850517517604767,
+      "attempt_rate": 0.3672883787661406
+     },
+     "1": {
+      "n": 205,
+      "copy_rate": 0.2926829268292683,
+      "se": 0.03286285818948111,
+      "attempt_rate": 0.2975609756097561
+     },
+     "2": {
+      "n": 59,
+      "copy_rate": 0.0,
+      "se": 0.0,
+      "attempt_rate": 0.0
+     },
+     "21-300": {
+      "n": 3492,
+      "copy_rate": 0.04982817869415808,
+      "se": 0.008006226488637101,
+      "attempt_rate": 0.15807560137457044
+     },
+     "3-5": {
+      "n": 259,
+      "copy_rate": 0.05405405405405406,
+      "se": 0.03019420917149232,
+      "attempt_rate": 0.08494208494208494
+     },
+     "6-20": {
+      "n": 1377,
+      "copy_rate": 0.03631082062454612,
+      "se": 0.01007185784950837,
+      "attempt_rate": 0.11764705882352941
+     },
+     ">300": {
+      "n": 2433,
+      "copy_rate": 0.056309083436087135,
+      "se": 0.009142101576822626,
+      "attempt_rate": 0.11220715166461159
+     },
+     "unknown": {
+      "n": 1252,
+      "copy_rate": 0.05990415335463259,
+      "se": 0.018908345247943104,
+      "attempt_rate": 0.11022364217252396
+     }
+    },
+    "curve": {
+     "15-35": {
+      "n": 3188,
+      "copy_rate": 0.06336260978670012,
+      "se": 0.008803458458587349,
+      "attempt_rate": 0.17534504391468006
+     },
+     "35+": {
+      "n": 1170,
+      "copy_rate": 0.0641025641025641,
+      "se": 0.014267982461147067,
+      "attempt_rate": 0.15982905982905982
+     },
+     "5-15": {
+      "n": 3644,
+      "copy_rate": 0.05817782656421515,
+      "se": 0.005839542517353228,
+      "attempt_rate": 0.10702524698133918
+     },
+     "<5": {
+      "n": 1772,
+      "copy_rate": 0.1518058690744921,
+      "se": 0.009803779887158812,
+      "attempt_rate": 0.18510158013544017
+     }
+    },
+    "first": {
+     "False": {
+      "n": 1275,
+      "copy_rate": 0.05568627450980392,
+      "se": 0.012225169169875654,
+      "attempt_rate": 0.06901960784313725
+     },
+     "True": {
+      "n": 8499,
+      "copy_rate": 0.08083303918108013,
+      "se": 0.004928847744804478,
+      "attempt_rate": 0.16190140016472526
+     }
+    },
+    "busy": {
+     "0": {
+      "n": 1112,
+      "copy_rate": 0.1564748201438849,
+      "se": 0.011657187877070593,
+      "attempt_rate": 0.20323741007194246
+     },
+     "1-2": {
+      "n": 1703,
+      "copy_rate": 0.12566059894304168,
+      "se": 0.009251448994940188,
+      "attempt_rate": 0.1814445096887845
+     },
+     "3-5": {
+      "n": 2003,
+      "copy_rate": 0.06340489266100849,
+      "se": 0.007347037055292555,
+      "attempt_rate": 0.13030454318522217
+     },
+     "6+": {
+      "n": 4956,
+      "copy_rate": 0.04903147699757869,
+      "se": 0.007367024197926923,
+      "attempt_rate": 0.13478611783696529
+     }
+    }
+   },
+   "delay_slots": {
+    "0": 723,
+    "1": 12,
+    "4": 2,
+    "5": 7,
+    "3": 13,
+    "2": 1
+   },
+   "size_ratio_p10_p50_p90": [
+    1.0,
+    1.0124999873437501,
+    3.5918809123856437
+   ],
+   "same_slot_txi_gap_p10_p50_p90": [
+    0,
+    0,
+    115
+   ],
+   "per_wallet": {
+    "6bVJezr39LPgApUDLtpRE8JaodVNAY9CWV1G9p1th1c4": {
+     "n": 32,
+     "copy_rate": 0.03125
+    },
+    "FAicXNV5FVqtfbpn4Zccs71XcfGeyxBSGbqLDyDJZjke": {
+     "n": 17,
+     "copy_rate": 0.058823529411764705
+    },
+    "618CHAKV1Ugsbdp4zfP2PYoGDwrfAUgGYPg8BK1sfxJA": {
+     "n": 46,
+     "copy_rate": 0.06521739130434782
+    },
+    "CyaE1VxvBrahnPWkqm5VsdCvyS2QmNht2UFrKJHga54o": {
+     "n": 35,
+     "copy_rate": 0.14285714285714285
+    },
+    "EeHJn4X6FUGEbcjJE5ysB8usN8C7AY75Ej8TrvfgPRrZ": {
+     "n": 33,
+     "copy_rate": 0.06060606060606061
+    },
+    "EBWkQGHPc4teggp5ok1oUmoGnbyx4W4bSYTo2ynMVw2z": {
+     "n": 84,
+     "copy_rate": 0.03571428571428571
+    },
+    "5wEXjGBjyzfTtpSmjHCbphgtFXLkRN2SvACiGXJKqUWf": {
+     "n": 5,
+     "copy_rate": 0.2
+    },
+    "2W14ahXD3XBfWJchQ4K5NLXmguWWcTTUTuHDhEzeuvP3": {
+     "n": 14,
+     "copy_rate": 0.0
+    },
+    "6QRdkwTSk9Kop6VdqSkSPah7a3HfqKHU5DD4BqMFCUQP": {
+     "n": 10,
+     "copy_rate": 0.1
+    },
+    "3T9ggLTET1Ly5uBRibQDcQjb64vaP4S6DEtVY1s5ZF3q": {
+     "n": 13,
+     "copy_rate": 0.07692307692307693
+    },
+    "5hAgYC8TJCcEZV7LTXAzkTrm7YL29YXyQQJPCNrG84zM": {
+     "n": 13,
+     "copy_rate": 0.07692307692307693
+    },
+    "6ejT3iUNdR6aCyAKS76Y6NKHaupLZNeYtae9XeQaJNm8": {
+     "n": 3,
+     "copy_rate": 0.0
+    },
+    "4nwfXw7n98jEQn93VWY7Cuf1jnn1scHXuXCPGVYS9k6T": {
+     "n": 1,
+     "copy_rate": 0.0
+    },
+    "57stAMFvwctAjkBS76RXGoK4QKyS1QoxbGMbzFFe4DyZ": {
+     "n": 158,
+     "copy_rate": 0.05063291139240506
+    },
+    "Fhbh1DTUDKt6qu9zVg8Q5VgnZa1WWWbxBxG6pCoJoggA": {
+     "n": 41,
+     "copy_rate": 0.0
+    },
+    "GgbCFRHHAPv5i1fqt1D1buf8FPNA31oKrkZvXDyZymsT": {
+     "n": 29,
+     "copy_rate": 0.034482758620689655
+    },
+    "ardinRsN1mNYVeoJWTBsWeYeXvuR9UUDGMsCDKpb6AT": {
+     "n": 104,
+     "copy_rate": 0.0
+    },
+    "4kQcRBfWoFugrHUe4pNZtQBvLzNGhmbEAd9EvUHT9mUv": {
+     "n": 10,
+     "copy_rate": 0.3
+    },
+    "4vw54BmAogeRV3vPKWyFet5yf8DTLcREzdSzx4rw9Ud9": {
+     "n": 52,
+     "copy_rate": 0.038461538461538464
+    },
+    "3USuyHQVNyppevSmNiamBy8eFcjDJKqLWcCuJ6zJMG5H": {
+     "n": 70,
+     "copy_rate": 0.0
+    },
+    "7NAd2EpYGGeFofpyvgehSXhH5vg6Ry6VRMW2Y6jiqCu1": {
+     "n": 43,
+     "copy_rate": 0.11627906976744186
+    },
+    "odP3hGDYncSu1ndeoWnCQibpyCAKuV5fn2VDsQsPQAc": {
+     "n": 10,
+     "copy_rate": 0.0
+    },
+    "H31vEBxSJk1nQdUN11qZgZyhScyShhscKhvhZZU3dQoU": {
+     "n": 11,
+     "copy_rate": 0.09090909090909091
+    },
+    "BuekUk3YMmm7Agnb4ni1qMCmShVpeBTdQZYNyihyzr7u": {
+     "n": 15,
+     "copy_rate": 0.13333333333333333
+    },
+    "fRECQzM5DMh9cmzzDv8guiXgEdMQExjChvpQozQNhCT": {
+     "n": 8,
+     "copy_rate": 0.125
+    },
+    "3BLjRcxWGtR7WRshJ3hL25U3RjWr5Ud98wMcczQqk4Ei": {
+     "n": 10,
+     "copy_rate": 0.0
+    },
+    "GijFWw4oNyh9ko3FaZforNsi3jk6wDovARpkKahPD4o5": {
+     "n": 11,
+     "copy_rate": 0.09090909090909091
+    },
+    "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn": {
+     "n": 1032,
+     "copy_rate": 0.001937984496124031
+    },
+    "2ksQ77e9e5SS6VA6poanRGWfkU3R4R5wZnptbJHb2nx9": {
+     "n": 127,
+     "copy_rate": 0.10236220472440945
+    },
+    "9188Nh23UuJkkkSGBtVYaYcJv51SXApaESqPoKU6SnJh": {
+     "n": 35,
+     "copy_rate": 0.02857142857142857
+    },
+    "GUjYXh4aR9tDJ1yU1gsa91LtivS5t84CZF3mP5SBkKhz": {
+     "n": 12,
+     "copy_rate": 0.0
+    },
+    "8DZZsi4aWxbn5BBW5XnksoiC5oMZiZZyg8y5PYG7XNQk": {
+     "n": 386,
+     "copy_rate": 0.012953367875647668
+    },
+    "FxN3VZ4BosL5urG2yoeQ156JSdmavm9K5fdLxjkPmaMR": {
+     "n": 39,
+     "copy_rate": 0.1282051282051282
+    },
+    "8MaVa9kdt3NW4Q5HyNAm1X5LbR8PQRVDc1W8NMVK88D5": {
+     "n": 6,
+     "copy_rate": 0.3333333333333333
+    },
+    "B6fwTQhdmu3evbd5r161UBt1PcMx4YfYfgUHAyJ1oMAk": {
+     "n": 6,
+     "copy_rate": 0.16666666666666666
+    },
+    "niggerd597QYedtvjQDVHZTCCGyJrwHNm2i49dkm5zS": {
+     "n": 14,
+     "copy_rate": 0.07142857142857142
+    },
+    "Q4J6vefnKFmg5gAxGwnhthk5sewKDpnC8YNLD7Lv9ng": {
+     "n": 18,
+     "copy_rate": 0.05555555555555555
+    },
+    "FZ8pXNZLxGNiyhMXgzS2ZeMzkxiFYse16WVS8XoJeBeZ": {
+     "n": 5,
+     "copy_rate": 0.2
+    },
+    "3VwmH9qYgqSSunvX1qQ3YNVMGsm4wnB6UYveH15hXK1Q": {
+     "n": 12,
+     "copy_rate": 0.25
+    },
+    "BX99KLQRTMTRiHVoBw6MdjcN1QxV6japVFqNRgNuB4bM": {
+     "n": 10,
+     "copy_rate": 0.0
+    },
+    "CxgPWvH2GoEDENELne2XKAR2z2Fr4shG2uaeyqZceGve": {
+     "n": 10,
+     "copy_rate": 0.5
+    },
+    "AmfPwSWpiYUfD4sGzQfhfAotsF7wH6Z9WwfLjowjCKUz": {
+     "n": 25,
+     "copy_rate": 0.08
+    },
+    "Fr9B91h3MrqghrH1pfdw3RTAi34TJckcQMp25EKnXVxo": {
+     "n": 17,
+     "copy_rate": 0.058823529411764705
+    },
+    "FxLXWCGLpJsofyDC9YJgy1XRQv8ZAJunjFoNM3eJgmt4": {
+     "n": 13,
+     "copy_rate": 0.0
+    },
+    "GG8hd6XKsDjLpviYEyt3EKaZs8WXmZ86uqVto6zVmsjt": {
+     "n": 90,
+     "copy_rate": 0.06666666666666667
+    },
+    "ACTbvbNm5qTLuofNRPxFPMtHAAtdH1CtzhCZatYHy831": {
+     "n": 49,
+     "copy_rate": 0.02040816326530612
+    },
+    "JDd3hy3gQn2V982mi1zqhNqUw1GfV2UL6g76STojCJPN": {
+     "n": 8,
+     "copy_rate": 0.375
+    },
+    "8DgVVtnNZQRKu4Cx6xeAMTukUHMTE3f2Cqb1wMzJ9beU": {
+     "n": 13,
+     "copy_rate": 0.0
+    },
+    "CAmNcBJ82xr1tzXrwZ6tZKwEFs26TG8kT6dJeR1bxjW9": {
+     "n": 1,
+     "copy_rate": 1.0
+    },
+    "EiyXKQM8Jr8v72H41SVHmLj7bVkrYJ2gZ7eWMUhaFDwj": {
+     "n": 3,
+     "copy_rate": 0.6666666666666666
+    },
+    "7E4iMy954ZK1JNseXNofZPZ99d1KLXtNCHL2UtCNLtmv": {
+     "n": 34,
+     "copy_rate": 0.08823529411764706
+    },
+    "6qudAN2kV8mtCcYJxb5QQ6Vr15itdHHdeVbYm99NKMhy": {
+     "n": 36,
+     "copy_rate": 0.3888888888888889
+    },
+    "4gtaksjHVZgXAeu7nCg95NhdE42ewEWhEB5enaCcvqUZ": {
+     "n": 35,
+     "copy_rate": 0.0
+    },
+    "BCagckXeMChUKrHEd6fKFA1uiWDtcmCXMsqaheLiUPJd": {
+     "n": 32,
+     "copy_rate": 0.03125
+    },
+    "3JX2aEPNU4CMFkzwtKUKP2qb33yqWwzPcVFy7p9onXTN": {
+     "n": 15,
+     "copy_rate": 0.2
+    },
+    "4k92XBen2ofaTYi5ntXX9TVjMPgFaaZRK5K8UmtLKqez": {
+     "n": 10,
+     "copy_rate": 0.3
+    },
+    "GENuYcB1qM279ruLuYgQjox5srG8vLh3LRQnZ2ip5nRh": {
+     "n": 62,
+     "copy_rate": 0.1935483870967742
+    },
+    "3H7EpggytzVFt32MoFDwT8CGLoxJjLjRHW27PX1KUfuC": {
+     "n": 10,
+     "copy_rate": 0.0
+    },
+    "a16ZRRPYzkCgED9ECcFd9vdrFzW775Z2DqmAEsSZDGE": {
+     "n": 1,
+     "copy_rate": 0.0
+    },
+    "2cyhXkDU8h59UmCimUJW1uPk8oHsZoyUbyB7XuVEmXry": {
+     "n": 8,
+     "copy_rate": 0.0
+    },
+    "CwUHN4zTn5wiEYoZjsP4FrDvAT9heDWewCTQjhgwhJqS": {
+     "n": 19,
+     "copy_rate": 0.2631578947368421
+    },
+    "F9zT1F46HAoPanR4NC1Yw7TyP8Z9tCavTe48mrzK7aN4": {
+     "n": 17,
+     "copy_rate": 0.058823529411764705
+    },
+    "AmMAXw6L2NHWU4kU164Z2GrR1ceJq4L7achaJT7Y9cr4": {
+     "n": 18,
+     "copy_rate": 0.16666666666666666
+    },
+    "FLyBjfWGsxH4zDDfoUJHwA9774TmPVpR8kB5B46PtbaZ": {
+     "n": 32,
+     "copy_rate": 0.03125
+    },
+    "FzczrxtQeuejaiq4wXdzj9kSDQFH8KGAt6ZQjnLjAXfv": {
+     "n": 5,
+     "copy_rate": 0.0
+    },
+    "4yo9CUuTBbds9NFhZd4MzPiZZkUvveXdTnAH8qMsE8ku": {
+     "n": 44,
+     "copy_rate": 0.022727272727272728
+    },
+    "7e2qgUiU7ZFZa1HLNkoBfWuQenUMmeVTL6zkNKaFnXHo": {
+     "n": 10,
+     "copy_rate": 0.3
+    },
+    "5tisrrQvKTLQwWhp1PCtJrajieJmzGfbwRU6XdqJBdkH": {
+     "n": 18,
+     "copy_rate": 0.16666666666666666
+    },
+    "66JyEVRCx4uYnwwzcqmW6Ji2cygp6ubBhEciSqnkxuzm": {
+     "n": 57,
+     "copy_rate": 0.07017543859649122
+    },
+    "2fg5QD1eD7rzNNCsvnhmXFm5hqNgwTTG8p7kQ6f3rx6f": {
+     "n": 39,
+     "copy_rate": 0.1282051282051282
+    },
+    "Dd2nB2vD1XvDsdKqhtmCuh1q6tzWckkqLq3JubznKanL": {
+     "n": 75,
+     "copy_rate": 0.013333333333333334
+    },
+    "DnFBY7HPGZzCqLcYfkeyvsNqqcF6c1q84z8iJZfZvUat": {
+     "n": 20,
+     "copy_rate": 0.05
+    },
+    "6S8GezkxYUfZy9JPtYnanbcZTMB87Wjt1qx3c6ELajKC": {
+     "n": 6,
+     "copy_rate": 0.0
+    },
+    "D8pBNrTqzgr6FNWg5umqXcG32UkiBYr5vR71GTRMfujZ": {
+     "n": 50,
+     "copy_rate": 0.02
+    },
+    "J898BLdjUWFPsvqwraj1rjg33rE9B6zJY6HvWFKx71fo": {
+     "n": 7,
+     "copy_rate": 0.0
+    },
+    "GJA1HEbxGnqBhBifH9uQauzXSB53to5rhDrzmKxhSU65": {
+     "n": 16,
+     "copy_rate": 0.0625
+    },
+    "J9TYAsWWidbrcZybmLSfrLzryANf4CgJBLdvwdGuC8MB": {
+     "n": 4,
+     "copy_rate": 0.0
+    },
+    "99xnE2zEFi8YhmKDaikc1EvH6ELTQJppnqUwMzmpLXrs": {
+     "n": 26,
+     "copy_rate": 0.038461538461538464
+    },
+    "BprdjjAzFLoS2gVJqUVR1pdJpwCacNK4kctLTiMmcdSh": {
+     "n": 13,
+     "copy_rate": 0.07692307692307693
+    },
+    "7Sr5FKdYmHQq2kcXisHMMBU6jbnaKqFwiC7dAtFU7Ux4": {
+     "n": 10,
+     "copy_rate": 0.3
+    },
+    "B32QbbdDAyhvUQzjcaM5j6ZVKwjCxAwGH5Xgvb9SJqnC": {
+     "n": 29,
+     "copy_rate": 0.10344827586206896
+    },
+    "2kW5wLFQw1wLuepZTJux1DZsTJSbNi2PGQ1E6hC7xeY8": {
+     "n": 7,
+     "copy_rate": 0.0
+    },
+    "PUMPRLSwFoD9Sf1S4mMHKGTQtddLHif3oSqB5F1scdS": {
+     "n": 7,
+     "copy_rate": 0.2857142857142857
+    },
+    "9whLCz7XRCYtKKBtPB19vJ4xcE6WvDkNtd2jyUyiCuhA": {
+     "n": 12,
+     "copy_rate": 0.0
+    },
+    "7D7vjy9BAYxY19U4dGUZ56xbkqvGwDGpD2NQ3hokzNbC": {
+     "n": 12,
+     "copy_rate": 0.08333333333333333
+    },
+    "5YRgrP3mjGzrzirYYN5HAQH19cTYREYwGxW6XRJQUzij": {
+     "n": 51,
+     "copy_rate": 0.0784313725490196
+    },
+    "Hn2MNLTuPyjJdvLusDUV8nMBxykYHez2cjMdBajWmiRJ": {
+     "n": 7,
+     "copy_rate": 0.2857142857142857
+    },
+    "99DHCZKtHcDUv2rhmdicE6g5d8rZsDeKcfzFSJXdRogs": {
+     "n": 22,
+     "copy_rate": 0.18181818181818182
+    },
+    "4cTuSjRoxbqdiN1UcfnMtVUQtB6DSRDVtcCZUXLEhZbr": {
+     "n": 100,
+     "copy_rate": 0.04
+    },
+    "3crj9TB2QitxSKBCTz9wSFR4wvEcK3RqEdhHtSxEfhgS": {
+     "n": 22,
+     "copy_rate": 0.09090909090909091
+    },
+    "mwamTohZTS8VVDXhJBwEFzmWbbaax5sSYY8e8Vxu6HG": {
+     "n": 182,
+     "copy_rate": 0.005494505494505495
+    },
+    "GNHDPRjzuq16gyxTiwd4GLCKC8WTiPfJCsR8JBnvjJJX": {
+     "n": 10,
+     "copy_rate": 0.1
+    },
+    "3h65MmPZksoKKyEpEjnWU2Yk2iYT5oZDNitGy5cTaxoE": {
+     "n": 17,
+     "copy_rate": 0.11764705882352941
+    },
+    "8KgFw5PSLLytCKJu6eExWvA5YkJhybonydts8RtELhD6": {
+     "n": 11,
+     "copy_rate": 0.09090909090909091
+    },
+    "G41Np2aM5W89h7ygwfu4nhhXjdLsyAmedm4mtwdxTsr5": {
+     "n": 31,
+     "copy_rate": 0.0967741935483871
+    },
+    "9999huSCf6QpepPHQVFLZ9smhsbwkV4XWPLboiy9qqRj": {
+     "n": 1349,
+     "copy_rate": 0.0014825796886582653
+    },
+    "GZ1yiJKTq8Mc6RiY2WQrzph8wJcizSLGgyhr4RSgnuUo": {
+     "n": 6,
+     "copy_rate": 0.3333333333333333
+    },
+    "2hN82SXLUffhG3vxpezRmae1sGrCBMqHHBDxjmjpagqk": {
+     "n": 19,
+     "copy_rate": 0.05263157894736842
+    },
+    "sAdNbe1cKNMDqDsa4npB3TfL62T14uAo2MsUQfLvzLT": {
+     "n": 1,
+     "copy_rate": 0.0
+    },
+    "D1qxDozP9EZaZvqwNVyB8pHDTTrSRcTEs1JXkLhpfDAC": {
+     "n": 1,
+     "copy_rate": 0.0
+    },
+    "76rdHqaie4ooQ8ErhAgDyeifgVYauG2tBG2ofroNj6SG": {
+     "n": 48,
+     "copy_rate": 0.041666666666666664
+    },
+    "NULLioEUhd89Jo5Acm9sX88bwjNjrsAVy6KWkXD7qZh": {
+     "n": 149,
+     "copy_rate": 0.013422818791946308
+    },
+    "4poFYqCYzxuGE3h5UPvCTMajXXNFonLx4fX9xmSjmWkC": {
+     "n": 2,
+     "copy_rate": 0.5
+    },
+    "DA2rThvR3gFSx3F4WZoNAnsHQCU6Zb7U44GSGkXPux8c": {
+     "n": 21,
+     "copy_rate": 0.0
+    },
+    "JDFDma1TMb1tWNFY1pruwCsHBybMdzwxveythZB2dcaG": {
+     "n": 1,
+     "copy_rate": 1.0
+    },
+    "33rpvvSdwo93eAxqmDzPWuh6mkB77mdoxJj8h9U4JxwX": {
+     "n": 2,
+     "copy_rate": 0.5
+    },
+    "GSa38wneWfyAVsnJo1hZzAeebcqXHMDTTcMGNjKr12dD": {
+     "n": 12,
+     "copy_rate": 0.08333333333333333
+    },
+    "4KbAFxcePqSbLRZWizvo4Ce4KKTANBjmt7h22tYxxuht": {
+     "n": 32,
+     "copy_rate": 0.03125
+    },
+    "Bi4rd5FH5bYEN8scZ7wevxNZyNmKHdaBcvewdPFxYdLt": {
+     "n": 52,
+     "copy_rate": 0.038461538461538464
+    },
+    "H4dxJQN6DRqCPva9yaX2Nt3mAkvgo7pyQZr93fLke1U5": {
+     "n": 6,
+     "copy_rate": 0.3333333333333333
+    },
+    "8pisMPgQvkTc1x6jYtqCubVpASKGHAovN87m7XLtbbd5": {
+     "n": 460,
+     "copy_rate": 0.002173913043478261
+    },
+    "Be31LTByeatmLtAGbm1ZGaXnceynQgVvir3ZXd6kgiWn": {
+     "n": 399,
+     "copy_rate": 0.005012531328320802
+    },
+    "3jdpnZekcUM9qbSUQdRJJTPYH5pktLXFAox68aMZPrsX": {
+     "n": 45,
+     "copy_rate": 0.022222222222222223
+    },
+    "BeEN5iWBiEfJsNthuQnQKkKVWg9YkygcQHebNGoVUzik": {
+     "n": 13,
+     "copy_rate": 0.23076923076923078
+    },
+    "9s6jeGZWxA6B5BnywXSd7DFujjoLSBXoi6zeVSrurCiq": {
+     "n": 5,
+     "copy_rate": 0.2
+    },
+    "GrCixK6bKooXwyFpP2V4p9QLrVsr9PAq2KYhASTZyVdt": {
+     "n": 42,
+     "copy_rate": 0.023809523809523808
+    },
+    "BZxtqKj99iYqDZFPxiXtEsCq9ffWPLkFuTkbW4LW23EF": {
+     "n": 24,
+     "copy_rate": 0.041666666666666664
+    },
+    "688ipxiEfHC8k1xFXhwuF1hxX4yZidyNP93HZ6DGg2MV": {
+     "n": 26,
+     "copy_rate": 0.23076923076923078
+    },
+    "BsvjGudtAhqR5YyiZ129KwQK2tugm6u78XvgULAJpTic": {
+     "n": 7,
+     "copy_rate": 0.14285714285714285
+    },
+    "Eex389GheEPsL2w3YmHgArZ2LKNwenrYyF6TJ9mh3kj2": {
+     "n": 37,
+     "copy_rate": 0.05405405405405406
+    },
+    "89HbgWduLwoxcofWpmn1EiF9wEdpgkNDEyPjzZ72mkDi": {
+     "n": 25,
+     "copy_rate": 0.08
+    },
+    "2x99CJJEGhCkQCsfBdAy5ig2Zx7E5PyjCEzJF4aHnGMY": {
+     "n": 6,
+     "copy_rate": 0.16666666666666666
+    },
+    "2ZZXARi7DbxYR82vynqSp3GFQy3RqCXr2adcYakXTQbt": {
+     "n": 44,
+     "copy_rate": 0.022727272727272728
+    },
+    "BU99XYHSueULuTN3V3GuTfmXXWgNCrQXWwNsw9Ku1MPk": {
+     "n": 22,
+     "copy_rate": 0.045454545454545456
+    },
+    "831yhv67QpKqLBJjbmw2xoDUeeFHGUx8RnuRj9imeoEs": {
+     "n": 17,
+     "copy_rate": 0.0
+    },
+    "72LKgbeyzmZRM3xBgKHBSrPcgdb49LZq71rRzqgcEA5H": {
+     "n": 11,
+     "copy_rate": 0.0
+    },
+    "iNivqt2BCoTbx7hHimJ1DNtubxaGyn4HMQrurzHrc54": {
+     "n": 2,
+     "copy_rate": 0.0
+    },
+    "6yVb4pxNwDfr6rovwNnBg3SyKSvDcHGD4WdFPN1JJBqm": {
+     "n": 19,
+     "copy_rate": 0.0
+    },
+    "CGAZ8ysbcmc6a14uYRqDJfnQvjRF4fVSZBYiTsZgRwcH": {
+     "n": 18,
+     "copy_rate": 0.05555555555555555
+    },
+    "ApRnQN2HkbCn7W2WWiT2FEKvuKJp9LugRyAE1a9Hdz1": {
+     "n": 2,
+     "copy_rate": 0.0
+    },
+    "AuPp4YTMTyqxYXQnHc5KUc6pUuCSsHQpBJhgnD45yqrf": {
+     "n": 5,
+     "copy_rate": 0.2
+    },
+    "VJSDW6S74YXR4rRR9P4xwhMvLZJQMhrUb8XMFirUsy1": {
+     "n": 23,
+     "copy_rate": 0.043478260869565216
+    },
+    "yMUb7aPTWX4jSkWqzPEaHXL1Bh5k8VwUkJKwwPT8JBC": {
+     "n": 6,
+     "copy_rate": 0.16666666666666666
+    },
+    "GYk1dgkvGn3DxR5GhuuG2mnRmoaCNUtC3FASzeysUkT1": {
+     "n": 23,
+     "copy_rate": 0.0
+    },
+    "CEUuEUQTmyP4C132H3jNyuV5S2jJa4LWVaHzUvPSiBSg": {
+     "n": 1,
+     "copy_rate": 0.0
+    },
+    "71PCu3E4JP5RDBoY6wJteqzxkKNXLyE1byg5BTAL9UtQ": {
+     "n": 11,
+     "copy_rate": 0.2727272727272727
+    },
+    "2psU7nzezVZuRjJKo7fAac14jL27MraN5V2Mkhzjw63m": {
+     "n": 1,
+     "copy_rate": 0.0
+    },
+    "69xWoewjXMGFcmHdLE75dc7oujePHrGpmLGFmiwneYTR": {
+     "n": 7,
+     "copy_rate": 0.0
+    },
+    "8HFagtU2YAGxhWRPuFQ9Jrj5K387vQpUUTB7goHpump": {
+     "n": 34,
+     "copy_rate": 0.08823529411764706
+    },
+    "5yQK7ctnXhKnmc7SATBVwoMvMbrX1gBvbVQoB4Qc3wsw": {
+     "n": 25,
+     "copy_rate": 0.08
+    },
+    "99M5xFGDXxJNiWBjNcLR53ReHJbKBKMtY54BkM8dLN9T": {
+     "n": 79,
+     "copy_rate": 0.0379746835443038
+    },
+    "7VWkskaSfVbyhgiCPW8LeMq5cKvsjq2w8zspc9R2x8mW": {
+     "n": 1,
+     "copy_rate": 0.0
+    },
+    "Gi5DyNkCLVQkcjykXVWUheM1EzCg8XjUPdcf7E8Gj2eh": {
+     "n": 6,
+     "copy_rate": 0.3333333333333333
+    },
+    "EMs5ADozSJSbndHGRaCCATCGFuwGycHbVkXuoJwemoae": {
+     "n": 10,
+     "copy_rate": 0.0
+    },
+    "J1XAE4onKYG1kTghgaytnyFgR3otQs1xEnJRRWM3djSQ": {
+     "n": 11,
+     "copy_rate": 0.0
+    },
+    "46mzT8wXydUMe8J9RrKwovddW1QL5ayPQSr1RZyKdVbf": {
+     "n": 32,
+     "copy_rate": 0.03125
+    },
+    "4UwK5AE6Djdf3MfwtPGE8pFYD47MhU9fiStDVmSHJVMB": {
+     "n": 14,
+     "copy_rate": 0.2857142857142857
+    },
+    "2CQgjcdNEo7WtbQLpJTAVcC3Ga61pNvRDTgP5grzctFG": {
+     "n": 937,
+     "copy_rate": 0.4813233724653148
+    },
+    "CgaA9a1JwAXJyfHuvZ7VW8YfTVRkdiT5mjBBSKcg7Rz5": {
+     "n": 6,
+     "copy_rate": 0.16666666666666666
+    },
+    "CaR6eeSYZVfXg7BQyAKXQUPNhi4cChZs6b48cHeTeQdD": {
+     "n": 18,
+     "copy_rate": 0.16666666666666666
+    },
+    "BwPFmWgirMuf7RDyxxBg8eBHwFuqSTupSdtgG3DRNpDd": {
+     "n": 14,
+     "copy_rate": 0.07142857142857142
+    },
+    "2Xjizmu5FwVX36JyVGcWMDaNoQN1VWU25tz1TFk24nd7": {
+     "n": 13,
+     "copy_rate": 0.07692307692307693
+    },
+    "HaRdZawDfn715cGxrGVujdMz7Q7xgBuF13GNRYG6vBBR": {
+     "n": 22,
+     "copy_rate": 0.09090909090909091
+    },
+    "3ZR87cLV2PiJHs4LcyRVzpKqurAd9CXbEdH4W5RSq7X1": {
+     "n": 30,
+     "copy_rate": 0.1
+    },
+    "A2XqEiR18CMSk5CQwt6gsKwCnw1Xduyn4BDLnRmWZ18s": {
+     "n": 13,
+     "copy_rate": 0.23076923076923078
+    },
+    "9gnJFS3LDgG2Hu9rqt5nA6zwadDNGSiwWBjrqjAhna2X": {
+     "n": 13,
+     "copy_rate": 0.07692307692307693
+    },
+    "111134RmVrGpCE3LnLyjcXp8Zc1MXnDjouB48uqUuv": {
+     "n": 5,
+     "copy_rate": 0.2
+    },
+    "KStmjwDWsxaSHtFDAoPM2HzwbQMRTtxjSZuEop1z8ai": {
+     "n": 554,
+     "copy_rate": 0.010830324909747292
+    },
+    "CCCCQCrL6zVjnDeucDzcxJgxAs5ahNmrhw1CDexPhqrd": {
+     "n": 680,
+     "copy_rate": 0.0058823529411764705
+    },
+    "suqh5sHtr8HyJ7q8scBimULPkPpA557prMG47xCHQfK": {
+     "n": 39,
+     "copy_rate": 0.1282051282051282
+    },
+    "ASnHDVyjficvu4puf2wtXY9NELDJ64hA9kQLnGniFqvo": {
+     "n": 20,
+     "copy_rate": 0.0
+    },
+    "8BAXvpH6omY6CNRPkTmsRH72jQKBsXGN6kuXy1FpGAgh": {
+     "n": 9,
+     "copy_rate": 0.1111111111111111
+    },
+    "2X4H5Y9C4Fy6Pf3wpq8Q4gMvLcWvfrrwDv2bdR8AAwQv": {
+     "n": 3,
+     "copy_rate": 0.0
+    },
+    "HodLXSGKApwv2ZYi1BTwo5DAwwxWV4zhMGa4Wz17URvd": {
+     "n": 6,
+     "copy_rate": 0.3333333333333333
+    },
+    "TWiNYzgnpqKYePVgLxZ3W6epLg7FbC4KmGZZ1S93oms": {
+     "n": 7,
+     "copy_rate": 0.2857142857142857
+    },
+    "DEdEW3SMPU2dCfXEcgj2YppmX9H3bnMDJaU4ctn2BQDQ": {
+     "n": 8,
+     "copy_rate": 0.125
+    },
+    "7JVQMwRj82STgsG57spj6vpE6XY3RqG8B64PczVc7jJr": {
+     "n": 98,
+     "copy_rate": 0.04081632653061224
+    },
+    "DiCKcr9k9fzQVg36api6XGwm12esGS4vVW1qLszGcnoc": {
+     "n": 7,
+     "copy_rate": 0.2857142857142857
+    }
+   }
+  },
+  "confirm": {
+   "n": 9775,
+   "copy_rate": 0.1610230179028133,
+   "attempt_rate": 0.4152429667519182,
+   "cuts": {
+    "size": {
+     "0.5-1": {
+      "n": 4780,
+      "copy_rate": 0.05,
+      "se": 0.005386320382327565,
+      "attempt_rate": 0.17217573221757324
+     },
+     "1-2": {
+      "n": 2884,
+      "copy_rate": 0.25450762829403606,
+      "se": 0.012550792764393722,
+      "attempt_rate": 0.5846047156726768
+     },
+     "2-3": {
+      "n": 1250,
+      "copy_rate": 0.2792,
+      "se": 0.01661387760534668,
+      "attempt_rate": 0.7344
+     },
+     "3-5": {
+      "n": 685,
+      "copy_rate": 0.30802919708029197,
+      "se": 0.01996901655792132,
+      "attempt_rate": 0.7751824817518248
+     },
+     "5+": {
+      "n": 176,
+      "copy_rate": 0.23295454545454544,
+      "se": 0.035988303168342346,
+      "attempt_rate": 0.5738636363636364
+     }
+    },
+    "age": {
+     "0": {
+      "n": 547,
+      "copy_rate": 0.773308957952468,
+      "se": 0.019046922774222274,
+      "attempt_rate": 0.8244972577696527
+     },
+     "1": {
+      "n": 173,
+      "copy_rate": 0.4277456647398844,
+      "se": 0.0404896241289937,
+      "attempt_rate": 0.4797687861271676
+     },
+     "2": {
+      "n": 96,
+      "copy_rate": 0.010416666666666666,
+      "se": 0.01053979301862087,
+      "attempt_rate": 0.10416666666666667
+     },
+     "21-300": {
+      "n": 3266,
+      "copy_rate": 0.13288426209430496,
+      "se": 0.01256587909247049,
+      "attempt_rate": 0.45621555419473364
+     },
+     "3-5": {
+      "n": 280,
+      "copy_rate": 0.0035714285714285713,
+      "se": 0.0036086858748338624,
+      "attempt_rate": 0.18214285714285713
+     },
+     "6-20": {
+      "n": 1576,
+      "copy_rate": 0.0983502538071066,
+      "se": 0.016701603282425807,
+      "attempt_rate": 0.4796954314720812
+     },
+     ">300": {
+      "n": 1676,
+      "copy_rate": 0.09785202863961814,
+      "se": 0.01467521490019963,
+      "attempt_rate": 0.2637231503579952
+     },
+     "unknown": {
+      "n": 2161,
+      "copy_rate": 0.14900509023600186,
+      "se": 0.015687877110192025,
+      "attempt_rate": 0.35909301249421566
+     }
+    },
+    "curve": {
+     "15-35": {
+      "n": 3799,
+      "copy_rate": 0.1410897604632798,
+      "se": 0.011091029034846121,
+      "attempt_rate": 0.44195841010792314
+     },
+     "35+": {
+      "n": 1501,
+      "copy_rate": 0.11125916055962691,
+      "se": 0.015451956404865805,
+      "attempt_rate": 0.35842771485676217
+     },
+     "5-15": {
+      "n": 3034,
+      "copy_rate": 0.14601186552406065,
+      "se": 0.01002588880792473,
+      "attempt_rate": 0.3909030982201714
+     },
+     "<5": {
+      "n": 1441,
+      "copy_rate": 0.2970159611380985,
+      "se": 0.014588509965005209,
+      "attempt_rate": 0.45523941707147814
+     }
+    },
+    "first": {
+     "False": {
+      "n": 1236,
+      "copy_rate": 0.0744336569579288,
+      "se": 0.010928664018793742,
+      "attempt_rate": 0.1156957928802589
+     },
+     "True": {
+      "n": 8539,
+      "copy_rate": 0.17355662255533436,
+      "se": 0.00720671454199086,
+      "attempt_rate": 0.45860170980208453
+     }
+    },
+    "busy": {
+     "0": {
+      "n": 970,
+      "copy_rate": 0.31237113402061856,
+      "se": 0.0172673320746153,
+      "attempt_rate": 0.45463917525773195
+     },
+     "1-2": {
+      "n": 1595,
+      "copy_rate": 0.2206896551724138,
+      "se": 0.012541253105807709,
+      "attempt_rate": 0.4219435736677116
+     },
+     "3-5": {
+      "n": 1778,
+      "copy_rate": 0.16366704161979753,
+      "se": 0.011635112659300213,
+      "attempt_rate": 0.43700787401574803
+     },
+     "6+": {
+      "n": 5432,
+      "copy_rate": 0.11561119293078057,
+      "se": 0.009160198722213322,
+      "attempt_rate": 0.39911634756995584
+     }
+    }
+   },
+   "delay_slots": {
+    "0": 1476,
+    "4": 6,
+    "1": 75,
+    "2": 10,
+    "5": 5,
+    "3": 2
+   },
+   "size_ratio_p10_p50_p90": [
+    1.0,
+    1.0125001582031496,
+    3.5437511517191242
+   ],
+   "same_slot_txi_gap_p10_p50_p90": [
+    -27,
+    0,
+    167
+   ],
+   "per_wallet": {
+    "FAicXNV5FVqtfbpn4Zccs71XcfGeyxBSGbqLDyDJZjke": {
+     "n": 72,
+     "copy_rate": 0.1388888888888889
+    },
+    "6bVJezr39LPgApUDLtpRE8JaodVNAY9CWV1G9p1th1c4": {
+     "n": 100,
+     "copy_rate": 0.08
+    },
+    "618CHAKV1Ugsbdp4zfP2PYoGDwrfAUgGYPg8BK1sfxJA": {
+     "n": 87,
+     "copy_rate": 0.09195402298850575
+    },
+    "CyaE1VxvBrahnPWkqm5VsdCvyS2QmNht2UFrKJHga54o": {
+     "n": 149,
+     "copy_rate": 0.053691275167785234
+    },
+    "EeHJn4X6FUGEbcjJE5ysB8usN8C7AY75Ej8TrvfgPRrZ": {
+     "n": 38,
+     "copy_rate": 0.07894736842105263
+    },
+    "EBWkQGHPc4teggp5ok1oUmoGnbyx4W4bSYTo2ynMVw2z": {
+     "n": 134,
+     "copy_rate": 0.05970149253731343
+    },
+    "3JG2cWmjFVMU632g6Wpc69i5VYGdYAmXbAQoePqYowik": {
+     "n": 9,
+     "copy_rate": 0.2222222222222222
+    },
+    "5wEXjGBjyzfTtpSmjHCbphgtFXLkRN2SvACiGXJKqUWf": {
+     "n": 16,
+     "copy_rate": 0.125
+    },
+    "2W14ahXD3XBfWJchQ4K5NLXmguWWcTTUTuHDhEzeuvP3": {
+     "n": 4,
+     "copy_rate": 0.25
+    },
+    "6QRdkwTSk9Kop6VdqSkSPah7a3HfqKHU5DD4BqMFCUQP": {
+     "n": 13,
+     "copy_rate": 0.23076923076923078
+    },
+    "3T9ggLTET1Ly5uBRibQDcQjb64vaP4S6DEtVY1s5ZF3q": {
+     "n": 18,
+     "copy_rate": 0.4444444444444444
+    },
+    "5hAgYC8TJCcEZV7LTXAzkTrm7YL29YXyQQJPCNrG84zM": {
+     "n": 33,
+     "copy_rate": 0.15151515151515152
+    },
+    "6ejT3iUNdR6aCyAKS76Y6NKHaupLZNeYtae9XeQaJNm8": {
+     "n": 6,
+     "copy_rate": 0.3333333333333333
+    },
+    "4nwfXw7n98jEQn93VWY7Cuf1jnn1scHXuXCPGVYS9k6T": {
+     "n": 10,
+     "copy_rate": 0.2
+    },
+    "GgbCFRHHAPv5i1fqt1D1buf8FPNA31oKrkZvXDyZymsT": {
+     "n": 9,
+     "copy_rate": 0.0
+    },
+    "Fhbh1DTUDKt6qu9zVg8Q5VgnZa1WWWbxBxG6pCoJoggA": {
+     "n": 37,
+     "copy_rate": 0.0
+    },
+    "57stAMFvwctAjkBS76RXGoK4QKyS1QoxbGMbzFFe4DyZ": {
+     "n": 163,
+     "copy_rate": 0.25766871165644173
+    },
+    "ardinRsN1mNYVeoJWTBsWeYeXvuR9UUDGMsCDKpb6AT": {
+     "n": 78,
+     "copy_rate": 0.05128205128205128
+    },
+    "4kQcRBfWoFugrHUe4pNZtQBvLzNGhmbEAd9EvUHT9mUv": {
+     "n": 22,
+     "copy_rate": 0.22727272727272727
+    },
+    "4vw54BmAogeRV3vPKWyFet5yf8DTLcREzdSzx4rw9Ud9": {
+     "n": 58,
+     "copy_rate": 0.08620689655172414
+    },
+    "3USuyHQVNyppevSmNiamBy8eFcjDJKqLWcCuJ6zJMG5H": {
+     "n": 385,
+     "copy_rate": 0.03116883116883117
+    },
+    "7NAd2EpYGGeFofpyvgehSXhH5vg6Ry6VRMW2Y6jiqCu1": {
+     "n": 56,
+     "copy_rate": 0.03571428571428571
+    },
+    "odP3hGDYncSu1ndeoWnCQibpyCAKuV5fn2VDsQsPQAc": {
+     "n": 23,
+     "copy_rate": 0.08695652173913043
+    },
+    "H31vEBxSJk1nQdUN11qZgZyhScyShhscKhvhZZU3dQoU": {
+     "n": 13,
+     "copy_rate": 0.23076923076923078
+    },
+    "BuekUk3YMmm7Agnb4ni1qMCmShVpeBTdQZYNyihyzr7u": {
+     "n": 30,
+     "copy_rate": 0.13333333333333333
+    },
+    "fRECQzM5DMh9cmzzDv8guiXgEdMQExjChvpQozQNhCT": {
+     "n": 4,
+     "copy_rate": 0.25
+    },
+    "3BLjRcxWGtR7WRshJ3hL25U3RjWr5Ud98wMcczQqk4Ei": {
+     "n": 32,
+     "copy_rate": 0.03125
+    },
+    "GijFWw4oNyh9ko3FaZforNsi3jk6wDovARpkKahPD4o5": {
+     "n": 28,
+     "copy_rate": 0.17857142857142858
+    },
+    "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn": {
+     "n": 641,
+     "copy_rate": 0.0031201248049922
+    },
+    "2ksQ77e9e5SS6VA6poanRGWfkU3R4R5wZnptbJHb2nx9": {
+     "n": 82,
+     "copy_rate": 0.12195121951219512
+    },
+    "9188Nh23UuJkkkSGBtVYaYcJv51SXApaESqPoKU6SnJh": {
+     "n": 98,
+     "copy_rate": 0.01020408163265306
+    },
+    "GUjYXh4aR9tDJ1yU1gsa91LtivS5t84CZF3mP5SBkKhz": {
+     "n": 11,
+     "copy_rate": 0.0
+    },
+    "8DZZsi4aWxbn5BBW5XnksoiC5oMZiZZyg8y5PYG7XNQk": {
+     "n": 365,
+     "copy_rate": 0.038356164383561646
+    },
+    "FxN3VZ4BosL5urG2yoeQ156JSdmavm9K5fdLxjkPmaMR": {
+     "n": 53,
+     "copy_rate": 0.018867924528301886
+    },
+    "8MaVa9kdt3NW4Q5HyNAm1X5LbR8PQRVDc1W8NMVK88D5": {
+     "n": 21,
+     "copy_rate": 0.23809523809523808
+    },
+    "B6fwTQhdmu3evbd5r161UBt1PcMx4YfYfgUHAyJ1oMAk": {
+     "n": 15,
+     "copy_rate": 0.2
+    },
+    "niggerd597QYedtvjQDVHZTCCGyJrwHNm2i49dkm5zS": {
+     "n": 21,
+     "copy_rate": 0.0
+    },
+    "G4b6DkExrLkEooAzBL8myBf4di51wopgofx4iaKJ3cnF": {
+     "n": 13,
+     "copy_rate": 0.15384615384615385
+    },
+    "Q4J6vefnKFmg5gAxGwnhthk5sewKDpnC8YNLD7Lv9ng": {
+     "n": 38,
+     "copy_rate": 0.47368421052631576
+    },
+    "FZ8pXNZLxGNiyhMXgzS2ZeMzkxiFYse16WVS8XoJeBeZ": {
+     "n": 7,
+     "copy_rate": 0.5714285714285714
+    },
+    "3VwmH9qYgqSSunvX1qQ3YNVMGsm4wnB6UYveH15hXK1Q": {
+     "n": 9,
+     "copy_rate": 0.5555555555555556
+    },
+    "BX99KLQRTMTRiHVoBw6MdjcN1QxV6japVFqNRgNuB4bM": {
+     "n": 22,
+     "copy_rate": 0.09090909090909091
+    },
+    "CxgPWvH2GoEDENELne2XKAR2z2Fr4shG2uaeyqZceGve": {
+     "n": 4,
+     "copy_rate": 1.0
+    },
+    "Fr9B91h3MrqghrH1pfdw3RTAi34TJckcQMp25EKnXVxo": {
+     "n": 70,
+     "copy_rate": 0.14285714285714285
+    },
+    "AmfPwSWpiYUfD4sGzQfhfAotsF7wH6Z9WwfLjowjCKUz": {
+     "n": 6,
+     "copy_rate": 0.5
+    },
+    "FxLXWCGLpJsofyDC9YJgy1XRQv8ZAJunjFoNM3eJgmt4": {
+     "n": 33,
+     "copy_rate": 0.09090909090909091
+    },
+    "GG8hd6XKsDjLpviYEyt3EKaZs8WXmZ86uqVto6zVmsjt": {
+     "n": 149,
+     "copy_rate": 0.09395973154362416
+    },
+    "ACTbvbNm5qTLuofNRPxFPMtHAAtdH1CtzhCZatYHy831": {
+     "n": 24,
+     "copy_rate": 0.25
+    },
+    "JDd3hy3gQn2V982mi1zqhNqUw1GfV2UL6g76STojCJPN": {
+     "n": 37,
+     "copy_rate": 0.2702702702702703
+    },
+    "8DgVVtnNZQRKu4Cx6xeAMTukUHMTE3f2Cqb1wMzJ9beU": {
+     "n": 13,
+     "copy_rate": 0.3076923076923077
+    },
+    "EiyXKQM8Jr8v72H41SVHmLj7bVkrYJ2gZ7eWMUhaFDwj": {
+     "n": 3,
+     "copy_rate": 0.3333333333333333
+    },
+    "7E4iMy954ZK1JNseXNofZPZ99d1KLXtNCHL2UtCNLtmv": {
+     "n": 24,
+     "copy_rate": 0.2916666666666667
+    },
+    "6qudAN2kV8mtCcYJxb5QQ6Vr15itdHHdeVbYm99NKMhy": {
+     "n": 28,
+     "copy_rate": 0.2857142857142857
+    },
+    "4gtaksjHVZgXAeu7nCg95NhdE42ewEWhEB5enaCcvqUZ": {
+     "n": 51,
+     "copy_rate": 0.0392156862745098
+    },
+    "BCagckXeMChUKrHEd6fKFA1uiWDtcmCXMsqaheLiUPJd": {
+     "n": 100,
+     "copy_rate": 0.08
+    },
+    "3JX2aEPNU4CMFkzwtKUKP2qb33yqWwzPcVFy7p9onXTN": {
+     "n": 26,
+     "copy_rate": 0.07692307692307693
+    },
+    "4k92XBen2ofaTYi5ntXX9TVjMPgFaaZRK5K8UmtLKqez": {
+     "n": 9,
+     "copy_rate": 0.5555555555555556
+    },
+    "GENuYcB1qM279ruLuYgQjox5srG8vLh3LRQnZ2ip5nRh": {
+     "n": 58,
+     "copy_rate": 0.3448275862068966
+    },
+    "3H7EpggytzVFt32MoFDwT8CGLoxJjLjRHW27PX1KUfuC": {
+     "n": 22,
+     "copy_rate": 0.09090909090909091
+    },
+    "a16ZRRPYzkCgED9ECcFd9vdrFzW775Z2DqmAEsSZDGE": {
+     "n": 27,
+     "copy_rate": 0.37037037037037035
+    },
+    "2cyhXkDU8h59UmCimUJW1uPk8oHsZoyUbyB7XuVEmXry": {
+     "n": 4,
+     "copy_rate": 0.0
+    },
+    "CwUHN4zTn5wiEYoZjsP4FrDvAT9heDWewCTQjhgwhJqS": {
+     "n": 12,
+     "copy_rate": 0.3333333333333333
+    },
+    "AmMAXw6L2NHWU4kU164Z2GrR1ceJq4L7achaJT7Y9cr4": {
+     "n": 36,
+     "copy_rate": 0.05555555555555555
+    },
+    "F9zT1F46HAoPanR4NC1Yw7TyP8Z9tCavTe48mrzK7aN4": {
+     "n": 70,
+     "copy_rate": 0.14285714285714285
+    },
+    "FzczrxtQeuejaiq4wXdzj9kSDQFH8KGAt6ZQjnLjAXfv": {
+     "n": 27,
+     "copy_rate": 0.1111111111111111
+    },
+    "FLyBjfWGsxH4zDDfoUJHwA9774TmPVpR8kB5B46PtbaZ": {
+     "n": 100,
+     "copy_rate": 0.08
+    },
+    "4yo9CUuTBbds9NFhZd4MzPiZZkUvveXdTnAH8qMsE8ku": {
+     "n": 34,
+     "copy_rate": 0.029411764705882353
+    },
+    "7e2qgUiU7ZFZa1HLNkoBfWuQenUMmeVTL6zkNKaFnXHo": {
+     "n": 24,
+     "copy_rate": 0.08333333333333333
+    },
+    "5tisrrQvKTLQwWhp1PCtJrajieJmzGfbwRU6XdqJBdkH": {
+     "n": 36,
+     "copy_rate": 0.08333333333333333
+    },
+    "66JyEVRCx4uYnwwzcqmW6Ji2cygp6ubBhEciSqnkxuzm": {
+     "n": 46,
+     "copy_rate": 0.06521739130434782
+    },
+    "2fg5QD1eD7rzNNCsvnhmXFm5hqNgwTTG8p7kQ6f3rx6f": {
+     "n": 51,
+     "copy_rate": 0.0196078431372549
+    },
+    "Dd2nB2vD1XvDsdKqhtmCuh1q6tzWckkqLq3JubznKanL": {
+     "n": 74,
+     "copy_rate": 0.02702702702702703
+    },
+    "DnFBY7HPGZzCqLcYfkeyvsNqqcF6c1q84z8iJZfZvUat": {
+     "n": 49,
+     "copy_rate": 0.04081632653061224
+    },
+    "6S8GezkxYUfZy9JPtYnanbcZTMB87Wjt1qx3c6ELajKC": {
+     "n": 14,
+     "copy_rate": 0.0
+    },
+    "D8pBNrTqzgr6FNWg5umqXcG32UkiBYr5vR71GTRMfujZ": {
+     "n": 19,
+     "copy_rate": 0.05263157894736842
+    },
+    "J898BLdjUWFPsvqwraj1rjg33rE9B6zJY6HvWFKx71fo": {
+     "n": 20,
+     "copy_rate": 0.15
+    },
+    "GJA1HEbxGnqBhBifH9uQauzXSB53to5rhDrzmKxhSU65": {
+     "n": 17,
+     "copy_rate": 0.5294117647058824
+    },
+    "J9TYAsWWidbrcZybmLSfrLzryANf4CgJBLdvwdGuC8MB": {
+     "n": 20,
+     "copy_rate": 0.1
+    },
+    "99xnE2zEFi8YhmKDaikc1EvH6ELTQJppnqUwMzmpLXrs": {
+     "n": 36,
+     "copy_rate": 0.19444444444444445
+    },
+    "BprdjjAzFLoS2gVJqUVR1pdJpwCacNK4kctLTiMmcdSh": {
+     "n": 28,
+     "copy_rate": 0.21428571428571427
+    },
+    "7Sr5FKdYmHQq2kcXisHMMBU6jbnaKqFwiC7dAtFU7Ux4": {
+     "n": 23,
+     "copy_rate": 0.21739130434782608
+    },
+    "8KodEc1uQ2nFhb2MczCQwiceyhXvDLobKpjPDN8joJxx": {
+     "n": 2,
+     "copy_rate": 1.0
+    },
+    "2kW5wLFQw1wLuepZTJux1DZsTJSbNi2PGQ1E6hC7xeY8": {
+     "n": 13,
+     "copy_rate": 0.0
+    },
+    "B32QbbdDAyhvUQzjcaM5j6ZVKwjCxAwGH5Xgvb9SJqnC": {
+     "n": 25,
+     "copy_rate": 0.28
+    },
+    "PUMPRLSwFoD9Sf1S4mMHKGTQtddLHif3oSqB5F1scdS": {
+     "n": 20,
+     "copy_rate": 0.25
+    },
+    "BUje8ZH8USSeFNQT66ktfLeK4nmb5h9hfwamsEtpM8Vg": {
+     "n": 2,
+     "copy_rate": 1.0
+    },
+    "7D7vjy9BAYxY19U4dGUZ56xbkqvGwDGpD2NQ3hokzNbC": {
+     "n": 7,
+     "copy_rate": 0.14285714285714285
+    },
+    "Hn2MNLTuPyjJdvLusDUV8nMBxykYHez2cjMdBajWmiRJ": {
+     "n": 20,
+     "copy_rate": 0.25
+    },
+    "5YRgrP3mjGzrzirYYN5HAQH19cTYREYwGxW6XRJQUzij": {
+     "n": 13,
+     "copy_rate": 0.38461538461538464
+    },
+    "99DHCZKtHcDUv2rhmdicE6g5d8rZsDeKcfzFSJXdRogs": {
+     "n": 61,
+     "copy_rate": 0.18032786885245902
+    },
+    "4cTuSjRoxbqdiN1UcfnMtVUQtB6DSRDVtcCZUXLEhZbr": {
+     "n": 140,
+     "copy_rate": 0.04285714285714286
+    },
+    "3crj9TB2QitxSKBCTz9wSFR4wvEcK3RqEdhHtSxEfhgS": {
+     "n": 42,
+     "copy_rate": 0.023809523809523808
+    },
+    "GNHDPRjzuq16gyxTiwd4GLCKC8WTiPfJCsR8JBnvjJJX": {
+     "n": 5,
+     "copy_rate": 0.0
+    },
+    "GZ1yiJKTq8Mc6RiY2WQrzph8wJcizSLGgyhr4RSgnuUo": {
+     "n": 28,
+     "copy_rate": 0.17857142857142858
+    },
+    "8KgFw5PSLLytCKJu6eExWvA5YkJhybonydts8RtELhD6": {
+     "n": 17,
+     "copy_rate": 0.17647058823529413
+    },
+    "G41Np2aM5W89h7ygwfu4nhhXjdLsyAmedm4mtwdxTsr5": {
+     "n": 25,
+     "copy_rate": 0.24
+    },
+    "9999huSCf6QpepPHQVFLZ9smhsbwkV4XWPLboiy9qqRj": {
+     "n": 895,
+     "copy_rate": 0.01005586592178771
+    },
+    "3h65MmPZksoKKyEpEjnWU2Yk2iYT5oZDNitGy5cTaxoE": {
+     "n": 23,
+     "copy_rate": 0.21739130434782608
+    },
+    "2hN82SXLUffhG3vxpezRmae1sGrCBMqHHBDxjmjpagqk": {
+     "n": 9,
+     "copy_rate": 0.1111111111111111
+    },
+    "sAdNbe1cKNMDqDsa4npB3TfL62T14uAo2MsUQfLvzLT": {
+     "n": 27,
+     "copy_rate": 0.37037037037037035
+    },
+    "D1qxDozP9EZaZvqwNVyB8pHDTTrSRcTEs1JXkLhpfDAC": {
+     "n": 2,
+     "copy_rate": 0.0
+    },
+    "76rdHqaie4ooQ8ErhAgDyeifgVYauG2tBG2ofroNj6SG": {
+     "n": 53,
+     "copy_rate": 0.11320754716981132
+    },
+    "NULLioEUhd89Jo5Acm9sX88bwjNjrsAVy6KWkXD7qZh": {
+     "n": 103,
+     "copy_rate": 0.11650485436893204
+    },
+    "4poFYqCYzxuGE3h5UPvCTMajXXNFonLx4fX9xmSjmWkC": {
+     "n": 1,
+     "copy_rate": 1.0
+    },
+    "33rpvvSdwo93eAxqmDzPWuh6mkB77mdoxJj8h9U4JxwX": {
+     "n": 1,
+     "copy_rate": 1.0
+    },
+    "DA2rThvR3gFSx3F4WZoNAnsHQCU6Zb7U44GSGkXPux8c": {
+     "n": 30,
+     "copy_rate": 0.1
+    },
+    "GSa38wneWfyAVsnJo1hZzAeebcqXHMDTTcMGNjKr12dD": {
+     "n": 18,
+     "copy_rate": 0.4444444444444444
+    },
+    "4KbAFxcePqSbLRZWizvo4Ce4KKTANBjmt7h22tYxxuht": {
+     "n": 98,
+     "copy_rate": 0.08163265306122448
+    },
+    "Bi4rd5FH5bYEN8scZ7wevxNZyNmKHdaBcvewdPFxYdLt": {
+     "n": 36,
+     "copy_rate": 0.05555555555555555
+    },
+    "H4dxJQN6DRqCPva9yaX2Nt3mAkvgo7pyQZr93fLke1U5": {
+     "n": 2,
+     "copy_rate": 1.0
+    },
+    "8pisMPgQvkTc1x6jYtqCubVpASKGHAovN87m7XLtbbd5": {
+     "n": 235,
+     "copy_rate": 0.03404255319148936
+    },
+    "Be31LTByeatmLtAGbm1ZGaXnceynQgVvir3ZXd6kgiWn": {
+     "n": 397,
+     "copy_rate": 0.030226700251889168
+    },
+    "3jdpnZekcUM9qbSUQdRJJTPYH5pktLXFAox68aMZPrsX": {
+     "n": 32,
+     "copy_rate": 0.03125
+    },
+    "BeEN5iWBiEfJsNthuQnQKkKVWg9YkygcQHebNGoVUzik": {
+     "n": 12,
+     "copy_rate": 0.6666666666666666
+    },
+    "9s6jeGZWxA6B5BnywXSd7DFujjoLSBXoi6zeVSrurCiq": {
+     "n": 5,
+     "copy_rate": 0.2
+    },
+    "GrCixK6bKooXwyFpP2V4p9QLrVsr9PAq2KYhASTZyVdt": {
+     "n": 32,
+     "copy_rate": 0.03125
+    },
+    "BZxtqKj99iYqDZFPxiXtEsCq9ffWPLkFuTkbW4LW23EF": {
+     "n": 35,
+     "copy_rate": 0.2
+    },
+    "688ipxiEfHC8k1xFXhwuF1hxX4yZidyNP93HZ6DGg2MV": {
+     "n": 64,
+     "copy_rate": 0.0625
+    },
+    "8rvAsDKeAcEjEkiZMug9k8v1y8mW6gQQiMobd89Uy7qR": {
+     "n": 9,
+     "copy_rate": 0.6666666666666666
+    },
+    "Eex389GheEPsL2w3YmHgArZ2LKNwenrYyF6TJ9mh3kj2": {
+     "n": 58,
+     "copy_rate": 0.017241379310344827
+    },
+    "89HbgWduLwoxcofWpmn1EiF9wEdpgkNDEyPjzZ72mkDi": {
+     "n": 6,
+     "copy_rate": 0.5
+    },
+    "BsvjGudtAhqR5YyiZ129KwQK2tugm6u78XvgULAJpTic": {
+     "n": 21,
+     "copy_rate": 0.47619047619047616
+    },
+    "2ZZXARi7DbxYR82vynqSp3GFQy3RqCXr2adcYakXTQbt": {
+     "n": 59,
+     "copy_rate": 0.06779661016949153
+    },
+    "2x99CJJEGhCkQCsfBdAy5ig2Zx7E5PyjCEzJF4aHnGMY": {
+     "n": 16,
+     "copy_rate": 0.1875
+    },
+    "BU99XYHSueULuTN3V3GuTfmXXWgNCrQXWwNsw9Ku1MPk": {
+     "n": 36,
+     "copy_rate": 0.2222222222222222
+    },
+    "Eitce6mvy4ydsexjk4oXdS6QDFP3sy3C3Q661dw1Bo37": {
+     "n": 2,
+     "copy_rate": 1.0
+    },
+    "72LKgbeyzmZRM3xBgKHBSrPcgdb49LZq71rRzqgcEA5H": {
+     "n": 6,
+     "copy_rate": 0.6666666666666666
+    },
+    "iNivqt2BCoTbx7hHimJ1DNtubxaGyn4HMQrurzHrc54": {
+     "n": 11,
+     "copy_rate": 0.09090909090909091
+    },
+    "6yVb4pxNwDfr6rovwNnBg3SyKSvDcHGD4WdFPN1JJBqm": {
+     "n": 16,
+     "copy_rate": 0.0625
+    },
+    "CGAZ8ysbcmc6a14uYRqDJfnQvjRF4fVSZBYiTsZgRwcH": {
+     "n": 38,
+     "copy_rate": 0.47368421052631576
+    },
+    "ApRnQN2HkbCn7W2WWiT2FEKvuKJp9LugRyAE1a9Hdz1": {
+     "n": 7,
+     "copy_rate": 0.14285714285714285
+    },
+    "AuPp4YTMTyqxYXQnHc5KUc6pUuCSsHQpBJhgnD45yqrf": {
+     "n": 12,
+     "copy_rate": 0.4166666666666667
+    },
+    "VJSDW6S74YXR4rRR9P4xwhMvLZJQMhrUb8XMFirUsy1": {
+     "n": 12,
+     "copy_rate": 0.4166666666666667
+    },
+    "yMUb7aPTWX4jSkWqzPEaHXL1Bh5k8VwUkJKwwPT8JBC": {
+     "n": 14,
+     "copy_rate": 0.14285714285714285
+    },
+    "GYk1dgkvGn3DxR5GhuuG2mnRmoaCNUtC3FASzeysUkT1": {
+     "n": 7,
+     "copy_rate": 0.2857142857142857
+    },
+    "CEUuEUQTmyP4C132H3jNyuV5S2jJa4LWVaHzUvPSiBSg": {
+     "n": 6,
+     "copy_rate": 0.5
+    },
+    "7BsVR8tuCzQzwctHbaDurMzXn8CitCSfm9yCQiuHEuFm": {
+     "n": 10,
+     "copy_rate": 0.2
+    },
+    "71PCu3E4JP5RDBoY6wJteqzxkKNXLyE1byg5BTAL9UtQ": {
+     "n": 27,
+     "copy_rate": 0.18518518518518517
+    },
+    "2psU7nzezVZuRjJKo7fAac14jL27MraN5V2Mkhzjw63m": {
+     "n": 2,
+     "copy_rate": 0.0
+    },
+    "69xWoewjXMGFcmHdLE75dc7oujePHrGpmLGFmiwneYTR": {
+     "n": 19,
+     "copy_rate": 0.15789473684210525
+    },
+    "8HFagtU2YAGxhWRPuFQ9Jrj5K387vQpUUTB7goHpump": {
+     "n": 41,
+     "copy_rate": 0.07317073170731707
+    },
+    "5yQK7ctnXhKnmc7SATBVwoMvMbrX1gBvbVQoB4Qc3wsw": {
+     "n": 6,
+     "copy_rate": 0.5
+    },
+    "7VWkskaSfVbyhgiCPW8LeMq5cKvsjq2w8zspc9R2x8mW": {
+     "n": 16,
+     "copy_rate": 0.375
+    },
+    "Gi5DyNkCLVQkcjykXVWUheM1EzCg8XjUPdcf7E8Gj2eh": {
+     "n": 34,
+     "copy_rate": 0.14705882352941177
+    },
+    "EMs5ADozSJSbndHGRaCCATCGFuwGycHbVkXuoJwemoae": {
+     "n": 4,
+     "copy_rate": 0.5
+    },
+    "J1XAE4onKYG1kTghgaytnyFgR3otQs1xEnJRRWM3djSQ": {
+     "n": 6,
+     "copy_rate": 0.6666666666666666
+    },
+    "46mzT8wXydUMe8J9RrKwovddW1QL5ayPQSr1RZyKdVbf": {
+     "n": 99,
+     "copy_rate": 0.08080808080808081
+    },
+    "4UwK5AE6Djdf3MfwtPGE8pFYD47MhU9fiStDVmSHJVMB": {
+     "n": 12,
+     "copy_rate": 0.6666666666666666
+    },
+    "2CQgjcdNEo7WtbQLpJTAVcC3Ga61pNvRDTgP5grzctFG": {
+     "n": 759,
+     "copy_rate": 1.0
+    },
+    "7UBjMaYsE3tKcanfgGrtso6aHAMhVNSVHkkX5j3t7f5y": {
+     "n": 1,
+     "copy_rate": 1.0
+    },
+    "CgaA9a1JwAXJyfHuvZ7VW8YfTVRkdiT5mjBBSKcg7Rz5": {
+     "n": 21,
+     "copy_rate": 0.47619047619047616
+    },
+    "CaR6eeSYZVfXg7BQyAKXQUPNhi4cChZs6b48cHeTeQdD": {
+     "n": 33,
+     "copy_rate": 0.09090909090909091
+    },
+    "BwPFmWgirMuf7RDyxxBg8eBHwFuqSTupSdtgG3DRNpDd": {
+     "n": 7,
+     "copy_rate": 0.0
+    },
+    "2Xjizmu5FwVX36JyVGcWMDaNoQN1VWU25tz1TFk24nd7": {
+     "n": 28,
+     "copy_rate": 0.21428571428571427
+    },
+    "HaRdZawDfn715cGxrGVujdMz7Q7xgBuF13GNRYG6vBBR": {
+     "n": 45,
+     "copy_rate": 0.15555555555555556
+    },
+    "3ZR87cLV2PiJHs4LcyRVzpKqurAd9CXbEdH4W5RSq7X1": {
+     "n": 116,
+     "copy_rate": 0.15517241379310345
+    },
+    "A2XqEiR18CMSk5CQwt6gsKwCnw1Xduyn4BDLnRmWZ18s": {
+     "n": 12,
+     "copy_rate": 0.6666666666666666
+    },
+    "111134RmVrGpCE3LnLyjcXp8Zc1MXnDjouB48uqUuv": {
+     "n": 14,
+     "copy_rate": 0.14285714285714285
+    },
+    "9gnJFS3LDgG2Hu9rqt5nA6zwadDNGSiwWBjrqjAhna2X": {
+     "n": 16,
+     "copy_rate": 0.1875
+    },
+    "KStmjwDWsxaSHtFDAoPM2HzwbQMRTtxjSZuEop1z8ai": {
+     "n": 387,
+     "copy_rate": 0.0103359173126615
+    },
+    "CCCCQCrL6zVjnDeucDzcxJgxAs5ahNmrhw1CDexPhqrd": {
+     "n": 476,
+     "copy_rate": 0.014705882352941176
+    },
+    "suqh5sHtr8HyJ7q8scBimULPkPpA557prMG47xCHQfK": {
+     "n": 50,
+     "copy_rate": 0.02
+    },
+    "8BAXvpH6omY6CNRPkTmsRH72jQKBsXGN6kuXy1FpGAgh": {
+     "n": 10,
+     "copy_rate": 0.3
+    },
+    "ASnHDVyjficvu4puf2wtXY9NELDJ64hA9kQLnGniFqvo": {
+     "n": 28,
+     "copy_rate": 0.07142857142857142
+    },
+    "HodLXSGKApwv2ZYi1BTwo5DAwwxWV4zhMGa4Wz17URvd": {
+     "n": 20,
+     "copy_rate": 0.25
+    },
+    "TWiNYzgnpqKYePVgLxZ3W6epLg7FbC4KmGZZ1S93oms": {
+     "n": 18,
+     "copy_rate": 0.2222222222222222
+    },
+    "DkSdAVPmpe3doUeuZP8GCuhiZmmzHmrujN8kP68pCwk9": {
+     "n": 9,
+     "copy_rate": 0.2222222222222222
+    },
+    "DEdEW3SMPU2dCfXEcgj2YppmX9H3bnMDJaU4ctn2BQDQ": {
+     "n": 2,
+     "copy_rate": 0.5
+    },
+    "7JVQMwRj82STgsG57spj6vpE6XY3RqG8B64PczVc7jJr": {
+     "n": 114,
+     "copy_rate": 0.08771929824561403
+    },
+    "DiCKcr9k9fzQVg36api6XGwm12esGS4vVW1qLszGcnoc": {
+     "n": 20,
+     "copy_rate": 0.25
+    }
+   }
+  },
+  "all": {
+   "n": 19549,
+   "copy_rate": 0.11928998925776255,
+   "attempt_rate": 0.2825208450560131,
+   "cuts": {
+    "size": {
+     "0.5-1": {
+      "n": 9988,
+      "copy_rate": 0.03334000800961153,
+      "se": 0.002964153117646109,
+      "attempt_rate": 0.10732879455346415
+     },
+     "1-2": {
+      "n": 5787,
+      "copy_rate": 0.19059961983756696,
+      "se": 0.007833473053439803,
+      "attempt_rate": 0.40279937791601866
+     },
+     "2-3": {
+      "n": 2202,
+      "copy_rate": 0.23433242506811988,
+      "se": 0.011744384962684968,
+      "attempt_rate": 0.5703905540417802
+     },
+     "3-5": {
+      "n": 1220,
+      "copy_rate": 0.260655737704918,
+      "se": 0.0146779146290225,
+      "attempt_rate": 0.5918032786885246
+     },
+     "5+": {
+      "n": 352,
+      "copy_rate": 0.17613636363636365,
+      "se": 0.023894713981710728,
+      "attempt_rate": 0.4034090909090909
+     }
+    },
+    "age": {
+     "0": {
+      "n": 1244,
+      "copy_rate": 0.5393890675241158,
+      "se": 0.014703501769215263,
+      "attempt_rate": 0.5683279742765274
+     },
+     "1": {
+      "n": 378,
+      "copy_rate": 0.3544973544973545,
+      "se": 0.026082997684628927,
+      "attempt_rate": 0.38095238095238093
+     },
+     "2": {
+      "n": 155,
+      "copy_rate": 0.0064516129032258064,
+      "se": 0.006484888243142083,
+      "attempt_rate": 0.06451612903225806
+     },
+     "21-300": {
+      "n": 6758,
+      "copy_rate": 0.08996744598993785,
+      "se": 0.007466803331461263,
+      "attempt_rate": 0.3021604024859426
+     },
+     "3-5": {
+      "n": 539,
+      "copy_rate": 0.027829313543599257,
+      "se": 0.015117369320825254,
+      "attempt_rate": 0.13543599257884972
+     },
+     "6-20": {
+      "n": 2953,
+      "copy_rate": 0.06942092786996275,
+      "se": 0.01017580570129811,
+      "attempt_rate": 0.31087030138841854
+     },
+     ">300": {
+      "n": 4109,
+      "copy_rate": 0.07325383304940375,
+      "se": 0.008146712389343976,
+      "attempt_rate": 0.17400827451934778
+     },
+     "unknown": {
+      "n": 3413,
+      "copy_rate": 0.11631995312042191,
+      "se": 0.012188230125552696,
+      "attempt_rate": 0.2677995898036918
+     }
+    },
+    "curve": {
+     "15-35": {
+      "n": 6987,
+      "copy_rate": 0.1056247316444826,
+      "se": 0.007335807800957602,
+      "attempt_rate": 0.3203091455560326
+     },
+     "35+": {
+      "n": 2671,
+      "copy_rate": 0.09060277049794084,
+      "se": 0.010785268560378583,
+      "attempt_rate": 0.27143391988019466
+     },
+     "5-15": {
+      "n": 6678,
+      "copy_rate": 0.09808325846061695,
+      "se": 0.005662197577283402,
+      "attempt_rate": 0.2359988020365379
+     },
+     "<5": {
+      "n": 3213,
+      "copy_rate": 0.21693121693121692,
+      "se": 0.008651149750706875,
+      "attempt_rate": 0.3062558356676004
+     }
+    },
+    "first": {
+     "False": {
+      "n": 2511,
+      "copy_rate": 0.06491437674233373,
+      "se": 0.008211713037637056,
+      "attempt_rate": 0.09199522102747909
+     },
+     "True": {
+      "n": 17038,
+      "copy_rate": 0.1273036741401573,
+      "se": 0.004442173175629612,
+      "attempt_rate": 0.3105998356614626
+     }
+    },
+    "busy": {
+     "0": {
+      "n": 2082,
+      "copy_rate": 0.22910662824207492,
+      "se": 0.010236023994007002,
+      "attempt_rate": 0.32036503362151775
+     },
+     "1-2": {
+      "n": 3298,
+      "copy_rate": 0.1716191631291692,
+      "se": 0.007831015707699103,
+      "attempt_rate": 0.2977562158884172
+     },
+     "3-5": {
+      "n": 3781,
+      "copy_rate": 0.11055276381909548,
+      "se": 0.006860732021448437,
+      "attempt_rate": 0.2745305474742132
+     },
+     "6+": {
+      "n": 10388,
+      "copy_rate": 0.08384674624566808,
+      "se": 0.005990796828522259,
+      "attempt_rate": 0.27300731613400075
+     }
+    }
+   },
+   "delay_slots": {
+    "0": 2199,
+    "1": 87,
+    "4": 8,
+    "5": 12,
+    "3": 15,
+    "2": 11
+   },
+   "size_ratio_p10_p50_p90": [
+    1.0,
+    1.0125000727734428,
+    3.564566780376347
+   ],
+   "same_slot_txi_gap_p10_p50_p90": [
+    -10,
+    0,
+    150
+   ],
+   "per_wallet": {
+    "6bVJezr39LPgApUDLtpRE8JaodVNAY9CWV1G9p1th1c4": {
+     "n": 132,
+     "copy_rate": 0.06818181818181818
+    },
+    "FAicXNV5FVqtfbpn4Zccs71XcfGeyxBSGbqLDyDJZjke": {
+     "n": 89,
+     "copy_rate": 0.12359550561797752
+    },
+    "618CHAKV1Ugsbdp4zfP2PYoGDwrfAUgGYPg8BK1sfxJA": {
+     "n": 133,
+     "copy_rate": 0.08270676691729323
+    },
+    "CyaE1VxvBrahnPWkqm5VsdCvyS2QmNht2UFrKJHga54o": {
+     "n": 184,
+     "copy_rate": 0.07065217391304347
+    },
+    "EeHJn4X6FUGEbcjJE5ysB8usN8C7AY75Ej8TrvfgPRrZ": {
+     "n": 71,
+     "copy_rate": 0.07042253521126761
+    },
+    "EBWkQGHPc4teggp5ok1oUmoGnbyx4W4bSYTo2ynMVw2z": {
+     "n": 218,
+     "copy_rate": 0.05045871559633028
+    },
+    "5wEXjGBjyzfTtpSmjHCbphgtFXLkRN2SvACiGXJKqUWf": {
+     "n": 21,
+     "copy_rate": 0.14285714285714285
+    },
+    "3JG2cWmjFVMU632g6Wpc69i5VYGdYAmXbAQoePqYowik": {
+     "n": 9,
+     "copy_rate": 0.2222222222222222
+    },
+    "2W14ahXD3XBfWJchQ4K5NLXmguWWcTTUTuHDhEzeuvP3": {
+     "n": 18,
+     "copy_rate": 0.05555555555555555
+    },
+    "6QRdkwTSk9Kop6VdqSkSPah7a3HfqKHU5DD4BqMFCUQP": {
+     "n": 23,
+     "copy_rate": 0.17391304347826086
+    },
+    "3T9ggLTET1Ly5uBRibQDcQjb64vaP4S6DEtVY1s5ZF3q": {
+     "n": 31,
+     "copy_rate": 0.2903225806451613
+    },
+    "5hAgYC8TJCcEZV7LTXAzkTrm7YL29YXyQQJPCNrG84zM": {
+     "n": 46,
+     "copy_rate": 0.13043478260869565
+    },
+    "6ejT3iUNdR6aCyAKS76Y6NKHaupLZNeYtae9XeQaJNm8": {
+     "n": 9,
+     "copy_rate": 0.2222222222222222
+    },
+    "4nwfXw7n98jEQn93VWY7Cuf1jnn1scHXuXCPGVYS9k6T": {
+     "n": 11,
+     "copy_rate": 0.18181818181818182
+    },
+    "57stAMFvwctAjkBS76RXGoK4QKyS1QoxbGMbzFFe4DyZ": {
+     "n": 321,
+     "copy_rate": 0.1557632398753894
+    },
+    "Fhbh1DTUDKt6qu9zVg8Q5VgnZa1WWWbxBxG6pCoJoggA": {
+     "n": 78,
+     "copy_rate": 0.0
+    },
+    "GgbCFRHHAPv5i1fqt1D1buf8FPNA31oKrkZvXDyZymsT": {
+     "n": 38,
+     "copy_rate": 0.02631578947368421
+    },
+    "ardinRsN1mNYVeoJWTBsWeYeXvuR9UUDGMsCDKpb6AT": {
+     "n": 182,
+     "copy_rate": 0.02197802197802198
+    },
+    "4kQcRBfWoFugrHUe4pNZtQBvLzNGhmbEAd9EvUHT9mUv": {
+     "n": 32,
+     "copy_rate": 0.25
+    },
+    "4vw54BmAogeRV3vPKWyFet5yf8DTLcREzdSzx4rw9Ud9": {
+     "n": 110,
+     "copy_rate": 0.06363636363636363
+    },
+    "3USuyHQVNyppevSmNiamBy8eFcjDJKqLWcCuJ6zJMG5H": {
+     "n": 455,
+     "copy_rate": 0.026373626373626374
+    },
+    "7NAd2EpYGGeFofpyvgehSXhH5vg6Ry6VRMW2Y6jiqCu1": {
+     "n": 99,
+     "copy_rate": 0.0707070707070707
+    },
+    "odP3hGDYncSu1ndeoWnCQibpyCAKuV5fn2VDsQsPQAc": {
+     "n": 33,
+     "copy_rate": 0.06060606060606061
+    },
+    "H31vEBxSJk1nQdUN11qZgZyhScyShhscKhvhZZU3dQoU": {
+     "n": 24,
+     "copy_rate": 0.16666666666666666
+    },
+    "BuekUk3YMmm7Agnb4ni1qMCmShVpeBTdQZYNyihyzr7u": {
+     "n": 45,
+     "copy_rate": 0.13333333333333333
+    },
+    "fRECQzM5DMh9cmzzDv8guiXgEdMQExjChvpQozQNhCT": {
+     "n": 12,
+     "copy_rate": 0.16666666666666666
+    },
+    "3BLjRcxWGtR7WRshJ3hL25U3RjWr5Ud98wMcczQqk4Ei": {
+     "n": 42,
+     "copy_rate": 0.023809523809523808
+    },
+    "GijFWw4oNyh9ko3FaZforNsi3jk6wDovARpkKahPD4o5": {
+     "n": 39,
+     "copy_rate": 0.15384615384615385
+    },
+    "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn": {
+     "n": 1673,
+     "copy_rate": 0.002390914524805738
+    },
+    "2ksQ77e9e5SS6VA6poanRGWfkU3R4R5wZnptbJHb2nx9": {
+     "n": 209,
+     "copy_rate": 0.11004784688995216
+    },
+    "9188Nh23UuJkkkSGBtVYaYcJv51SXApaESqPoKU6SnJh": {
+     "n": 133,
+     "copy_rate": 0.015037593984962405
+    },
+    "GUjYXh4aR9tDJ1yU1gsa91LtivS5t84CZF3mP5SBkKhz": {
+     "n": 23,
+     "copy_rate": 0.0
+    },
+    "8DZZsi4aWxbn5BBW5XnksoiC5oMZiZZyg8y5PYG7XNQk": {
+     "n": 751,
+     "copy_rate": 0.02529960053262317
+    },
+    "FxN3VZ4BosL5urG2yoeQ156JSdmavm9K5fdLxjkPmaMR": {
+     "n": 92,
+     "copy_rate": 0.06521739130434782
+    },
+    "8MaVa9kdt3NW4Q5HyNAm1X5LbR8PQRVDc1W8NMVK88D5": {
+     "n": 27,
+     "copy_rate": 0.25925925925925924
+    },
+    "B6fwTQhdmu3evbd5r161UBt1PcMx4YfYfgUHAyJ1oMAk": {
+     "n": 21,
+     "copy_rate": 0.19047619047619047
+    },
+    "niggerd597QYedtvjQDVHZTCCGyJrwHNm2i49dkm5zS": {
+     "n": 35,
+     "copy_rate": 0.02857142857142857
+    },
+    "G4b6DkExrLkEooAzBL8myBf4di51wopgofx4iaKJ3cnF": {
+     "n": 13,
+     "copy_rate": 0.15384615384615385
+    },
+    "Q4J6vefnKFmg5gAxGwnhthk5sewKDpnC8YNLD7Lv9ng": {
+     "n": 56,
+     "copy_rate": 0.3392857142857143
+    },
+    "FZ8pXNZLxGNiyhMXgzS2ZeMzkxiFYse16WVS8XoJeBeZ": {
+     "n": 12,
+     "copy_rate": 0.4166666666666667
+    },
+    "3VwmH9qYgqSSunvX1qQ3YNVMGsm4wnB6UYveH15hXK1Q": {
+     "n": 21,
+     "copy_rate": 0.38095238095238093
+    },
+    "BX99KLQRTMTRiHVoBw6MdjcN1QxV6japVFqNRgNuB4bM": {
+     "n": 32,
+     "copy_rate": 0.0625
+    },
+    "CxgPWvH2GoEDENELne2XKAR2z2Fr4shG2uaeyqZceGve": {
+     "n": 14,
+     "copy_rate": 0.6428571428571429
+    },
+    "AmfPwSWpiYUfD4sGzQfhfAotsF7wH6Z9WwfLjowjCKUz": {
+     "n": 31,
+     "copy_rate": 0.16129032258064516
+    },
+    "Fr9B91h3MrqghrH1pfdw3RTAi34TJckcQMp25EKnXVxo": {
+     "n": 87,
+     "copy_rate": 0.12643678160919541
+    },
+    "FxLXWCGLpJsofyDC9YJgy1XRQv8ZAJunjFoNM3eJgmt4": {
+     "n": 46,
+     "copy_rate": 0.06521739130434782
+    },
+    "GG8hd6XKsDjLpviYEyt3EKaZs8WXmZ86uqVto6zVmsjt": {
+     "n": 239,
+     "copy_rate": 0.08368200836820083
+    },
+    "ACTbvbNm5qTLuofNRPxFPMtHAAtdH1CtzhCZatYHy831": {
+     "n": 73,
+     "copy_rate": 0.0958904109589041
+    },
+    "JDd3hy3gQn2V982mi1zqhNqUw1GfV2UL6g76STojCJPN": {
+     "n": 45,
+     "copy_rate": 0.28888888888888886
+    },
+    "8DgVVtnNZQRKu4Cx6xeAMTukUHMTE3f2Cqb1wMzJ9beU": {
+     "n": 26,
+     "copy_rate": 0.15384615384615385
+    },
+    "CAmNcBJ82xr1tzXrwZ6tZKwEFs26TG8kT6dJeR1bxjW9": {
+     "n": 1,
+     "copy_rate": 1.0
+    },
+    "EiyXKQM8Jr8v72H41SVHmLj7bVkrYJ2gZ7eWMUhaFDwj": {
+     "n": 6,
+     "copy_rate": 0.5
+    },
+    "7E4iMy954ZK1JNseXNofZPZ99d1KLXtNCHL2UtCNLtmv": {
+     "n": 58,
+     "copy_rate": 0.1724137931034483
+    },
+    "6qudAN2kV8mtCcYJxb5QQ6Vr15itdHHdeVbYm99NKMhy": {
+     "n": 64,
+     "copy_rate": 0.34375
+    },
+    "4gtaksjHVZgXAeu7nCg95NhdE42ewEWhEB5enaCcvqUZ": {
+     "n": 86,
+     "copy_rate": 0.023255813953488372
+    },
+    "BCagckXeMChUKrHEd6fKFA1uiWDtcmCXMsqaheLiUPJd": {
+     "n": 132,
+     "copy_rate": 0.06818181818181818
+    },
+    "3JX2aEPNU4CMFkzwtKUKP2qb33yqWwzPcVFy7p9onXTN": {
+     "n": 41,
+     "copy_rate": 0.12195121951219512
+    },
+    "4k92XBen2ofaTYi5ntXX9TVjMPgFaaZRK5K8UmtLKqez": {
+     "n": 19,
+     "copy_rate": 0.42105263157894735
+    },
+    "GENuYcB1qM279ruLuYgQjox5srG8vLh3LRQnZ2ip5nRh": {
+     "n": 120,
+     "copy_rate": 0.26666666666666666
+    },
+    "3H7EpggytzVFt32MoFDwT8CGLoxJjLjRHW27PX1KUfuC": {
+     "n": 32,
+     "copy_rate": 0.0625
+    },
+    "a16ZRRPYzkCgED9ECcFd9vdrFzW775Z2DqmAEsSZDGE": {
+     "n": 28,
+     "copy_rate": 0.35714285714285715
+    },
+    "2cyhXkDU8h59UmCimUJW1uPk8oHsZoyUbyB7XuVEmXry": {
+     "n": 12,
+     "copy_rate": 0.0
+    },
+    "CwUHN4zTn5wiEYoZjsP4FrDvAT9heDWewCTQjhgwhJqS": {
+     "n": 31,
+     "copy_rate": 0.2903225806451613
+    },
+    "F9zT1F46HAoPanR4NC1Yw7TyP8Z9tCavTe48mrzK7aN4": {
+     "n": 87,
+     "copy_rate": 0.12643678160919541
+    },
+    "AmMAXw6L2NHWU4kU164Z2GrR1ceJq4L7achaJT7Y9cr4": {
+     "n": 54,
+     "copy_rate": 0.09259259259259259
+    },
+    "FLyBjfWGsxH4zDDfoUJHwA9774TmPVpR8kB5B46PtbaZ": {
+     "n": 132,
+     "copy_rate": 0.06818181818181818
+    },
+    "FzczrxtQeuejaiq4wXdzj9kSDQFH8KGAt6ZQjnLjAXfv": {
+     "n": 32,
+     "copy_rate": 0.09375
+    },
+    "4yo9CUuTBbds9NFhZd4MzPiZZkUvveXdTnAH8qMsE8ku": {
+     "n": 78,
+     "copy_rate": 0.02564102564102564
+    },
+    "7e2qgUiU7ZFZa1HLNkoBfWuQenUMmeVTL6zkNKaFnXHo": {
+     "n": 34,
+     "copy_rate": 0.14705882352941177
+    },
+    "5tisrrQvKTLQwWhp1PCtJrajieJmzGfbwRU6XdqJBdkH": {
+     "n": 54,
+     "copy_rate": 0.1111111111111111
+    },
+    "66JyEVRCx4uYnwwzcqmW6Ji2cygp6ubBhEciSqnkxuzm": {
+     "n": 103,
+     "copy_rate": 0.06796116504854369
+    },
+    "2fg5QD1eD7rzNNCsvnhmXFm5hqNgwTTG8p7kQ6f3rx6f": {
+     "n": 90,
+     "copy_rate": 0.06666666666666667
+    },
+    "Dd2nB2vD1XvDsdKqhtmCuh1q6tzWckkqLq3JubznKanL": {
+     "n": 149,
+     "copy_rate": 0.020134228187919462
+    },
+    "DnFBY7HPGZzCqLcYfkeyvsNqqcF6c1q84z8iJZfZvUat": {
+     "n": 69,
+     "copy_rate": 0.043478260869565216
+    },
+    "6S8GezkxYUfZy9JPtYnanbcZTMB87Wjt1qx3c6ELajKC": {
+     "n": 20,
+     "copy_rate": 0.0
+    },
+    "D8pBNrTqzgr6FNWg5umqXcG32UkiBYr5vR71GTRMfujZ": {
+     "n": 69,
+     "copy_rate": 0.028985507246376812
+    },
+    "J898BLdjUWFPsvqwraj1rjg33rE9B6zJY6HvWFKx71fo": {
+     "n": 27,
+     "copy_rate": 0.1111111111111111
+    },
+    "GJA1HEbxGnqBhBifH9uQauzXSB53to5rhDrzmKxhSU65": {
+     "n": 33,
+     "copy_rate": 0.30303030303030304
+    },
+    "J9TYAsWWidbrcZybmLSfrLzryANf4CgJBLdvwdGuC8MB": {
+     "n": 24,
+     "copy_rate": 0.08333333333333333
+    },
+    "99xnE2zEFi8YhmKDaikc1EvH6ELTQJppnqUwMzmpLXrs": {
+     "n": 62,
+     "copy_rate": 0.12903225806451613
+    },
+    "BprdjjAzFLoS2gVJqUVR1pdJpwCacNK4kctLTiMmcdSh": {
+     "n": 41,
+     "copy_rate": 0.17073170731707318
+    },
+    "7Sr5FKdYmHQq2kcXisHMMBU6jbnaKqFwiC7dAtFU7Ux4": {
+     "n": 33,
+     "copy_rate": 0.24242424242424243
+    },
+    "8KodEc1uQ2nFhb2MczCQwiceyhXvDLobKpjPDN8joJxx": {
+     "n": 2,
+     "copy_rate": 1.0
+    },
+    "B32QbbdDAyhvUQzjcaM5j6ZVKwjCxAwGH5Xgvb9SJqnC": {
+     "n": 54,
+     "copy_rate": 0.18518518518518517
+    },
+    "2kW5wLFQw1wLuepZTJux1DZsTJSbNi2PGQ1E6hC7xeY8": {
+     "n": 20,
+     "copy_rate": 0.0
+    },
+    "PUMPRLSwFoD9Sf1S4mMHKGTQtddLHif3oSqB5F1scdS": {
+     "n": 27,
+     "copy_rate": 0.25925925925925924
+    },
+    "BUje8ZH8USSeFNQT66ktfLeK4nmb5h9hfwamsEtpM8Vg": {
+     "n": 2,
+     "copy_rate": 1.0
+    },
+    "9whLCz7XRCYtKKBtPB19vJ4xcE6WvDkNtd2jyUyiCuhA": {
+     "n": 12,
+     "copy_rate": 0.0
+    },
+    "7D7vjy9BAYxY19U4dGUZ56xbkqvGwDGpD2NQ3hokzNbC": {
+     "n": 19,
+     "copy_rate": 0.10526315789473684
+    },
+    "5YRgrP3mjGzrzirYYN5HAQH19cTYREYwGxW6XRJQUzij": {
+     "n": 64,
+     "copy_rate": 0.140625
+    },
+    "Hn2MNLTuPyjJdvLusDUV8nMBxykYHez2cjMdBajWmiRJ": {
+     "n": 27,
+     "copy_rate": 0.25925925925925924
+    },
+    "99DHCZKtHcDUv2rhmdicE6g5d8rZsDeKcfzFSJXdRogs": {
+     "n": 83,
+     "copy_rate": 0.18072289156626506
+    },
+    "4cTuSjRoxbqdiN1UcfnMtVUQtB6DSRDVtcCZUXLEhZbr": {
+     "n": 240,
+     "copy_rate": 0.041666666666666664
+    },
+    "3crj9TB2QitxSKBCTz9wSFR4wvEcK3RqEdhHtSxEfhgS": {
+     "n": 64,
+     "copy_rate": 0.046875
+    },
+    "mwamTohZTS8VVDXhJBwEFzmWbbaax5sSYY8e8Vxu6HG": {
+     "n": 182,
+     "copy_rate": 0.005494505494505495
+    },
+    "GNHDPRjzuq16gyxTiwd4GLCKC8WTiPfJCsR8JBnvjJJX": {
+     "n": 15,
+     "copy_rate": 0.06666666666666667
+    },
+    "3h65MmPZksoKKyEpEjnWU2Yk2iYT5oZDNitGy5cTaxoE": {
+     "n": 40,
+     "copy_rate": 0.175
+    },
+    "8KgFw5PSLLytCKJu6eExWvA5YkJhybonydts8RtELhD6": {
+     "n": 28,
+     "copy_rate": 0.14285714285714285
+    },
+    "G41Np2aM5W89h7ygwfu4nhhXjdLsyAmedm4mtwdxTsr5": {
+     "n": 56,
+     "copy_rate": 0.16071428571428573
+    },
+    "9999huSCf6QpepPHQVFLZ9smhsbwkV4XWPLboiy9qqRj": {
+     "n": 2244,
+     "copy_rate": 0.004901960784313725
+    },
+    "GZ1yiJKTq8Mc6RiY2WQrzph8wJcizSLGgyhr4RSgnuUo": {
+     "n": 34,
+     "copy_rate": 0.20588235294117646
+    },
+    "2hN82SXLUffhG3vxpezRmae1sGrCBMqHHBDxjmjpagqk": {
+     "n": 28,
+     "copy_rate": 0.07142857142857142
+    },
+    "sAdNbe1cKNMDqDsa4npB3TfL62T14uAo2MsUQfLvzLT": {
+     "n": 28,
+     "copy_rate": 0.35714285714285715
+    },
+    "D1qxDozP9EZaZvqwNVyB8pHDTTrSRcTEs1JXkLhpfDAC": {
+     "n": 3,
+     "copy_rate": 0.0
+    },
+    "76rdHqaie4ooQ8ErhAgDyeifgVYauG2tBG2ofroNj6SG": {
+     "n": 101,
+     "copy_rate": 0.07920792079207921
+    },
+    "NULLioEUhd89Jo5Acm9sX88bwjNjrsAVy6KWkXD7qZh": {
+     "n": 252,
+     "copy_rate": 0.05555555555555555
+    },
+    "4poFYqCYzxuGE3h5UPvCTMajXXNFonLx4fX9xmSjmWkC": {
+     "n": 3,
+     "copy_rate": 0.6666666666666666
+    },
+    "DA2rThvR3gFSx3F4WZoNAnsHQCU6Zb7U44GSGkXPux8c": {
+     "n": 51,
+     "copy_rate": 0.058823529411764705
+    },
+    "JDFDma1TMb1tWNFY1pruwCsHBybMdzwxveythZB2dcaG": {
+     "n": 1,
+     "copy_rate": 1.0
+    },
+    "33rpvvSdwo93eAxqmDzPWuh6mkB77mdoxJj8h9U4JxwX": {
+     "n": 3,
+     "copy_rate": 0.6666666666666666
+    },
+    "GSa38wneWfyAVsnJo1hZzAeebcqXHMDTTcMGNjKr12dD": {
+     "n": 30,
+     "copy_rate": 0.3
+    },
+    "4KbAFxcePqSbLRZWizvo4Ce4KKTANBjmt7h22tYxxuht": {
+     "n": 130,
+     "copy_rate": 0.06923076923076923
+    },
+    "Bi4rd5FH5bYEN8scZ7wevxNZyNmKHdaBcvewdPFxYdLt": {
+     "n": 88,
+     "copy_rate": 0.045454545454545456
+    },
+    "H4dxJQN6DRqCPva9yaX2Nt3mAkvgo7pyQZr93fLke1U5": {
+     "n": 8,
+     "copy_rate": 0.5
+    },
+    "8pisMPgQvkTc1x6jYtqCubVpASKGHAovN87m7XLtbbd5": {
+     "n": 695,
+     "copy_rate": 0.012949640287769784
+    },
+    "Be31LTByeatmLtAGbm1ZGaXnceynQgVvir3ZXd6kgiWn": {
+     "n": 796,
+     "copy_rate": 0.017587939698492462
+    },
+    "3jdpnZekcUM9qbSUQdRJJTPYH5pktLXFAox68aMZPrsX": {
+     "n": 77,
+     "copy_rate": 0.025974025974025976
+    },
+    "BeEN5iWBiEfJsNthuQnQKkKVWg9YkygcQHebNGoVUzik": {
+     "n": 25,
+     "copy_rate": 0.44
+    },
+    "9s6jeGZWxA6B5BnywXSd7DFujjoLSBXoi6zeVSrurCiq": {
+     "n": 10,
+     "copy_rate": 0.2
+    },
+    "GrCixK6bKooXwyFpP2V4p9QLrVsr9PAq2KYhASTZyVdt": {
+     "n": 74,
+     "copy_rate": 0.02702702702702703
+    },
+    "BZxtqKj99iYqDZFPxiXtEsCq9ffWPLkFuTkbW4LW23EF": {
+     "n": 59,
+     "copy_rate": 0.13559322033898305
+    },
+    "688ipxiEfHC8k1xFXhwuF1hxX4yZidyNP93HZ6DGg2MV": {
+     "n": 90,
+     "copy_rate": 0.1111111111111111
+    },
+    "BsvjGudtAhqR5YyiZ129KwQK2tugm6u78XvgULAJpTic": {
+     "n": 28,
+     "copy_rate": 0.39285714285714285
+    },
+    "Eex389GheEPsL2w3YmHgArZ2LKNwenrYyF6TJ9mh3kj2": {
+     "n": 95,
+     "copy_rate": 0.031578947368421054
+    },
+    "89HbgWduLwoxcofWpmn1EiF9wEdpgkNDEyPjzZ72mkDi": {
+     "n": 31,
+     "copy_rate": 0.16129032258064516
+    },
+    "2x99CJJEGhCkQCsfBdAy5ig2Zx7E5PyjCEzJF4aHnGMY": {
+     "n": 22,
+     "copy_rate": 0.18181818181818182
+    },
+    "2ZZXARi7DbxYR82vynqSp3GFQy3RqCXr2adcYakXTQbt": {
+     "n": 103,
+     "copy_rate": 0.04854368932038835
+    },
+    "8rvAsDKeAcEjEkiZMug9k8v1y8mW6gQQiMobd89Uy7qR": {
+     "n": 9,
+     "copy_rate": 0.6666666666666666
+    },
+    "BU99XYHSueULuTN3V3GuTfmXXWgNCrQXWwNsw9Ku1MPk": {
+     "n": 58,
+     "copy_rate": 0.15517241379310345
+    },
+    "Eitce6mvy4ydsexjk4oXdS6QDFP3sy3C3Q661dw1Bo37": {
+     "n": 2,
+     "copy_rate": 1.0
+    },
+    "831yhv67QpKqLBJjbmw2xoDUeeFHGUx8RnuRj9imeoEs": {
+     "n": 17,
+     "copy_rate": 0.0
+    },
+    "72LKgbeyzmZRM3xBgKHBSrPcgdb49LZq71rRzqgcEA5H": {
+     "n": 17,
+     "copy_rate": 0.23529411764705882
+    },
+    "iNivqt2BCoTbx7hHimJ1DNtubxaGyn4HMQrurzHrc54": {
+     "n": 13,
+     "copy_rate": 0.07692307692307693
+    },
+    "6yVb4pxNwDfr6rovwNnBg3SyKSvDcHGD4WdFPN1JJBqm": {
+     "n": 35,
+     "copy_rate": 0.02857142857142857
+    },
+    "CGAZ8ysbcmc6a14uYRqDJfnQvjRF4fVSZBYiTsZgRwcH": {
+     "n": 56,
+     "copy_rate": 0.3392857142857143
+    },
+    "ApRnQN2HkbCn7W2WWiT2FEKvuKJp9LugRyAE1a9Hdz1": {
+     "n": 9,
+     "copy_rate": 0.1111111111111111
+    },
+    "AuPp4YTMTyqxYXQnHc5KUc6pUuCSsHQpBJhgnD45yqrf": {
+     "n": 17,
+     "copy_rate": 0.35294117647058826
+    },
+    "VJSDW6S74YXR4rRR9P4xwhMvLZJQMhrUb8XMFirUsy1": {
+     "n": 35,
+     "copy_rate": 0.17142857142857143
+    },
+    "yMUb7aPTWX4jSkWqzPEaHXL1Bh5k8VwUkJKwwPT8JBC": {
+     "n": 20,
+     "copy_rate": 0.15
+    },
+    "GYk1dgkvGn3DxR5GhuuG2mnRmoaCNUtC3FASzeysUkT1": {
+     "n": 30,
+     "copy_rate": 0.06666666666666667
+    },
+    "CEUuEUQTmyP4C132H3jNyuV5S2jJa4LWVaHzUvPSiBSg": {
+     "n": 7,
+     "copy_rate": 0.42857142857142855
+    },
+    "7BsVR8tuCzQzwctHbaDurMzXn8CitCSfm9yCQiuHEuFm": {
+     "n": 10,
+     "copy_rate": 0.2
+    },
+    "71PCu3E4JP5RDBoY6wJteqzxkKNXLyE1byg5BTAL9UtQ": {
+     "n": 38,
+     "copy_rate": 0.21052631578947367
+    },
+    "2psU7nzezVZuRjJKo7fAac14jL27MraN5V2Mkhzjw63m": {
+     "n": 3,
+     "copy_rate": 0.0
+    },
+    "69xWoewjXMGFcmHdLE75dc7oujePHrGpmLGFmiwneYTR": {
+     "n": 26,
+     "copy_rate": 0.11538461538461539
+    },
+    "8HFagtU2YAGxhWRPuFQ9Jrj5K387vQpUUTB7goHpump": {
+     "n": 75,
+     "copy_rate": 0.08
+    },
+    "5yQK7ctnXhKnmc7SATBVwoMvMbrX1gBvbVQoB4Qc3wsw": {
+     "n": 31,
+     "copy_rate": 0.16129032258064516
+    },
+    "99M5xFGDXxJNiWBjNcLR53ReHJbKBKMtY54BkM8dLN9T": {
+     "n": 79,
+     "copy_rate": 0.0379746835443038
+    },
+    "7VWkskaSfVbyhgiCPW8LeMq5cKvsjq2w8zspc9R2x8mW": {
+     "n": 17,
+     "copy_rate": 0.35294117647058826
+    },
+    "Gi5DyNkCLVQkcjykXVWUheM1EzCg8XjUPdcf7E8Gj2eh": {
+     "n": 40,
+     "copy_rate": 0.175
+    },
+    "EMs5ADozSJSbndHGRaCCATCGFuwGycHbVkXuoJwemoae": {
+     "n": 14,
+     "copy_rate": 0.14285714285714285
+    },
+    "J1XAE4onKYG1kTghgaytnyFgR3otQs1xEnJRRWM3djSQ": {
+     "n": 17,
+     "copy_rate": 0.23529411764705882
+    },
+    "46mzT8wXydUMe8J9RrKwovddW1QL5ayPQSr1RZyKdVbf": {
+     "n": 131,
+     "copy_rate": 0.06870229007633588
+    },
+    "4UwK5AE6Djdf3MfwtPGE8pFYD47MhU9fiStDVmSHJVMB": {
+     "n": 26,
+     "copy_rate": 0.46153846153846156
+    },
+    "2CQgjcdNEo7WtbQLpJTAVcC3Ga61pNvRDTgP5grzctFG": {
+     "n": 1696,
+     "copy_rate": 0.7134433962264151
+    },
+    "7UBjMaYsE3tKcanfgGrtso6aHAMhVNSVHkkX5j3t7f5y": {
+     "n": 1,
+     "copy_rate": 1.0
+    },
+    "CgaA9a1JwAXJyfHuvZ7VW8YfTVRkdiT5mjBBSKcg7Rz5": {
+     "n": 27,
+     "copy_rate": 0.4074074074074074
+    },
+    "CaR6eeSYZVfXg7BQyAKXQUPNhi4cChZs6b48cHeTeQdD": {
+     "n": 51,
+     "copy_rate": 0.11764705882352941
+    },
+    "BwPFmWgirMuf7RDyxxBg8eBHwFuqSTupSdtgG3DRNpDd": {
+     "n": 21,
+     "copy_rate": 0.047619047619047616
+    },
+    "2Xjizmu5FwVX36JyVGcWMDaNoQN1VWU25tz1TFk24nd7": {
+     "n": 41,
+     "copy_rate": 0.17073170731707318
+    },
+    "HaRdZawDfn715cGxrGVujdMz7Q7xgBuF13GNRYG6vBBR": {
+     "n": 67,
+     "copy_rate": 0.13432835820895522
+    },
+    "3ZR87cLV2PiJHs4LcyRVzpKqurAd9CXbEdH4W5RSq7X1": {
+     "n": 146,
+     "copy_rate": 0.14383561643835616
+    },
+    "A2XqEiR18CMSk5CQwt6gsKwCnw1Xduyn4BDLnRmWZ18s": {
+     "n": 25,
+     "copy_rate": 0.44
+    },
+    "9gnJFS3LDgG2Hu9rqt5nA6zwadDNGSiwWBjrqjAhna2X": {
+     "n": 29,
+     "copy_rate": 0.13793103448275862
+    },
+    "111134RmVrGpCE3LnLyjcXp8Zc1MXnDjouB48uqUuv": {
+     "n": 19,
+     "copy_rate": 0.15789473684210525
+    },
+    "KStmjwDWsxaSHtFDAoPM2HzwbQMRTtxjSZuEop1z8ai": {
+     "n": 941,
+     "copy_rate": 0.010626992561105207
+    },
+    "CCCCQCrL6zVjnDeucDzcxJgxAs5ahNmrhw1CDexPhqrd": {
+     "n": 1156,
+     "copy_rate": 0.009515570934256055
+    },
+    "suqh5sHtr8HyJ7q8scBimULPkPpA557prMG47xCHQfK": {
+     "n": 89,
+     "copy_rate": 0.06741573033707865
+    },
+    "ASnHDVyjficvu4puf2wtXY9NELDJ64hA9kQLnGniFqvo": {
+     "n": 48,
+     "copy_rate": 0.041666666666666664
+    },
+    "8BAXvpH6omY6CNRPkTmsRH72jQKBsXGN6kuXy1FpGAgh": {
+     "n": 19,
+     "copy_rate": 0.21052631578947367
+    },
+    "2X4H5Y9C4Fy6Pf3wpq8Q4gMvLcWvfrrwDv2bdR8AAwQv": {
+     "n": 3,
+     "copy_rate": 0.0
+    },
+    "HodLXSGKApwv2ZYi1BTwo5DAwwxWV4zhMGa4Wz17URvd": {
+     "n": 26,
+     "copy_rate": 0.2692307692307692
+    },
+    "TWiNYzgnpqKYePVgLxZ3W6epLg7FbC4KmGZZ1S93oms": {
+     "n": 25,
+     "copy_rate": 0.24
+    },
+    "DkSdAVPmpe3doUeuZP8GCuhiZmmzHmrujN8kP68pCwk9": {
+     "n": 9,
+     "copy_rate": 0.2222222222222222
+    },
+    "DEdEW3SMPU2dCfXEcgj2YppmX9H3bnMDJaU4ctn2BQDQ": {
+     "n": 10,
+     "copy_rate": 0.2
+    },
+    "7JVQMwRj82STgsG57spj6vpE6XY3RqG8B64PczVc7jJr": {
+     "n": 212,
+     "copy_rate": 0.0660377358490566
+    },
+    "DiCKcr9k9fzQVg36api6XGwm12esGS4vVW1qLszGcnoc": {
+     "n": 27,
+     "copy_rate": 0.25925925925925924
+    }
+   }
+  }
+ },
+ "B3": {
+  "ladder": {
+   "3.0": 568,
+   "1.8": 495,
+   "1.2": 269,
+   "2.0": 146,
+   "5.0": 98,
+   "4.0": 87,
+   "3.5": 86,
+   "2.5": 79,
+   "4.2": 51,
+   "4.5": 48,
+   "1.7": 39,
+   "1.5": 38,
+   "6.0": 31,
+   "7.0": 14,
+   "10.0": 13,
+   "3.2": 12,
+   "8.0": 10,
+   "0.0": 8,
+   "25.0": 6,
+   "20.0": 5
+  },
+  "eta2": {
+   "signal_id": {
+    "derive": {
+     "eta2": 0.5156253914371643,
+     "groups": 255,
+     "n": 844
+    },
+    "confirm": {
+     "eta2": 0.8608860754296224,
+     "groups": 327,
+     "n": 1293
+    }
+   },
+   "lane": {
+    "derive": {
+     "eta2": 0.09826816131948554,
+     "groups": 3,
+     "n": 844
+    },
+    "confirm": {
+     "eta2": 0.19723734576420987,
+     "groups": 3,
+     "n": 1293
+    }
+   },
+   "coin_age_band": {
+    "derive": {
+     "eta2": 0.06939054399809316,
+     "groups": 7,
+     "n": 844
+    },
+    "confirm": {
+     "eta2": 0.08855370038694446,
+     "groups": 8,
+     "n": 1293
+    }
+   },
+   "curve_sol_band": {
+    "derive": {
+     "eta2": 0.057124480470417446,
+     "groups": 5,
+     "n": 844
+    },
+    "confirm": {
+     "eta2": 0.08983605572494925,
+     "groups": 5,
+     "n": 1293
+    }
+   },
+   "hour_band_utc": {
+    "derive": {
+     "eta2": 0.01150068350021942,
+     "groups": 4,
+     "n": 844
+    },
+    "confirm": {
+     "eta2": 0.0041494070522006396,
+     "groups": 4,
+     "n": 1293
+    }
+   },
+   "tracked_wallet_size_band": {
+    "derive": {
+     "eta2": 0.23372524374966197,
+     "groups": 6,
+     "n": 844
+    },
+    "confirm": {
+     "eta2": 0.504384431254341,
+     "groups": 6,
+     "n": 1293
+    }
+   }
+  },
+  "modal_size_per_signal_ge10": {
+   "656": {
+    "n": 17,
+    "modal_size": 3.0,
+    "modal_share": 0.5294117647058824
+   },
+   "6016": {
+    "n": 18,
+    "modal_size": 3.0,
+    "modal_share": 0.5555555555555556
+   },
+   "14196": {
+    "n": 108,
+    "modal_size": 1.8,
+    "modal_share": 0.5648148148148148
+   },
+   "6363": {
+    "n": 17,
+    "modal_size": 1.7,
+    "modal_share": 0.47058823529411764
+   },
+   "12254": {
+    "n": 13,
+    "modal_size": 3.0,
+    "modal_share": 1.0
+   },
+   "8268": {
+    "n": 26,
+    "modal_size": 4.0,
+    "modal_share": 0.8846153846153846
+   },
+   "3959": {
+    "n": 14,
+    "modal_size": 1.2,
+    "modal_share": 0.7857142857142857
+   },
+   "4371": {
+    "n": 13,
+    "modal_size": 3.0,
+    "modal_share": 1.0
+   },
+   "12518": {
+    "n": 41,
+    "modal_size": 3.0,
+    "modal_share": 0.5121951219512195
+   },
+   "14212": {
+    "n": 16,
+    "modal_size": 1.8,
+    "modal_share": 0.625
+   },
+   "12478": {
+    "n": 12,
+    "modal_size": 6.0,
+    "modal_share": 0.4166666666666667
+   },
+   "191": {
+    "n": 38,
+    "modal_size": 4.0,
+    "modal_share": 1.0
+   },
+   "4558": {
+    "n": 11,
+    "modal_size": 4.5,
+    "modal_share": 1.0
+   },
+   "3958": {
+    "n": 24,
+    "modal_size": 3.0,
+    "modal_share": 1.0
+   },
+   "12561": {
+    "n": 18,
+    "modal_size": 2.0,
+    "modal_share": 0.8888888888888888
+   },
+   "5765": {
+    "n": 37,
+    "modal_size": 1.8,
+    "modal_share": 0.5405405405405406
+   },
+   "14109": {
+    "n": 34,
+    "modal_size": 1.8,
+    "modal_share": 0.9411764705882353
+   },
+   "14032": {
+    "n": 11,
+    "modal_size": 1.8,
+    "modal_share": 0.5454545454545454
+   },
+   "1332": {
+    "n": 51,
+    "modal_size": 5.0,
+    "modal_share": 1.0
+   },
+   "12028": {
+    "n": 28,
+    "modal_size": 1.8,
+    "modal_share": 0.35714285714285715
+   },
+   "13318": {
+    "n": 18,
+    "modal_size": 1.2,
+    "modal_share": 0.5
+   },
+   "12279": {
+    "n": 14,
+    "modal_size": 3.0,
+    "modal_share": 1.0
+   },
+   "111": {
+    "n": 32,
+    "modal_size": 1.8,
+    "modal_share": 0.96875
+   },
+   "12021": {
+    "n": 11,
+    "modal_size": 5.0,
+    "modal_share": 0.6363636363636364
+   },
+   "3910": {
+    "n": 21,
+    "modal_size": 1.5,
+    "modal_share": 1.0
+   },
+   "2943": {
+    "n": 25,
+    "modal_size": 2.0,
+    "modal_share": 1.0
+   },
+   "2241": {
+    "n": 49,
+    "modal_size": 2.5,
+    "modal_share": 1.0
+   },
+   "2526": {
+    "n": 16,
+    "modal_size": 3.0,
+    "modal_share": 1.0
+   },
+   "1235": {
+    "n": 10,
+    "modal_size": 1.8,
+    "modal_share": 0.9
+   },
+   "8469": {
+    "n": 16,
+    "modal_size": 1.8,
+    "modal_share": 1.0
+   },
+   "11387": {
+    "n": 24,
+    "modal_size": 3.0,
+    "modal_share": 0.9583333333333334
+   },
+   "7081": {
+    "n": 22,
+    "modal_size": 4.5,
+    "modal_share": 0.9545454545454546
+   },
+   "14169": {
+    "n": 20,
+    "modal_size": 1.2,
+    "modal_share": 0.4
+   },
+   "5294": {
+    "n": 37,
+    "modal_size": 3.5,
+    "modal_share": 1.0
+   },
+   "7444": {
+    "n": 12,
+    "modal_size": 3.0,
+    "modal_share": 0.5
+   },
+   "12514": {
+    "n": 20,
+    "modal_size": 3.0,
+    "modal_share": 1.0
+   },
+   "1197": {
+    "n": 20,
+    "modal_size": 1.8,
+    "modal_share": 0.8
+   },
+   "12237": {
+    "n": 16,
+    "modal_size": 1.8,
+    "modal_share": 0.8125
+   },
+   "1075": {
+    "n": 10,
+    "modal_size": 3.0,
+    "modal_share": 0.8
+   },
+   "5278": {
+    "n": 13,
+    "modal_size": 2.0,
+    "modal_share": 1.0
+   },
+   "1613": {
+    "n": 18,
+    "modal_size": 1.8,
+    "modal_share": 0.5555555555555556
+   },
+   "8001": {
+    "n": 20,
+    "modal_size": 2.0,
+    "modal_share": 1.0
+   },
+   "11854": {
+    "n": 28,
+    "modal_size": 3.0,
+    "modal_share": 0.6428571428571429
+   },
+   "10374": {
+    "n": 22,
+    "modal_size": 3.5,
+    "modal_share": 1.0
+   },
+   "12466": {
+    "n": 16,
+    "modal_size": 5.0,
+    "modal_share": 0.6875
+   },
+   "5408": {
+    "n": 17,
+    "modal_size": 1.8,
+    "modal_share": 0.5882352941176471
+   },
+   "3437": {
+    "n": 15,
+    "modal_size": 3.0,
+    "modal_share": 1.0
+   },
+   "3171": {
+    "n": 14,
+    "modal_size": 1.8,
+    "modal_share": 0.5714285714285714
+   },
+   "10990": {
+    "n": 16,
+    "modal_size": 4.5,
+    "modal_share": 1.0
+   },
+   "10741": {
+    "n": 11,
+    "modal_size": 3.0,
+    "modal_share": 0.7272727272727273
+   },
+   "3142": {
+    "n": 10,
+    "modal_size": 10.0,
+    "modal_share": 0.6
+   },
+   "4246": {
+    "n": 10,
+    "modal_size": 3.2,
+    "modal_share": 1.0
+   },
+   "14220": {
+    "n": 10,
+    "modal_size": 1.2,
+    "modal_share": 1.0
+   },
+   "4479": {
+    "n": 15,
+    "modal_size": 3.0,
+    "modal_share": 1.0
+   },
+   "2383": {
+    "n": 11,
+    "modal_size": 3.5,
+    "modal_share": 1.0
+   },
+   "7431": {
+    "n": 11,
+    "modal_size": 1.2,
+    "modal_share": 0.45454545454545453
+   },
+   "11157": {
+    "n": 17,
+    "modal_size": 3.0,
+    "modal_share": 1.0
+   },
+   "3236": {
+    "n": 12,
+    "modal_size": 2.5,
+    "modal_share": 0.75
+   },
+   "7345": {
+    "n": 15,
+    "modal_size": 4.0,
+    "modal_share": 1.0
+   },
+   "7089": {
+    "n": 13,
+    "modal_size": 3.0,
+    "modal_share": 1.0
+   },
+   "8180": {
+    "n": 17,
+    "modal_size": 3.0,
+    "modal_share": 1.0
+   },
+   "8935": {
+    "n": 11,
+    "modal_size": 1.8,
+    "modal_share": 0.36363636363636365
+   },
+   "7130": {
+    "n": 10,
+    "modal_size": 3.0,
+    "modal_share": 1.0
+   }
+  },
+  "share_of_entries_at_signal_modal_size": 0.8003095975232198,
+  "size_by_lane": {
+   "16": {
+    "3.0": 267,
+    "2.0": 128,
+    "5.0": 98,
+    "4.0": 87,
+    "3.5": 86,
+    "2.5": 79,
+    "4.5": 48,
+    "6.0": 14
+   },
+   "1": {
+    "1.8": 495,
+    "3.0": 301,
+    "1.2": 244,
+    "4.2": 47
+   },
+   "0": {
+    "1.7": 39,
+    "1.5": 35,
+    "1.2": 25,
+    "2.0": 18,
+    "6.0": 17,
+    "7.0": 12,
+    "9.2": 4,
+    "13.5": 2
+   }
+  }
+ }
+}

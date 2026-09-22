@@ -1,0 +1,75 @@
+{
+ "counts": {
+  "_n": 468,
+  "u64@8 == u64@36": 468,
+  "no pump/amm leg": 307,
+  "has pump/amm leg": 161,
+  "u64@8 == first pump-leg input amount": 74,
+  "u64@16 == last event output amount": 1,
+  "u64@24 <= last event output amount": 125,
+  "u64@24 <= u64@16": 161,
+  "single pump/amm leg": 154,
+  "failed": 30
+ },
+ "dlen": {
+  "72": 387,
+  "82": 81
+ },
+ "mismatch_examples": [
+  {
+   "sig": "3fuf1xvumbVugetHoNaNFCZ5WRW2Ezpdfa4sr5Es2NBkTHdPNezdHnsGp5wSStDttAstbTnrkx85vdvmkLajqe4f",
+   "a_in": 250000000,
+   "first_leg": "buy_exact_quote_in_v2",
+   "first_leg_args": {
+    "spendable_quote_in": 159652374,
+    "min_tokens_out": 1
+   },
+   "n_legs": 1,
+   "tail": "80b2e60e00000000829ec5ac30020000c1bbf078880100000100000080b2e60e0000000001000000030000000100000012010000006401000000060100000064010000001e0100000064"
+  },
+  {
+   "sig": "3PVoNbXEhDvuMk852q9GP8kXSomM2pAFo668k8nh7g8FZkj4xxPbjFqdoeDcJwpz7eqYNcZqG66TXtK92mn5oGJ8",
+   "a_in": 9000000,
+   "first_leg": "buy_exact_quote_in_v2",
+   "first_leg_args": {
+    "spendable_quote_in": 2634496230,
+    "min_tokens_out": 1
+   },
+   "n_legs": 1,
+   "tail": "40548900000000001407e4291e00000086d3cba71c000000010000004054890000000000010000000200000001000000060100000064010000001e0100000064"
+  },
+  {
+   "sig": "2er9S8V1zE9s1iBEzzAkwXSYchM8SifDGSfzWAUwDAVaJzoKKbWSggh1PsXssWUKc6Wq1XWB2CgN5C1bpzKzZLpY",
+   "a_in": 12624278,
+   "first_leg": "buy_exact_quote_in",
+   "first_leg_args": {
+    "spendable_quote_in": 208363563,
+    "min_base_amount_out": 1
+   },
+   "n_legs": 1,
+   "tail": "96a1c000000000009d27e0db01000000153fc38e000000000100000096a1c000000000000100000003000000010000000801000000640100000003010000006401000000200100000064"
+  },
+  {
+   "sig": "4dXUM8eqshWc8LDoMHUrPNLKabLwF7vpj2GKabUsE9rDeFPt3xdYrd8cjeK3jVJZriwSxtrXhNi9u47uSvE6n61S",
+   "a_in": 12669747,
+   "first_leg": "buy_exact_quote_in",
+   "first_leg_args": {
+    "spendable_quote_in": 209114796,
+    "min_base_amount_out": 1
+   },
+   "n_legs": 1,
+   "tail": "3353c100000000005c96eee401000000b5c67a9100000000010000003353c100000000000100000003000000010000000801000000640100000003010000006401000000200100000064"
+  },
+  {
+   "sig": "3pSP1LM2nyC2ctpDqjXBamfqNbciQfRpWafwwWDKQMMo8qBQ5Dw2SSCiYFMmFYKmzpuMQgXSbaDCdm9hTBDg5fCe",
+   "a_in": 313805999940,
+   "first_leg": "sell",
+   "first_leg_args": {
+    "base_amount_in": 24455447,
+    "min_quote_amount_out": 0
+   },
+   "n_legs": 1,
+   "tail": "448f4b10490000001414710100000000da5a02010000000001000000448f4b1049000000010000000200000001000000110100000064010000000d0100000064"
+  }
+ ]
+}

@@ -1,0 +1,589 @@
+{
+ "n": 2200,
+ "W_same_tid": {
+  "n_positions_with": 380,
+  "share": 0.17272727272727273,
+  "dslot_hist": {
+   "0": 342,
+   "-1": 37,
+   "2": 1
+  },
+  "dtxi_same_slot": {
+   "n": 342,
+   "min": -889,
+   "p10": -284,
+   "p25": -152,
+   "p50": -66,
+   "p75": -32,
+   "p90": -1,
+   "max": 420
+  },
+  "target_before_wallet_share_same_slot": 0.017543859649122806,
+  "wallet_is_buy_share": 0.9947368421052631,
+  "by_bucket": {
+   "SLOT0": {
+    "n": 1,
+    "dslot_hist": {
+     "0": 1
+    },
+    "dtxi_same_slot": {
+     "n": 1,
+     "min": -114,
+     "p10": -114,
+     "p25": -114,
+     "p50": -114,
+     "p75": -114,
+     "p90": -114,
+     "max": -114
+    }
+   },
+   "CUTIN": {
+    "n": 379,
+    "dslot_hist": {
+     "0": 341,
+     "-1": 37,
+     "2": 1
+    },
+    "dtxi_same_slot": {
+     "n": 341,
+     "min": -889,
+     "p10": -284,
+     "p25": -152,
+     "p50": -66,
+     "p75": -32,
+     "p90": -1,
+     "max": 420
+    }
+   }
+  }
+ },
+ "anyW": {
+  "n_positions_with": 400,
+  "share": 0.18181818181818182,
+  "dslot_hist": {
+   "0": 352,
+   "-1": 47,
+   "1": 1
+  },
+  "dtxi_same_slot": {
+   "n": 352,
+   "min": -889,
+   "p10": -290,
+   "p25": -154,
+   "p50": -66,
+   "p75": -32,
+   "p90": -1,
+   "max": 1050
+  },
+  "target_before_wallet_share_same_slot": 0.022727272727272728,
+  "wallet_is_buy_share": 0.9925,
+  "by_bucket": {
+   "SLOT0": {
+    "n": 13,
+    "dslot_hist": {
+     "0": 13
+    },
+    "dtxi_same_slot": {
+     "n": 13,
+     "min": -491,
+     "p10": -480,
+     "p25": -227,
+     "p50": -71,
+     "p75": -59,
+     "p90": -51,
+     "max": -1
+    }
+   },
+   "CUTIN": {
+    "n": 387,
+    "dslot_hist": {
+     "0": 339,
+     "-1": 47,
+     "1": 1
+    },
+    "dtxi_same_slot": {
+     "n": 339,
+     "min": -889,
+     "p10": -284,
+     "p25": -153,
+     "p50": -66,
+     "p75": -32,
+     "p90": -1,
+     "max": 1050
+    }
+   }
+  }
+ },
+ "creator": {
+  "n_positions_with": 1385,
+  "share": 0.6295454545454545,
+  "dslot_hist": {
+   "0": 1204,
+   "-1": 174,
+   "1": 7
+  },
+  "dtxi_same_slot": {
+   "n": 1204,
+   "min": -1049,
+   "p10": -375,
+   "p25": -193,
+   "p50": -93,
+   "p75": -51,
+   "p90": -28,
+   "max": 1247
+  },
+  "target_before_wallet_share_same_slot": 0.004152823920265781,
+  "wallet_is_buy_share": 0.9776173285198556,
+  "by_bucket": {
+   "SLOT0": {
+    "n": 1192,
+    "dslot_hist": {
+     "0": 1192
+    },
+    "dtxi_same_slot": {
+     "n": 1192,
+     "min": -956,
+     "p10": -375,
+     "p25": -193,
+     "p50": -93,
+     "p75": -51,
+     "p90": -28,
+     "max": -1
+    }
+   },
+   "CUTIN": {
+    "n": 193,
+    "dslot_hist": {
+     "-1": 174,
+     "1": 7,
+     "0": 12
+    },
+    "dtxi_same_slot": {
+     "n": 12,
+     "min": -1049,
+     "p10": -374,
+     "p25": -271,
+     "p50": -64,
+     "p75": 306,
+     "p90": 343,
+     "max": 1247
+    }
+   }
+  }
+ },
+ "largest_buy_window": {
+  "n_positions_with": 2102,
+  "share": 0.9554545454545454,
+  "dslot_hist": {
+   "0": 1908,
+   "-1": 194
+  },
+  "dtxi_same_slot": {
+   "n": 1908,
+   "min": -963,
+   "p10": -291,
+   "p25": -147,
+   "p50": -58,
+   "p75": -4,
+   "p90": 19,
+   "max": 1220
+  },
+  "target_before_wallet_share_same_slot": 0.1949685534591195,
+  "wallet_is_buy_share": 1.0,
+  "by_bucket": {
+   "SLOT0": {
+    "n": 1308,
+    "dslot_hist": {
+     "0": 1308
+    },
+    "dtxi_same_slot": {
+     "n": 1308,
+     "min": -914,
+     "p10": -320,
+     "p25": -158,
+     "p50": -73,
+     "p75": -24,
+     "p90": 5,
+     "max": 868
+    }
+   },
+   "CUTIN": {
+    "n": 794,
+    "dslot_hist": {
+     "0": 600,
+     "-1": 194
+    },
+    "dtxi_same_slot": {
+     "n": 600,
+     "min": -963,
+     "p10": -242,
+     "p25": -107,
+     "p50": -25,
+     "p75": 4,
+     "p90": 72,
+     "max": 1220
+    }
+   }
+  }
+ },
+ "largest_buy_window_before_target_share": 0.8230256898192198,
+ "same_slot_buys_after_target": {
+  "n": {
+   "n": 2200,
+   "min": 0,
+   "p10": 0,
+   "p25": 1,
+   "p50": 2,
+   "p75": 4,
+   "p90": 6,
+   "max": 26
+  },
+  "sol": {
+   "n": 2200,
+   "min": 0.0,
+   "p10": 0.0,
+   "p25": 0.019753085,
+   "p50": 1.088395059,
+   "p75": 3.168503086,
+   "p90": 5.799381619,
+   "max": 59.187275858
+  }
+ },
+ "window_buys_before_target": {
+  "n": {
+   "n": 2200,
+   "min": 0,
+   "p10": 1,
+   "p25": 1,
+   "p50": 3,
+   "p75": 4,
+   "p90": 5,
+   "max": 24
+  },
+  "sol": {
+   "n": 2200,
+   "min": 0.0,
+   "p10": 0.011362063,
+   "p25": 1.97530864,
+   "p50": 4.938271601,
+   "p75": 7.822222218,
+   "p90": 11.0,
+   "max": 66.666666669
+  }
+ },
+ "cutin_signal_coverage": {
+  "n": 872,
+  "with_W_same_tid": 379,
+  "with_anyW": 387,
+  "with_creator_trade": 193,
+  "with_none": 309
+ },
+ "slot0_signal_coverage": {
+  "n": 1328,
+  "with_creator_trade_pm1": 1192,
+  "creator_before_target": 1192,
+  "with_anyW": 13
+ },
+ "cutin_largest_prior_buyer_top": [
+  [
+   "57stAMFvwctAjkBS76RXGoK4QKyS1QoxbGMbzFFe4DyZ",
+   35
+  ],
+  [
+   "VJSDW6S74YXR4rRR9P4xwhMvLZJQMhrUb8XMFirUsy1",
+   24
+  ],
+  [
+   "JDd3hy3gQn2V982mi1zqhNqUw1GfV2UL6g76STojCJPN",
+   20
+  ],
+  [
+   "ACTbvbNm5qTLuofNRPxFPMtHAAtdH1CtzhCZatYHy831",
+   19
+  ],
+  [
+   "3h65MmPZksoKKyEpEjnWU2Yk2iYT5oZDNitGy5cTaxoE",
+   14
+  ],
+  [
+   "6FGsiDL3GAFQ3duWJMakqcjKqC2n69XooYjGU2YpCR5M",
+   12
+  ],
+  [
+   "J9TYAsWWidbrcZybmLSfrLzryANf4CgJBLdvwdGuC8MB",
+   12
+  ],
+  [
+   "5hAgYC8TJCcEZV7LTXAzkTrm7YL29YXyQQJPCNrG84zM",
+   12
+  ],
+  [
+   "GG8hd6XKsDjLpviYEyt3EKaZs8WXmZ86uqVto6zVmsjt",
+   10
+  ],
+  [
+   "Hw5UKBU5k3YudnGwaykj5E8cYUidNMPuEewRRar5Xoc7",
+   9
+  ],
+  [
+   "G4ZWrLSqLp5kk8b2KVDafRH3ymv1FvjkpHKiyDbaRp5M",
+   9
+  ],
+  [
+   "2ksQ77e9e5SS6VA6poanRGWfkU3R4R5wZnptbJHb2nx9",
+   9
+  ],
+  [
+   "8DgVVtnNZQRKu4Cx6xeAMTukUHMTE3f2Cqb1wMzJ9beU",
+   8
+  ],
+  [
+   "a16ZRRPYzkCgED9ECcFd9vdrFzW775Z2DqmAEsSZDGE",
+   8
+  ],
+  [
+   "5L7aqweEkQWzogyyqi1xs2oU2ePseSXQnpnxYrg2aBUD",
+   6
+  ],
+  [
+   "9gnJFS3LDgG2Hu9rqt5nA6zwadDNGSiwWBjrqjAhna2X",
+   6
+  ],
+  [
+   "6gAgy3F1tLxeBWb8UhGEnmXYVRoaz3w1Lzv6APyhfoHk",
+   6
+  ],
+  [
+   "29yFzeBZgxf5zqrAkKXwgZtQehRf4pL8WbV2nRJikbw8",
+   5
+  ],
+  [
+   "CwUHN4zTn5wiEYoZjsP4FrDvAT9heDWewCTQjhgwhJqS",
+   5
+  ],
+  [
+   "4vw54BmAogeRV3vPKWyFet5yf8DTLcREzdSzx4rw9Ud9",
+   5
+  ],
+  [
+   "JEBy7VuMsCqZDdprhmUNjB1MHTmt5dUFDeMXytbhTLdR",
+   5
+  ],
+  [
+   "TWiNYzgnpqKYePVgLxZ3W6epLg7FbC4KmGZZ1S93oms",
+   5
+  ],
+  [
+   "3VwmH9qYgqSSunvX1qQ3YNVMGsm4wnB6UYveH15hXK1Q",
+   5
+  ],
+  [
+   "6qudAN2kV8mtCcYJxb5QQ6Vr15itdHHdeVbYm99NKMhy",
+   5
+  ],
+  [
+   "ardinRsN1mNYVeoJWTBsWeYeXvuR9UUDGMsCDKpb6AT",
+   5
+  ],
+  [
+   "Bjx4Re3qCsK9bRAa6tuEHuKWnBvckvZE6JbQmcwaS6Em",
+   5
+  ],
+  [
+   "8X5pJ2J34ShQDZ1MYMEuKg7UpqFgbsymENB2sbxQMDsE",
+   4
+  ],
+  [
+   "CxgPWvH2GoEDENELne2XKAR2z2Fr4shG2uaeyqZceGve",
+   4
+  ],
+  [
+   "3jdpnZekcUM9qbSUQdRJJTPYH5pktLXFAox68aMZPrsX",
+   4
+  ],
+  [
+   "niggerd597QYedtvjQDVHZTCCGyJrwHNm2i49dkm5zS",
+   4
+  ]
+ ],
+ "cutin_largest_prior_buyer_concentration": {
+  "distinct": 261,
+  "top10_share": 0.2746710526315789,
+  "top50_share": 0.569078947368421
+ },
+ "rows_sample": [
+  {
+   "mint": "hJNt2EVcpxCAf5TjwKxiLZJ2XGAN9nz4LaWzdyNpump",
+   "tid": 8005,
+   "slot0": true,
+   "route": "CUSTOM",
+   "opcode": 14,
+   "entry_slot": 443282098,
+   "entry_txi": 1035,
+   "creator": {
+    "wallet": "JDQKDrc1TQgBRvdFh56tkta5sYcDj1SoP52Eiu64rSrT",
+    "dslot": 0,
+    "dtxi": -70,
+    "is_buy": true,
+    "sol": 5000000000
+   },
+   "largest_buy_window": {
+    "wallet": "JDQKDrc1TQgBRvdFh56tkta5sYcDj1SoP52Eiu64rSrT",
+    "dslot": 0,
+    "dtxi": -70,
+    "sol": 5000000000,
+    "before_target": true
+   },
+   "same_slot_buys_after_target": {
+    "n": 3,
+    "sol": 1434272393,
+    "unique": 3
+   },
+   "window_buys_before_target": {
+    "n": 4,
+    "sol": 11000000000,
+    "unique": 4
+   }
+  },
+  {
+   "mint": "JD5FEX7RgfssWhQ7c53hx7o9iVmyB6TvRKFK5uWWpump",
+   "tid": 1332,
+   "slot0": false,
+   "route": "DIRECT",
+   "opcode": null,
+   "entry_slot": 443282336,
+   "entry_txi": 1354,
+   "W_same_tid": {
+    "wallet": "4vw54BmAogeRV3vPKWyFet5yf8DTLcREzdSzx4rw9Ud9",
+    "dslot": 0,
+    "dtxi": -55,
+    "is_buy": true,
+    "sol": 1544888888,
+    "n_trades_pm3": 1
+   },
+   "anyW": {
+    "wallet": "4vw54BmAogeRV3vPKWyFet5yf8DTLcREzdSzx4rw9Ud9",
+    "dslot": 0,
+    "dtxi": -55,
+    "is_buy": true,
+    "sol": 1544888888
+   },
+   "largest_buy_window": {
+    "wallet": "niggerd597QYedtvjQDVHZTCCGyJrwHNm2i49dkm5zS",
+    "dslot": 0,
+    "dtxi": 174,
+    "sol": 3950617283,
+    "before_target": false
+   },
+   "same_slot_buys_after_target": {
+    "n": 9,
+    "sol": 9074781222,
+    "unique": 9
+   },
+   "window_buys_before_target": {
+    "n": 5,
+    "sol": 4657425905,
+    "unique": 5
+   }
+  },
+  {
+   "mint": "ARzswcR4AQiwvGVmUzS9d3p2oD7b7U9SL2wZ2ytQpump",
+   "tid": 9365,
+   "slot0": true,
+   "route": "CUSTOM",
+   "opcode": 14,
+   "entry_slot": 443282448,
+   "entry_txi": 504,
+   "creator": {
+    "wallet": "5uPpZMo6W9odwUCJxeLwR8RgDCG1SHcwj6522NvfHZf6",
+    "dslot": 0,
+    "dtxi": -84,
+    "is_buy": true,
+    "sol": 1078178176
+   },
+   "largest_buy_window": {
+    "wallet": "G3gwZJLak2r9RX7p5fi8afEDpzrhjMoh2RtTJe9FPKRB",
+    "dslot": 0,
+    "dtxi": -83,
+    "sol": 1348858759,
+    "before_target": true
+   },
+   "same_slot_buys_after_target": {
+    "n": 0,
+    "sol": 0,
+    "unique": 0
+   },
+   "window_buys_before_target": {
+    "n": 4,
+    "sol": 4833892437,
+    "unique": 4
+   }
+  },
+  {
+   "mint": "F4ZN8VTUkzFpEwxGt5z3cTt6jfoXSuCLoCNtAMyNpump",
+   "tid": 3332,
+   "slot0": true,
+   "route": "DIRECT",
+   "opcode": null,
+   "entry_slot": 443282733,
+   "entry_txi": 381,
+   "creator": {
+    "wallet": "8y83ZUQH8gsbYa9qEyYF6Wdqw3so7L9ThsWREuCVXWTr",
+    "dslot": 0,
+    "dtxi": -314,
+    "is_buy": true,
+    "sol": 4600000000
+   },
+   "largest_buy_window": {
+    "wallet": "8y83ZUQH8gsbYa9qEyYF6Wdqw3so7L9ThsWREuCVXWTr",
+    "dslot": 0,
+    "dtxi": -314,
+    "sol": 4600000000,
+    "before_target": true
+   },
+   "same_slot_buys_after_target": {
+    "n": 5,
+    "sol": 1233175981,
+    "unique": 5
+   },
+   "window_buys_before_target": {
+    "n": 4,
+    "sol": 9440000000,
+    "unique": 4
+   }
+  },
+  {
+   "mint": "GfYX7XWmhcsF1PdoL6LZq5JuBmueK7bW4nwxtisDFGW8",
+   "tid": 13875,
+   "slot0": true,
+   "route": "DIRECT",
+   "opcode": null,
+   "entry_slot": 443282872,
+   "entry_txi": 893,
+   "creator": {
+    "wallet": "BzKANWcdCwpse68m1PbZGDZcSEWoMT1MR5ViTuhxmXXc",
+    "dslot": 0,
+    "dtxi": -501,
+    "is_buy": true,
+    "sol": 862895495
+   },
+   "largest_buy_window": {
+    "wallet": "BRTAJVrRwh5oPorL8eAWVZGEXhFPcV8umWL59uaiTZDt",
+    "dslot": 0,
+    "dtxi": -6,
+    "sol": 13827160493,
+    "before_target": true
+   },
+   "same_slot_buys_after_target": {
+    "n": 1,
+    "sol": 1876543209,
+    "unique": 1
+   },
+   "window_buys_before_target": {
+    "n": 2,
+    "sol": 14690055988,
+    "unique": 2
+   }
+  }
+ ]
+}

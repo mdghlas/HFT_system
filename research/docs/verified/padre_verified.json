@@ -1,0 +1,181 @@
+{
+  "terminal": "padre",
+  "router_program": "term9YPb9mzAsABaqN71A4xdbxHmpBNZavpBiQKZzN3",
+  "router_program_name": "terminal-proxy (Anchor; from on-chain error paths programs/terminal-proxy/src/instructions/*.rs)",
+  "verified_on": "2026-09-05",
+  "method": "Raw getTransaction (json, v0) over 1,580 consecutive signatures touching the Padre program (slots 444526260-444529558) -> 607 successful txs decoded. Padre instruction names recovered from depth-1 'Program log: Instruction: X' lines. Top-level bytes correlated against inner Pump/PumpAMM CPI args (IDL-driven Borsh decode), anchor self-CPI events (TradeEvent/BuyEvent/SellEvent), token and SOL balance deltas. Failure census over 1,000 signatures. Targeted hunt on USDC-quoted curve HDXnPsGEoGRbRZKNWJv5yBsHtMLTsRct2CtsH2u8pump (bonding curve 9CdD5Pi9qgGXrJBLXVhTATpBaKeBjUzGhK5LDkFvevBf).",
+  "sample_counts": {
+    "signatures_scanned": 1580,
+    "successful_txs_decoded": 607,
+    "txs_with_exactly_one_trade_ix": "all trade-carrying txs (never 2 trade ixs in one tx)",
+    "V2BuyExactInPumpFun__pump.buy_exact_quote_in_v2": 207,
+    "V2SellExactInPumpFun__pump.sell_v2": 183,
+    "V2BuyExactInPumpFunWsol__pump.buy_exact_quote_in_v2": 3,
+    "V2SellExactInPumpFunWsol__pump.sell_v2": 4,
+    "V2SellExactOutPumpFun__pump.sell_v2": 4,
+    "SellExactOutPumpSwapV3__amm.sell": 1,
+    "AMM_top_level.buy_exact_quote_in": 75,
+    "AMM_top_level.sell": 59,
+    "non_pump_venue_txs (Raydium CLMM/v4, Meteora DBC)": 54,
+    "pump_bonding_curve_top_level_direct": 0,
+    "usdc_quoted_pump_trades": 0,
+    "usdc_settled_txs (USDC<->WSOL via Raydium v4 inside RouteOpen/RouteClose)": 14
+  },
+  "failure_census_1000_signatures": {
+    "failed": 623, "success": 377, "fail_rate": "62.3%",
+    "NonceAlreadyExists (Padre 6000 @ ValidateNonce) = duplicate multicast copies": 536,
+    "SystemProgram insufficient lamports for fee/tip transfer (Custom 1)": 55,
+    "pump NotEnoughTokensToSell (6023) - sell amount > wallet balance, pump v2 does NOT clamp": 14,
+    "pump TooLittleSolReceived (6003) - slippage": 8,
+    "Initialize on existing nonce account (Custom 0)": 6,
+    "AccountNotInitialized (3012)": 2,
+    "other": 2,
+    "unique_trade_intents": "~464 (377 landed + ~87 non-duplicate failures) -> ~19% of unique Padre intents fail at execution",
+    "duplicate_copies": "identical trade ix bytes, identical SYS transfers; differ only in ComputeBudget price and RouteOpen relay tag string (pdr-xxx). Verified on signer 6b5u2qku nonce a4c2 (4YS4damAdrEAWiRsJNZg9Uf63BjdfrdbFpXX45mfNx8U2EaZUUWtZRvvSTTuvCrqpTCkkrBof4M5UK5kHz9nHyt9 failed / 62DvxPANYmYSwLzaatZWTNdhCKqpwNVaT8te5WR28f93rDkKUesWSAtKbvAWxdEHVdAXL6mewUDs5RMyHM95cr7K landed) and signer 9E9xEwxx nonce 8846 (3 copies, 1 landed)."
+  },
+  "padre_instructions": {
+    "ValidateNonce": {
+      "disc": "de44ee3bb9b63f88", "len": 10, "count": "607/607 txs",
+      "layout": "disc[0..8] | u16 LE nonce[8..10] (random; 607/607 distinct values, 0 repeats per signer)",
+      "accounts": ["0: nonce PDA (per user)", "1: user (signer)"],
+      "role": "Anti-replay for Padre's multi-relay broadcast. Fails with 6000 on every copy after the first lands.",
+      "engine": "CRUCIAL for a pre-execution listener: (a) dedup key = (signer, nonce) - count each Padre trade once; (b) the only Padre marker in txs whose trade is a direct PumpSwap top-level ix."
+    },
+    "RouteOpen": {
+      "disc": "49f2ace29e1c9a3f", "len": {"33": 277, "42": 83, "53": 30, "72": 6, "73": 12, "96": 12}, "count": 420,
+      "layout": "disc | u8 n_entries | entries of variable length (u32-len-prefixed relay tag strings like 'pdr-vpc', optional u64 lamports to wrap into WSOL ATA). For AMM buys the wrap amount == spendable_quote_in (75/75, at offset 13 when n_entries=1 and no tag, otherwise later).",
+      "accounts": ["0: user", "1: system", "2: token", "3: token-2022", "4: associated-token", "5..: (ATA, mint) pairs; + Raydium v4 (675kPX...) accounts when a USDC->WSOL swap is bundled"],
+      "role": "CreateIdempotent ATAs, wrap SOL, optional Raydium v4 USDC->WSOL conversion.",
+      "engine": "Not needed (amount redundant with the trade ix). Its Raydium accounts only signal USDC settlement."
+    },
+    "RouteClose": {
+      "disc": "3f09724204f52fa1", "len": {"21": 168, "24": 30, "27": 12}, "count": 210,
+      "layout": "disc | 13/16/19 payload bytes, last byte flags (0x01 unwrap, 0x03 unwrap+swap)",
+      "accounts": ["0: user", "1: system", "2: token", "3: token-2022", "4: associated-token", "5: WSOL ATA", "6: WSOL mint", "+ Raydium v4 pool accounts when WSOL->USDC settlement"],
+      "role": "Close/unwrap temp WSOL, optional Raydium v4 WSOL->USDC.", "engine": "Not needed."
+    },
+    "Initialize": {"disc": "afaf6d1f0d989bed", "len": 8, "count": 9, "role": "creates the user's nonce PDA (first Padre tx of a wallet)", "engine": "ignore"},
+    "V2BuyExactInPumpFun": {
+      "disc": "a0bbe397d2052255", "len": 24, "count": 207,
+      "layout": "disc[0..8] | u64 spendable_quote_in lamports [8..16] | u64 min_tokens_out [16..24]",
+      "cpi": {"program": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P", "name": "buy_exact_quote_in_v2", "disc": "c2ab1c46684d5b2f", "args_pass_through": "byte-identical 207/207"},
+      "ground_truth": "spendable_quote_in / TradeEvent.quote_amount = 1.0125 on 207/207 (fee-inclusive, 95+30 bps); min_tokens_out <= tokens received 207/207; TradeEvent.token_amount == signer token delta 207/207",
+      "accounts": {"count": 29, "0": "bonding_curve", "1..27": "27 buy_exact_quote_in_v2 CPI accounts in IDL order (global=1, base_mint=2, quote_mint=3, ... user=14, ... program=27)", "28": "padre fee/config account", "base_mint_idx": 2, "quote_mint_idx": 3, "signer_idx": 14, "pump_program_idx": 27},
+      "samples": [
+        {"sig": "33PJJGHvEUHg9stspYX3McHA5vdRJuNzFNKBnm1db27NsvQGZ4hpQu3tWdJ3MdLn7Kb3j9hXU4jrSk6vVtijkmhB", "slot": 444527601, "hex": "a0bbe397d20522558096980000000000558716ac08000000", "a1": 10000000, "a2": 37246895957, "cpi_args": {"spendable_quote_in": 10000000, "min_tokens_out": 37246895957}, "event_quote_amount": 9876542, "tokens_received": 49261866788},
+        {"sig": "3jSm1ah7FpzzR7PXhJpkKK19N9aiQXNm25mZw5Lsec6xejERK5i7KdT8Z4AyyFxGx79C3zeE6c1JCRRFwAR5VTRA", "slot": 444527602, "hex": "a0bbe397d2052255002f685900000000a0a77f1372050000", "a1": 1500000000, "a2": 5987511543712, "cpi_args": {"spendable_quote_in": 1500000000, "min_tokens_out": 5987511543712}, "event_quote_amount": 1481481480, "tokens_received": 7254598133692},
+        {"sig": "v5PpyeUSiogt3fkVoXAUTPVxW5MmCSkwRYdfGJVGnzxSXi5UJF9qHYm7Zh14dQuYpVt31ZzaYqtQdWNvyr3XRay", "slot": 444528656, "hex": "a0bbe397d205225500e1f50500000000ca46dfa763000000", "a1": 100000000, "a2": 428018190026, "cpi_args": {"spendable_quote_in": 100000000, "min_tokens_out": 428018190026}, "event_quote_amount": 98765431, "tokens_received": 527745529176}
+      ]
+    },
+    "V2SellExactInPumpFun": {
+      "disc": "9ae782ee072e1373", "len": 24, "count": 183,
+      "layout": "disc[0..8] | u64 token amount [8..16] | u64 min_sol_output lamports [16..24]",
+      "cpi": {"program": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P", "name": "sell_v2", "disc": "5df6823ce7e940b2", "args_pass_through": "byte-identical 183/183"},
+      "ground_truth": "amount == -signer token delta 183/183 (no clamping: over-balance sells FAIL with 6023); min_sol_output <= TradeEvent.quote_amount 183/183",
+      "accounts": {"count": 29, "0": "bonding_curve", "1": "associated_base_bonding_curve", "2..27": "26 sell_v2 CPI accounts in IDL order (global=2, base_mint=3, quote_mint=4, ... user=15, ... program=27)", "28": "padre fee/config account", "base_mint_idx": 3, "quote_mint_idx": 4, "signer_idx": 15, "pump_program_idx": 27},
+      "samples": [
+        {"sig": "5Ym1StBNknffN7j6gS3pjCERbLwzES39fMUVLDdvp2BBRbs18uxqXLfv6zWXajjtHitVRne8Xju2qUBYA8JLMc9c", "slot": 444527597, "hex": "9ae782ee072e137318bc160b3f00000021762b0200000000", "a1": 270768978968, "a2": 36402721, "cpi_args": {"amount": 270768978968, "min_sol_output": 36402721}, "event_quote_amount": 60627889, "token_delta": -270768978968, "signer_sol_net_exfee": 58263762},
+        {"sig": "2eN6eDfnccSysMhL8KdfHuwVoPpSpdxCBaCT9kiLeir9PR3N2pHJcN9w86HcGuRQSTqCFX5XrsmDe282rrGXmU2g", "slot": 444527611, "hex": "9ae782ee072e1373f49e04eb2a03000083c9160700000000", "a1": 3482866458356, "a2": 118933891, "cpi_args": {"amount": 3482866458356, "min_sol_output": 118933891}, "event_quote_amount": 197309390, "token_delta": -3482866458356},
+        {"sig": "57zJLfTpfBAXfMeicXNaPLRVXYTrPnHg69VT9whpxdEbrdT5Xst7jxXqvNbPxBmyStLJemgejTod735XdvVRTuG3", "slot": 444528655, "hex": "9ae782ee072e1373304e34de550000008f42e90100000000", "a1": 368800190000, "a2": 32064143, "cpi_args": {"amount": 368800190000, "min_sol_output": 32064143}, "event_quote_amount": 53398455, "token_delta": -368800190000, "signer_sol_net_exfee": 42196989}
+      ]
+    },
+    "V2BuyExactInPumpFunWsol": {
+      "disc": "53f1e48623533e38", "len": 24, "count": 3,
+      "layout": "same as V2BuyExactInPumpFun: u64 spendable_quote_in (WSOL lamports) | u64 min_tokens_out",
+      "cpi": {"name": "buy_exact_quote_in_v2", "args_pass_through": "3/3"},
+      "semantics": "USDC-SETTLED buy of a SOL-quoted curve: RouteOpen swaps user USDC -> WSOL on Raydium v4, this ix spends the WSOL. spendable_quote_in / TradeEvent.quote_amount = 1.0125 (3/3).",
+      "accounts": {"0": "user WSOL ATA", "1": "token program", "2": "user", "3": "system", "4": "bonding_curve", "5": "base_mint", "6": "quote_mint (WSOL)", "base_mint_idx": 5, "quote_mint_idx": 6, "signer_idx": [2, 17], "pump_program_idx": 30},
+      "samples": [
+        {"sig": "MFSfZb6eWxACNALqwcAyQvqrvzB17wGWZxC6tpWvA3AiidK2NYM1thgei2hiNQys54qLkyA3WkkTyVoyPYax6fj", "slot": 444526636, "hex": "53f1e48623533e3828cf240100000000f37d58bb2a000000", "a1": 19189544, "a2": 183531765235, "event_quote_amount": 18952635, "tokens_received": 227157823528},
+        {"sig": "3YEiPLxUHPajUWEkrP6Eo8Xchkb48m89fCeiKR3nTKAB9ykbDugw8vZPJL9Z6S2R8Vjbu5D83wGfU4nGYTxBDKCb", "slot": 444527141, "hex": "53f1e48623533e38794f5c72000000007211eba9f20d0000", "a1": 1918652281, "a2": 15335884001650, "event_quote_amount": 1894965215, "tokens_received": 18633815917753},
+        {"sig": "CKL731J4Qa4SqUBVB5nDn4z85oyjJx2eVHiwJaQrTbEUQjSvpd5zBQwowzFUGNo8dVZhvrRqVDrEA2U7m25aBxd", "slot": 444527981, "hex": "53f1e48623533e382cffb601000000002193162720000000", "a1": 28770092, "a2": 138094744353, "event_quote_amount": 28414905, "tokens_received": 160473798907, "signer_usdc_delta": -3007444}
+      ]
+    },
+    "V2SellExactInPumpFunWsol": {
+      "disc": "655906d18ef31406", "len": 24, "count": 4,
+      "layout": "same as V2SellExactInPumpFun: u64 token amount | u64 min_sol_output (WSOL lamports)",
+      "cpi": {"name": "sell_v2", "args_pass_through": "4/4"},
+      "semantics": "sell of a SOL-quoted curve with proceeds to WSOL ATA, then RouteClose swaps WSOL -> USDC on Raydium v4 (user receives USDC; signer SOL delta ~ -fees only).",
+      "accounts": {"0": "user WSOL ATA", "1": "token program", "2": "user", "3": "system", "4": "bonding_curve", "5": "associated_base_bonding_curve", "6": "global", "7": "base_mint", "8": "quote_mint (WSOL)", "base_mint_idx": 7, "quote_mint_idx": 8, "signer_idx": [2, 19], "pump_program_idx": 31},
+      "samples": [
+        {"sig": "44S9td6eSVuiw5pihqdyscWWYRPAyv7Q4bwSPHoNcv7nfZADUFowsyEazh7mMXTfk4GVC29fjxJvgdGh9NQKdHe4", "slot": 444527598, "hex": "655906d18ef314065d42fd4279080000c0d1536300000000", "a1": 9316907958877, "a2": 1666437568, "cpi_args": {"amount": 9316907958877, "min_sol_output": 1666437568}, "event_quote_amount": 2026912041, "token_delta": -9316907958877, "signer_sol_net_exfee": -4000000},
+        {"sig": "5Ad3rTH2UUE4QALBH9eqPwhVaXsMKUzMLZuBakKYtBosSCvArdbyKJ2akPvttGkhdJ9rxL4GkHkJS6Eb8DYCdYF", "slot": 444527794, "hex": "655906d18ef314069750bf501e020000da95881600000000", "a1": 2329226989719, "a2": 378050010, "event_quote_amount": 469815237, "token_delta": -2329226989719},
+        {"sig": "27Tq6Q2WEDVi3nqT12vHtbW4LhzXu5whTzn7kXffCa8Jqb786Q7YatmZZWnwniNLwet32S2jZjsgGEp5BxebK4N6", "slot": 444528598, "hex": "655906d18ef31406fbd8fb5c25000000ac18510100000000", "a1": 160473798907, "a2": 22091948, "event_quote_amount": 29444647, "token_delta": -160473798907, "signer_usdc_delta": 2963903}
+      ]
+    },
+    "V2SellExactOutPumpFun": {
+      "disc": "def8e0a674678e2f", "len": 24, "count": 4,
+      "layout": "disc | u64 a1 = target SOL out (lamports, gross of pump fee) | u64 a2 = MAX tokens in",
+      "cpi": {"name": "sell_v2", "args": "amount = tokens computed ON-CHAIN by Padre (<= a2); min_sol_output = a1 * 0.9875 exactly (4/4)"},
+      "engine": "EXACT-OUT: the token amount is not in the top-level bytes. Use a2 as an upper bound on tokens sold, or estimate a1/price. SOL out ~= a1 (gross). Rare (4/607).",
+      "accounts": {"base_mint_idx": 3, "count": 29},
+      "samples": [
+        {"sig": "35A1eGAKbTKfyykLdshmHtrXnK5HCUkLXBuiF5gRtzd1rDQfyZhqJqbrsqN6XyG38f7pacD3DDLCWVgRLBEeq9uo", "hex": "def8e0a674678e2fa09102030000000075adc0e17c000000", "a1": 50500000, "a2": 536363445621, "cpi_args": {"amount": 418146301397, "min_sol_output": 49868750}, "event_quote_amount": 51138719, "token_delta": -418146301397, "signer_sol_net_exfee": 49894484},
+        {"sig": "5fMED9VGQsCU7wJF8eRfe6PiStrvgtMzUCENrRyFwNq3dizx5csjJ2MtTxUQ2fCHdhFphVxvnWdCz4mkBz1bmXj8", "hex": "def8e0a674678e2f344da5020000000009107e844c000000", "a1": 44387636, "a2": 328640368649, "cpi_args": {"amount": 266400701225, "min_sol_output": 43832790}, "event_quote_amount": 44949162, "token_delta": -266400701225},
+        {"sig": "5nCFeVoreV8ekt4HCdEBmvAeoFvdQzE5mSD9CXLpJi3uQiPLGkuSEsbV9GHUx8j71UzLHspK3S1sutwb4rFXkjA6", "hex": "def8e0a674678e2fe61f9a0500000000fd0c546de2000000", "a1": 93986790, "a2": 972496833789, "cpi_args": {"amount": 789076319570, "min_sol_output": 92811955}, "event_quote_amount": 95174680, "token_delta": -789076319570}
+      ]
+    },
+    "SellExactOutPumpSwapV3": {
+      "disc": "e9d3fe25d08181c5", "len": 24, "count": 1,
+      "layout": "disc | u64 a1 = target quote out (lamports) | u64 a2 = MAX base tokens in",
+      "cpi": {"program": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA", "name": "sell", "args": "base_amount_in computed on-chain (<= a2); min_quote_amount_out ~= a1 * 0.9875"},
+      "accounts": {"base_mint_idx": 1, "count": 24},
+      "samples": [{"sig": "2XVAwCs3oyJG9Li9A5aogfE1wZhmumuywT6gUddbZ52Jps2HEEyhhCmfjwptNd7nv3SQQWncqPuDnErvyJ6Ea796", "slot": 444528509, "hex": "e9d3fe25d08181c5f21065040000000053ab08e109000000", "a1": 73732338, "a2": 42430147411, "cpi_args": {"base_amount_in": 30683563255, "min_quote_amount_out": 72810683}, "sell_event_user_quote_out": 73806671, "token_delta": -30683563255, "signer_sol_net_exfee": 72069348}]
+    },
+    "non_pump_venues_via_padre": {
+      "SwapV2RaydiumClmm": {"disc": "08076c730dcf1a10", "len": 25, "count": 37},
+      "SellAllViaRaydiumClmm": {"disc": "86ceda78ecc9b678", "len": 32, "count": 12},
+      "SwapRaydiumV4ExactIn": {"disc": "3dc40d633e0381c7", "len": 24, "count": 5},
+      "Meteora DBC direct top-level (dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN, disc f8c69e91e17587c8)": "present in Padre txs for non-Pump launchpad tokens",
+      "engine": "no Pump CPI -> ignore for the Pump spike listener"
+    }
+  },
+  "pumpswap_amm_direct_top_level": {
+    "note": "For migrated tokens Padre places the PumpSwap instruction itself as a top-level ix (program = pAMMBay6...). Padre program appears in the tx only via ValidateNonce/RouteOpen/RouteClose.",
+    "buy_exact_quote_in": {
+      "disc": "c62e1552b4d9e870", "len": 24, "count": 75,
+      "layout": "disc | u64 spendable_quote_in (WSOL lamports) [8..16] | u64 min_base_amount_out [16..24]; the optional track_volume byte is OMITTED (24 bytes, not 25)",
+      "ground_truth": "BuyEvent.quote_amount_in == spendable_quote_in 75/75; BuyEvent.base_amount_out == signer token delta 75/75; min_base_amount_out <= received 75/75; RouteOpen wrap amount == spendable_quote_in 75/75",
+      "accounts": "IDL order: 0 pool, 1 user (== signer 75/75), 2 global_config, 3 base_mint, 4 quote_mint (WSOL in all samples), 5 user_base_ata, 6 user_quote_ata (temp WSOL), ... 16 program",
+      "samples": [
+        {"sig": "2jX3NAaKqFozhT7pKieje53A7AcTgAuHqKmrh41yHghmkSF7aLnHGiqXyx6QMcwZ6q7nw9aPSS3XUZo8PkCp5o72", "slot": 444527651, "hex": "c62e1552b4d9e87080d1f00800000000b904ecd462000000", "args": {"spendable_quote_in": 150000000, "min_base_amount_out": 424479032505}, "buy_event": {"quote_amount_in": 150000000, "user_quote_amount_in": 148148147, "base_amount_out": 1194515227289}},
+        {"sig": "43ReqGcEmgfhrLFDKd9deLRLTVmaDPjBmnh9szPRC3s8KwWU5M9rZhLVJq3W5SWhDtz8JgGuNbgorCNeccJHfgfR", "slot": 444527678, "hex": "c62e1552b4d9e87000e1f5050000000007feb1e305000000", "args": {"spendable_quote_in": 100000000, "min_base_amount_out": 25294929415}, "buy_event": {"quote_amount_in": 100000000, "base_amount_out": 26352058341}},
+        {"sig": "2z6aeo93oYbGovwNau7mMP9zoPobTR7eTBSHoW9eeK27gkMFWPNJcc638A9qqiSQKydDQBbmHyhFicZyJHid55wu", "slot": 444527459, "hex": "c62e1552b4d9e87058ee4a0e00000000fe85fdda0b000000", "args": {"spendable_quote_in": 239791704, "min_base_amount_out": 50918688254}, "buy_event": {"quote_amount_in": 239791704, "base_amount_out": 62948481549}, "note": "USDC-settled: signer paid 25.062057 USDC, RouteOpen swapped USDC->WSOL on Raydium v4; pool quote is still WSOL"}
+      ]
+    },
+    "sell": {
+      "disc": "33e685a4017f83ad", "len": 24, "count": 59,
+      "layout": "disc | u64 base_amount_in [8..16] | u64 min_quote_amount_out [16..24]",
+      "ground_truth": "SellEvent.base_amount_in == base_amount_in == -signer token delta 59/59; min_quote_amount_out <= SellEvent.user_quote_amount_out 59/59",
+      "accounts": "IDL order: 0 pool, 1 user (== signer), 2 global_config, 3 base_mint, 4 quote_mint, ...",
+      "samples": [
+        {"sig": "3YShmxkJHTQiB5k9kh3KiKXoUSyPte3qNEJNGMmQTcL6nfAn3eFC1gxZVks1QWKkA4if54QD6dmw9eq6BcY3V6jp", "slot": 444527597, "hex": "33e685a4017f83ad351f783e00000000f57d8e0000000000", "args": {"base_amount_in": 1048059701, "min_quote_amount_out": 9338357}, "sell_event": {"quote_amount_out": 10042116, "user_quote_amount_out": 9941693}, "token_delta": -1048059701},
+        {"sig": "466L2Cz7TooAGQTeBiNYay1iShN3pgDnJDajFz66EYCkP4ANCQaGb3xxcYvuAcL1idWDzXtKYkkibTJWAyKpZmEx", "slot": 444527701, "hex": "33e685a4017f83adbfe5159b020000008ed5580000000000", "args": {"base_amount_in": 11191838143, "min_quote_amount_out": 5821838}, "sell_event": {"user_quote_amount_out": 6147242}, "token_delta": -11191838143},
+        {"sig": "4rLPzPTbubTnX4rrxyneMEUfwnk3Du7srRa7woZSEewCVbHZDvHy3HccpyvTkiezPNv27s4P8JACx3zrw8sBSWo4", "slot": 444528626, "hex": "33e685a4017f83ada5597b980500000087df560200000000", "args": {"base_amount_in": 24033057189, "min_quote_amount_out": 39247751}, "sell_event": {"quote_amount_out": 49047273, "user_quote_amount_out": 48483228}, "token_delta": -24033057189}
+      ]
+    }
+  },
+  "usdc_findings": {
+    "usdc_quoted_pump_curves_or_pools_via_padre": "NOT OBSERVED: 0 of 607 successful Padre txs (all TradeEvent.quote_mint == native SOL, all AMM quote_mint == WSOL). Targeted hunt on USDC-quoted curve 9CdD5Pi9qgGXrJBLXVhTATpBaKeBjUzGhK5LDkFvevBf (mint HDXnPsGEoGRbRZKNWJv5yBsHtMLTsRct2CtsH2u8pump): its complete bonding-curve history = 243 successful txs (241 USDC-quoted TradeEvents) contains 0 Padre txs (venues: MAyhSm... 198, 6Vo324... 36, Axiom FLASH 12, direct Pump 3).",
+    "usdc_settlement": "14/607 txs: user pays or receives USDC while the Pump trade is executed in SOL/WSOL. Buy path = RouteOpen(Raydium v4 USDC->WSOL) + V2BuyExactInPumpFunWsol or AMM buy_exact_quote_in; sell path = V2SellExactInPumpFunWsol + RouteClose(Raydium v4 WSOL->USDC). Trade args are ALWAYS SOL/WSOL lamports.",
+    "engine": "For Padre, the SOL-spike signal is always the lamport arg regardless of how the user funds it."
+  },
+  "decoding_procedure": [
+    "1. Padre marker: any top-level ix with program term9YPb9mzAsABaqN71A4xdbxHmpBNZavpBiQKZzN3 and data[0..8] == de44ee3bb9b63f88 (ValidateNonce). nonce = u16_le(data[8..10]). Dedup key = (fee payer, nonce): Padre broadcasts several byte-identical copies of each trade; count once.",
+    "2. Bonding-curve trades: Padre ix with disc a0bbe397d2052255 (BUY, mint at accounts[2]) or 53f1e48623533e38 (BUY via WSOL, mint at accounts[5]): a1 = u64_le[8..16] = SOL lamports into Pump (fee-inclusive), a2 = min tokens out. Disc 9ae782ee072e1373 (SELL, mint at accounts[3]) or 655906d18ef31406 (SELL to WSOL, mint at accounts[7]): a1 = tokens sold (exact; over-balance fails), a2 = min SOL out. Disc def8e0a674678e2f (SELL exact-out, mint at accounts[3]): a1 = target SOL out, a2 = MAX tokens.",
+    "3. PumpSwap trades: top-level ix with program pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA: disc c62e1552b4d9e870 -> BUY (a1 = WSOL lamports in, a2 = min base out); disc 33e685a4017f83ad -> SELL (a1 = base tokens in, a2 = min quote out). base_mint = accounts[3], quote_mint = accounts[4], user = accounts[1]. Attribute to Padre only if step-1 marker is present. Padre ix e9d3fe25d08181c5 = AMM exact-out sell (a2 = max tokens, mint at accounts[1]).",
+    "4. Padre never places Pump bonding-curve instructions top-level (0/607) and never emits two trade ixs in one tx.",
+    "5. Pre-execution caveat: ~19% of unique Padre intents fail at execution (tip-transfer insufficient lamports, NotEnoughTokensToSell, slippage). Pump v2 does not clamp over-balance sells."
+  ],
+  "discrepancies_vs_padre_txt": [
+    {"severity": "critical", "rule": "PUMP_AMM_SELL_DISC = b712ed78a499b410", "finding": "Not a PumpSwap discriminator (not in IDL). On-chain AMM sell = 33e685a4017f83ad (59/59). Every Padre AMM sell is missed.", "fix": "use 33e685a4017f83ad"},
+    {"severity": "critical", "rule": "no dedup / no Padre attribution", "finding": "Padre multicasts each trade; 536/1000 signatures are duplicate copies rejected by ValidateNonce. A preconf listener would over-count Padre volume ~2.6x. Direct AMM ixs carry no Padre marker; only ValidateNonce does.", "fix": "dedup on (fee payer, u16 nonce at data[8..10] of de44ee3bb9b63f88); attribute AMM trades via marker"},
+    {"severity": "high", "rule": "Proxy target_mint = ix.accounts[1] for all three proxy discs", "finding": "accounts[1] is `global` (a0bb) / associated_base_bonding_curve (9ae7) / token program (6559). Real base_mint index: a0bb=2, 9ae7=3, 6559=7 (verified 207/207, 183/183, 4/4).", "fix": "per-disc index"},
+    {"severity": "high", "rule": "resolve_quote_asset checks ix.accounts[2] == USDC", "finding": "accounts[2] is base_mint (a0bb), global (9ae7), user (6559), global_config (AMM). Quote mint is at 3 / 4 / 8 / 4 respectively. Only the direct pump sell_v2 case (never observed from Padre) has quote at 2.", "fix": "per-ix index; in practice always SOL/WSOL for Padre"},
+    {"severity": "high", "rule": "missing discriminators", "finding": "53f1e48623533e38 V2BuyExactInPumpFunWsol (buy), def8e0a674678e2f V2SellExactOutPumpFun (sell, exact-out semantics: a2 = max tokens), e9d3fe25d08181c5 SellExactOutPumpSwapV3 (AMM sell exact-out).", "fix": "add; treat exact-out a2 as upper bound"},
+    {"severity": "medium", "rule": "QuoteAsset::Usdc for Padre pump trades / 'buy_exact_quote_in_v2 for USDC-paired tokens'", "finding": "0 USDC-quoted Pump trades in 607 Padre txs and 0 Padre txs in the full BC history of a USDC-quoted token. USDC appears only as settlement via Raydium v4 in RouteOpen/RouteClose.", "fix": "unverified; keep the SOL/WSOL path"},
+    {"severity": "low", "rule": "Category 2: Pump BC top-level buy_exact_sol_in / sell_v2", "finding": "Never emitted by Padre (0/607). Harmless for Padre; index rules there (mint at 2 / 1) match the IDL.", "fix": "none"},
+    {"severity": "info", "rule": "data.len() < 24 -> continue; arg1 @8..16, arg2 @16..24", "finding": "Correct for all trade ixs (all exactly 24 bytes; AMM buy omits the track_volume byte).", "fix": "none"},
+    {"severity": "info", "rule": "return on first match", "finding": "Safe: exactly one trade ix per Padre tx in all samples.", "fix": "none"}
+  ]
+}

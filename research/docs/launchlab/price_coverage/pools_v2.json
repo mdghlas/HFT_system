@@ -1,0 +1,2081 @@
+{
+ "_meta": {
+  "built": "2026-09-11",
+  "supersedes": "pools.json",
+  "from": "pools.json + raw/ranked.json (the preserved discovery scan)",
+  "decoders_assumed": [
+   "meteora_damm_v2",
+   "meteora_dlmm",
+   "orca_whirlpool",
+   "pumpswap",
+   "raydium_clmm"
+  ],
+  "rules": [
+   "the chosen pool must be on a venue the sidecar can decode",
+   "the chosen pool 1% depth must be at least 25.0 SOL",
+   "the second route must be on a DIFFERENT venue from the chosen pool and also decodable",
+   "an asset more than 50 bp from Jupiter in every round of the same-instant capture is not publishable"
+  ],
+  "note": "second routes marked reselected were chosen offline from the preserved scan on depth and venue only. raw/ranked.json carries RESERVES, not prices: never use it to price a pool."
+ },
+ "coverage": {
+  "publishable_assets": 48,
+  "total_assets": 97,
+  "publishable_share_of_24h_legs": 0.7624,
+  "total_legs_24h": 8655
+ },
+ "assets": {
+  "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx": {
+   "symbol": "STONK",
+   "decimals": 9,
+   "token_program": "spl",
+   "legs_24h": 632,
+   "chosen": {
+    "pool": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 560.9420801463026
+   },
+   "second": {
+    "pool": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "GRNDYDpqwpCm6jVxpbh4xT5AM4r3p391qYsKTHqgaET2": {
+   "symbol": "GRND",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 540,
+   "chosen": {
+    "pool": "4biQrAVeb65DeoANENdcqvRDMp8QZ8qhHoazLj4t6Uxb",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 282.0873154964602
+   },
+   "second": {
+    "pool": "EXZGXz4pVohrNhSfzeQgLwr67PDoSBNxGf3eGaudcEhP",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh": {
+   "symbol": "WBTC",
+   "decimals": 8,
+   "token_program": "spl",
+   "legs_24h": 512,
+   "chosen": {
+    "pool": "B5EwJVDuAauzUEEdwvbuXzbFFgEYnUqqS37TUM1c4PQA",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "depth_1pct_sol": 664.55377378517
+   },
+   "second": {
+    "pool": "3sehQcVywWcFJZ1ri3NmJ7MRkrXbViJMRNN5b6kz8Mqn",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "Xsv9hRk1z5ystj9MhnA7Lq4vjSsLwzL2nxrwmwtD3re": {
+   "symbol": "GLDx",
+   "decimals": 8,
+   "token_program": "t22",
+   "legs_24h": 274,
+   "chosen": {
+    "pool": "78ReVNMLGRWmjtf2HmBoHUe2pRcsctXTTbxJnbhchyze",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 264.0394780981383
+   },
+   "second": {
+    "pool": "9crUEFyBGQ1psMqpEVe4SzriVjZ2BFPpbEBEbQrvgLmx",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W": {
+   "symbol": "SPYx",
+   "decimals": 8,
+   "token_program": "t22",
+   "legs_24h": 462,
+   "chosen": {
+    "pool": "6truu3rZuiB9rKQg4VYC3Dt3QwV7DgwGqXrYUcrvnDDE",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 6089.630550703191
+   },
+   "second": {
+    "pool": "Fae5dWVntUt6zbWu2voXxioDpMii7SqQwtsxBmoVCsHR",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "Pren1FvFX6J3E4kXhJuCiAD5aDmGEb7qJRncwA8Lkhw": {
+   "symbol": "ANTHROPIC",
+   "decimals": 9,
+   "token_program": "t22",
+   "legs_24h": 236,
+   "chosen": {
+    "pool": "EZyszDEx1LZDt7TsSFV8xdPi49sDKC3mdfv2MVMEQLtU",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 274.703747673
+   },
+   "second": {
+    "pool": "5HMJe24QwVofNmUS1KQzpZbKZ2gd1tjktTSitWxgxZdc",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8": {
+   "symbol": "SPCXx",
+   "decimals": 8,
+   "token_program": "t22",
+   "legs_24h": 213,
+   "chosen": {
+    "pool": "AHNN6JmvaGG6XUoSg7sEr38gRYDB2jTbUvqXVuqaRHpq",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 340.8292211176004
+   },
+   "second": {
+    "pool": "CN32jwmQBFHM4NYrgkxefihRK8boR8M9n4RUBvgLe816",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    ">50 bp from Jupiter in every round of the same-instant capture"
+   ]
+  },
+  "4sWNB8zGWHkh6UnmwiEtzNxL4XrN7uK9tosbESbJFfVs": {
+   "symbol": "xSOL",
+   "decimals": 6,
+   "token_program": "spl",
+   "legs_24h": 213,
+   "chosen": {
+    "pool": "coj59LYbLc6DhMwnxxfPc9mUiknjFSsW4XcuYw4DMPk",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "depth_1pct_sol": 128.11150333663008
+   },
+   "second": {
+    "pool": "6t5fJwGxmTy2gWiq6CiLw2roZc93UanvANypMYQYHKGh",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh": {
+   "symbol": "NVDAx",
+   "decimals": 8,
+   "token_program": "t22",
+   "legs_24h": 282,
+   "chosen": {
+    "pool": "49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 404.3004088112074
+   },
+   "second": {
+    "pool": "6R4r93V5fcMzc13CL2enEepDSYcr4Qx3ptZBDwudTXCo",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "PreweJYECqtQwBtpxHL171nL2K6umo692gTm7Q3rpgF": {
+   "symbol": "OPENAI",
+   "decimals": 9,
+   "token_program": "t22",
+   "legs_24h": 206,
+   "chosen": {
+    "pool": "4HTy7aTjPm5PTSEws2yWRDPX6gjWM6sC2dV5mv9u8JsH",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 28.011431413831435
+   },
+   "second": {
+    "pool": "7mvah3kpQXctrnTeUdasrC4odvzTTNbicpvg2TuicD99",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    ">50 bp from Jupiter in every round of the same-instant capture"
+   ]
+  },
+  "oPAiAikWTaFj9RYoRFD35ccfwhnMcB3ThgBZRHSkjTZ": {
+   "symbol": "tOpenAI",
+   "decimals": 9,
+   "token_program": "t22",
+   "legs_24h": 176,
+   "chosen": {
+    "pool": "2ZWxT3niYjyudmDMDVar9ajNE42RkwYdzZBh6TiMuKQY",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 157.6155471408802
+   },
+   "second": {
+    "pool": "2bDQiRwzoeqLfZ2nQ8decjqhDyAp8f1kx8WW33jwhYXH",
+    "venue": "meteora_damm_v2",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "SiLVFMgD3eD2rgK628NbTBq9MnuJF5FW2CRaVyTB35L": {
+   "symbol": "SILV",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 174,
+   "chosen": {
+    "pool": "EdmJiYnhkQEL2aPLhq1AohqgpnsgbLRyoUfeJXPYoXVt",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 2.2163755901768654
+   },
+   "second": {
+    "pool": "HBUfQHp3QkeVbaS1T4KGwAZDu9YxLryyaGpPxpYk2x6t",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 2.2163755901768654 < 25.0 SOL",
+    ">50 bp from Jupiter in every round of the same-instant capture"
+   ]
+  },
+  "DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R": {
+   "symbol": "DOGE",
+   "decimals": 8,
+   "token_program": "spl",
+   "legs_24h": 173,
+   "chosen": {
+    "pool": "7s9GwyhHTmszPpzYtLaUDFW3LYfuS6XCnFWrGqUk5X4n",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 197.90886543074646
+   },
+   "second": {
+    "pool": "4n9rkpKkPUGFquBh6UXqNYbaCNyBcFq9VwNbutwGX5d6",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A": {
+   "symbol": "hSOL",
+   "decimals": 9,
+   "token_program": "spl",
+   "legs_24h": 154,
+   "chosen": {
+    "pool": "51V5bAPGaz3vj4SiJeoLGNzAQNxGr4Vps8gSBKmSZx71",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 3105.6075531041015
+   },
+   "second": {
+    "pool": "C8BUgLyzT1ayVVbho1cjXRu5Dyrxd7SRZdrWjXUSQHzh",
+    "venue": "meteora_damm_v2",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": {
+   "symbol": "JUP",
+   "decimals": 6,
+   "token_program": "spl",
+   "legs_24h": 144,
+   "chosen": {
+    "pool": "C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 494.389408051
+   },
+   "second": {
+    "pool": "C1MgLojNLWBKADvu9BHdtgzz1oZX4dZ5zGdGcgvvW8Wz",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "Xsf9mBktVB9BSU5kf4nHxPq5hCBJ2j2ui3ecFGxPRGc": {
+   "symbol": "GMEx",
+   "decimals": 8,
+   "token_program": "t22",
+   "legs_24h": 192,
+   "chosen": {
+    "pool": "hSQxf9L7Tpwf1PKjWWSbnew2vyTPpGrfWwNa4gq2n2x",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "depth_1pct_sol": 322.62860032858293
+   },
+   "second": {
+    "pool": "1jAkn9tRpK9R72iW7MHYx6cF9nEkYnD4FYSxMYEDePL",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": {
+   "symbol": "USDC",
+   "decimals": 6,
+   "token_program": "spl",
+   "legs_24h": 127,
+   "chosen": {
+    "pool": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "depth_1pct_sol": 7381.839024649413
+   },
+   "second": {
+    "pool": "5rCf1DM8LjKTw4YqhnoLcngyZYeNnQqztScTogYHAS6",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "DJTu7vi8norVzdVAffgvb39VP7wjKeTsgaMBJrzfxvoF": {
+   "symbol": "DJT",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 248,
+   "chosen": {
+    "pool": "7gkB2D1SqhUYgKrSpDU5cma4tK9efijHouYituABdJcG",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "depth_1pct_sol": 87.54322472962524
+   },
+   "second": {
+    "pool": "Anqeks2BvoAncXjfrRqUkYymxs6DTZStBP8Ho2UoiHGN",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn": {
+   "symbol": "PUMP",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 748,
+   "chosen": {
+    "pool": "BofA2ViUSudPBTUms2KRuG6AHNeMawjNfwqTJDgx5BKW",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "depth_1pct_sol": 154.09543877404087
+   },
+   "second": {
+    "pool": "2uF4Xh61rDwxnG9woyxsVQP7zuA6kLFpb3NvnRQeoiSd",
+    "venue": "pumpswap",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN": {
+   "symbol": "GOOGLx",
+   "decimals": 8,
+   "token_program": "t22",
+   "legs_24h": 117,
+   "chosen": {
+    "pool": "B8YAwjGYk6qidWzGBXMAxP7nYfG8g74EZ3Y4gFSsobRw",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 149.79180098202553
+   },
+   "second": {
+    "pool": "CmcVVxuMMCdsevwThLwU4PdESB5NxiZJU4mGrxB6QDE4",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    ">50 bp from Jupiter in every round of the same-instant capture"
+   ]
+  },
+  "DNUTsCvKbKwu2RM72cUuW3TD9YpzArzACcqYQssjPLSk": {
+   "symbol": "DNUT",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 102,
+   "chosen": {
+    "pool": "BFJof9tJwesPh3dK9LsLymnnzwcXcDpZdGgeBPt7zA5Y",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 251.11411247223893
+   },
+   "second": {
+    "pool": "Dg8oeas8MmbWck3ADc7nmtqfS9LtxUPcKh6fgJYpgzmG",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "Pre8AREmFPtoJFT8mQSXQLh56cwJmM7CFDRuoGBZiUP": {
+   "symbol": "POLYMARKET",
+   "decimals": 9,
+   "token_program": "t22",
+   "legs_24h": 91,
+   "chosen": {
+    "pool": "DCh6beahzr11ggjtLzhXyDamPGQguoBSVaAoMA9NEaLk",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 93.621107032
+   },
+   "second": {
+    "pool": "GTfAvdrSvP9GZERzmyNSwuY3ja314xMzY6M54UagXuzX",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    ">50 bp from Jupiter in every round of the same-instant capture"
+   ]
+  },
+  "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp": {
+   "symbol": "AAPLx",
+   "decimals": 8,
+   "token_program": "t22",
+   "legs_24h": 152,
+   "chosen": {
+    "pool": "5VgwxAPD37EHPqtW6v6gWq2bznPDqvpaGDuJoyGm6aJG",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "depth_1pct_sol": 57.7786490742737
+   },
+   "second": {
+    "pool": "CKwJZwm7oj3nu4653N1EpDrqXbXAYXoPFiPeEnLouF8y",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg": {
+   "symbol": "AMZNx",
+   "decimals": 8,
+   "token_program": "t22",
+   "legs_24h": 118,
+   "chosen": {
+    "pool": "6m5aXAve4uh6Kt4ytKyCLWNMjd8PYP5vujwNCtycrUiD",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 89.51158143797183
+   },
+   "second": {
+    "pool": "DXAbc6Q3BzfnWbJKVdVyEdLfvMprMNtxb8iz36W2ttZj",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS": {
+   "symbol": "ZEC",
+   "decimals": 8,
+   "token_program": "spl",
+   "legs_24h": 85,
+   "chosen": {
+    "pool": "8eybKAvjKJryVweQLg8SRgwUfdP7wHYJ5yyqgfE82DQA",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 422.99559978363357
+   },
+   "second": {
+    "pool": "GTHKH8s82ZR8GTSFZ1dUu6wfdxhy59wpMShxzG5zjiPm",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "8RVBk8vxLiUHueLUW1f4izFVqN3nWippLhkohKg6EGkS": {
+   "symbol": "KNOTS",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 66,
+   "chosen": {
+    "pool": "nBXytBBfKLhj6teXarAv8rk6WNgUFBMyybUFRkuK7ad",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 50.184011875
+   },
+   "second": {
+    "pool": "858KD9YxJu7JBv3k9LdeqqqewSUkLysSRYSnuvZ5JAxx",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    ">50 bp from Jupiter in every round of the same-instant capture"
+   ]
+  },
+  "CARDSccUMFKoPRZxt5vt3ksUbxEFEcnZ3H2pd3dKxYjp": {
+   "symbol": "CARDS",
+   "decimals": 6,
+   "token_program": "spl",
+   "legs_24h": 65,
+   "chosen": {
+    "pool": "HnhpJPJgBG2KwniMTNW8cVBHvk1hFog3RC3kjnyc23tD",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 156.37766945305944
+   },
+   "second": {
+    "pool": "JCWhn7o8Lrj8Sf5c6caWngksVD2zb9eMEbQS4z619kFB",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "XspzcW1PRtgf6Wj92HCiZdjzKCyFekVD8P5Ueh3dRMX": {
+   "symbol": "MSFTx",
+   "decimals": 8,
+   "token_program": "t22",
+   "legs_24h": 98,
+   "chosen": {
+    "pool": "CLu4kFM4nb67xrdN7vJnMxXXir8Z5hA4HJUzPFccXjsL",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 282.431140275649
+   },
+   "second": {
+    "pool": "J1D1y41YHyJ3sTkd3CPXxcQcH3sB9JbexDQifN4djLyT",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    ">50 bp from Jupiter in every round of the same-instant capture"
+   ]
+  },
+  "9gP2kCy3wA1ctvYWQk75guqXuHfrEomqydHLtcTCqiLa": {
+   "symbol": "WBNB",
+   "decimals": 8,
+   "token_program": "spl",
+   "legs_24h": 62,
+   "chosen": {
+    "pool": "CmyuZJEnEoTnSD5mJLMtzLApocPNszZCWwkiEBbUD3ez",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "depth_1pct_sol": 15.035414516026895
+   },
+   "second": {
+    "pool": "54T6XdHk2kjV7hfmRNCAfB84EPoy71duooNAZrtiEkRk",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 15.035414516026895 < 25.0 SOL"
+   ]
+  },
+  "RDDTGbhHwVXfyCvQMXzzowKjf5qrYBZAnehoXW83ooh": {
+   "symbol": "RDDT",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 76,
+   "chosen": {
+    "pool": "6jYPqgpYqPoTFX9eGVHndxe4B6cxPzu1N3zLMuYJ8Bqe",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 12.68262524180021
+   },
+   "second": {
+    "pool": "7eVFckYi2e5J19GMAtgXhKuab8sSzD5KhBdsjrAjAU2t",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 12.68262524180021 < 25.0 SOL"
+   ]
+  },
+  "BArimz1PcKZr8PcPh3tcZ2dg4S7FJLk3cw6R5F8GsHKg": {
+   "symbol": "BA",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 62,
+   "chosen": {
+    "pool": "76VionNT1vgsFfAiNXdfN8YRsFG2Uo5n7TNt7wadrwpN",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "depth_1pct_sol": 18.585782429573772
+   },
+   "second": {
+    "pool": "BMY1UHZbZ1RBiZkoqMmyeJQ61vycfUZMtXWRA5JvSAYm",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 18.585782429573772 < 25.0 SOL"
+   ]
+  },
+  "Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump": {
+   "symbol": "CATE",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 59,
+   "chosen": {
+    "pool": "qhJ7kLjrE68sbDF11CpwMt3P9rqiwZtretM5ZzeAX6o",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 56.620403611
+   },
+   "second": {
+    "pool": "HMzvsEEmtzHhvZNw9uwbaG85HCTmFnkbhzUx16cy7ca3",
+    "venue": "pumpswap",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g": {
+   "symbol": "HYPE",
+   "decimals": 9,
+   "token_program": "spl",
+   "legs_24h": 52,
+   "chosen": {
+    "pool": "31KrYUDzgEQhEgr1JSNVfHAknWACcF97CtUaU8enKQsy",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "depth_1pct_sol": 1441.1018503624732
+   },
+   "second": {
+    "pool": "81GpCm4d13y8TozYtThabuSCLQN2o3bbrvDogXFPn8sA",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "RBLXDGRD64AtRamHMFVcjqne3Ar7NLWtFtYNtsrf1cE": {
+   "symbol": "RBLX",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 50,
+   "chosen": {
+    "pool": "7DF8soLq55dX77YJEbr2tAzHqNZ745Fo94zCtqfeYoRJ",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 7.9305470949745365
+   },
+   "second": {
+    "pool": "9uSc8XrFbKJBcFpcsNXaWJ4vu6YYDUVf8cQTsJJ8u5Wd",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 7.9305470949745365 < 25.0 SOL"
+   ]
+  },
+  "2zCo6bUowJMvr89ajxuWsPadAqJ2F9akCkxumNsSdgsL": {
+   "symbol": "xBTC",
+   "decimals": 6,
+   "token_program": "spl",
+   "legs_24h": 44,
+   "chosen": {
+    "pool": "A7N89BDRnHTqiHXu8MMymdn34Vopb9sbtzm5gErN65zB",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 55.899520900456494
+   },
+   "second": {
+    "pool": "7RcPvmgeiouAJRDUvALcKMUzojuXMzg5bdGAsNm1QxVC",
+    "venue": "meteora_damm_v2",
+    "vs": "SOL",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ": {
+   "symbol": "QQQx",
+   "decimals": 8,
+   "token_program": "t22",
+   "legs_24h": 51,
+   "chosen": {
+    "pool": "GMjGLWzvK75LPetrgAmdeXnvxc4fUuQPwJxeQqTDU1aG",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 584.8227481586998
+   },
+   "second": {
+    "pool": "3GVB4bXtcrP3MM376mrcJDwfTNThvyorLmVgSTf6kxFt",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB": {
+   "symbol": "TSLAx",
+   "decimals": 8,
+   "token_program": "t22",
+   "legs_24h": 51,
+   "chosen": {
+    "pool": "8aDaBQkTrS6HVMjyc6EZebgdiaXhLYGriDWKWWp1NpFF",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 319.1860736774244
+   },
+   "second": {
+    "pool": "9p7abUFv31ycgu9kckvnoqMMvBy67dqTDM2m6HP9xokN",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": {
+   "symbol": "Bonk",
+   "decimals": 5,
+   "token_program": "spl",
+   "legs_24h": 40,
+   "chosen": {
+    "pool": "5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "depth_1pct_sol": 19.269449378610055
+   },
+   "second": {
+    "pool": "3UwfrdLTpAjxTRni1boc5HUWe6hzc4HgE5yLdvEp2Noc",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 19.269449378610055 < 25.0 SOL"
+   ]
+  },
+  "Xs7ZdzSHLU9ftNJsii5fCeJhoRWSC32SQGzGQtePxNu": {
+   "symbol": "COINx",
+   "decimals": 8,
+   "token_program": "t22",
+   "legs_24h": 42,
+   "chosen": {
+    "pool": "w7SGmPeXoMCsjvXqgsAmUn56uypyDsjAtsxeVkaiqxa",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 317.76556577815745
+   },
+   "second": {
+    "pool": "A4D97SV1dfCffDo58FEJtZoYycqVTaGVZiDdLiZffDNK",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "SNAPcESrvnH8yUdgeMF6xm1hym9b6hW6s8YeqeHdZFz": {
+   "symbol": "SNAP",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 39,
+   "chosen": {
+    "pool": "HTbK7BGWfSwyXhBqEz2eU5XNEqkb1eTAJ2pKaAK3GnYH",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 6.179401170153312
+   },
+   "second": {
+    "pool": "E2Ge7CC5w1wspKCYKtE94j9pwk5YDBw7JPjg2oiCdrCr",
+    "venue": "raydium_cpmm",
+    "vs": "SOL",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 6.179401170153312 < 25.0 SOL",
+    "second route is on raydium_cpmm, which the sidecar cannot decode"
+   ]
+  },
+  "XsoBhf2ufR8fTyNSjqfU71DYGaE6Z3SUGAidpzriAA4": {
+   "symbol": "PLTRx",
+   "decimals": 8,
+   "token_program": "t22",
+   "legs_24h": 101,
+   "chosen": {
+    "pool": "5bY2fh9rgTYaBDxFGFJmddhaDkm5zwiWP6b2ZsjJZyP",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "depth_1pct_sol": 237.84592061461373
+   },
+   "second": {
+    "pool": "BsrTYmm5hVzgQ4wpj7XT6mgs5M4hbAqaqZBrq37Rp3PJ",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "UPSqUeMHcWbkdg784XuBUEF9DtySSnW9ur5LAVdcuB9": {
+   "symbol": "UPS",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 36,
+   "chosen": {
+    "pool": "DYho6PMSi2ia1mkRueSMLcnWFr992ztYWATxnTZ9obwj",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 6.631425212836195
+   },
+   "second": {
+    "pool": "JDcAze1XXQqdAvxGhr5NAA5A2Pmq6CXo2BPW1jEXvT8B",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 6.631425212836195 < 25.0 SOL"
+   ]
+  },
+  "SV151D5pjygAKA8aJJcKzm4wFnRX5G92Fye94jQJk7g": {
+   "symbol": "SV151",
+   "decimals": 6,
+   "token_program": "spl",
+   "legs_24h": 33,
+   "chosen": {
+    "pool": "HyHV3L5c2ewAhRWyYdVgNvuEUKPsU79MwCaqWzKbzeWr",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 1.2101913199474261
+   },
+   "second": {
+    "pool": "KKyUyWncRfakBZh2M318BFfdR6332WWu1NePd9amQtj",
+    "venue": "meteora_damm_v2",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 1.2101913199474261 < 25.0 SOL"
+   ]
+  },
+  "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB": {
+   "symbol": "USDT",
+   "decimals": 6,
+   "token_program": "spl",
+   "legs_24h": 33,
+   "chosen": {
+    "pool": "BZtgQEyS6eXUXicYPHecYQ7PybqodXQMvkjUbP4R8mUU",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 237296.72466731773
+   },
+   "second": {
+    "pool": "4fuUiYxTQ6QCrdSq9ouBYcTM7bqSwYTSyLueGZLTy4T4",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs": {
+   "symbol": "WETH",
+   "decimals": 8,
+   "token_program": "spl",
+   "legs_24h": 55,
+   "chosen": {
+    "pool": "HktfL7iwGKT5QHjywQkcDnZXScoh811k7akrMZJkCcEF",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "depth_1pct_sol": 3131.213453598215
+   },
+   "second": {
+    "pool": "3potGhhaNyzvCNq1CGh2wLbZLLMjpdPtG1Hpj8q2DDVR",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "BULL151gUXcFV5wXEUqu9Am2L7Qt4bTJRLRuAUjkcspC": {
+   "symbol": "BULL",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 33,
+   "chosen": {
+    "pool": "C6rgWM5ptjGuXHJn13ebXduv67EKge8enziFnT9VviWH",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "depth_1pct_sol": 29.480356714186676
+   },
+   "second": {
+    "pool": "ET2pv3nAP4QUGNKeWRNchSp3rXxbBzp6BSztuD4v9wtW",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "6UpQcMAb5xMzxc7ZfPaVMgx3KqsvKZdT5U718BzD5We2": {
+   "symbol": "wXRP",
+   "decimals": 6,
+   "token_program": "spl",
+   "legs_24h": 33,
+   "chosen": {
+    "pool": "D41vQSqdboLAhnhr22Ggdf62xp47dvjJjq7QDWoixto3",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 7.214408774044738
+   },
+   "second": {
+    "pool": "8tkZDczkew5zqzADkaPh8DorjBvMR4bPK7xVzYtbDCJ",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 7.214408774044738 < 25.0 SOL"
+   ]
+  },
+  "6ogzHhzdrQr9Pgv6hZ2MNze7UrzBMAFyBBWUYp1Fhitx": {
+   "symbol": "RETARDIO",
+   "decimals": 6,
+   "token_program": "spl",
+   "legs_24h": 32,
+   "chosen": {
+    "pool": "5eLRsN6qDQTQSBF8KdW4B8mVpeeAzHCCwaDptzMyszxH",
+    "venue": "raydium_amm_v4",
+    "vs": "SOL",
+    "depth_1pct_sol": 8.061361943698762
+   },
+   "second": {
+    "pool": "CCWdq5Hei9vWTyovMY4zozs56hmc3qZkLg1pz2F2qL8J",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen pool is on raydium_amm_v4, which the sidecar cannot decode",
+    "chosen 1% depth 8.061361943698762 < 25.0 SOL"
+   ]
+  },
+  "TKLSidmLVt3cqGaaodG8tyRzoANfQwoh67AccjmubeZ": {
+   "symbol": "tKalshi",
+   "decimals": 9,
+   "token_program": "t22",
+   "legs_24h": 26,
+   "chosen": {
+    "pool": "CGYxcqLiJEoYapZrU7uVGBGfEE15pXDV4mB9AQ8Fsuff",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 344.7513103572388
+   },
+   "second": {
+    "pool": "BaTkJDw27huw49wX17ShNnqhrzmup8YE3xSuoGiRH2ak",
+    "venue": "meteora_damm_v2",
+    "vs": "SOL",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "8rWNVQoFyhWgKfBQGo1o7va5imP9rYT9jNroDqN4pump": {
+   "symbol": "OFFICIAL",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 26,
+   "chosen": {
+    "pool": "8ekm3GbMWTGGpre33h3hCeRqqiXeMQJSwB2MLY6Ux3a2",
+    "venue": "pumpswap",
+    "vs": "SOL",
+    "depth_1pct_sol": 0.4323729752501689
+   },
+   "second": {
+    "pool": "Dr6mdEEQzM79wdJZtDFAXYxQqAKKvbfs2gDemX8TwvuM",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 0.4323729752501689 < 25.0 SOL",
+    ">50 bp from Jupiter in every round of the same-instant capture"
+   ]
+  },
+  "EicWvteVi2fWepEzS3FYWsnuPoP6caZfjnKqNvydLjCH": {
+   "symbol": "LIT",
+   "decimals": 8,
+   "token_program": "spl",
+   "legs_24h": 25,
+   "chosen": {
+    "pool": "5H7c1wUYrE3uaEGNfaXLoR4jnUcmyNCRrhfk6oaVxFWt",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "depth_1pct_sol": 527.8251340445019
+   },
+   "second": {
+    "pool": "EnR5kCxzi1eYfEvLjgt7rsvw5bxpfJPFVSUwW7xWUiHG",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "63LfDmNb3MQ8mw9MtZ2To9bEA2M71kZUUGq5tiJxcqj9": {
+   "symbol": "GIGA",
+   "decimals": 5,
+   "token_program": "spl",
+   "legs_24h": 25,
+   "chosen": {
+    "pool": "4xxM4cdb6MEsCxM52xvYqkNbzvdeWWsPDZrBcTqVGUar",
+    "venue": "raydium_amm_v4",
+    "vs": "SOL",
+    "depth_1pct_sol": 39.49073164831049
+   },
+   "second": {
+    "pool": "BPWVoUbY9RWaUgYqSViuS5jLpGY4hJ4SHNXNx7mnsiJM",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen pool is on raydium_amm_v4, which the sidecar cannot decode"
+   ]
+  },
+  "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL": {
+   "symbol": "MET",
+   "decimals": 6,
+   "token_program": "spl",
+   "legs_24h": 24,
+   "chosen": {
+    "pool": "AsSyvUnbfaZJPRrNh3kUuvZTeHKoMVWEoHz86f4Q5D9x",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 192.05144455492965
+   },
+   "second": {
+    "pool": "BnztueWcXv93mgW7yJe8WYpnCxpz34nujPhfjQT6SLu1",
+    "venue": "meteora_damm_v2",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "RcZmt84VMJv9bDhKqmw1uWDahYrUT468VwAChTnfD8p": {
+   "symbol": "RIVN",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 23,
+   "chosen": {
+    "pool": "AB7yPQsPfmZrgnWnanMeEmQLTKWcqvV7BJddQ5cSxxE4",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 3.5782685060201147
+   },
+   "second": {
+    "pool": "8vjokanN5NFWJ1EpgcE2WFxqVZ6LKUdtQDGcanLHqt2k",
+    "venue": "raydium_cpmm",
+    "vs": "SOL",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 3.5782685060201147 < 25.0 SOL",
+    "second route is on raydium_cpmm, which the sidecar cannot decode"
+   ]
+  },
+  "BABANGA4JE7Kkam4nTrALAwAVgsNJUuFJnnkF7S16BZp": {
+   "symbol": "BABA",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 25,
+   "chosen": {
+    "pool": "6EVgUURuvprazVdpd717E9uqruHcqRPbhRKDm5Czdidu",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "depth_1pct_sol": 49.04057077410662
+   },
+   "second": {
+    "pool": "8cdMW3EGziaxzQqgGJx46xnzaxQuVg5acThQxCLiJMrE",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "taoC6xyv2v8tDLcev4uaGUgV4vdQsWJrGft2kcBRrBY": {
+   "symbol": "TAO",
+   "decimals": 9,
+   "token_program": "spl",
+   "legs_24h": 23,
+   "chosen": {
+    "pool": "BM1KpngQa9efH9k6cDvRGatGqE95xbZdLKJHdFKcmBMC",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "depth_1pct_sol": 99.32200240927199
+   },
+   "second": {
+    "pool": "6eCdgpBCAf5bruspnGMFzCXQ1LcKMwb7BiB3Qy5hLpMi",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN": {
+   "symbol": "TRUMP",
+   "decimals": 6,
+   "token_program": "spl",
+   "legs_24h": 23,
+   "chosen": {
+    "pool": "3C5YE97HADPDxZehYq9Cis8AXr9aNyrUsczKzE1nDbW9",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 329.939540732214
+   },
+   "second": {
+    "pool": "CRoTdDUM3NJGbuvB7Vr9rhmRxnSswMjnTLC1ANjhwsdq",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "J8PSdNP3QewKq2Z1JJJFDMaqF7KcaiJhR7gbr5KZpump": {
+   "symbol": "TripleT",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 22,
+   "chosen": {
+    "pool": "3WY9N19nTtPSqrbWTeaFn2HfJ9MfdyLRSrRvy97GnDgY",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 17.76287623774527
+   },
+   "second": {
+    "pool": "3KFCgJ5R3zshW8hTDbzjSrrKSRYmKvsMfhc4Vo4iddxD",
+    "venue": "pumpswap",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 17.76287623774527 < 25.0 SOL"
+   ]
+  },
+  "XsP7xzNPvEHS1m6qfanPUGjNmdnmsLKEoNAnHjdxxyZ": {
+   "symbol": "MSTRx",
+   "decimals": 8,
+   "token_program": "t22",
+   "legs_24h": 22,
+   "chosen": {
+    "pool": "2ngTuP7xA581dqX9uJkGRqxmKuehY3k4SDfPebeoRG2J",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 193.96740382688125
+   },
+   "second": {
+    "pool": "CHSijZ92W1A5z93WzGjvBygtxN2LWgAt58uejMDmFVpY",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "uniHfuPhEQSrtpzXpJZDCSq53yaejKKpNhFUiKoHKHV": {
+   "symbol": "UNI",
+   "decimals": 8,
+   "token_program": "spl",
+   "legs_24h": 22,
+   "chosen": {
+    "pool": "43wQydX3UuRKVief4bkPxNz31inxCwvBNY7s1C9rK1XD",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 7.412328676484099
+   },
+   "second": {
+    "pool": "7mjSXGmWsMKn8ZedRUKnaEzTv6cA3hPkzkzdL6bVHE7A",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 7.412328676484099 < 25.0 SOL"
+   ]
+  },
+  "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm": {
+   "symbol": "$WIF",
+   "decimals": 6,
+   "token_program": "spl",
+   "legs_24h": 22,
+   "chosen": {
+    "pool": "EP2ib6dYdEeqD8MfE2ezHCxX3kP3K2eLKkirfPm5eyMx",
+    "venue": "raydium_amm_v4",
+    "vs": "SOL",
+    "depth_1pct_sol": 135.56968105476952
+   },
+   "second": {
+    "pool": "D6NdKrKNQPmRZCCnG1GqXtF7MMoHB7qR6GU5TkG59Qz1",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen pool is on raydium_amm_v4, which the sidecar cannot decode"
+   ]
+  },
+  "XsqE9cRRpzxcGKDXj1BJ7Xmg4GRhZoyY1KpmGSxAWT2": {
+   "symbol": "MCDx",
+   "decimals": 8,
+   "token_program": "t22",
+   "legs_24h": 32,
+   "chosen": {
+    "pool": "9zxCtrokbSGApeqFBr1LC3BzTb3drYQj4fmH6sT7Zxym",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "depth_1pct_sol": 82.98711688033931
+   },
+   "second": {
+    "pool": "5MGvNj9RNKNmzwp1LtZuQkZonEYtKJ3JuiyNQEUU2DsF",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    ">50 bp from Jupiter in every round of the same-instant capture"
+   ]
+  },
+  "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R": {
+   "symbol": "RAY",
+   "decimals": 6,
+   "token_program": "spl",
+   "legs_24h": 21,
+   "chosen": {
+    "pool": "2AXXcN6oN9bBT5owwmTH53C7QHUXvhLeu718Kqt8rvY2",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 220.7900034417294
+   },
+   "second": {
+    "pool": "6UmmUiYoBjSrhakAobJw8BvkmJtDVxaeBtbt7rxWo1mg",
+    "venue": "raydium_amm_v4",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "second route is on raydium_amm_v4, which the sidecar cannot decode"
+   ]
+  },
+  "BPxxfRCXkUVhig4HS1Lh7kZqV6SPJhzfEk4x6fVBjPCy": {
+   "symbol": "BP",
+   "decimals": 9,
+   "token_program": "spl",
+   "legs_24h": 23,
+   "chosen": {
+    "pool": "6qz7THwQvcjF3HyDGLuKaLBUk6EyJKeZXZMWLAeiwfjd",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 492.7941761860146
+   },
+   "second": {
+    "pool": "8Do7o9RKxRa67xwKRsVtm3GFHMvhKgE5xygk83dRePU9",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "LMT3i1BHgixFqPUgcyteJhnEz2dpy9i3cYy4pi9BoeV": {
+   "symbol": "LMT",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 25,
+   "chosen": {
+    "pool": "H3ut5b2qQwkYEJaXjF3YUMMrm6WGGoKF6R52zovNk5y8",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 2.9223379164934538
+   },
+   "second": {
+    "pool": "7rQxHVv2oonLDNgNcuuphXsqKS93jA4XCqPjqnS4uHxK",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 2.9223379164934538 < 25.0 SOL"
+   ]
+  },
+  "MGMuubtUEirmkhfEQdmGUh4pr7HuUdMWcZXFtpPbVJD": {
+   "symbol": "MGM",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 110,
+   "chosen": {
+    "pool": "EynkYfUqGjcHaeqyg3njY8KoVpE3oYoJf43wKqB1kDkp",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 9.414047031474581
+   },
+   "second": {
+    "pool": "7fuxwRcrn3U6vVoszeN61c9SoGfmeewmKakQn3cVTERt",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 9.414047031474581 < 25.0 SOL",
+    ">50 bp from Jupiter in every round of the same-instant capture"
+   ]
+  },
+  "LULUmT9VMttkfAJE236LXJcYJ2tTP7nunrSWR5G1BdS": {
+   "symbol": "LULU",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 25,
+   "chosen": {
+    "pool": "CSHcjToe7v7Z3fZeReoG2zdRSzSvqGNVufvLBXEtTSX5",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "depth_1pct_sol": 29.305301251316834
+   },
+   "second": {
+    "pool": "A7hfcaDVeVtRxAwXhhZ4TCivUJgWzD13aAYMtjjbEjGn",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "GPRR2u6NS5yBQHWGauoJ9HXgjrTH8dDsrBfTV5zAYvDH": {
+   "symbol": "GPRO",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 25,
+   "chosen": {
+    "pool": "88zowTEupUxc85pjhLgzwiWYomAJyfy5p5i2XX4dDmfi",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 2.000730528
+   },
+   "second": {
+    "pool": "8aRfdGqA8FWrNrCG3CodWrMwTb1f94psGvSE3Ld7WpuF",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 2.000730528 < 25.0 SOL"
+   ]
+  },
+  "AMC1qwR9KhiyrQBRPrxnfo4JfMeMZqEBvt5tgTytNNoc": {
+   "symbol": "AMC",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 19,
+   "chosen": {
+    "pool": "Ev938MFPsbPECgKn4EUnqPPq87cXHdCTd2YErJjaxy2f",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 5.072868468288942
+   },
+   "second": {
+    "pool": "4RXAgdnL9QJrrZBJuUcjmZk2KodatKXazijaUnmkbsWE",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 5.072868468288942 < 25.0 SOL"
+   ]
+  },
+  "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv": {
+   "symbol": "PENGU",
+   "decimals": 6,
+   "token_program": "spl",
+   "legs_24h": 16,
+   "chosen": {
+    "pool": "FAqh648xeeaTqL7du49sztp9nfj5PjRQrfvaMccyd9cz",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "depth_1pct_sol": 100.56627957109195
+   },
+   "second": {
+    "pool": "DdMA1cHcHEqYfttc1z1sJEY978CcU1pyjNuTWTNmdvzU",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump": {
+   "symbol": "Fartcoin ",
+   "decimals": 6,
+   "token_program": "spl",
+   "legs_24h": 15,
+   "chosen": {
+    "pool": "Bzc9NZfMqkXR6fz1DBph7BDf9BroyEf6pnzESP7v5iiw",
+    "venue": "raydium_amm_v4",
+    "vs": "SOL",
+    "depth_1pct_sol": 179.9382698872001
+   },
+   "second": {
+    "pool": "Tuy6gMupGQN7wCZ8rVP1EuLRYB132VSo9Smy4AJvQgn",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen pool is on raydium_amm_v4, which the sidecar cannot decode"
+   ]
+  },
+  "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk": {
+   "symbol": "USELESS",
+   "decimals": 6,
+   "token_program": "spl",
+   "legs_24h": 15,
+   "chosen": {
+    "pool": "HsQGWEh3ib6w59rBh5n1jXmi8VXFBqKEjxozL6PGfcgb",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "depth_1pct_sol": 190.99789149180222
+   },
+   "second": {
+    "pool": "Q2sPHPdUWFMg7M7wwrQKLrn619cAucfRsmhVJffodSp",
+    "venue": "raydium_cpmm",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "second route is on raydium_cpmm, which the sidecar cannot decode"
+   ]
+  },
+  "PreLWGkkeqG1s4HEfFZSy9moCrJ7btsHuUtfcCeoRua": {
+   "symbol": "KALSHI",
+   "decimals": 9,
+   "token_program": "t22",
+   "legs_24h": 14,
+   "chosen": {
+    "pool": "Ao6jpr2KaQLbnwzjEZ7SgSJ8ExotDQ2HJmn5eW87jMgV",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 11.481973856696168
+   },
+   "second": {
+    "pool": "FumMQqEkhUr3MpFcwfPbsKwSoyHuNkPsCPiC4tcZWQxQ",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 11.481973856696168 < 25.0 SOL",
+    ">50 bp from Jupiter in every round of the same-instant capture"
+   ]
+  },
+  "HJvNXZ64yZeB2aZWyFEP7D35W8eRLfLDcbfUKRyHpump": {
+   "symbol": "CASHAPP",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 14,
+   "chosen": {
+    "pool": "GaoJFp1T4FEKRpTLFSE6EyiXX7Qd7p6zZ7zQLDLq8csR",
+    "venue": "pumpswap",
+    "vs": "SOL",
+    "depth_1pct_sol": 0.07714239054284507
+   },
+   "second": {
+    "pool": "FpunfwLn5jzXVV4WwiDq4gmTMx5tgK48dPTJykdnNoXY",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 0.07714239054284507 < 25.0 SOL",
+    ">50 bp from Jupiter in every round of the same-instant capture"
+   ]
+  },
+  "Xs78JED6PFZxWc2wCEPspZW9kL3Se5J7L5TChKgsidH": {
+   "symbol": "STRCx",
+   "decimals": 8,
+   "token_program": "t22",
+   "legs_24h": 13,
+   "chosen": {
+    "pool": "DU9dgBU6Yh2JjsYcjtRY21G14dhQxn6Xm5PT949Sa4tA",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 633.7053749647747
+   },
+   "second": {
+    "pool": "F1FiYrCzSBqU4R8Hz1NntJhWe273MLAEujjwquuTx3Mx",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    ">50 bp from Jupiter in every round of the same-instant capture"
+   ]
+  },
+  "QUBTAD8C9bMU9LvmMNgKPhrmBGbHvxpu6vfWQtThxxw": {
+   "symbol": "QUBT",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 13,
+   "chosen": {
+    "pool": "2N974idrYLyUMakVGymA8nPqrcYdxiVrr9xgmx6sx3Ao",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 8.20154350730016
+   },
+   "second": {
+    "pool": "GpnozQ7hjp57VvxZqxDKQBKM14s5PuwuR42ZYbUZLCDC",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 8.20154350730016 < 25.0 SOL"
+   ]
+  },
+  "8wXtPeU6557ETkp9WHFY1n1EcU6NxDvbAggHGsMYiHsB": {
+   "symbol": "GME",
+   "decimals": 9,
+   "token_program": "spl",
+   "legs_24h": 13,
+   "chosen": {
+    "pool": "9tz6vYKiBDLYx2RnGWC5tESu4pyVE4jD6Tm56352UGte",
+    "venue": "raydium_amm_v4",
+    "vs": "SOL",
+    "depth_1pct_sol": 28.693263193646143
+   },
+   "second": {
+    "pool": "2qKjGUBdgLcGVt1JbjLfXtphPQNkq4ujd6PyrTBWkeJ5",
+    "venue": "orca_whirlpool",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen pool is on raydium_amm_v4, which the sidecar cannot decode"
+   ]
+  },
+  "CaWZeUM4FvX9dPkjGc2xHS6tSN3qJfTWyvaG77aM5o7h": {
+   "symbol": "AGI",
+   "decimals": 9,
+   "token_program": "t22",
+   "legs_24h": 12,
+   "chosen": {
+    "pool": "6yFbtmHU65gY6VwFuv7d8NbDkawhbfRNArATdGqSj8qB",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 1.289120036653973
+   },
+   "second": {
+    "pool": "CsBNrmB7pfZHQFzLxi8JTWt6VqGZthU9f6ePSzwvkfKL",
+    "venue": "meteora_damm_v2",
+    "vs": "SOL",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 1.289120036653973 < 25.0 SOL",
+    ">50 bp from Jupiter in every round of the same-instant capture"
+   ]
+  },
+  "GPzpoXpD74E2C4CJNayuoyBqPQJEsPtdse3nhntrpump": {
+   "symbol": "LOOKSMAX",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 12,
+   "chosen": {
+    "pool": "AWiirvWXxrjxMdrmdZK3DbXj73ZFmSQgK5PCP5zf8UW8",
+    "venue": "pumpswap",
+    "vs": "SOL",
+    "depth_1pct_sol": 2.456968479495498
+   },
+   "second": {
+    "pool": "C8MB9xL9vu8r4L2y9jaeZm9KnJxHrU64Ri6ThDabfz3j",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 2.456968479495498 < 25.0 SOL",
+    ">50 bp from Jupiter in every round of the same-instant capture"
+   ]
+  },
+  "B5WTLaRwaUQpKk7ir1wniNB6m5o8GgMrimhKMYan2R6B": {
+   "symbol": "Pepe",
+   "decimals": 6,
+   "token_program": "spl",
+   "legs_24h": 11,
+   "chosen": {
+    "pool": "FCEnSxyJfRSKsz6tASUENCsfGwKgkH6YuRn1AMmyHhZn",
+    "venue": "raydium_amm_v4",
+    "vs": "SOL",
+    "depth_1pct_sol": 6.007447516513046
+   },
+   "second": {
+    "pool": "ExzRQpcDY7qZVnSe44p8NWEHZeP1YAMrSPLQMKUPkZGu",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen pool is on raydium_amm_v4, which the sidecar cannot decode",
+    "chosen 1% depth 6.007447516513046 < 25.0 SOL"
+   ]
+  },
+  "BMKdM4yUxX12moFqVk195k7coMbaybd4RUKCUdm7D1Sk": {
+   "symbol": "IBM",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 11,
+   "chosen": {
+    "pool": "ABrbDSKbDZRvn4oByMksSTQLmc5JZZ7c7U2zx1Lkmq1w",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "depth_1pct_sol": 107.4121919670236
+   },
+   "second": {
+    "pool": "4Q5X2bxLhX3tHS1KJ8c2kef4V37QB37jboqXJmFpQWZ1",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "MRNAzXzhNcaEXJPibHEn8cd4vyekCDiivTyEwswLUCT": {
+   "symbol": "MRNA",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 11,
+   "chosen": {
+    "pool": "DQcg3DtWrGRhdBmQh9MpgjuFQYdjN47xB7Do99kPzZRC",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 2.894503103447331
+   },
+   "second": {
+    "pool": "7F8VBHnZuLgVXjWydMXqfpMiNk9zzYNoqHdcknabpxVb",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 2.894503103447331 < 25.0 SOL",
+    ">50 bp from Jupiter in every round of the same-instant capture"
+   ]
+  },
+  "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1": {
+   "symbol": "MU",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 22,
+   "chosen": {
+    "pool": "13MEx6gjRadJNUdmToaGSzgeWHLH7FzScUQS9Mc5nYF5",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 1757.071640259313
+   },
+   "second": {
+    "pool": "Bhra6nYntLikPEoFqs9ayemZiXHLm2FK2ovoPNkzn4Nm",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "WXMRyRZhsa19ety5erZhHg4N3xj3EVN92u94422teJp": {
+   "symbol": "XMR",
+   "decimals": 12,
+   "token_program": "spl",
+   "legs_24h": 28,
+   "chosen": {
+    "pool": "GgoFghiA6Ca7YNmG6dRxwKQWkZhRK8ND47EREz46arot",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 134.02889995393954
+   },
+   "second": {
+    "pool": "GgB61FHx6PbuCixFnVat2KrDMDA3kCKLjep9rGKUN2Wd",
+    "venue": "meteora_damm_v2",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "METAwkXcqyXKy1AtsSgJ8JiUHwGCafnZL38n3vYmeta": {
+   "symbol": "META",
+   "decimals": 6,
+   "token_program": "spl",
+   "legs_24h": 10,
+   "chosen": {
+    "pool": "9JbJHAxgfJ7iedEde1pD2haqMJZ4Z4n3FcbroB2nZJT3",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 22.720763276932274
+   },
+   "second": {
+    "pool": "3oL8urV54Lm9ZAFemSegmQox6oEzCJ2kag6hbWKbHt6w",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 22.720763276932274 < 25.0 SOL"
+   ]
+  },
+  "BoTx8y9ynfdxf5ZjWtCoBVkff52qKA82ysaLU8ZM6d8T": {
+   "symbol": "BOT",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 14,
+   "chosen": {
+    "pool": "6fTztHYyqE7HYLrdrJtGd7N44FAS6yLv7jMcuWyB8uen",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 22.322655118112014
+   },
+   "second": {
+    "pool": "cPK91ascbHz3pXHVqLbhBbbQs3ztMvu1681w5EfoGyP",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 22.322655118112014 < 25.0 SOL"
+   ]
+  },
+  "XsvNBAYkrDRNhA7wPHQfX3ZUXZyZLdnCQDfHZ56bzpg": {
+   "symbol": "HOODx",
+   "decimals": 8,
+   "token_program": "t22",
+   "legs_24h": 18,
+   "chosen": {
+    "pool": "DXWbip5LducMAbDSSpLYz9Xik3253EPeAYQufQtx7LXs",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 272.5183073732983
+   },
+   "second": {
+    "pool": "48dhPm83sXfnRMxKRfv2YuE45DPqrhwPMvGrnTLufvFf",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump": {
+   "symbol": "ANSEM",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 9,
+   "chosen": {
+    "pool": "6e7V9eegCHw997T72MxgwwJipZ6GJyZF8NvjkzT1rvpN",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 106.220873875
+   },
+   "second": {
+    "pool": "FnzKY6x7entQ1eR3D225dQyT7ybfka4PskBMQhb8L3CC",
+    "venue": "pumpswap",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb": {
+   "symbol": "SPCX",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 108,
+   "chosen": {
+    "pool": "7nVQtYQipN564E9oBi6yZFGox4WL6CR4zsLyYipqgTWu",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 160.68359031343942
+   },
+   "second": {
+    "pool": "FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "poNSfquKq512ApeYjVghwViSun4x1MhCqHVH2Paq4jN": {
+   "symbol": "PONS",
+   "decimals": 8,
+   "token_program": "spl",
+   "legs_24h": 36,
+   "chosen": {
+    "pool": "FYa8NPEDajia6oEvpAVQSKMuZVzeoFAN7mMNDSNr5Urk",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 10.930139058
+   },
+   "second": {
+    "pool": "78hFCQaWc6hHTxESdcAQcWX3i5J5QHYyuvrT8kGP4XNv",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 10.930139058 < 25.0 SOL",
+    ">50 bp from Jupiter in every round of the same-instant capture"
+   ]
+  },
+  "PFER6ENqP8r8NF3CqVt4mFowxsin3V5MLidBNQFCC3x": {
+   "symbol": "PFE",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 20,
+   "chosen": {
+    "pool": "6rYQq1uYjnodZfV4M3F993fjymiPsz93jmaZJeWwd7NL",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 3.0403445968351437
+   },
+   "second": {
+    "pool": "68ZxFmvUvL9LMqXRhpNzoYTkwh6pL4MBCpbRuLLKfvAm",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 3.0403445968351437 < 25.0 SOL"
+   ]
+  },
+  "NKEda5nHhNGgjrE9nDdMvaEmkmJ96qqxzBVZEcKmjSg": {
+   "symbol": "NKE",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 12,
+   "chosen": {
+    "pool": "4V7CrUiP46jcJpZzPKzRerKS2VxHUt9bjiJPnT7gXFAU",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 22.199221997013158
+   },
+   "second": {
+    "pool": "5p7V96VMiDR5n18KUgMC6MtjZp3syGrD69bwkLMffTjR",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 22.199221997013158 < 25.0 SOL"
+   ]
+  },
+  "Xsa62P5mvPszXL1krVUnU5ar38bBSVcWAB6fmPCo5Zu": {
+   "symbol": "METAx",
+   "decimals": 8,
+   "token_program": "t22",
+   "legs_24h": 15,
+   "chosen": {
+    "pool": "3L7KbPVaAQA4UTecaGQYsm6UCq5F3sZM9zAYkxqYt63j",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 47.36509077741421
+   },
+   "second": {
+    "pool": "59qH56HhMXrXiCMWH46NZ5M3SWhyzVzZnvMP2R27aR7Z",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": true,
+   "not_publishable_because": []
+  },
+  "MRVLSjkR2ceUBukujaD3xCyHP1H3B2SzpsNTZF546jo": {
+   "symbol": "MRVL",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 7,
+   "chosen": {
+    "pool": "5UJckEHqDzQANyY29MgNLdpe51Ao5TmxwB61f77ANnaP",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 1.4256030629743424
+   },
+   "second": {
+    "pool": "FLh2eh5FYqnhWZjMYkH3pcX4wHTjn7R1dtTN7xVf8v3T",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 1.4256030629743424 < 25.0 SOL"
+   ]
+  },
+  "SH55hfaipFAbwT42nQYhRoM5o5t61QpkmJ6p62vXB3m": {
+   "symbol": "SHOP",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 8,
+   "chosen": {
+    "pool": "GmUC1FtNFatTSWTmM1UQ4Rg4eirGoQG2a5tXi3BLNWos",
+    "venue": "raydium_clmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 14.96983656336119
+   },
+   "second": {
+    "pool": "7fLiUu9F112fnQoG57sF8SMx9UrrvF3fSLvoM175TT8d",
+    "venue": "raydium_cpmm",
+    "vs": "SOL",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 14.96983656336119 < 25.0 SOL",
+    "second route is on raydium_cpmm, which the sidecar cannot decode"
+   ]
+  },
+  "CashcatZMRn4Jv8sPQZUSsbTLi2PcPe1ssqbHcnaJqSS": {
+   "symbol": "CASHCAT",
+   "decimals": 8,
+   "token_program": "spl",
+   "legs_24h": 4,
+   "chosen": {
+    "pool": "Dvcajz4391PK5PyoKXQWmxHDy3juT8QcJ1uQo9BCLbQ",
+    "venue": "meteora_dlmm",
+    "vs": "USDC",
+    "depth_1pct_sol": 4.275916115612889
+   },
+   "second": {
+    "pool": "HVFrsqUwkYfna2FNDTT6aEQGNvRDqsi6JFgJUwiFoGiP",
+    "venue": "orca_whirlpool",
+    "vs": "USDC",
+    "source": "reselected offline from raw/ranked.json"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    "chosen 1% depth 4.275916115612889 < 25.0 SOL"
+   ]
+  },
+  "LLYuwZ33keFihgwoxXsBawy31AiRFLFSva32TYq5TvD": {
+   "symbol": "LLY",
+   "decimals": 6,
+   "token_program": "t22",
+   "legs_24h": 2,
+   "chosen": {
+    "pool": "EP18MPndfg2JJLxTseV29J78DPkeE1NcU5CshYRVkHLX",
+    "venue": "meteora_dlmm",
+    "vs": "SOL",
+    "depth_1pct_sol": 121.005973407
+   },
+   "second": {
+    "pool": "AxTZWgs2kSg6QjaS7SETG3WDHpVB9s3LMrd7NCPMC3na",
+    "venue": "raydium_clmm",
+    "vs": "SOL",
+    "source": "original"
+   },
+   "publishable": false,
+   "not_publishable_because": [
+    ">50 bp from Jupiter in every round of the same-instant capture"
+   ]
+  }
+ }
+}

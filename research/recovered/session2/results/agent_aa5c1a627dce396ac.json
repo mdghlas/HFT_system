@@ -1,0 +1,450 @@
+{
+ "summary": "DIMENSION: the other fee payers in the dataset (3ct4z3q2 / program F7hM, FtHGnZ, DEV1sH) \u2014 are they the target's operator or third-party copiers, and what do they reveal about the target.\n\nAll work is in SCRATCH/agent_out/copiers/ (scripts f7_peek.py, f7_cols.py, f7_stats.py, f7_timing.py, f7_more.py, f7_price.py, f7_stale.py, small_copiers.py, extract_raw.py, write_summary.py; data others_norm.jsonl, raw_copiers_compact.jsonl, f7_decoded.json, f7_per_tx.json, f7_per_mint.json, f7_price_rows.json, small_copiers.json, f7hm_program_meta.json, summary.json).\n\n(1) F7hM INSTRUCTION DATA LAYOUT (decoded from all 7,149 txs, byte-variance per column, and cross-checked against the program's own parse in prog_F7hM.asm lines 8092-8160 = entrypoint 0x10400-0x10610):\n 0x00 u8 opcode=4 (only opcode seen; program rejects others) | 0x01 u64 ref_slot | 0x09 u64 sol_in (always 1e9) | 0x11 u32 seq | 0x15 u16 600 | 0x17 u16 800 | 0x19 u16 59 | 0x1b u16 2 | 0x1d u8 n_tracked (1..4 seen, program allows <=6; length must be 0x67+24n [+1/+2 optional bytes]) | 0x1e u64 6_000_000_000 | 0x26 u64 3_000_000_000 | 0x2e u16 1200 | 0x30 u64 50_000_000 | 0x38 u8 4 | 0x39 u16 30 | 0x3b [32] token CREATOR pubkey (== TradeEvent.creator in 6,789/7,149) | 0x5b u16 4000 | 0x5d u16 2 | 0x5f u64 0 (nonzero in 198 txs) | 0x67 n x {u64 wallet_lamports, u64 wallet_token_balance, u64 observed_slot}. Data lengths 127/151/175/199 = 103+24n (3020/2727/828/574). All constants except ref_slot/seq/n/creator/tuples are identical in all 7,149 txs -> bot config, not market state.\n Accounts: 21 fixed (payer, mint, bonding_curve, assoc_bc, payer ATA, creator_vault, token prog, system, event authority, global, fee_recipient, fee-program accounts, pump, volume accumulators, a 256-byte position-state PDA owned by F7hM, ATA program, ...) + 2 per tracked wallet (wallet pubkey, its token account); the program checks n_accounts == 2n+21 or 2n+42 (AMM variant appends 21 PumpSwap accounts; asm 0x11060-0x110b0). The TARGET and its seeded token account are a (wallet, token-account) pair in 7,149/7,149 txs.\n HYPOTHESIS TEST (tuples encode observed state of tracked wallets for on-chain verification): CONFIRMED. tuple.token_balance == pre-tx balance of the paired token account in 11,143/13,254 tuples (the rest changed between observation and landing); tuple.lamports == the target wallet's post-balance at the observed slot in 3,693/7,149 (exact) with the remainder off by 5,000/10,000/15,000 (fees of intervening failed target copies) or by trade amounts; tuple.observed_slot is 1-2 slots before landing for every landed success and 1-18 for failures; ref_slot == the slot of the target's BUY in 34/35 mints (+1 in one). The tuples are refreshed on every send (28-32 distinct observed slots per campaign). 35 tracked wallets in total: the target in every tx; the 34 others are each seen on 1-4 mints (FiwwHe2o 4, GtsZdFAW 3, D7a8An4o 3, others 1-2) = other large early buyers of the same token, i.e. the bot passes the token's top holders/early buyers as extra observation tuples.\n\n(2) TIMING of 3ct4z vs the target: every campaign starts AFTER the target's buy: first landed tx +1 slot in 18/35 mints, +2..+10 in the rest (never same slot, never before). The bot then spams \"step\" txs (~10/slot; per-mint seq counter reaches 151 median, 585 max; 156 landed txs per mint median, 575 max) for up to 60 slots after ref_slot (expiry, see (4)); campaign length median 16 slots. 27 landed successes: 19 BUYS of exactly 1.0 SOL (landing at ref+1..+31, price at execution / target entry price = 0.44..0.78 in 16 of 19, 0.98-1.06 in 3 -> it mostly buys the retrace after the target's first same-slot chunk), 6 SELLS (3-6 slots after its own buy in 5 cases, 30 slots in 1; e.g. AVRj: target buy/sell35% at slot ...373, copier buy +9, copier sell +15, target next chunks +19/+37/+46) and 2 CloseAccount steps (+64, +60). It does NOT front-run the target's sells: its sells precede the target's next chunk by 3-30 slots but come after the target's first chunk in 6/6 cases (they look like a fixed short hold/take-profit, not a reaction to the target). It is exit liquidity for the target's later chunks. In-dataset cash flow of the copier: -11.94 SOL (19 buys, 6 sells, 2 closes, 0.036 SOL of failed-tx fees); 10 positions (13 SOL) are never sold inside the dataset (sold by another path or still held) -> its PnL cannot be established here.\n\n(3) TIP at ix0: two send paths. Path A (5,298 txs, CU limit 150,000): SystemTransfer 1,000,000 lamports to one of 17 Nozomi/Temporal accounts (noz*, TEMPaMeCRFAS9EKF53Jd6KpHxgL47uWLcpFArU1Fanq), round-robin (308-315 each). Path B (1,851 txs, CU limit 250,000): 5,000 lamports to one of 10 rotating system-owned accounts (wyvPkWjV..., 2nyhqdwK..., 4TQLFNWK..., D2L6yPZ2..., 4vieeGHP..., 2q5pghRs..., 5VY91ws6..., 3KCKozbA..., 4ACfpUFo..., 9bnz4RSh...; 182-191 each) - the same accounts FtHG/DEV1 tip with 1.2M/1.0M, tip_accounts.json shows them system-owned with 26-31 distinct payers and 85% failed-tx share = relay tip sinks, provider not identified. cu_price is 1 microlamport in all 7,149 txs (fee 5,001 lamports); tips revert on failure, so a failed step costs 5,001 lamports.\n\n(4) WHY 99.6% FAIL: the program is an on-chain state machine and the bot uses the chain as its evaluator: each tx is an \"evaluate step with my latest observation\"; Custom(8) after log G:28 (6,804 txs = 95.2%) is the idle branch (\"no action this step\": asm 0x11ed8-0x11f28 logs G:43 if A>B else G:28 and returns r9=8 in both cases; A is a computed stack value -0x5e0, B initially data[0x26]=3e9 then overwritten with ref_slot + offset at 0x111a0). Custom(15) after G:11 (136 txs) = campaign expired: occurs only at landing-ref_slot in {60,61,64,65,66,101,116} (asm 0x11690-0x116d8: if A > B log G:11, err 15; B = ref_slot + deadline). Custom(14) after G:27 (182 txs, deltas 2-26) = checked-arithmetic guard inside the tuple-processing loop (asm 0xe270-0xe2b8, loop stride 0x18 = 24-byte tuples at 0xd840-0xd878, G:29 logged inside that loop at 0xd920). Guard sequences: G:28 alone 4,247; G:29+G:28 1,450; G:39/G:3A variants (per-wallet flags) + G:28. The target's token-account state at execution vs the observed tuple: eq 84%, less (target sold since observation) 9%, absent (target closed the account) 2% - the idle result occurs in all three states, so the buy condition is not simply \"target still holds\"; successes are separated from adjacent failures by the curve price (in 15/19 OK buys the price ratio at the OK step is lower than at the failed steps 1-2 slots earlier, e.g. AVRj 0.55->0.465, Cx3g 0.677->0.574, JBSv 0.668->0.553) - consistent with a dip-buy threshold relative to a reference the program computes from the tuples (constants 1200 bps, 3/6 SOL, 0.05 SOL, 4000 likely parametrize it) but the exact formula was not decompiled. Successful buy path logs G:10 -> pump buy_exact_sol_in CPI -> G:1B; the first buy also CPIs ATA CreateIdempotent and CreateAccount of a 256-byte state PDA (2,672,640 lamports, refunded by the G:44 close step: +4,736,719 lamports). Sell path logs G:3C/G:3B, G:37/G:3B or G:3B/G:38 -> pump sell CPI.\n\n(5) FtHGnZ (51 txs) / DEV1sH (6 txs): identical template [AdvanceNonce (own nonce: AhTdYSXr... / 9VT7FQ8i...) | SystemTransfer tip | CB SetComputeUnitPrice | CB SetComputeUnitLimit with 2 extra accounts | CreateAccountWithSeed(base=self, 16-hex seed, space 182, owner Token-2022) | InitializeAccount3 | pump.buy_exact_sol_in(sol_in, min_tokens_out>0)]. The extra ComputeBudget accounts are jitodontfront6111111WithCopyXTrader111111NN (NN = 11..26, 11 variants) and the TARGET pubkey: \"jitodontfront\" is Jito's anti-front-running marker (a bundle containing a tx that references such an account is rejected unless that tx is first), \"WithCopyXTrader\" names the product (a CopyX copy-trading tool), and the target pubkey is the copied wallet tag (this is exactly why these txs appear in the target's address history). Buy size 0.1 SOL (54) / 0.15 SOL (3). Fee model: fixed priority budget - cu_limit x cu_price = 500,000 lamports in 51/51 FtHG txs (tx fee 505,000) and 1,000,000 in 6/6 DEV1 (fee 1,005,000); cu_limit varies 74,545-121,593 (simulated CU x margin; consumed 68-82k) and cu_price = budget/cu_limit (4.1M-6.7M / 8.5M-12.8M microlamports). Tips: 1,200,000 (FtHG) / 1,000,000 (DEV1) to a rotation of Jito tip accounts (ADuUkR4v, HFqU5x63, ADaUMid9, DfXygSm4, DttWaMuV), bloXroute (HWEoBxYs, 3UQUKjhM), Nozomi (noz*), Astralane (ASTy*/AsTy*), ste11*, no* (noawonYZ, nowERSA7, noSKcAd1), the same 10-account unknown set as 3ct4z path B, and AgKG7jgd/7RosjNk8/2EfUWnQT. Timing: 21 land in the SAME slot as the target's buy (33-697 tx indices after it), 4 in the next slot, 0 before; 24 of 57 txs are on mints where the target only had FAILED buy attempts in that slot (lower txi) - i.e. the trigger is the target's transaction itself, observed pre-confirmation (shred/relay feed), not an on-chain trade event. In all 25 reacting cases with a target position the copier's buy lands between the target's buy and the target's first (same-slot or next-slot) sell chunk. 4 failures: IncorrectProgramId at InitializeAccount3 (legacy mint guessed as Token-2022), pump 6042 BuySlippageBelowMinTokensOut x2, pump 2006.\n\n(6) VERDICT: third-party copy-traders, not the same operator. Evidence: F7hM's upgrade authority is 3ct4z3q2 itself (RPC: programdata 8518W5UtPJppC7WEy8RkJABPmCEiDAauKsg3GyGWCE2y, last deployed slot 432,133,969), while the target's routers have authorities FiRQmgoT.../3v9wF6tf... and were deployed at 438.8M; different toolchain (Rust solana_program with heap/RefCell/invoke_signed_rust vs the target's pinocchio no_std), different relays (Nozomi + unknown 5k set vs node1/Helius/Jito), cu_price 1 vs the target's large priority fees, no durable nonce, no Lighthouse, no seeded accounts; every one of its 7,149 txs lands after the target's buy and carries the target's live balances as inputs. FtHG/DEV1 use a commercial copy-trading product that tags the target and react even to the target's failed buys.\n\n(7) IMPLICATIONS FOR THE TARGET: (a) it is trivially detectable: its fee-payer pubkey, its 4 public nonce accounts (AdvanceNonce as ix0) and its seeded token accounts (CreateAccountWithSeed base = target) are all visible pre-confirmation; the random 12-hex seed does not hide the account (F7hM passes the seeded account in every tx and reads its balance), it only prevents address prediction before the tx is seen; (b) copiers land in the same slot (CopyX, within ~100-700 tx indices) or 1-10 slots later (F7hM), so the target's pre-confirmation tx exposure (multicast to many relays) leaks its intent within one slot; (c) the target's habit of selling the first 35-40% chunk in the same slot as the buy (534/2200 positions) lands after the copiers' buys in 25/25 measured cases - the copiers are exit liquidity for the first chunk, and F7hM's later 1-SOL dip buys are liquidity for later chunks; (d) copiers never front-run the target's exits in this dataset (F7hM sells precede the target's next chunk but follow its first chunk; FtHG/DEV1 sells are not in the dataset because they do not reference the target); (e) closing the token account at the last sell makes F7hM's later steps see an absent account (2% of steps) but does not stop the spam (it continues until the 60-slot expiry); (f) the CopyX fixed-budget fee model (0.0005/0.001 SOL) and 1.2M tips are far below the target's fees, which is why they land behind it rather than ahead. Not proven: the exact F7hM buy/sell decision formula (constants identified, function not decompiled); the identity of the 10-account 5,000-lamport tip set; the copiers' realized PnL (sells outside the dataset).",
+ "findings": [
+  {
+   "id": "C1",
+   "claim": "F7hM instruction data = opcode 4 | ref_slot | sol_in(1 SOL) | seq | 8 constant config fields | creator pubkey | 3 constant fields | n x (wallet_lamports, wallet_token_balance, observed_slot) tuples; account list = 21 fixed (+21 for AMM) + 2 per tracked wallet",
+   "confidence": "proven",
+   "evidence": "Program's own parse at prog_F7hM.asm lines 8092-8160 (loads at data offsets 0x01,0x09,0x11,0x15,0x17,0x19,0x1b,0x1d,0x1e,0x26,0x2e,0x30,0x38,0x39,0x5b,0x5d,0x5f; len must be 0x67+24n, n<=6) and account-count check 2n+0x15 / 2n+0x2a at 0x11060-0x110b0; per-byte variance over 7,149 txs in f7_cols.py output; lengths 127/151/175/199 = 3020/2727/828/574"
+  },
+  {
+   "id": "C2",
+   "claim": "The tuples are observed live state of tracked wallets: token balance == on-chain balance of the paired token account, lamports == the target wallet's SOL balance at the observed slot, observed_slot 1-2 slots before landing",
+   "confidence": "proven",
+   "evidence": "11,143/13,254 tuple.token_balance == pre_tok balance of the paired account; 3,693/7,149 target lamports exact match with post_sol of the target's last tx at/before observed slot, rest off by 5,000/10,000/15,000 (fees) or trade amounts; staleness 1-2 slots for all 27 successes (f7_more.py, f7_stale.py); tuple slot refreshed per send (28-32 distinct per campaign)"
+  },
+  {
+   "id": "C3",
+   "claim": "The 32-byte key at 0x3b is the token creator pubkey; the target is a tracked wallet in 100% of F7hM txs; 34 other tracked wallets are the token's large early buyers (each on 1-4 mints only)",
+   "confidence": "proven",
+   "evidence": "key == TradeEvent.creator in 6,789/7,149 txs (f7_stats.py keyrole); target in pairs 7,149/7,149; wallet->mint spread FiwwHe2o 4, GtsZdFAW 3, D7a8An4o 3, others <=2"
+  },
+  {
+   "id": "C4",
+   "claim": "3ct4z campaigns start 1-10 slots AFTER the target's buy (ref_slot == target buy slot), never before, and spam ~10 step-txs per slot for up to 60 slots",
+   "confidence": "proven",
+   "evidence": "f7_per_mint.json: d_first_slot {1:18,2:5,3:5,4:2,5:2,6:1,7:1,10:1}; ref_minus_buy 0 in 34/35 mints; landing-ref_slot 1..66 (+101/116); seq per mint restarts at 0 and reaches median 151 / max 585; 156 landed txs per mint median"
+  },
+  {
+   "id": "C5",
+   "claim": "99.6% of F7hM txs fail because the program is an on-chain state machine returning Custom(8) 'no action' (G:28) when its buy/sell condition is not met; Custom(15) G:11 is the 60-slot campaign expiry; Custom(14) G:27 an arithmetic guard",
+   "confidence": "strong",
+   "evidence": "6,804 Custom(8) all with G:28; asm 0x11ed8-0x11f28 (G:43/G:28 then r9=8); Custom(15) only at landing-ref in {60,61,64,65,66,101,116} (136 txs), asm 0x11690-0x116d8 compares A>B where B = ref_slot+offset stored at 0x111a0; G:27 at asm 0xe288 returns 14<<32; successes log G:10->pump buy->G:1B / G:3x->pump sell / G:44->CloseAccount"
+  },
+  {
+   "id": "C6",
+   "claim": "F7hM successful buys are 1.0 SOL dip buys after the target's first chunk (price 0.44-0.78 of the target's entry in 16/19), sold 3-30 slots later; the copier never front-runs the target's exits and is exit liquidity for its later chunks",
+   "confidence": "strong",
+   "evidence": "f7_price_rows.json: OK-buy price ratios [0.436..0.783, 0.975, 1.057, 1.063]; in 15/19 the OK step has a lower ratio than failed steps 1-2 slots earlier; copier sell/buy slot pairs AVRj +9/+15, Ck3M +16/+22, 9Z8Q +4/+7, JBSv +14/+17 and +28/+32, Hk6H +26/+56 vs target chunk slots in f7_per_mint.json"
+  },
+  {
+   "id": "C7",
+   "claim": "3ct4z tips: 1,000,000 lamports to 17 Nozomi accounts (150k-CU path, 5,298 txs) or 5,000 lamports to a 10-account unknown relay set (250k-CU path, 1,851 txs); cu_price = 1 microlamport; failed step costs 5,001 lamports",
+   "confidence": "proven",
+   "evidence": "f7_stats.py tip dest counts (308-315 per noz account, 182-191 per 5k account), cu_limit x error table, fee 5001 in all failures; tip_accounts.json owner=System, 26-31 distinct payers, 85% fail share for 9bnz4/D2L6"
+  },
+  {
+   "id": "C8",
+   "claim": "FtHG/DEV1 use the CopyX copy-trading product: ComputeBudget SetComputeUnitLimit carries accounts jitodontfront6111111WithCopyXTrader111111NN (Jito anti-front-run marker) + the target pubkey (copied-wallet tag); template mimics the target's direct buy (nonce, CreateAccountWithSeed 16-hex seed, InitializeAccount3, buy_exact_sol_in 0.1 SOL)",
+   "confidence": "proven",
+   "evidence": "raw_fthg_sample.json / raw_dev1_sample.json account lists (keys 14,15 in CU-limit ix); small_copiers.py: 57/57 carry both accounts, 11 NN variants; sol_in 100000000 x54, 150000000 x3; seeds 16 hex, space 182"
+  },
+  {
+   "id": "C9",
+   "claim": "FtHG/DEV1 fee model is a fixed priority budget (500,000 / 1,000,000 lamports) with cu_price = budget / simulated cu_limit; tips 1.2M / 1.0M lamports sprayed to Jito, bloXroute, Nozomi, Astralane, ste11*, no*, and the same 10-account unknown set",
+   "confidence": "proven",
+   "evidence": "cu_limit*cu_price = 500,000 in 51/51 FtHG (fee 505,000) and 1,000,000 in 6/6 DEV1 (fee 1,005,000); cu_limit 74,545-121,593 vs consumed 68-82k; 33 distinct tip destinations listed in small_copiers.json"
+  },
+  {
+   "id": "C10",
+   "claim": "FtHG/DEV1 react to the target's transaction pre-confirmation: they land in the same slot (21) or next slot (4), 33-697 tx indices after the target, never before, and 24/57 of their buys are on mints where the target's buy in that slot FAILED",
+   "confidence": "proven",
+   "evidence": "small_copiers.py output: d_vs_target_buy (0, +33..+697) or (1, ...); norm_slim scan shows failed target DIRECT buys at lower txi in the same slot for all 24 not-in-positions mints (e.g. DZdwgTza target txi 39 failed, FtHG txi 159)"
+  },
+  {
+   "id": "C11",
+   "claim": "The target's same-slot first sell chunk lands after the copiers' buys in every measured case (25/25), so copiers are exit liquidity for the first chunk",
+   "confidence": "proven",
+   "evidence": "small_copiers.py ordering counter {copier_between_buy_and_first_sell: 25}; 534/2200 target positions have first sell in the buy slot"
+  },
+  {
+   "id": "C12",
+   "claim": "3ct4z, FtHG and DEV1 are third-party copiers, not the target's operator",
+   "confidence": "proven",
+   "evidence": "RPC: F7hM programdata 8518W5UtPJppC7WEy8RkJABPmCEiDAauKsg3GyGWCE2y, upgrade authority = 3ct4z3q2XHEGTb4Noe3Wh5iySA8e5UZawUXkWAnkfh5J, deploy slot 432,133,969 (target routers: authorities FiRQmgoT.../3v9wF6tf..., deploy 438.8M, pinocchio no_std vs F7hM's Rust solana_program with alloc/RefCell); all copier txs post-date the target's buys and embed the target's live balances; no SOL transfers between the wallets in the dataset"
+  },
+  {
+   "id": "C13",
+   "claim": "The target is fully detectable by copiers (fee payer, 4 public nonce accounts, seeded accounts with base=target); random seeds and account closing do not stop copying, and multicasting to many relays leaks intent within the same slot",
+   "confidence": "strong",
+   "evidence": "F7hM includes the target's seeded token account (e.g. 2pw5ANLt..., 5FGSVfox...) in every tx and reads its balance; 'absent' account state in 2% of steps does not end campaigns (they run to the 60-slot expiry); CopyX lands in the same slot as the target on 21/25 reacting buys and even on failed target buys"
+  },
+  {
+   "id": "C14",
+   "claim": "3ct4z's in-dataset cash flow is -11.94 SOL with 10 of 19 bought positions (13 SOL) never sold inside the dataset; its realized PnL cannot be determined from these data",
+   "confidence": "proven",
+   "evidence": "sum(sol_delta) over 27 OK txs = -11,908,836,937 lamports; failed fees 35,617,122; open positions per mint listed in f7_timing/f7_price output (BGAo, Cx3g, 2etu x2, 87jM x2, Dbmy, GnRF, 6cYv, HESP x2, Hk6H 2/1, 2Xs3)"
+  }
+ ],
+ "data": {
+  "f7hm_layout": {
+   "0x00": "u8 opcode=4",
+   "0x01": "u64 ref_slot (target buy slot)",
+   "0x09": "u64 sol_in=1000000000",
+   "0x11": "u32 seq",
+   "0x15": "u16 600",
+   "0x17": "u16 800",
+   "0x19": "u16 59",
+   "0x1b": "u16 2",
+   "0x1d": "u8 n_tracked (<=6)",
+   "0x1e": "u64 6000000000",
+   "0x26": "u64 3000000000",
+   "0x2e": "u16 1200",
+   "0x30": "u64 50000000",
+   "0x38": "u8 4",
+   "0x39": "u16 30",
+   "0x3b": "[32] creator pubkey",
+   "0x5b": "u16 4000",
+   "0x5d": "u16 2",
+   "0x5f": "u64 0",
+   "0x67": "n x {u64 wallet_lamports,u64 wallet_token_balance,u64 observed_slot}",
+   "len": "103+24n (+1/+2 optional)",
+   "accounts": "21 fixed (+21 AMM) + 2 per tracked wallet"
+  },
+  "f7hm_program": {
+   "program": "F7hMV94qDyUXuv5HirXYJhU59AjuPfJMFaZFbwzLD62r",
+   "programdata": "8518W5UtPJppC7WEy8RkJABPmCEiDAauKsg3GyGWCE2y",
+   "upgrade_authority": "3ct4z3q2XHEGTb4Noe3Wh5iySA8e5UZawUXkWAnkfh5J",
+   "deploy_slot": 432133969,
+   "guards_rodata": "0x189e0..0x18a40",
+   "error_map": {
+    "8": "idle/no action (G:28, G:43) asm 0x11ed8-0x11f28",
+    "14": "arithmetic guard (G:27) asm 0xe288",
+    "15": "campaign expired (G:11) asm 0x11690-0x116d8, landing-ref in {60,61,64,65,66,101,116}"
+   },
+   "success_paths": {
+    "buy": "G:10 -> pump.buy_exact_sol_in CPI -> G:1B (first buy: ATA CreateIdempotent + 256-byte state PDA 2672640 lamports)",
+    "sell": "G:3C/G:3B | G:37/G:3B | G:3B/G:38 -> pump.sell CPI",
+    "close": "G:44 -> CloseAccount (+4736719 lamports)"
+   }
+  },
+  "f7hm_stats": {
+   "txs": 7149,
+   "mints": 35,
+   "ok": 27,
+   "ok_buys": 19,
+   "ok_sells": 6,
+   "ok_closes": 2,
+   "errors": {
+    "Custom8": 6804,
+    "Custom14": 182,
+    "Custom15": 136
+   },
+   "guards": {
+    "G:28": 6804,
+    "G:29": 1963,
+    "G:3A": 673,
+    "G:39": 662,
+    "G:27": 183,
+    "G:11": 136,
+    "G:41": 50,
+    "G:10": 19,
+    "G:1B": 19,
+    "G:3B": 6,
+    "G:3C": 4,
+    "G:40": 2,
+    "G:44": 2,
+    "G:38": 1,
+    "G:37": 1
+   },
+   "data_len_counts": {
+    "127": 3020,
+    "151": 2727,
+    "175": 828,
+    "199": 574
+   },
+   "cu_limit": {
+    "150000": 5298,
+    "250000": 1851
+   },
+   "cu_price_microlamports": 1,
+   "failed_tx_fee_lamports": 5001,
+   "tip_paths": {
+    "A": {
+     "cu_limit": 150000,
+     "tip_lamports": 1000000,
+     "dest": "17 Nozomi accounts (noz*, TEMPaMeCRFAS9EKF53Jd6KpHxgL47uWLcpFArU1Fanq)",
+     "txs": 5298
+    },
+    "B": {
+     "cu_limit": 250000,
+     "tip_lamports": 5000,
+     "dest": [
+      "wyvPkWjVZz1M8fHQnMMCDTQDbkManefNNhweYk5WkcF",
+      "2nyhqdwKcJZR2vcqCyrYsaPVdAnFoJjiksCXJ7hfEYgD",
+      "4TQLFNWK8AovT1gFvda5jfw2oJeRMKEmw7aH6MGBJ3or",
+      "D2L6yPZ2FmmmTKPgzaMKdhu6EWZcTpLy1Vhx8uvZe7NZ",
+      "4vieeGHPYPG2MmyPRcYjdiDmmhN3ww7hsFNap8pVN3Ey",
+      "2q5pghRs6arqVjRvT5gfgWfWcHWmw1ZuCzphgd5KfWGJ",
+      "5VY91ws6B2hMmBFRsXkoAAdsPHBJwRfBht4DXox3xkwn",
+      "3KCKozbAaF75qEU33jtzozcJ29yJuaLJTy2jFdzUY8bT",
+      "4ACfpUFoaSD9bfPdeu6DBt89gB6ENTeHBXCAi87NhDEE",
+      "9bnz4RShgq1hAnLnZbP8kbgBg1kEmcJBYQq3gQbmnSta"
+     ],
+     "txs": 1851
+    }
+   },
+   "first_tx_delta_slots_after_target_buy": {
+    "1": 18,
+    "2": 5,
+    "3": 5,
+    "4": 2,
+    "5": 2,
+    "6": 1,
+    "7": 1,
+    "10": 1
+   },
+   "ref_slot_minus_target_buy_slot": {
+    "0": 34,
+    "1": 1
+   },
+   "campaign": {
+    "expiry_slots_after_ref": 60,
+    "landed_txs_per_mint_median": 156,
+    "seq_max_median": 151,
+    "seq_max_max": 585,
+    "length_slots_median": 16
+   },
+   "tuple_checks": {
+    "token_balance_match": "11143/13254",
+    "target_lamports_exact": "3693/7149",
+    "observed_slot_staleness_ok": {
+     "1": 10,
+     "2": 15,
+     "3": 1,
+     "5": 1
+    }
+   },
+   "tracked_wallets": 35,
+   "target_in_every_tx": true,
+   "ok_buy_price_ratio_vs_target_entry": [
+    0.436,
+    0.445,
+    0.465,
+    0.474,
+    0.538,
+    0.553,
+    0.574,
+    0.595,
+    0.665,
+    0.67,
+    0.705,
+    0.728,
+    0.755,
+    0.762,
+    0.782,
+    0.783,
+    0.975,
+    1.057,
+    1.063
+   ],
+   "failed_step_price_ratio_pcts_5_25_50_75_95": [
+    0.462,
+    0.614,
+    0.731,
+    1.071,
+    2.856
+   ],
+   "copier_buy_to_sell_slots": [
+    6,
+    6,
+    3,
+    3,
+    4,
+    30
+   ],
+   "in_dataset_cashflow_lamports": {
+    "ok_net": -11908836937,
+    "failed_fees": -35617122
+   },
+   "open_positions_unsold_in_dataset": 10
+  },
+  "copyx_copiers": {
+   "FtHGnZ": {
+    "txs": 51,
+    "ok": 47,
+    "nonce": "AhTdYSXr6jyqTPqKtoePYTSodJtzVsFA5SvTySRcqb7p",
+    "buy_lamports": 100000000,
+    "tip_lamports": 1200000,
+    "priority_budget_lamports": 500000,
+    "tx_fee_lamports": 505000
+   },
+   "DEV1sH": {
+    "txs": 6,
+    "ok": 6,
+    "nonce": "9VT7FQ8i2MLPFd9aExCtjj9nKDtmyGpdUtnY6AxyDwnr",
+    "buy_lamports": [
+     150000000,
+     100000000
+    ],
+    "tip_lamports": 1000000,
+    "priority_budget_lamports": 1000000,
+    "tx_fee_lamports": 1005000
+   },
+   "template": [
+    "AdvanceNonceAccount",
+    "SystemTransfer tip",
+    "SetComputeUnitPrice",
+    "SetComputeUnitLimit(accounts: jitodontfront6111111WithCopyXTrader111111NN, TARGET)",
+    "CreateAccountWithSeed(base=self, seed 16 hex, space 182, owner Token-2022)",
+    "InitializeAccount3",
+    "pump.buy_exact_sol_in(sol_in, min_tokens_out>0)"
+   ],
+   "cu_limit_range": [
+    74545,
+    121593
+   ],
+   "cu_consumed_range": [
+    68335,
+    81708
+   ],
+   "cu_price_formula": "budget_lamports*1e6/cu_limit",
+   "cu_price_range_microlamports": {
+    "FtHG": [
+     4112078,
+     6707357
+    ],
+    "DEV1": [
+     8537376,
+     12806720
+    ]
+   },
+   "jitodontfront_variants": 11,
+   "timing_vs_target_buy": {
+    "same_slot": 21,
+    "next_slot": 4,
+    "before": 0,
+    "txi_gap_same_slot": [
+     33,
+     697
+    ],
+    "reacts_to_target_failed_buys": 24,
+    "lands_between_target_buy_and_first_sell": "25/25"
+   },
+   "errors": {
+    "IncorrectProgramId@InitializeAccount3": 1,
+    "pump6042_BuySlippageBelowMinTokensOut": 2,
+    "pump2006": 1
+   },
+   "tip_families": {
+    "jito": [
+     "ADuUkR4vqLUMWXxW9gh6D6L8pMSawimctcNZ5pGwDcEt",
+     "HFqU5x63VTqvQss8hp11i4wVV8bD44PvwucfZ2bU7gRe",
+     "ADaUMid9yfUytqMBgopwjb2DTLSokTSzL1zt6iGPaS49",
+     "DfXygSm4jCyNCybVYYK6DwvWqjKee8pbDmJGcLWNDXjh",
+     "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL"
+    ],
+    "bloxroute": [
+     "HWEoBxYs7ssKuudEjzjmpfJVX7Dvi7wescFsVx2L5yoY",
+     "3UQUKjhMKaY2S6bjcQD6yHB7utcZt5bfarRCmctpRtUd"
+    ],
+    "nozomi": [
+     "nozGUoxsom2X5RgHG4zbHDQdeoN93yWxEzjYdHJ5Uj6",
+     "nozsZvH2FYbhdxzRM8K1R1km6LwJhk5JW7aLoKjhLxm"
+    ],
+    "astralane": [
+     "ASTyaNYUSwBzGYkg2Pcnq9L96nUXNTpVvUqYZgUXUPdc",
+     "ASTYCFiJ2kskvvgJU1gVXZVHHzjhbkAF8nA8WkamVQP2",
+     "AsTyAoDhFYpWbzFszWGrWtxnCB8J3nonpV7SLD8kmp2X"
+    ],
+    "ste11": [
+     "ste11p7e2KLYou5bwtt35H7BM6uMdo4pvioGjJXKFcN",
+     "ste11JV3MLMM7x7EJUM2sXcJC1H7F4jBLnP9a9PG8PH",
+     "ste11MWPjXCRfQryCshzi86SGhuXjF4Lv6xMXD2AoSt",
+     "ste11681PDwyYiQUUtFNoujLY3tUqThLMY4yKJrxPtj",
+     "ste11UeA6nsb5g2U1Xefqa2VRGFpqX8kcmtgporYRMe"
+    ],
+    "no_star": [
+     "noawonYZEjt9V92waZjp4hPnYRNZUbdVgDhgSwTR7vB",
+     "nowERSA7iJeKhXz8jJcdVMNpXXCX4fk382QvCUrzT3C",
+     "noSKcAd1tqVhzRso1CZij5M39oUDB8tLnPG8zFbKWjm"
+    ],
+    "unknown_5k_set_shared_with_3ct4z": [
+     "9bnz4RShgq1hAnLnZbP8kbgBg1kEmcJBYQq3gQbmnSta",
+     "D2L6yPZ2FmmmTKPgzaMKdhu6EWZcTpLy1Vhx8uvZe7NZ",
+     "2nyhqdwKcJZR2vcqCyrYsaPVdAnFoJjiksCXJ7hfEYgD",
+     "4vieeGHPYPG2MmyPRcYjdiDmmhN3ww7hsFNap8pVN3Ey",
+     "4TQLFNWK8AovT1gFvda5jfw2oJeRMKEmw7aH6MGBJ3or",
+     "2q5pghRs6arqVjRvT5gfgWfWcHWmw1ZuCzphgd5KfWGJ",
+     "wyvPkWjVZz1M8fHQnMMCDTQDbkManefNNhweYk5WkcF"
+    ],
+    "other": [
+     "AgKG7jgdBwnfeYABnC7mFLxTjykUgvtY3CvFiXjgwCTM",
+     "7RosjNk8oN8Hzo8nHkvNge52YRCRVT4Je5yfFGN6UyAP",
+     "2EfUWnQTCsyTh5DuneEUGowsk94XjnV699VyBGX2EnFt"
+    ]
+   }
+  },
+  "verdict": {
+   "same_operator": false,
+   "copier_types": {
+    "3ct4z3q2": "self-built on-chain state-machine copier/dip-buyer (owns F7hM)",
+    "FtHGnZ": "CopyX Trader product user",
+    "DEV1sH": "CopyX Trader product user"
+   }
+  },
+  "target_implications": {
+   "detectable_by": [
+    "fee payer pubkey",
+    "AdvanceNonce on 4 public nonce accounts",
+    "CreateAccountWithSeed base=target",
+    "tx visible pre-confirmation via relay/shred feeds (copiers land same slot, even on failed target buys)"
+   ],
+   "defenses_observed": {
+    "random_seed": "hides address before tx is seen only; copiers read the seeded account balance every step",
+    "close_account_on_last_sell": "makes copier reads 'absent' but does not stop campaigns",
+    "same_slot_first_chunk": "534/2200 positions; lands after copier buys in 25/25 measured cases -> copiers are exit liquidity"
+   },
+   "copiers_front_run_exits": false,
+   "target_positions_with_first_sell_in_buy_slot": 534,
+   "target_positions": 2200
+  },
+  "other_non_target_payers": {
+   "okx_dex_gasless_conversions": 289,
+   "misc": 9
+  }
+ },
+ "open_questions": [
+  "Exact F7hM buy/sell decision formula (which of the constants 600/800/59/2/6 SOL/3 SOL/1200/0.05 SOL/4/30/4000/2 parametrize the dip-buy and take-profit thresholds) - guard sites located but the decision function (asm 0xcd00-0xef90 tuple loop) was not decompiled.",
+  "Identity of the 10-account 5,000-lamport tip set (wyvP\u2026, 2nyh\u2026, 4TQL\u2026, D2L6\u2026, 4vie\u2026, 2q5p\u2026, 5VY9\u2026, 3KCK\u2026, 4ACf\u2026, 9bnz\u2026) shared by 3ct4z path B and CopyX users; system-owned, 26-31 payers, 85% failed-tx share.",
+  "How 3ct4z disposes of the 10 positions (13 SOL) it bought but never sold via F7hM inside the dataset (sells via another path, or still held); its realized PnL is unknown.",
+  "Whether CopyX detects the target via a relay pending-tx feed or via ShredStream: same-slot landing on the target's failed buys proves pre-confirmation visibility but not the channel.",
+  "Whether the target deliberately places its same-slot first chunk after copier buys (25/25) or this is a by-product of its sell path (routed sells with no priority fee landing at higher tx index)."
+ ],
+ "files_written": [
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/summary.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/write_summary.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/f7_cols.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/f7_stats.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/f7_timing.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/f7_more.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/f7_price.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/f7_stale.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/f7_peek.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/small_copiers.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/extract_raw.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/others_norm.jsonl",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/raw_copiers_compact.jsonl",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/positions_compact.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/f7_decoded.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/f7_per_tx.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/f7_per_mint.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/f7_price_rows.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/small_copiers.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/f7hm_program_meta.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/raw_f7_sample1.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/raw_f7_sample2.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/raw_fthg_sample.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/copiers/raw_dev1_sample.json"
+ ]
+}

@@ -1,0 +1,1987 @@
+{
+ "_meta": {
+  "title": "The target wallet on pump.fun Custom Pairs",
+  "generated_utc": "2026-09-11",
+  "wallet": "2CQgjcdNEo7WtbQLpJTAVcC3Ga61pNvRDTgP5grzctFG",
+  "window": {
+   "from_slot": 445691021,
+   "from_utc": "2026-09-09T19:30:47Z",
+   "to_slot": 445989418,
+   "to_utc": "2026-09-10T21:44:39Z",
+   "hours": 26.231,
+   "anchor": "pump bonding-curve redeploy that shipped Custom Pairs"
+  },
+  "readable": "/home/mdghlas/hft_system_decoded/docs/custom_pairs/TARGET_CUSTOM_PAIRS.md",
+  "machine_readable": "/home/mdghlas/hft_system_decoded/docs/custom_pairs/target_custom_pairs.json",
+  "companions": [
+   "docs/custom_pairs/target_census.md",
+   "docs/custom_pairs/BUY_PATH_D1.md",
+   "docs/custom_pairs/target_buy_path_D1.json",
+   "docs/custom_pairs/target_sell_path.md",
+   "docs/custom_pairs/D3_ROUTER_LAUNCHLAB_INVENTORY.md",
+   "docs/custom_pairs/CUSTOM_PAIRS.md",
+   "docs/custom_pairs/custom_pairs.json"
+  ],
+  "method": "getTransaction maxSupportedTransactionVersion 0, jsonParsed + base64, via Helius; every discriminator, argument, account index and PDA below decoded/derived from raw bytes",
+  "revision": "r2 - verifier findings applied, every corrected claim re-derived from mainnet"
+ },
+ "verdict": {
+  "claim": "the wallet buys non-SOL, non-USDC quoted pump.fun coins WITH SOL through a top-level pump.fun buy_exact_sol_in, and sells the USDC-quoted ones through the same program",
+  "buy_with_sol_via_top_level_buy_exact_sol_in": "REFUTED",
+  "sell_usdc_quoted_through_pump": "CONFIRMED with a correction",
+  "one_line": "the wallet spends a pre-held quote-asset balance through a single-hop, single-program buy; no SOL leg exists inside any buy, and pump's buy_exact_sol_in is rejected outright on a non-SOL curve",
+  "evidence": {
+   "buy_exact_sol_in_discriminator": "38fc74089edfcd5f (bytes 0..8)",
+   "top_level_occurrences_in_window": 1338,
+   "of_those_referencing_any_of_the_93_quote_control_mints": 0,
+   "wsol_account_slots_in_the_10_decoded_buys": 0,
+   "program_level_impossibility": [
+    {
+     "signature": "5h2p4zrpHm2tdPiDztx3nR4ZzamURbZ3tW1rTFwvJH8KA9qFqukQ3XVwW4fJVnQKWMDfrgmJt1wXtP9QFG7zQtvq",
+     "slot": 445778235,
+     "tx_index": 1217,
+     "signer": "8RvtT8189KpAq5MkXGVHFn6LdZpxq9PkvDeAvs1g5Yj4",
+     "curve_coin": "CWMy6qBC8P5kAKES7wMD8ttMuvHJxVJgnRasBpvxpump",
+     "quote": "SPYx",
+     "cpi_data": "38fc74089edfcd5f9142e2c3000000000100000000000000",
+     "decoded": "buy_exact_sol_in(sol_in=3286762129 lamports, min_base_out=1)",
+     "result": "FAILED InstructionError[4] Custom(6063) AnchorError caused by account: bonding_curve. Error Code: UnsupportedQuoteMint",
+     "fee_paid_lamports": 180005000
+    },
+    {
+     "signature": "2UCc1K7kgnMR8k5shyVMgh99HHe1RqLcERdgEwSdvGuLm4YEYUb7AQKnhh7AhDfMUtf6hnUgGrQGUDqG59eKfZBM",
+     "slot": 445779134,
+     "tx_index": 1211,
+     "curve_coin": "BqeAxzZqwpobmMGtAAXFYWScHD5Ypo5s8yMWEB7dW1mE",
+     "quote": "NVDAx",
+     "cpi_data": "38fc74089edfcd5f123a9bb0000000000100000000000000",
+     "result": "FAILED InstructionError[4] Custom(6063) UnsupportedQuoteMint"
+    }
+   ],
+   "what_the_buys_actually_are": {
+    "pump_buy_exact_quote_in_v2": {
+     "disc": "c2ab1c46684d5b2f",
+     "top_level_successes": 44,
+     "args": "spendable_quote_in u64 @8, min_tokens_out u64 @16"
+    },
+    "launchlab_buy_exact_in": {
+     "disc": "faea0d7bd59c13ec",
+     "top_level_successes": 52,
+     "args": "amount_in u64 @8, minimum_amount_out u64 @16, share_fee_rate u64 @24"
+    },
+    "cpmm_swap_base_input": {
+     "disc": "8fbe5adac41e33de",
+     "top_level_successes": 2,
+     "args": "amount_in u64 @8, minimum_amount_out u64 @16"
+    },
+    "router_3hGfV_0x1e_to_pump_buy_v2": {
+     "router_data_len": 25,
+     "cpi_disc": "b817ee6167c5d33d",
+     "successes": 2
+    }
+   },
+   "usdc_half": {
+    "coin": "7U5vgQafT3mxnx3osr5FQn51MpeNLZxyUnn4GRh2pump",
+    "buy": {
+     "signature": "3ifoAvD9sUkZUxmLrAAdmbZhPnDRsPCPP9pP97tjYP1LqUpozbWMChuvrSaCwQoumS48m4gwnCPpamUb539gQauL",
+     "data": "c2ab1c46684d5b2f00cb280c000000003b095b31a6160000",
+     "bytes_8_16": "00cb280c00000000 = 204000000 = 204.000000 USDC",
+     "correction": "buy_exact_quote_in_v2, NOT buy_exact_sol_in"
+    },
+    "sells": [
+     {
+      "signature": "DDKkC4MfBKTVRhfKf5eAwfDy8b4D5B2t8uRVVEZF26zbDbzrniTvs2Dot3A5Nv7rYFk1hQkoS41gX5EBshREK34",
+      "router": "GsaJ3 0x1f",
+      "data": "1f00000000000000000000000000000000",
+      "cpi": "pump sell_v2 5df6823ce7e940b2",
+      "usdc_out": 33984927
+     },
+     {
+      "signature": "5VtQr987Vmb1x3TXgv5zTmQU6ukDUNa2saRcPVBbLhGmjitQaT5zfCWLueP2i5Vc7zhbiDYTujGqnGRMsrqfAdzC",
+      "router": "GsaJ3 0x1f",
+      "usdc_out": 42397172
+     },
+     {
+      "signature": "4tHmFSZMG3ow9LvWfKprUA9Sah9h1UyvDyTcK9P28iWmS6NtTTE3F2TRcatcQFygn4k4PBaqqgCbzNQ5HHiStxcs",
+      "router": "GsaJ3 0x1f",
+      "usdc_out": 86177446
+     }
+    ],
+    "correction": "the sells DO go through the pump.fun program, but as a CPI from the sibling router GsaJ3 opcode 0x1f, never as a top-level pump instruction"
+   },
+   "where_the_sol_becomes_the_quote": {
+    "wallet": "9BhkaAybG824w5Hk2A1Np22ZwYN74f6kisJtLEK9C6Ns (main treasury)",
+    "pattern": "SystemTransfer SOL -> treasury WSOL ATA BwVoC3boVHokUghcyW6YAu2BuzEg9Ts8EFSb4QN9Hd2G -> syncNative -> aggregator swap -> closeAccount -> SPL transferChecked of the quote into the target's quote ATA, in a DIFFERENT transaction and a DIFFERENT wallet",
+    "aggregators": {
+     "proVF4pMXVaYqmy4NjniPh4pqKNfMmsihgd4wdkCX3u": "OKX DEX router, disc aa2955b184501f35, 1 tx",
+     "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4": "Jupiter v6, bb64facc31c4af14 / d19853937cfed8e9, 7 tx",
+     "61DFfeTKM7trxYcPQCM78bJ794ddZprZpAwAnLiwTpYH": "RFQ filler, disc a860b7a35c0a28a0, 2 tx"
+    },
+    "worked_example": {
+     "signature": "3KDtRVb4CycaDyzneseFdt81wVzye7yGFJYTcDU1uEMih99ByfAwMcXSLDf1WngmRutRMAR3kHtYa4sF9hSCD8kZ",
+     "slot": 445695571,
+     "sol_in": 10.0,
+     "quote_out": "1.32991228 SPYx"
+    },
+    "target_wallets_only_attempt": {
+     "signature": "4zRc9HQegYG4MKj38pZQqUKkK8enCDD5jLHwqMnnx3yULPneUi358Q5anZ4CcDGsyGwsvgBnied8iGa5n6XGo5ps",
+     "program": "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
+     "disc": "d19853937cfed8e9",
+     "bytes_9_17": "00e40b5402000000 = 10.0 SOL in",
+     "quote": "PUMP",
+     "result": "FAILED Custom(6001) slippage"
+    }
+   }
+  },
+  "correction_to_earlier_passes": {
+   "what_D1_and_D2_called_creator_fee_is_cashback": "ON CASHBACK COINS ONLY - 14 of the 43 pump-curve coins this wallet bought",
+   "signature": "4EjbtBQA6vYCubP3h2uB5mSUuajYpGsg2TFJ15RtRfBeRcYZFP8BaDC7G6nR1JdjEGidvHnSe6ujjUyJzM8n3Dnd",
+   "trade_event": {
+    "outer_disc": "e445a52e51cb9a1d",
+    "inner_disc": "bddb7fd34ee661ee",
+    "body_len": 365,
+    "fully_consumed_by_idl_layout": true,
+    "fee_basis_points": 95,
+    "fee": 521711,
+    "creator_fee_basis_points": 0,
+    "creator_fee": 0,
+    "cashback_fee_basis_points": 30,
+    "cashback": 164751,
+    "buyback_fee_basis_points": 5000,
+    "buyback_fee": 260855,
+    "quote_amount": 54916879,
+    "token_amount": 73951553970823,
+    "sol_amount": 0,
+    "virtual_sol_reserves": 0,
+    "virtual_quote_reserves": 694321928,
+    "real_quote_reserves": 137163528,
+    "ix_name": "buy_exact_quote_in",
+    "creator": "AKtRfNN7anBbCiPMr5CwHxAuCiqKgpWem9DhZpu27maR"
+   },
+   "destination_of_the_30_bps": "HiBeEwBgN6GhCiFa231VoSWAsrUn1f9BR9ByDs6KTssP = ATA(B17Y67n9scCKUGGRcjqy1G2mTJHiBUtKsdN6mfDweFJ1, SPYx, Token-2022), bump 255",
+   "that_owner_is": "PDA([\"user_volume_accumulator\", 2CQgjcdNEo7WtbQLpJTAVcC3Ga61pNvRDTgP5grzctFG], 6EF8...) bump 255; account disc 56ff700e66359afa = sha256('account:UserVolumeAccumulator')[:8]; field user @8 = the wallet",
+   "creator_vault_received": 0,
+   "gate": "BondingCurve.is_cashback_coin at offset 82 (0x01 on this curve); is_mayhem_mode at 81; quote_mint at 83",
+   "consequence": "on a cashback coin the pump venue fee to third parties is 95 bps a side, not 125; on the other 29 coins (is_cashback_coin = 0x00) the identical 30 bps is a creator fee that leaves permanently and the venue fee is a hard 125 bps a side",
+   "contrast": "on a non-cashback coin the 30 bps is a real creator fee. Same-book proof, decoded here: Rmnygv7AU5zWH62rybhNNJAUt6rv8cdxB2doaWLDhPmqzL5UU8H9PghvNmsDr4jUWbTBgLBh4gVizSeNqYPhSmC on A3Sdj2V46FG1zrBgWEerCvcjShohu7X4WtpFfn9Qpump (curve offset 82 = 0x00): TradeEvent creator_fee_basis_points 30, creator_fee 70780, cashback 0, and the 70780 SPYx TransferChecked lands on 3CecuE6x1A6CeNsSNrGfzDr8pMnNR3wVoEDqgMK5T1tG = ATA(creator-vault HiXFzyo6cydj1iaYWvQVBGn7onF61dgKzvrxVEb2b1Kg, SPYx, T22) = account 17, not HiBeEwBg...",
+   "census": {
+    "is_cashback_coin_0x01": 14,
+    "is_cashback_coin_0x00": 29,
+    "of": 43,
+    "see": "economics.venue_fees.pump_curve.census_over_the_43_pump_curve_coins_bought"
+   }
+  }
+ },
+ "census": {
+  "transactions_total": 9307,
+  "successful": 2638,
+  "failed": 6669,
+  "touching_non_sol_non_usdc_quote": {
+   "total": 1618,
+   "successful": 481,
+   "failed": 1137,
+   "including_the_7_quote_ata_only": {
+    "total": 1625,
+    "successful": 488,
+    "failed": 1137
+   }
+  },
+  "touching_usdc": 7,
+  "successful_custom_pair_trades": 461,
+  "buys": 100,
+  "sell_chunks": 361,
+  "positions": 84,
+  "fully_exited": 82,
+  "quote_inbound_transfers_from_treasury": 12,
+  "quote_outbound_transfers": 0,
+  "adaptation": {
+   "pump_redeploy_slot": 445691021,
+   "pump_redeploy_utc": "2026-09-09T19:30:47Z",
+   "router_3hGfV_redeploy": {
+    "slot": 445597163,
+    "utc": "2026-09-09T11:15:26Z",
+    "signature": "5SUftYkV5iew43b2hA3durbF1xUfUGL2m5c7vji3RnbXicEBFcZCenjixEcvHuae6iHKnXeSEKe4ngCv5KJTZs23",
+    "lead_time": "8h15m BEFORE pump"
+   },
+   "router_GsaJ3_redeploy": {
+    "slot": 445597392,
+    "utc": "2026-09-09T11:16:38Z",
+    "signature": "L2ELyErPr85KenCpVsXXAiMjd5ezfyAF2cuchWtFZN1DZpUHZwJxdx3SqtEJHAaLrbXPHoBfga2B6HyLZrJGJmh",
+    "lead_time": "8h14m BEFORE pump"
+   },
+   "new_opcodes_added_to_the_dispatch_table": 0,
+   "previously_dead_opcodes_now_live": [
+    "0x0c LaunchLab sell",
+    "0x12 CPMM sell",
+    "0x0b LaunchLab guarded buy (still broken)"
+   ],
+   "milestones": [
+    {
+     "t_after_deploy": "0:15:15",
+     "event": "first USDC-quoted buy",
+     "signature": "3ifoAvD9sUkZUxmLrAAdmbZhPnDRsPCPP9pP97tjYP1LqUpozbWMChuvrSaCwQoumS48m4gwnCPpamUb539gQauL"
+    },
+    {
+     "t_after_deploy": "0:24:27",
+     "event": "treasury's first SOL->quote conversion",
+     "signature": "3KDtRVb4CycaDyzneseFdt81wVzye7yGFJYTcDU1uEMih99ByfAwMcXSLDf1WngmRutRMAR3kHtYa4sF9hSCD8kZ"
+    },
+    {
+     "t_after_deploy": "0:37:17",
+     "event": "first quote asset lands in the wallet",
+     "signature": "aZJdnaBr4LJ2PwdDvoE1DBDjntJS5Xt5Nvr5f1qvHZ4vGcwGqbvyNgzryxdVe3ZetbushWftf5r5qHpbhipJShx"
+    },
+    {
+     "t_after_deploy": "7:41:12",
+     "event": "first non-SOL non-USDC trade",
+     "signature": "4EjbtBQA6vYCubP3h2uB5mSUuajYpGsg2TFJ15RtRfBeRcYZFP8BaDC7G6nR1JdjEGidvHnSe6ujjUyJzM8n3Dnd"
+    }
+   ]
+  },
+  "routes_successful": {
+   "router_GsaJ3:0x0c": 228,
+   "router_GsaJ3:0x1f": 122,
+   "raydium_launchlab:launchlab_buy_exact_in": 52,
+   "pumpfun_bonding_curve:pump_buy_exact_quote_in_v2": 44,
+   "router_GsaJ3:0x12": 11,
+   "raydium_cpmm:cpmm_swap_base_input": 2,
+   "router_3hGfV:0x1e": 2
+  },
+  "routes_failed": {
+   "router_GsaJ3:0x0c": 444,
+   "router_GsaJ3:0x1f": 261,
+   "router_GsaJ3:0x12": 196,
+   "pumpfun_bonding_curve:pump_buy_exact_quote_in_v2": 133,
+   "router_GsaJ3:0x0b": 61,
+   "raydium_launchlab:launchlab_buy_exact_in": 39,
+   "L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95:0f0000cd0d951a00": 20,
+   "pumpswap_amm:pump_amm_buy_exact_quote_in": 1,
+   "raydium_cpmm:cpmm_swap_base_input": 1,
+   "jupiter_v6:jup_shared_accounts_route_v2": 1
+  },
+  "positions_by_venue": {
+   "pumpfun_bonding_curve": 43,
+   "raydium_launchlab": 39,
+   "raydium_cpmm": 2
+  },
+  "positions_by_quote": {
+   "NVDAx": 21,
+   "SPYx": 20,
+   "WBTC": 17,
+   "DOGE": 13,
+   "QQQx": 7,
+   "HOODx": 4,
+   "TSLAx": 2
+  },
+  "transactions_by_quote": {
+   "SPYx": 402,
+   "NVDAx": 365,
+   "DOGE": 290,
+   "WBTC": 273,
+   "QQQx": 126,
+   "PUMP": 105,
+   "HOODx": 31,
+   "TSLAx": 21,
+   "SPCX": 9,
+   "MSTRx": 3
+  },
+  "pnl_in_quote_units": {
+   "DOGE": 755.94095158,
+   "HOODx": -0.09692732,
+   "NVDAx": 4.29957416,
+   "QQQx": 0.50246276,
+   "SPYx": 1.76871776,
+   "TSLAx": 0.06477249,
+   "WBTC": 0.01445462
+  },
+  "inventory_now": {
+   "DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R": 12433.15061029,
+   "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g": 0.00257801,
+   "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh": 0.02755888,
+   "XsvNBAYkrDRNhA7wPHQfX3ZUXZyZLdnCQDfHZ56bzpg": 8.81102873,
+   "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh": 8.87498198,
+   "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB": 2.857959,
+   "XsP7xzNPvEHS1m6qfanPUGjNmdnmsLKEoNAnHjdxxyZ": 7.66513978,
+   "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo": 0.002656,
+   "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ": 1.9245495,
+   "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W": 6.4456582
+  },
+  "inventory_symbols": {
+   "DOGE": 12433.15061029,
+   "HYPE": 0.00257801,
+   "WBTC": 0.02755888,
+   "HOODx": 8.81102873,
+   "NVDAx": 8.87498198,
+   "TSLAx": 2.857959,
+   "MSTRx": 7.66513978,
+   "TTWO": 0.002656,
+   "QQQx": 1.9245495,
+   "SPYx": 6.4456582
+  },
+  "sol": 91.510378927,
+  "usdc": 9945.039699,
+  "wsol": 63.871467525,
+  "timing": {
+   "cycles": 100,
+   "chunks_per_exit": {
+    "median": 4,
+    "mean": 3.6,
+    "min": 1,
+    "max": 11,
+    "histogram": {
+     "1": 30,
+     "2": 10,
+     "3": 9,
+     "4": 13,
+     "5": 8,
+     "6": 25,
+     "7": 1,
+     "8": 3,
+     "11": 1
+    }
+   },
+   "buy_to_first_sell_slots": {
+    "median": 7,
+    "p25": 6,
+    "p75": 10,
+    "p90": 17,
+    "max": 39,
+    "mean": 8.6
+   },
+   "inter_chunk_slots": {
+    "median": 8,
+    "p25": 6,
+    "p75": 9,
+    "p90": 16,
+    "max": 32,
+    "mean": 8.7,
+    "n": 261
+   },
+   "position_life_slots": {
+    "min": 4,
+    "p25": 6,
+    "median": 32,
+    "p75": 64,
+    "max": 6489,
+    "under_50_slots_20s": 52,
+    "of": 84
+   },
+   "entry_notional_sol": {
+    "min": 1.184,
+    "p25": 1.807,
+    "median": 2.97,
+    "p75": 4.224,
+    "max": 10.123,
+    "clusters": {
+     "~1.2 SOL": 9,
+     "~1.8 SOL": 14,
+     "~3.0 SOL": 22,
+     "~4.2 SOL": 7
+    }
+   },
+   "win_rate": {
+    "positions_in_profit": 45,
+    "positions": 84
+   },
+   "fully_exited": {
+    "n": 82,
+    "of": 84
+   }
+  },
+  "entry_size_ladder_sol_equivalent": [
+   1.2,
+   1.5,
+   1.8,
+   2.5,
+   3.0,
+   3.4,
+   4.0,
+   4.2
+  ],
+  "transactions_total_label": "signatures returned by getSignaturesForAddress(2CQgjcdN...) in slots 445691021-445989418; 9307 unique, min slot 445691053, max 445989418",
+  "plus_quote_ata_only_transactions": {
+   "n": 7,
+   "all_successful": true,
+   "meaning": "transactions that touch a quote ATA but not the wallet address - e.g. the treasury's inbound transferChecked aZJdnaBr4LJ2PwdDvoE1DBDjntJS5Xt5Nvr5f1qvHZ4vGcwGqbvyNgzryxdVe3ZetbushWftf5r5qHpbhipJShx, whose only accounts are 9BhkaAybG824w5Hk2A1Np22ZwYN74f6kisJtLEK9C6Ns, the two ATAs, the mint and Token-2022",
+   "union_totals": {
+    "transactions_total": 9314,
+    "successful": 2645
+   },
+   "signatures": [
+    "4SALBLEMWABFFsVRrSKRqLWoycyoKwxvNNQryJTX1rhqEvhPrLKmi8JHihEfpWcQHZ9er9xs8Cukjo4w5vpKtpHG",
+    "5bni8mKihQ9ZznJMiP2SSAfjj3MRq3PH2pfEgjAc2Q7GEHvf8zXA2ZpqbcYfPNnEcixq15wG6adSX5UMKFxRcJfm",
+    "c2rNrNrZGZSL67uJDVWhJF9QX49hf92VgNJWogarfJ8iZJPaxEjqyd9CB3cdW1p5Sq9NcTQT8fkg3BVm4v2Pqbt",
+    "5ABr3h19eRT16gWwyGs7HMpRXyYT7p1u34qXDavGDFxzgRHuhSiFtBLChTNLyUYevfWDRUyKpEocBNK2HCeQh5uS",
+    "aZJdnaBr4LJ2PwdDvoE1DBDjntJS5Xt5Nvr5f1qvHZ4vGcwGqbvyNgzryxdVe3ZetbushWftf5r5qHpbhipJShx",
+    "jQuJdAp5ii887fY7z5EG2F3QpkiVJoq6R3H5uARBUi764aLLeESPZRV8qDUJfEFzCTRrMjZfEKq8FVUAH8NAn5s",
+    "512Ru6AkM4JLgE8G1LmjZvukEUFDUvpdPRKpDbqVLhMSoXeoXp2pzfJBT8kLwzdHWiRZbt7uVZh6XVRzFR1MY9bX"
+   ]
+  },
+  "note_the_461_trades_are_all_wallet_signed": "all 461 landed custom-pair trades are in the wallet-only signature set; only quote transfers are affected by the +7"
+ },
+ "buy_template": {
+  "shape": "one transaction, no retry copies (250 of 251 buy intents are a single transaction); durable nonce on 100 of 100 successful buys",
+  "worked_example": {
+   "signature": "4EjbtBQA6vYCubP3h2uB5mSUuajYpGsg2TFJ15RtRfBeRcYZFP8BaDC7G6nR1JdjEGidvHnSe6ujjUyJzM8n3Dnd",
+   "slot": 445778235,
+   "tx_index": 1222,
+   "size_bytes": 1044,
+   "accounts_total": 30,
+   "lut": [
+    "FC7J2SLXXFZU25E3jGbrQyQWbznDBnvbhNfzWrHRgWnW"
+   ],
+   "cu_consumed": 142908,
+   "rank_among_all_txs_touching_the_coin_mint": 5,
+   "rank_evidence": {
+    "mint": "CWMy6qBC8P5kAKES7wMD8ttMuvHJxVJgnRasBpvxpump",
+    "total_signatures_on_mint": 272,
+    "oldest_first": [
+     {
+      "rank": 1,
+      "sig": "1Zas5L9np8Z6k4ay89qARWtfDZ6xyrNyojm9jEo8hEjka6zNUvfWPrsdiNrC1QLXVqfhScFNsUKZxu6tEocqSL9",
+      "slot": 445778235,
+      "block_index": 1033,
+      "what": "create_v2 d6904cec5f8b31b4 (sha256('global:create_v2')[:8]), 119 B, + dev buy_exact_quote_in_v2 c2ab1c46684d5b2f in the same tx",
+      "instructions": "[System transfer 1000000][System transfer 40000000][6EF8rrec d6904cec5f8b31b4][ATokenGPvbd 01][6EF8rrec c2ab1c46684d5b2f]"
+     },
+     {
+      "rank": 2,
+      "sig": "4ihnjkB6KZjeAbd4FkKQ6EHMZrG159tzhayJktN5o58en2RqARX2iS6CihSqwxVF7xepu2iq3PqXLJuzBzLHDJf8",
+      "block_index": 1034,
+      "what": "third-party buy_exact_quote_in_v2"
+     },
+     {
+      "rank": 3,
+      "sig": "3fJm1oXMXCKoraoAGV5ykEHid3xs6PfCobwjppRXkmc18Y3eGV7AQXmPdQMLfD2dgBH8TKwJYtxErMErNE9foavH",
+      "block_index": 1035,
+      "what": "third-party buy_exact_quote_in_v2"
+     },
+     {
+      "rank": 4,
+      "sig": "5h2p4zrpHm2tdPiDztx3nR4ZzamURbZ3tW1rTFwvJH8KA9qFqukQ3XVwW4fJVnQKWMDfrgmJt1wXtP9QFG7zQtvq",
+      "block_index": 1217,
+      "what": "third-party buy_exact_sol_in, FAILED Custom(6063) UnsupportedQuoteMint"
+     },
+     {
+      "rank": 5,
+      "sig": "4EjbtBQA6vYCubP3h2uB5mSUuajYpGsg2TFJ15RtRfBeRcYZFP8BaDC7G6nR1JdjEGidvHnSe6ujjUyJzM8n3Dnd",
+      "block_index": 1222,
+      "what": "THE TARGET'S BUY"
+     }
+    ],
+    "block": {
+     "slot": 445778235,
+     "transactions_in_block": 1261
+    },
+    "correction": "an earlier revision said rank 1; it is rank 5, 189 block-index positions behind the create and behind three landed buys"
+   }
+  },
+  "top_level_instructions": [
+   {
+    "i": 0,
+    "program": "11111111111111111111111111111111",
+    "instruction": "AdvanceNonceAccount",
+    "note": "nonce 59YRdATerESghxAzt1sj13mwkknrkC9X6UQUfWCZqyoC, authority = payer; present on 100/100"
+   },
+   {
+    "i": 1,
+    "program": "ComputeBudget111111111111111111111111111111",
+    "instruction": "SetComputeUnitPrice",
+    "data": "03 + u64 LE (9 bytes)",
+    "example": "0319ba650000000000 = 6666777 microlamports/CU (4Ejbt... instruction 1, data length 9; the earlier 0319ba6500000000 was one byte short and would not deserialise)",
+    "present_on": "90 of 100"
+   },
+   {
+    "i": 2,
+    "program": "ComputeBudget111111111111111111111111111111",
+    "instruction": "SetComputeUnitLimit",
+    "data": "02 + u32 LE + 7-byte private tail",
+    "example": "02f0490200 = 150000",
+    "tail": "u32 trigger_id + 3 bytes (semantics not established)"
+   },
+   {
+    "i": 3,
+    "program": "11111111111111111111111111111111",
+    "instruction": "CreateAccountWithSeed",
+    "note": "the coin token account, 2157600 lamports, space 182, owner Token-2022, 12-hex-char seed; NOT an ATA; rent reclaimed by the keep=0 flush sell"
+   },
+   {
+    "i": 4,
+    "program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "instruction": "InitializeAccount3",
+    "note": "that account, mint = coin, owner = payer"
+   },
+   {
+    "i": 5,
+    "program": "<venue>",
+    "instruction": "see venues below"
+   },
+   {
+    "i": 6,
+    "program": "11111111111111111111111111111111",
+    "instruction": "transfer",
+    "note": "relay tip, 1100000 lamports on 93 of 100, 1000000 on 7"
+   }
+  ],
+  "venues": {
+   "pump_buy_exact_quote_in_v2": {
+    "program": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+    "discriminator": "c2ab1c46684d5b2f",
+    "data_len": 24,
+    "args": [
+     {
+      "name": "spendable_quote_in",
+      "type": "u64",
+      "offset": 8
+     },
+     {
+      "name": "min_tokens_out",
+      "type": "u64",
+      "offset": 16
+     }
+    ],
+    "example_data": "c2ab1c46684d5b2f8d70500300000000fdebad5f4b370000",
+    "example_args": {
+     "spendable_quote_in": 55603341,
+     "min_tokens_out": 60796867308541
+    },
+    "n_accounts": 27,
+    "accounts": [
+     {
+      "i": 0,
+      "name": "global",
+      "value": "4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf",
+      "derivation": "PDA([\"global\"], pump) bump 255"
+     },
+     {
+      "i": 1,
+      "name": "base_mint",
+      "value": "CWMy6qBC8P5kAKES7wMD8ttMuvHJxVJgnRasBpvxpump",
+      "derivation": "the coin"
+     },
+     {
+      "i": 2,
+      "name": "quote_mint",
+      "value": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+      "derivation": "BondingCurve offset 83"
+     },
+     {
+      "i": 3,
+      "name": "base_token_program",
+      "value": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+      "derivation": "the coin mint's owner program"
+     },
+     {
+      "i": 4,
+      "name": "quote_token_program",
+      "value": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+      "derivation": "the quote mint's owner program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA for WBTC / DOGE / USDC)"
+     },
+     {
+      "i": 5,
+      "name": "associated_token_program",
+      "value": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+      "derivation": "constant"
+     },
+     {
+      "i": 6,
+      "name": "fee_recipient",
+      "value": "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+      "derivation": "Global bytes 354..386 (2nd entry of the fee-recipient array in the Global account 4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf, 1054 B). The wallet used this single value on 44 of 44 top-level pump buys - it is not rotated in this book."
+     },
+     {
+      "i": 7,
+      "name": "associated_quote_fee_recipient",
+      "value": "41Vaob3Xmc3QJGzaGQFvtC6MaUmM3cQntzx8jBR2jv4r",
+      "derivation": "ATA(#6, quote_mint)"
+     },
+     {
+      "i": 8,
+      "name": "buyback_fee_recipient",
+      "value": "3BpXnfJaUTiwXnJNe7Ej1rcbzqTTQUvLShZaWazebsVR",
+      "derivation": "Global bytes 837..869 (2nd entry of the buyback-recipient array). Also 44 of 44."
+     },
+     {
+      "i": 9,
+      "name": "associated_quote_buyback_fee_recipient",
+      "value": "2j2Wm47KSgbZK69Hynss2mTeLypyx1obVGxQybVDPcS8",
+      "derivation": "ATA(#8, quote_mint)"
+     },
+     {
+      "i": 10,
+      "name": "bonding_curve",
+      "value": "9cmdPgHeFk9gDnnqrYvKhUVyfPFzB8pgzFLuKmxiMPkV",
+      "derivation": "PDA([\"bonding-curve\", coin], pump) bump 254"
+     },
+     {
+      "i": 11,
+      "name": "associated_base_bonding_curve",
+      "value": "EmWmyVts1ZXiKq9DYrYp1PmVj1V82aXnVni73b2PSyag",
+      "derivation": "ATA(#10, coin) bump 254"
+     },
+     {
+      "i": 12,
+      "name": "associated_quote_bonding_curve",
+      "value": "9hdchq9EjYKLkygmF7JbufBiaE5wLCaF3NE7qSkNc3w1",
+      "derivation": "ATA(#10, quote_mint) bump 255"
+     },
+     {
+      "i": 13,
+      "name": "user",
+      "value": "2CQgjcdNEo7WtbQLpJTAVcC3Ga61pNvRDTgP5grzctFG",
+      "derivation": "signer, writable"
+     },
+     {
+      "i": 14,
+      "name": "associated_base_user",
+      "value": "GLxjtUnxDLwiqGrZYBMkwhbyBF29yTvq6fwSCHuVcxzw",
+      "derivation": "the seeded account created at ix 3 - NOT an ATA; the program does not enforce ATA derivation here"
+     },
+     {
+      "i": 15,
+      "name": "associated_quote_user",
+      "value": "HQEXr7qWJmw8YwxxJBP6m4zbpfhuFcFcZbQM9BGWgMYq",
+      "derivation": "ATA(user, quote_mint) bump 254 - MUST already exist and be funded"
+     },
+     {
+      "i": 16,
+      "name": "creator_vault",
+      "value": "HGEYDu2MQiykRRRRKY446sobaobBXsXaN8n1ZFUD7aKm",
+      "derivation": "PDA([\"creator-vault\", creator], pump), canonical bump. creator = BondingCurve offset 49 AS OF THE TRADE, equivalently TradeEvent.creator. Re-reading the curve today reproduces 39 of 44 buys; the 5 misses are coins whose creator changed after the trade (e.g. HKUcFJbgYt7HLe7GeobY2nP4KYVruXkXrRzD1facpump: curve now 135gdryVgps4jUtJeb8Pr6fPyp5R5mVB2RVQnyqYfgYF -> tMnUk2Aw..., the trade used TradeEvent.creator 8EmAjS1VMH37ftj5UpgRR8HJSms9g5uezF2NqsA2BtT3 -> cz2oUiHB1pbcoHViSYtytTsKf72Xov8WeGmePYsMMNW = the actual account 16)."
+     },
+     {
+      "i": 17,
+      "name": "associated_creator_vault",
+      "value": "DT5SLEyGM8FnoeW5VSfCETs3Q5r4pVY4cwy3gpGFCjc1",
+      "derivation": "ATA(#16, quote_mint); received 0 on a cashback coin"
+     },
+     {
+      "i": 18,
+      "name": "sharing_config",
+      "value": "9etMd94Ef9xSku4a9bTU7MuqBnwF2EEdf6QQRd9oYskB",
+      "derivation": "PDA([\"sharing-config\", base_mint], pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ), canonical bump",
+      "bump_here": 255,
+      "bumps_observed": {
+       "255": 77,
+       "254": 60,
+       "253": 16,
+       "249": 11,
+       "251": 2,
+       "252": 2
+      },
+      "verified_on": "168 of 168 pump/router instructions carrying a 27/26/28-account list in the custom-pair set, over 43 distinct base mints; 0 mismatches",
+      "account_state": {
+       "null_uninitialised": 32,
+       "pfee_owned_1024_bytes": 11,
+       "of_coins": 43,
+       "this_one": "getAccountInfo(9etMd94Ef9xSku4a9bTU7MuqBnwF2EEdf6QQRd9oYskB) -> null",
+       "live_example": "4v2r9GXfSHFX9sihX9SHcsjL9YJXm8g73qYsjJvbuunL (bump 253) on A3Sdj2V46FG1zrBgWEerCvcjShohu7X4WtpFfn9Qpump, pfee-owned, 1024 B"
+      }
+     },
+     {
+      "i": 19,
+      "name": "global_volume_accumulator",
+      "value": "Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y",
+      "derivation": "PDA([\"global_volume_accumulator\"], pump) bump 255"
+     },
+     {
+      "i": 20,
+      "name": "user_volume_accumulator",
+      "value": "B17Y67n9scCKUGGRcjqy1G2mTJHiBUtKsdN6mfDweFJ1",
+      "derivation": "PDA([\"user_volume_accumulator\", user], pump) bump 255"
+     },
+     {
+      "i": 21,
+      "name": "associated_user_volume_accumulator",
+      "value": "HiBeEwBgN6GhCiFa231VoSWAsrUn1f9BR9ByDs6KTssP",
+      "derivation": "ATA(#20, quote_mint) bump 255 - RECEIVES THE 30 bps CASHBACK; pump createIdempotents it inside the CPI"
+     },
+     {
+      "i": 22,
+      "name": "fee_config",
+      "value": "8Wf5TiAheLUqBrKXeYg2JtAFFMWtKdG2BSFgqUcPVwTt",
+      "derivation": "PDA([\"fee_config\", pump], pfeeUxB6...) bump 253"
+     },
+     {
+      "i": 23,
+      "name": "fee_program",
+      "value": "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+      "derivation": "constant"
+     },
+     {
+      "i": 24,
+      "name": "system_program",
+      "value": "11111111111111111111111111111111",
+      "derivation": "constant"
+     },
+     {
+      "i": 25,
+      "name": "event_authority",
+      "value": "Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1",
+      "derivation": "PDA([\"__event_authority\"], pump) bump 255"
+     },
+     {
+      "i": 26,
+      "name": "program",
+      "value": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+      "derivation": "self"
+     }
+    ],
+    "settlement": {
+     "curve_quote_vault": 54916879,
+     "fee_recipient_ata": 260856,
+     "buyback_recipient_ata": 260855,
+     "user_volume_accumulator_ata_cashback": 164751,
+     "sum": 55603341,
+     "identity": "gross = net_to_curve * 1.0125; fees are charged ON TOP of the amount reaching the curve = 123.4568 bps of gross"
+    },
+    "fee_oracle": {
+     "program": "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+     "disc": "9aed8a5ca202a2bb",
+     "log": "GetFeesWithQuoteMint",
+     "return": "24 bytes = u64[3]{0,95,30} ('Program return: AAAAAAAAAABfAAAAAAAAAB4AAAAAAAAA')"
+    },
+    "template_is_fully_derivable": "yes. 22 of the 27 slots are pure derivations (0,2,5,7,9,10,11,12,13,15,16,17,18,19,20,21,22,23,24,25,26) and reproduce on 39 of the 44 top-level pump buys with a today-read BondingCurve, 44 of 44 once account 16 uses the trade-time creator. The 5 non-derivable slots are 1 (the coin), 3/4 (the mints' owner programs, read from the mint accounts), 6/8 (read from Global) and 14 (the CreateAccountWithSeed account from instruction 3)."
+   },
+   "launchlab_buy_exact_in": {
+    "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj",
+    "discriminator": "faea0d7bd59c13ec",
+    "data_len": 32,
+    "args": [
+     {
+      "name": "amount_in",
+      "type": "u64",
+      "offset": 8
+     },
+     {
+      "name": "minimum_amount_out",
+      "type": "u64",
+      "offset": 16
+     },
+     {
+      "name": "share_fee_rate",
+      "type": "u64",
+      "offset": 24,
+      "observed": "always 0"
+     }
+    ],
+    "example": {
+     "signature": "4yuzTpkebU6gyzR4ZrJRZWCiNEMrN9WGwKhmxeJ7pKVysHgMqTp7ZrZWK6ybmPRGJHr45H4WhxTxhoq6uq4W7Kpu",
+     "amount_in": 471224930948,
+     "quote": "DOGE"
+    },
+    "n_accounts": 18,
+    "accounts": [
+     "0 payer/signer",
+     "1 authority PDA WLHv2UAZm6z4KyaaELi5pjdbJh6RESMva1Rnn8pJVVh",
+     "2 global_config - PER QUOTE MINT (E4RpUdyhYkbcr2TtvryW2DaiP5AtQ6Bm1XdhEriUXL7H DOGE, B7ctMMdGvy46Am56myTtzfkNzt9kWZVTNGM2BWrJ9adg SPYx, 83KjqrTThSwY5dL1nDAf3Mi8eM9nZi33yM8Ntx2aJYuE QQQx; 371 B each)",
+     "3 platform_config 6BwHHDg3u1854jC8PDLXvR4spTcLNaoBxLJNGC4nTESt (944 B, constant)",
+     "4 pool_state",
+     "5 user base token account (the seeded one)",
+     "6 user quote ATA",
+     "7 base vault",
+     "8 quote vault",
+     "9 base mint",
+     "10 quote mint",
+     "11 base token program",
+     "12 quote token program",
+     "13 event authority 2DPAtwB8L12vrMRExbLuyGnC7n2J5LNoZQSejeQGpwkr",
+     "14 program",
+     "15 system",
+     "16 platform fee quote ATA (owner 56XVRVAsgWv6ADaxzoNnbL38LMoWKM5WiSAhrAWUbd2p)",
+     "17 share-fee quote ATA (owner 9sHpTfmVpCfP2zexRNK6j38NBchMv1RWpdXPK5NEcZan; always 0 because share_fee_rate = 0)"
+    ],
+    "fee": "100.000 bps of amount_in flat to account 16; 4712249309 of 471224930948, pool receives 466512681639 = 99.00%"
+   },
+   "cpmm_swap_base_input": {
+    "program": "CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C",
+    "discriminator": "8fbe5adac41e33de",
+    "data_len": 24,
+    "args": [
+     {
+      "name": "amount_in",
+      "type": "u64",
+      "offset": 8
+     },
+     {
+      "name": "minimum_amount_out",
+      "type": "u64",
+      "offset": 16
+     }
+    ],
+    "example": {
+     "signature": "3YqXYTSJrECSteq6PXdsY5DR22KmSC3hKUWbcPfLeU3HtFUotA3F5yUsYe79Ah5W935RHSSdtkzrg5CNtdzSj61R",
+     "amount_in": 388526,
+     "quote": "WBTC"
+    },
+    "n_accounts": 13,
+    "accounts": [
+     "0 payer",
+     "1 authority GpMZbSM2GgvTKHJirzeGfMFoaZ8UR2X7F4v8vHTvxFbL",
+     "2 amm_config",
+     "3 pool_state",
+     "4 input (quote) token account",
+     "5 output (coin) token account = the seeded one",
+     "6 input vault",
+     "7 output vault",
+     "8 input token program",
+     "9 output token program",
+     "10 input mint",
+     "11 output mint",
+     "12 observation state"
+    ],
+    "fee": "no separate transfer; 25 bps is inside the constant product and is not separable from one transaction"
+   },
+   "router_3hGfV_0x1e": {
+    "program": "3hGfVcg87NiS7W1za5fFY35EgB1WfCLoikJki57UjxTA",
+    "data_len": 25,
+    "layout": [
+     {
+      "field": "opcode",
+      "offset": 0,
+      "value": "0x1e"
+     },
+     {
+      "field": "deadline_slot",
+      "type": "u64",
+      "offset": 1
+     },
+     {
+      "field": "quote_in",
+      "type": "u64",
+      "offset": 9
+     },
+     {
+      "field": "min_tokens_out",
+      "type": "u64",
+      "offset": 17
+     }
+    ],
+    "n_accounts": 28,
+    "accounts_note": "the pump buy_v2 account list plus SysvarRent111111111111111111111111111111111 appended",
+    "cpi": "pump buy_v2 b817ee6167c5d33d (exact base_amount_out @8, max_quote_in @16)",
+    "example": {
+     "signature": "Rmnygv7AU5zWH62rybhNNJAUt6rv8cdxB2doaWLDhPmqzL5UU8H9PghvNmsDr4jUWbTBgLBh4gVizSeNqYPhSmC",
+     "data": "1ea00b941a00000000e10068010000000059178255be190000",
+     "decoded": "deadline_slot 445909920 = the landing slot itself; quote_in 23593185 = exactly what reached the curve vault; wallet paid 23888101 = 23593185 + 112068 + 112068 + 70780"
+    },
+    "successes": 2,
+    "failures": 0
+   }
+  },
+  "argument_derivation": {
+   "size": "spendable_quote_in / amount_in = round(target_size_sol / sol_per_quote_unit * 10^quote_decimals); target_size_sol from the shared ladder {1.2,1.5,1.8,2.5,3.0,3.4,4.0,4.2,...}; the price source is OFF CHAIN - no buy transaction contains a SOL leg",
+   "min_out": "always NON-ZERO on a buy (60796867308541 in 4Ejbt..., 32368387606862 in 2n22YRFNshzkknT8Esa7D5BZVjLWgc9XwYJdRrW3kz226P1z8QY4ZqxMc9JrU9cX8XxGGjhF4EzNbX3HX6hZQ4yU), computed client-side from the last observed reserves",
+   "share_fee_rate": "0 on every LaunchLab buy observed"
+  },
+  "compute_budget_and_lane": {
+   "cu_limit": {
+    "pump_buys_modal": 150000,
+    "launchlab_cpmm_buys": "46400-89000 (32k-61k consumed)"
+   },
+   "cu_price_microlamports_modal": [
+    6666666,
+    6666777,
+    11235955
+   ],
+   "cu_price_set_on": "90 of 100 buys",
+   "fee_identity": "5000 * signers + ceil(cu_price * cu_limit / 1e6)",
+   "private_tail": {
+    "length_bytes": 7,
+    "layout": "u32 trigger_id + 3 bytes (not established)",
+    "example": "a91b0000 10 01 09 -> trigger 7081",
+    "distinct_trigger_ids_in_window": 68
+   },
+   "guards": {
+    "trigger_gated_opcodes_used": 0,
+    "lighthouse": false,
+    "on_chain_guard": "min_tokens_out only on the direct paths; 0x1e adds deadline_slot"
+   },
+   "tip": {
+    "lamports": 1100000,
+    "also_seen": 1000000,
+    "destinations_on_successes": {
+     "node1CVxtFas2Pw5Vcf86Pq89Hqx4jveo1ntY7ARFMK": 53,
+     "noz3jAjPiHuBPqiSPkkugaJDkJscPuRhYnSpbi8UvC4": 25,
+     "4ACfpUFoaSD9bfPdeu6DBt89gB6ENTeHBXCAi87NhDEE": 7,
+     "DiTmWENJsHQdawVUUKnUXkconcpW4Jv52TnMWhkncF6t": 4
+    }
+   },
+   "multicast": "none - one copy per buy intent"
+  },
+  "timing": {
+   "pump_curve_buys": "same-slot-as-create cut-ins, NOT rank-1 snipes. No rank-1 example exists in this book.",
+   "example_1": "4Ejbt... rank 5 of 272 on CWMy6qBC...pump; block index 1222 of 1261 in slot 445778235 against the create 1Zas5L9np8Z6k4ay... at index 1033",
+   "example_2": "4gmj2mJ9Gpw52Kf9ckZtP3QfbUKC6TGWoZ8MX6WV1BcRvZfGw9en2xsFeKDyLNMFsrgboNaPPbZmACXP5zFVB2W1 is rank 2 of 1067 on EUDTDjoNNeKZGq6PptrWSz2DQsTEYXji3gqsSjEHpump; block index 971 of 1208 in slot 445784632 against the create 428EhnDQVApp63bAr4wopNwsiwXd1MouxG1wmvyJ26M6eFfyTwaGnBo3i56usBYG8w4HgPW1g7VtiPXa8wHBWM19 at block index 175 - 796 positions AFTER it, not 6 before it",
+   "example_2_correction": "block index 977 in that slot is 5QAREhWdw1fin6Fd7ArSmcFHye45daaVwa6srUKEGFnDpojmM48GYJCLjjk6R1s5Cx1qttD5kkPRj1Cy5jkM87Vf, an unrelated third-party transaction that FAILED InstructionError[3] Custom(2002) in program ESQHZej9SVn8fm...; it is merely the third signature on the mint and was mistaken for the create",
+   "create_discriminator": "d6904cec5f8b31b4 = sha256('global:create_v2')[:8]",
+   "launchlab_cpmm_buys": "cut-ins, 103 and 1104 slots after pool creation, rank 26 and 21"
+  }
+ },
+ "sell_template": {
+  "shape": "every non-SOL-quoted sell is a CPI from the sibling router GsaJ3CwKWKHFkN8cSzrzEQ48B4CumHNhjTgGnKVju3eU; there is not one top-level pump/LaunchLab/CPMM sell in the window. The SOL-quoted sells use the byte-identical 3hGfVcg87... with opcode 0x07 and the same 17-byte payload.",
+  "top_level_instructions": [
+   {
+    "i": 0,
+    "program": "ComputeBudget111111111111111111111111111111",
+    "instruction": "SetComputeUnitLimit + 5-byte private tail",
+    "note": "NO SetComputeUnitPrice on 349 of 361 chunks - the sell pays only the 5000-lamport base fee plus a tip",
+    "cu_limits": {
+     "150000": 230,
+     "160000": 120,
+     "100000": 11
+    },
+    "tail": "u32 trigger_id + 1 lane byte; example 900f000002 -> trigger 3984 lane 2; lanes observed 0,1,2,3"
+   },
+   {
+    "i": 1,
+    "program": "GsaJ3CwKWKHFkN8cSzrzEQ48B4CumHNhjTgGnKVju3eU",
+    "instruction": "0x1f / 0x0c / 0x12"
+   },
+   {
+    "i": 2,
+    "program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "instruction": "CloseAccount on the seeded coin account -> payer",
+    "note": "only on the flush chunk, 98 of 361; refunds 2157600 lamports"
+   },
+   {
+    "i": 3,
+    "program": "11111111111111111111111111111111",
+    "instruction": "transfer tip",
+    "amounts": {
+     "1000000": 243,
+     "110000": 106,
+     "1500000": 12
+    }
+   }
+  ],
+  "durable_nonce": "absent on 349 of 361 chunks (sells ride a recent blockhash)",
+  "multicast": {
+   "intent_definition": "one identical (opcode||payload, account list) burst of router-sell transactions, split whenever the gap between consecutive copies exceeds 4 slots",
+   "scope": "the 1262 GsaJ3 0x0c/0x1f/0x12 transactions in the window that reference a QuoteControl mint",
+   "copies_per_intent_mode": 3,
+   "intents_with_a_landed_chunk": 361,
+   "histogram_landed": {
+    "1": 30,
+    "2": 35,
+    "3": 204,
+    "4": 92
+   },
+   "histogram_landed_sum": 361,
+   "copies_broadcast_landed": 1080,
+   "intents_all": 440,
+   "histogram_all": {
+    "1": 54,
+    "2": 62,
+    "3": 223,
+    "4": 95,
+    "5": 3,
+    "6": 2,
+    "8": 1
+   },
+   "histogram_all_sum": 440,
+   "copies_broadcast_all": 1262,
+   "slot_spread_landed": {
+    "median": 0,
+    "mean": 0.37,
+    "max": 5
+   },
+   "reconciliation": "361 intents with a landed chunk, exactly one landed chunk each = the 361 sell chunks in the census",
+   "correction": "the earlier '201 of 359 intents; 4 in 88, 2 in 33, 1 in 30' summed to 352 in the MD and 358 in the JSON against a stated 359; these buckets sum to their own denominator",
+   "losers_abort_with": "Custom(170) / Custom(1120) / Custom(110) / a panic, for 5000 lamports"
+  },
+  "opcodes": {
+   "0x1f": {
+    "data_len": 17,
+    "layout": [
+     {
+      "field": "opcode",
+      "offset": 0
+     },
+     {
+      "field": "tokens_to_keep",
+      "type": "u64",
+      "offset": 1
+     },
+     {
+      "field": "min_quote_out",
+      "type": "u64",
+      "offset": 9
+     }
+    ],
+    "n_accounts": 26,
+    "accounts_note": "the pump sell_v2 IDL account list verbatim: 0 global, 1 base_mint, 2 quote_mint, 3/4 token programs, 5 ATA program, 6 fee_recipient, 7 its quote ATA, 8 buyback_fee_recipient, 9 its quote ATA, 10 bonding_curve, 11/12 its base/quote ATAs, 13 user (signer), 14 associated_base_user (the seeded account), 15 associated_quote_user, 16 creator_vault, 17 its quote ATA, 18 sharing_config = PDA([\"sharing-config\", base_mint], pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ) canonical bump (see buy_template account 18), 19 user_volume_accumulator, 20 its quote ATA (cashback), 21 fee_config, 22 fee_program, 23 system, 24 event_authority, 25 program",
+    "cpi": "pump sell_v2 5df6823ce7e940b2 (amount @8, min_quote_out @16)",
+    "successful": 122,
+    "failed": 261,
+    "verified_on": "2cnecLrpJGf1XE9SVinWHC9d5NqpxMDcMF3zzJmSeveKFx4nSfKaaYjDicuv1m2zkK16XHbqGuSZxZLWvdGvdv4J",
+    "sharing_config_derivation": "PDA([\"sharing-config\", base_mint], pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ), canonical bump; verified as account 18 of the 26-account list on 2cnecLrpJGf1XE9SVinWHC9d5NqpxMDcMF3zzJmSeveKFx4nSfKaaYjDicuv1m2zkK16XHbqGuSZxZLWvdGvdv4J (= 9etMd94Ef9xSku4a9bTU7MuqBnwF2EEdf6QQRd9oYskB, bump 255, getAccountInfo null)"
+   },
+   "0x0c": {
+    "data_len": 9,
+    "layout": [
+     {
+      "field": "opcode",
+      "offset": 0
+     },
+     {
+      "field": "tokens_to_keep",
+      "type": "u64",
+      "offset": 1
+     }
+    ],
+    "n_accounts": 18,
+    "cpi": "LaunchLab sell_exact_in 9527de9bd37c981a",
+    "successful": 228,
+    "failed": 444,
+    "verified_on": "57o5RaD7TsTy2pP4ZAvvPAMtTq2PTphCY15mhL9K9EAz83DjwhKfj3mxXts2DGAZfRrxdPFyBxmg1Vrk9bciBdGC"
+   },
+   "0x12": {
+    "data_len": 9,
+    "layout": [
+     {
+      "field": "opcode",
+      "offset": 0
+     },
+     {
+      "field": "tokens_to_keep",
+      "type": "u64",
+      "offset": 1
+     }
+    ],
+    "n_accounts": 14,
+    "account_quirk": "account[0] is the CPMM program itself, account[1] is the payer - unique among all routes",
+    "cpi": "CPMM swap_base_input 8fbe5adac41e33de",
+    "successful": 11,
+    "failed": 196,
+    "verified_on": "5wVqVAawZ88Q436gL9mesDM2optnBpuDnyNxxC2v5h2jAZu6gLSswCNvNcQLWyJGZpCMsJCKEDAcxN8iis34oE7t"
+   },
+   "0x07_sol_control": {
+    "program": "3hGfVcg87NiS7W1za5fFY35EgB1WfCLoikJki57UjxTA",
+    "data_len": 17,
+    "layout": "identical to 0x1f",
+    "cpi": "pump sell 33e685a4017f83ad",
+    "verified_on": "5UE23ewTxFrK39BTz38kDrdyRAkCNwziVPPrdwzmMbSPpQ5TM6zzVJdcpxwD8228sBvDiUiDuuDhbc6PxPWdxP5N"
+   }
+  },
+  "sell_everything": {
+   "expressed_as": "tokens_to_keep = 0",
+   "semantics": "tokens_to_keep is an ABSOLUTE post-trade token target, not a fraction; the router reads the coin token account balance at runtime and CPIs amount = balance - tokens_to_keep",
+   "verified": "post-trade balance == keep on 31 of 31 chunks of three complete ladders; the flush chunk's inner amount == the previous chunk's keep",
+   "full_dump_example": {
+    "signature": "2cnecLrpJGf1XE9SVinWHC9d5NqpxMDcMF3zzJmSeveKFx4nSfKaaYjDicuv1m2zkK16XHbqGuSZxZLWvdGvdv4J",
+    "router_data": "1f00000000000000000000000000000000",
+    "inner_amount": 73951553970823,
+    "note": "the entire balance; that chunk also closes the coin account"
+   },
+   "partial_example": {
+    "signature": "4wZPeKqdt4ywuQix3ZuAnKd7FgNTq7kudbkBfUH1K486WtZeKoyosNsjLX195Axy2honmnAA6hmEbppZyUF4v1ES",
+    "router_data": "1f97da6d58f91400000000000000000000",
+    "tokens_to_keep": 23061163006615,
+    "coin_pre": 32944518580855,
+    "coin_post": 23061163006615,
+    "inner_amount": 9883355574240
+   }
+  },
+  "min_out": "0 on ALL 361 sell chunks, in both the router field and the inner program field - get out at any price; buys always carry a non-zero minimum",
+  "chunking": {
+   "chunks_per_exit_median": 4,
+   "mean": 3.6,
+   "max": 11,
+   "size_rule": "constant within a ladder, differs across ladders; the client-side rule is NOT ESTABLISHED"
+  },
+  "proceeds": {
+   "converted_back_to_sol": false,
+   "evidence": [
+    "all 361 chunks credit only the wallet's quote ATA; no wrap/unwrap, no closeAccount on a WSOL account, no aggregator CPI",
+    "all 12 quote SPL transfers touching the wallet in the window are INBOUND from the treasury; zero outbound",
+    "the only tx referencing both WSOL and a quote-control mint is the FAILED Jupiter buy 4zRc9HQegYG4MKj38pZQqUKkK8enCDD5jLHwqMnnx3yULPneUi358Q5anZ4CcDGsyGwsvgBnied8iGa5n6XGo5ps"
+   ],
+   "cross_check": "quote inventory now 143.257 SOL-equivalent, inbound quote received 104.433, difference +38.824 vs the position table's +38.026"
+  }
+ },
+ "economics": {
+  "venue_fees": {
+   "raydium_launchlab": {
+    "entry_bps_of_amount_in": 100.0,
+    "exit_bps_of_gross_out": 125.0,
+    "composition": "buy: 100 bps platform flat; sell: 25 bps protocol + 100 bps platform",
+    "cashback": false,
+    "break_even_price_move_bps": 228.75,
+    "receipts": {
+     "buy": "4yuzTpke... 471224930948 -> 466512681639 pool + 4712249309 platform",
+     "sell": "57o5RaD7... 11612136 gross -> 11466984 net + 29031 + 116121"
+    },
+    "break_even_formula": "1 / (0.99 * 0.9875) - 1",
+    "sell_receipt_note": "57o5RaD7... : only TWO of the three legs are transfers. Quote-vault delta -11583105 = 11466984 TransferChecked to the wallet + 116121 TransferChecked to the platform fee ATA (owner 56XVRVAsgWv6ADaxzoNnbL38LMoWKM5WiSAhrAWUbd2p). The 25 bps protocol leg, 29031, STAYS IN THE POOL VAULT as an accrual and is never transferred; it appears only in the LaunchLab trade event (bddb7fd34ee661ee, 131-byte body: amount_in 8319805823755, amount_out 11466984 @96, protocol_fee 29031 @104, platform_fee 116121 @112, share_fee 0 @120). The same receipt shows the coin-side Token-2022 fee: wallet debits 8403844266420, vault receives 8319805823755 = exactly 1.0000% withheld."
+   },
+   "raydium_cpmm": {
+    "entry": "25 bps embedded in the constant product, not separable",
+    "exit": "25 bps on the coin leg + 100 bps creator on the quote leg",
+    "cashback": false,
+    "break_even_price_move_bps": 152.0,
+    "note": "lower bound",
+    "break_even_formula": "1 / (0.9975 * 0.9875) - 1"
+   },
+   "token_2022_coin_transfer_fee": {
+    "charged": "per coin transfer - on the buy credit AND again on every sell chunk",
+    "measured": {
+     "7yJbJQRk (DOGE-quoted)": "1.0000%",
+     "CxNFsqNj (QQQx-quoted)": "3.0000%",
+     "2UVDQZ4C (WBTC/CPMM)": "1.0000%",
+     "seven pump-curve buys": "0%"
+    },
+    "cost_formula": "(1 + n_sell_chunks) * rate"
+   },
+   "pump_curve": {
+    "entry_bps_of_gross_in": 123.457,
+    "exit_bps_of_gross_out": 125.0,
+    "composition": "95 bps protocol split in two equal halves (fee_recipient / buyback, buyback_fee_basis_points = 5000) + a 30 bps third leg",
+    "third_leg_is_cashback_only_if": "BondingCurve.is_cashback_coin (offset 82) == 0x01",
+    "cashback_returns_to_trader": "conditional on is_cashback_coin - NOT unconditionally true",
+    "census_over_the_43_pump_curve_coins_bought": {
+     "is_cashback_coin_0x01": 14,
+     "is_cashback_coin_0x00": 29,
+     "cashback_coins_examples": [
+      "CWMy6qBC8P5kAKES7wMD8ttMuvHJxVJgnRasBpvxpump",
+      "EUDTDjoNNeKZGq6PptrWSz2DQsTEYXji3gqsSjEHpump",
+      "8UQKdoUCcEzC4HnE8aLHAhoCmzmeUTy6yrhEFZ9jpump"
+     ],
+     "non_cashback_examples": [
+      "A3Sdj2V46FG1zrBgWEerCvcjShohu7X4WtpFfn9Qpump",
+      "9P8516DYsmRdpxrWDthcFHCmdktoUS7ou9BHBDwTpump",
+      "BqeAxzZqwpobmMGtAAXFYWScHD5Ypo5s8yMWEB7dW1mE",
+      "HKUcFJbgYt7HLe7GeobY2nP4KYVruXkXrRzD1facpump",
+      "E2eMag2YYTir8Bn7AvCWCJmhFPnLnbYSGBmr7Jd9pump"
+     ],
+     "method": "PDA([\"bonding-curve\", coin], pump) then getMultipleAccounts, byte 82"
+    },
+    "realised_split": {
+     "cashback_coins": {
+      "positions": 14,
+      "notional_sol": 41.474,
+      "pnl_sol": 1.476,
+      "return_pct": 3.56,
+      "winners": 7
+     },
+     "non_cashback_coins": {
+      "positions": 29,
+      "notional_sol": 80.566,
+      "pnl_sol": 2.774,
+      "return_pct": 3.44,
+      "winners": 6
+     },
+     "note": "the two groups returned the same thing; the cashback gate does not explain the pump book's result"
+    },
+    "cashback_destination": "ATA(user_volume_accumulator, quote)",
+    "counter_example_non_cashback": {
+     "signature": "Rmnygv7AU5zWH62rybhNNJAUt6rv8cdxB2doaWLDhPmqzL5UU8H9PghvNmsDr4jUWbTBgLBh4gVizSeNqYPhSmC",
+     "slot": 445909920,
+     "coin": "A3Sdj2V46FG1zrBgWEerCvcjShohu7X4WtpFfn9Qpump",
+     "bonding_curve": "4gPkY8wDP9AnZsv8uBDUVGjykzhLKgdUTHTCcnJQ2Vzq",
+     "offset_82": "0x00",
+     "offset_81_mayhem": "0x00",
+     "trade_event": {
+      "discriminators": "e445a52e51cb9a1d / bddb7fd34ee661ee",
+      "body_len": 350,
+      "left_over": 0,
+      "creator": "BZC7VEj5Y9Ege3cTRGBZW2zW7pjw3hpiSkcAoYKysvue",
+      "creator_fee_basis_points": 30,
+      "creator_fee": 70780,
+      "fee_basis_points": 95,
+      "fee": 224136,
+      "buyback_fee_basis_points": 5000,
+      "buyback_fee": 112068,
+      "cashback_fee_basis_points": 0,
+      "cashback": 0,
+      "quote_amount": 23593185,
+      "sol_amount": 0,
+      "ix_name": "buy",
+      "shareholders": []
+     },
+     "where_the_30_bps_went": "TransferChecked 70780 SPYx to 3CecuE6x1A6CeNsSNrGfzDr8pMnNR3wVoEDqgMK5T1tG = ATA(PDA([\"creator-vault\", BZC7VEj5...], pump) = HiXFzyo6cydj1iaYWvQVBGn7onF61dgKzvrxVEb2b1Kg, SPYx, Token-2022), i.e. account 17, the creator vault - NOT HiBeEwBg...",
+     "gross_paid": 23888101
+    },
+    "break_even_price_move_bps": {
+     "unclaimed": 251.86,
+     "formula_unclaimed": "1.0123457 / 0.9875 - 1",
+     "cashback_claimed": 191.82,
+     "formula_claimed": "1.0095 / 0.9905 - 1",
+     "note": "the cashback-claimed number applies to 14 of 43 positions AND assumes claim_cashback_v2 works on a quote mint, which is not established (see not_established)"
+    },
+    "receipts": {
+     "buy": "4Ejbt... 55603341 gross -> 54916879 curve + 260856 + 260855 + 164751",
+     "sell": "2cnec... 60087283 gross -> 59336191 net + 285415 + 285415 + 180262"
+    }
+   }
+  },
+  "sol_side_cost": {
+   "landed_transactions": 461,
+   "base_and_priority_fees_lamports": 94345385,
+   "relay_tips_lamports": 381960000,
+   "failed_attempts": 1137,
+   "failed_fees_lamports": 205057991,
+   "total_sol_burned": 0.681363376,
+   "per_position_lamports_incl_failures": 8111469,
+   "per_position_lamports_landed_only": 5670302,
+   "bps_of_notional_landed_only": 16.01,
+   "bps_of_notional_incl_failures": 22.9,
+   "priority_plus_base_per_landed_trade_lamports": 204654,
+   "tip_per_landed_trade_lamports": 828547,
+   "note": "seeded-account rent 2157600 lamports is reclaimed by the flush sell and excluded",
+   "total_lamports_burned": 681363376,
+   "components_sum_check": "94345385 + 381960000 + 205057991 = 681363376",
+   "correction": "an earlier revision printed total_sol_burned 0.705830182 and per_position_lamports_incl_failures 8402740; that total is 24466806 lamports (+3.59%) more than its own three components. The components reproduce exactly and are unchanged.",
+   "by_leg": {
+    "buys": {
+     "n": 100,
+     "fees_lamports": 90500385,
+     "fee_per_tx": 905004,
+     "tips_lamports": 109300000,
+     "tip_histogram": {
+      "1100000": 93,
+      "1000000": 7
+     }
+    },
+    "sells": {
+     "n": 361,
+     "fees_lamports": 3845000,
+     "fee_per_tx": 10651,
+     "tips_lamports": 272660000,
+     "tip_histogram": {
+      "1000000": 243,
+      "110000": 106,
+      "1500000": 12
+     }
+    }
+   },
+   "tip_histogram_all_landed": {
+    "1100000": 93,
+    "1000000": 250,
+    "110000": 106,
+    "1500000": 12
+   },
+   "tip_destinations_landed": {
+    "node1CVxtFas2Pw5Vcf86Pq89Hqx4jveo1ntY7ARFMK": 120,
+    "node1VwH169UqyJHr5MYCH3EBuwrdvn5KHXAkhEEfav": 65,
+    "node1EoLojAvoUmyDytcvgdXs6GPtY3zpQXPCRVncEA": 59,
+    "node1L7Xat2tSkRNNi6TSuUScMYfj64ovhr2aceJm9g": 55,
+    "noz3jAjPiHuBPqiSPkkugaJDkJscPuRhYnSpbi8UvC4": 25
+   }
+  },
+  "break_even_follow_through_bps_including_sol_cost": {
+   "pump_curve": 274.8,
+   "pump_curve_if_cashback_claimed_14_of_43_coins": 214.7,
+   "raydium_launchlab": 251.7,
+   "raydium_cpmm": 174.9,
+   "sol_side_component_bps": 22.9,
+   "MUST_NOT_BE_COMPARED_TO_REALISED": "these are FORWARD numbers for pricing a new trade. The realised returns in economics.realised are built from the wallet's own pre/post token-balance deltas and are therefore already net of every venue fee, the cashback withhold and the coin's Token-2022 transfer fee. Subtracting a break-even from them double-counts the fee."
+  },
+  "realised": {
+   "by_venue": {
+    "cpmm": {
+     "positions": 2,
+     "notional_sol": 5.9128,
+     "pnl_sol": 2.0734,
+     "return_pct": 35.067,
+     "winners": 2,
+     "median_notional_sol": 2.956,
+     "median_hold_slots": 77.5,
+     "pnl_per_position_sol": 1.0367,
+     "sol_cost_per_position_sol": 0.005853,
+     "sol_per_sol_of_notional": 0.3507,
+     "sol_per_sol_of_notional_after_gas": 0.3479,
+     "bootstrap_20000_seed7": {
+      "mean_sol_per_position": 1.0384,
+      "ci95": [
+       0.3933,
+       1.6801
+      ],
+      "p_mean_le_0": 0.0
+     },
+     "venue_cost_already_paid_bps": 196.0,
+     "withdrawn_statement": "adding '(1 + n_chunks) x the Token-2022 transfer fee, ~600 bps' to a break-even against the realised +35.07% - the transfer fee is already inside the +35.07%"
+    },
+    "launchlab": {
+     "positions": 39,
+     "notional_sol": 169.5928,
+     "pnl_sol": 31.7028,
+     "return_pct": 18.694,
+     "winners": 30,
+     "median_notional_sol": 4.013,
+     "median_hold_slots": 56,
+     "pnl_per_position_sol": 0.8129,
+     "sol_cost_per_position_sol": 0.007255,
+     "sol_per_sol_of_notional": 0.1869,
+     "sol_per_sol_of_notional_after_gas": 0.1851,
+     "bootstrap_20000_seed7": {
+      "mean_sol_per_position": 0.8122,
+      "ci95": [
+       0.3907,
+       1.2799
+      ],
+      "p_mean_le_0": 0.0,
+      "equal_weight_mean_return_pct": 19.62,
+      "equal_weight_ci95_pct": [
+       10.81,
+       29.24
+      ]
+     },
+     "median_position_return_pct": 10.45,
+     "pnl_excluding_top_3_positions_sol": 18.651,
+     "top_3_pnl_sol": 13.052,
+     "venue_cost_already_paid_bps": 250.2
+    },
+    "pump_curve": {
+     "positions": 43,
+     "notional_sol": 122.0404,
+     "pnl_sol": 4.2495,
+     "return_pct": 3.482,
+     "winners": 13,
+     "median_notional_sol": 2.944,
+     "median_hold_slots": 6,
+     "pnl_per_position_sol": 0.0988,
+     "sol_cost_per_position_sol": 0.004225,
+     "sol_per_sol_of_notional": 0.0348,
+     "sol_per_sol_of_notional_after_gas": 0.032,
+     "phase2_gate_sol_per_sol": 0.1,
+     "passes_phase2_gate": false,
+     "bootstrap_20000_seed7": {
+      "mean_sol_per_position": 0.0988,
+      "ci95": [
+       -0.0325,
+       0.2734
+      ],
+      "p_mean_le_0": 0.09,
+      "equal_weight_mean_return_pct": 1.59,
+      "equal_weight_ci95_pct": [
+       -1.55,
+       5.17
+      ]
+     },
+     "median_position_return_pct": -2.37,
+     "pnl_excluding_top_3_positions_sol": -0.752,
+     "top_3_pnl_sol": 5.001,
+     "venue_cost_already_paid_bps": 254.4,
+     "correct_statement": "the 43 pump-curve positions returned +4.25 SOL on 122.04 SOL of notional = +3.48% NET of a 2.54% venue cost, i.e. +0.0348 SOL per SOL of notional (+0.0320 after gas) against the +0.10 Phase-2 gate, with a bootstrap 95% CI on the mean of [-0.03, +0.27] SOL/position (P(mean<=0)=0.09), a median position return of -2.37%, and -0.75 SOL excluding its three best positions",
+     "withdrawn_statement": "'+3.48% against a 2.77% break-even' - double-counts the venue fee"
+    }
+   },
+   "by_quote": {
+    "DOGE": {
+     "positions": 13,
+     "notional_sol": 57.6915,
+     "pnl_sol": 0.6474,
+     "return_pct": 1.122,
+     "winners": 6,
+     "median_notional_sol": 3.049,
+     "median_hold_slots": 33,
+     "pnl_per_position_sol": 0.0498,
+     "sol_cost_per_position_sol": 0.007456
+    },
+    "HOODx": {
+     "positions": 4,
+     "notional_sol": 5.3379,
+     "pnl_sol": -0.1095,
+     "return_pct": -2.052,
+     "winners": 0,
+     "median_notional_sol": 1.186,
+     "median_hold_slots": 12.5,
+     "pnl_per_position_sol": -0.0274,
+     "sol_cost_per_position_sol": 0.003448
+    },
+    "NVDAx": {
+     "positions": 21,
+     "notional_sol": 78.3421,
+     "pnl_sol": 9.4013,
+     "return_pct": 12.0,
+     "winners": 9,
+     "median_notional_sol": 3.0,
+     "median_hold_slots": 50,
+     "pnl_per_position_sol": 0.4477,
+     "sol_cost_per_position_sol": 0.006017
+    },
+    "QQQx": {
+     "positions": 7,
+     "notional_sol": 25.4837,
+     "pnl_sol": 3.5333,
+     "return_pct": 13.865,
+     "winners": 5,
+     "median_notional_sol": 3.01,
+     "median_hold_slots": 38,
+     "pnl_per_position_sol": 0.5048,
+     "sol_cost_per_position_sol": 0.005856
+    },
+    "SPYx": {
+     "positions": 20,
+     "notional_sol": 74.6874,
+     "pnl_sol": 13.2742,
+     "return_pct": 17.773,
+     "winners": 12,
+     "median_notional_sol": 2.958,
+     "median_hold_slots": 39.0,
+     "pnl_per_position_sol": 0.6637,
+     "sol_cost_per_position_sol": 0.005404
+    },
+    "TSLAx": {
+     "positions": 2,
+     "notional_sol": 5.9459,
+     "pnl_sol": 0.2329,
+     "return_pct": 3.918,
+     "winners": 1,
+     "median_notional_sol": 2.973,
+     "median_hold_slots": 12.5,
+     "pnl_per_position_sol": 0.1165,
+     "sol_cost_per_position_sol": 0.003225
+    },
+    "WBTC": {
+     "positions": 17,
+     "notional_sol": 50.0575,
+     "pnl_sol": 11.0463,
+     "return_pct": 22.067,
+     "winners": 12,
+     "median_notional_sol": 2.966,
+     "median_hold_slots": 16,
+     "pnl_per_position_sol": 0.6498,
+     "sol_cost_per_position_sol": 0.004925
+    }
+   },
+   "totals": {
+    "positions": 84,
+    "notional_sol": 297.5459,
+    "pnl_sol_net_of_venue_fees": 38.0258,
+    "pnl_sol_after_sol_gas": 37.3444,
+    "return_on_notional_pct": 12.7798,
+    "return_bps": 1277.98,
+    "pnl_per_position_sol": 0.45269,
+    "pnl_per_position_after_gas_sol": 0.44458,
+    "pnl_per_hour_sol": 1.4237,
+    "positions_per_hour": 3.2023,
+    "win_rate": "45 of 84",
+    "median_position_return_pct": 3.364,
+    "concentration": "top 3 positions = +13.05 of +38.03"
+   },
+   "pnl_in_exact_quote_units": {
+    "DOGE": 755.94095158,
+    "HOODx": -0.09692732,
+    "NVDAx": 4.29957416,
+    "QQQx": 0.50246276,
+    "SPYx": 1.76871776,
+    "TSLAx": 0.06477249,
+    "WBTC": 0.01445462
+   },
+   "top_positions": [
+    {
+     "coin": "CW6vSda1s5GdXWGjiCLLFPWQpzbRsiUooQK8HDScTFt6",
+     "quote": "NVDAx",
+     "venue": "launchlab",
+     "pnl_sol": 6.461,
+     "return_pct": 64.741
+    },
+    {
+     "coin": "AEA6CfpT2ojkGFULRsQqcKUXqhmdrLCvqesekmMJn3gi",
+     "quote": "SPYx",
+     "venue": "launchlab",
+     "pnl_sol": 3.579,
+     "return_pct": 60.786
+    },
+    {
+     "coin": "Gfeqmzid",
+     "quote": "WBTC",
+     "venue": "launchlab",
+     "pnl_sol": 3.012,
+     "return_pct": 101.543
+    }
+   ],
+   "worst_positions": [
+    {
+     "coin": "FrRnnqEX",
+     "quote": "DOGE",
+     "venue": "launchlab",
+     "pnl_sol": -1.763,
+     "return_pct": -28.909
+    },
+    {
+     "coin": "6SjTfCMq",
+     "quote": "DOGE",
+     "venue": "launchlab",
+     "pnl_sol": -1.387,
+     "return_pct": -22.741
+    }
+   ],
+   "returns_are_net": {
+    "how_built": "per-position quote deltas filtered to owner == the wallet over preTokenBalances/postTokenBalances",
+    "consequence": "every venue fee, the cashback withhold and the coin's Token-2022 transfer fee are ALREADY inside every realised number below",
+    "proof_buy": {
+     "sig": "4EjbtBQA6vYCubP3h2uB5mSUuajYpGsg2TFJ15RtRfBeRcYZFP8BaDC7G6nR1JdjEGidvHnSe6ujjUyJzM8n3Dnd",
+     "wallet_quote_delta": -55603341,
+     "is": "the GROSS debit",
+     "legs": {
+      "curve_quote_vault": 54916879,
+      "G5UZAVbA_fee": 260856,
+      "3BpXnfJa_buyback": 260855,
+      "B17Y67n9_cashback_ata": 164751
+     }
+    },
+    "proof_sell": {
+     "sig": "2cnecLrpJGf1XE9SVinWHC9d5NqpxMDcMF3zzJmSeveKFx4nSfKaaYjDicuv1m2zkK16XHbqGuSZxZLWvdGvdv4J",
+     "wallet_quote_delta": 59336191,
+     "is": "the NET credit",
+     "gross": 60087283,
+     "legs_deducted": {
+      "fee": 285415,
+      "buyback": 285415,
+      "cashback": 180262
+     }
+    },
+    "venue_cost_already_paid_bps_of_notional": {
+     "pump_curve": 254.4,
+     "raydium_launchlab": 250.2,
+     "raydium_cpmm": 196.0
+    }
+   }
+  },
+  "price_basis": {
+   "warning": "quote-unit P&L is exact; the SOL translation is a unit conversion at the treasury's own 2026-09-09 execution prices, not a marked P&L",
+   "sol_per_quote_unit": {
+    "SPYx": 7.504975742630045,
+    "NVDAx": 2.186571820761198,
+    "WBTC": 764.2023179784709,
+    "QQQx": 7.031919867278982,
+    "TSLAx": 3.596475247100867,
+    "DOGE": 0.0008563689693231658,
+    "HOODx": 1.130075376875194,
+    "MSTRx": 1.304607650612211
+   },
+   "sources": {
+    "SPYx": [
+     "3KDtRVb4CycaDyzneseFdt81wVzye7yGFJYTcDU1uEMih99ByfAwMcXSLDf1WngmRutRMAR3kHtYa4sF9hSCD8kZ",
+     "3Nv9ShpbjUtrCg3NwJrAifpcjUvYa4dtbqn9KcTgr17whWAVwdVRS69E94oDMtseT94cCycKmqk3BCvuqfNJdn7"
+    ],
+    "NVDAx": [
+     "5MMY63cLHfi4fNvXfkHTQ2VQhbLpXq4J2Dmm4Qizi5Q3UVShpzie6p9yDQunLz2J1xg7ZUrZD4SmTya6NtVrjp5j"
+    ],
+    "WBTC": [
+     "FczW4fJaGXjSfQMjjwk7wzyAhYEsHEzQ8Fvo4WGpLzSCjgR3HGtcr4PbzS2t2DPxy6tmhM1ED6EqgPp6ZUPdqNk"
+    ],
+    "QQQx": [
+     "3ZNKJGU6d9tMFP2y3tEcHekwPfjXareguq756ksDegetMTU2B5Gsa9mTYynrA6S9J3JUcqpwwxNPsoQ69NMeUj4c"
+    ],
+    "TSLAx": [
+     "4BopjUaoNxq7uV57KqPN4utv8fcqohk9hkq4m8kGfXDFHtfGr1ZJrbpUtKg4oAkdGtXUECYNoWPqSaj9oCiACb3V"
+    ],
+    "DOGE": [
+     "4dEQXv7N2RWJJSMaxuv3WvcVsMmJrviur7ZxgPHge5wGo9oxa4FNydKeL8AxyVJWWQQXyvmsudTpY5VzYs7vbBQJ"
+    ],
+    "HOODx": [
+     "2yY9Mnjzj6T5DSWXkxPxP4B9fjukpXkNwv71DaVx3iux5Vc4xT3KxRZLGDJsyrgYNB3Z7qxufxzhDLw6fh3HwnTY"
+    ],
+    "MSTRx": [
+     "3XrJfDvx7QBjomxvkGfcqmcn79EXKAeC2oWdsKggh54xS4Y4zoHVFxW61JsdzoefYuqdbeVW72WETjWTSAHkVBWw"
+    ]
+   }
+  },
+  "comparison_with_the_sol_lane": {
+   "custom_pair_lane_this_window": {
+    "positions": 84,
+    "hours": 26.231,
+    "positions_per_hour": 3.2023,
+    "pnl_per_position_sol": 0.4443,
+    "pnl_per_sol_of_notional_bps": 1278,
+    "sol_cost_per_position_sol": 0.0084,
+    "sol_cost_bps_of_size": 23.7,
+    "priority_plus_base_per_landed_trade_lamports": 204654,
+    "pnl_per_hour_sol": 1.4227,
+    "fill_rate": "488 of 1625 = 30%"
+   },
+   "target_sol_lane_48h_2026_09_01_02": {
+    "source": "ANALYSIS_REPORT.md s3.1",
+    "positions": 2200,
+    "hours": 48,
+    "positions_per_hour": 45.83,
+    "pnl_per_position_sol": 0.2342,
+    "net_result_sol": 503.8,
+    "pnl_per_hour_sol": 10.4958,
+    "fees_tips_and_failed_copies_sol": 401.3,
+    "cost_per_position_sol": 0.1824,
+    "cost_bps_of_a_1p8_to_3p0_sol_size": "607-1013",
+    "priority_fee_per_landed_trade_lamports": "~10000000",
+    "fill_rate": "2157 of 7689 = 28%"
+   },
+   "our_study_sol_lane_per_sol_at_position_1": {
+    "source": "MATH_ENGINE_V3.md s1.1/1.3/1.4",
+    "lane_C_good_flip_per_sol": 0.1117,
+    "lane_C_good_best_exit_hold_6_lead_per_sol": 0.1453,
+    "lane_C_all_flip_per_sol": 0.0209,
+    "lane_W_ge2_active_hot_flip_per_sol": 0.1143,
+    "lane_W_ge2_active_hot_hold_7": 0.1242
+   },
+   "reading": "per trade the custom-pair lane is ~1.9x the target's SOL lane and its SOL-side execution cost is 26-43x lower as a fraction of size, but there are 14x fewer trades, so the SOL lane still produces ~7x more SOL per hour. The per-trade advantage is an absence of competition (204k vs ~10M lamports of priority fee per landed trade, 52x) at a comparable fill rate.",
+   "caveats": [
+    "the SOL-lane column is a different 48-hour window",
+    "the MATH_ENGINE_V3 column is our own simulated fill at position 1, not the target's realised",
+    "the custom-pair SOL figures use a fixed quote/SOL price"
+   ]
+  },
+  "capital_and_concurrency": {
+   "measured_on": "d2/positions_pnl.json (84 positions) and cp_events.json (461 landed trades)",
+   "peak_concurrent_open_notional_sol": 15.834,
+   "peak_concurrent_positions": 2,
+   "mean_concurrency": 0.0446,
+   "position_notional_sol": {
+    "max": 9.98,
+    "median": 2.97,
+    "mean": 3.542,
+    "count_above_15_sol": 0
+   },
+   "greedy_one_position_at_a_time": {
+    "kept": 77,
+    "of": 84,
+    "pnl_sol": 36.242,
+    "share_of_total_pnl_pct": 95.3,
+    "skipped_by_venue": {
+     "pumpfun_bonding_curve": 4,
+     "raydium_launchlab": 3
+    }
+   },
+   "working_inventory_required_sol_eq": 31.7218,
+   "working_inventory_method": "minimum standing balance that would have funded the book = max drawdown of each quote balance across the 461 landed trades in trade order, converted at the treasury's own 2026-09-09 execution prices",
+   "per_quote": {
+    "DOGE": {
+     "positions": 13,
+     "required_units": 10478.413637,
+     "required_sol_eq": 8.9734,
+     "pnl_sol": 0.6474,
+     "pnl_over_requirement": 0.072,
+     "peak_concurrent_notional_sol": 15.834,
+     "peak_concurrent_positions": 2
+    },
+    "QQQx": {
+     "positions": 7,
+     "required_units": 0.9429069,
+     "required_sol_eq": 6.6304,
+     "pnl_sol": 3.5333,
+     "pnl_over_requirement": 0.533,
+     "peak_concurrent_notional_sol": 7.023,
+     "peak_concurrent_positions": 1
+    },
+    "NVDAx": {
+     "positions": 21,
+     "required_units": 1.90892985,
+     "required_sol_eq": 4.174,
+     "pnl_sol": 9.4013,
+     "pnl_over_requirement": 2.252,
+     "peak_concurrent_notional_sol": 9.98,
+     "peak_concurrent_positions": 2
+    },
+    "SPYx": {
+     "positions": 20,
+     "required_units": 0.55603341,
+     "required_sol_eq": 4.173,
+     "pnl_sol": 13.2742,
+     "pnl_over_requirement": 3.181,
+     "peak_concurrent_notional_sol": 9.027,
+     "peak_concurrent_positions": 2
+    },
+    "TSLAx": {
+     "positions": 2,
+     "required_units": 1.15865382,
+     "required_sol_eq": 4.1671,
+     "pnl_sol": 0.2329,
+     "pnl_over_requirement": 0.056,
+     "peak_concurrent_notional_sol": 4.167,
+     "peak_concurrent_positions": 1
+    },
+    "WBTC": {
+     "positions": 17,
+     "required_units": 0.00238753,
+     "required_sol_eq": 1.8246,
+     "pnl_sol": 11.0463,
+     "pnl_over_requirement": 6.054,
+     "peak_concurrent_notional_sol": 9.874,
+     "peak_concurrent_positions": 2
+    },
+    "HOODx": {
+     "positions": 4,
+     "required_units": 1.5745233,
+     "required_sol_eq": 1.7793,
+     "pnl_sol": -0.1095,
+     "pnl_over_requirement": -0.062,
+     "peak_concurrent_notional_sol": 1.779,
+     "peak_concurrent_positions": 1
+    }
+   },
+   "return_on_deployed_capital": {
+    "pnl_sol": 38.0258,
+    "capital_sol_eq": 31.7218,
+    "pct_over_26_231_h": 119.9,
+    "bankroll_turns_per_day": 1.097,
+    "after_sol_gas_turns_per_day": 1.077
+   },
+   "fits_our_15_sol_constraint": {
+    "four_quote_subset": [
+     "WBTC",
+     "SPYx",
+     "NVDAx",
+     "TSLAx"
+    ],
+    "standing_inventory_sol_eq": 14.339,
+    "positions": 60,
+    "pnl_sol": 33.955,
+    "share_of_total_pnl_pct": 89.3,
+    "peak_concurrent_notional_sol": 12.892,
+    "peak_concurrent_positions": 2,
+    "greedy_one_at_a_time_within_subset": {
+     "kept": 56,
+     "of": 60,
+     "pnl_sol": 33.941
+    },
+    "pnl_per_hour_sol": 1.294,
+    "bankroll_turns_per_day": 2.17,
+    "caveat": "the 14.34 SOL-eq must be HELD AS the four tokenised assets, unhedged"
+   },
+   "sol_side_gas_per_hour_sol": 0.026,
+   "sol_lane_comparator": {
+    "source": "recovered/session2/results/entries.json cadence + ANALYSIS_REPORT.md 3.1/3.2",
+    "concurrent_positions": {
+     "p50": 3,
+     "p90": 6,
+     "max_at_entry": 11,
+     "max": 12
+    },
+    "open_exposure_sol": {
+     "p50": 11,
+     "p90": 21.7,
+     "max": 56
+    },
+    "wallet_balance_sol": [
+     73.4,
+     109.6
+    ],
+    "sol_deployed_per_hour": [
+     41.7,
+     260.8
+    ],
+    "execution_outflow_48h_sol": 473.19,
+    "execution_outflow_per_hour_sol": 9.86,
+    "positions_pnl_sol": 515.2,
+    "net_wallet_result_sol": 503.8,
+    "turns_per_day_on_max_exposure_56_sol": 4.5,
+    "turns_per_day_on_91_5_sol_balance": 2.75,
+    "verdict": "NOT REPRODUCIBLE at 15 SOL and one position at a time; it is not a comparator we can choose against"
+   },
+   "withdrawn_statement": "'+1.42 SOL/hour against the SOL book's +10.5 SOL/hour ... a rate that cannot support a bankroll' - the comparator is out of scope at 15 SOL, and 1.42 SOL/hour on 31.7 SOL-eq is 1.1 bankroll-turns per day (2.2 on the 14.34 SOL-eq subset)"
+  }
+ },
+ "copy_requirements": {
+  "inventory": {
+   "standing_quote_balance_required": true,
+   "proof": {
+    "error": "InstructionError[5] Custom(6010) AnchorError thrown in programs/pump/src/buy_v2.rs:108. Error Code: AccountTypeNotSupported",
+    "log": "Left: 11111111111111111111111111111111 / Right: TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "signature": "u5qD7g2cLNUfyfF8J85X6bd3hKmnTTfxyagdkvymd64PQpv5dgWBnWueU9UWLfjUh5uEjfhxkDCbPDfYZg2znXB",
+    "count": 98,
+    "all_on": {
+     "PUMP": 91,
+     "SPCX": 7
+    },
+    "meaning": "buy_exact_quote_in_v2 reverts if associated_quote_user is not an initialised token account. The wallet attempted 103 PUMP-quoted trades and landed 2; its single attempt to buy PUMP with 10 SOL through Jupiter failed on slippage."
+   },
+   "per_quote_asset": "one ATA and one funded balance per quote asset. The ADDRESS SPACE IS 95 QUOTE ASSETS: the 93 QuoteControl mints plus SOL (quote_mint = Pubkey::default()) and USDC. Neither USDC (EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v) nor wSOL (So11111111111111111111111111111111111111112) is among the 93 - grep over docs/custom_pairs/quote_mints_onchain.json (93 entries, 93 distinct) returns 0 for both. This document's own USDC half depends on it: the USDC-quoted coin 7U5vgQafT3mxnx3osr5FQn51MpeNLZxyUnn4GRh2pump has BondingCurve Phx8iqJZwEa3HLN63e3CVgjKdRWHjZ59yLML4QvpLtT with offset 83 = USDC and offset 82 = 0x01, i.e. outside the 93. The target concentrates on 7.",
+   "top_up_path": "out of band, separate wallet, separate transaction: transfer -> syncNative -> aggregator -> closeAccount -> transferChecked",
+   "in_transaction_alternative": "the third-party route in CUSTOM_PAIRS.md s4 (Jupiter/OKX/DFlow inside the trade tx) costs an extra AMM hop, ~10 bps aggregator platform fee, the CLMM pool fee, plus CU and account slots",
+   "price_risk": "the target holds 143 SOL-equivalent of tokenised equity and never sells it for SOL; a copy measuring P&L in SOL runs an unhedged long on top of its trading book",
+   "measured_working_balance_required": {
+    "total_sol_eq": 31.7218,
+    "method": "max drawdown of each quote balance across the 461 landed trades, in trade order - the minimum standing balance that would have funded the book",
+    "per_quote_sol_eq": {
+     "DOGE": 8.9734,
+     "QQQx": 6.6304,
+     "NVDAx": 4.174,
+     "SPYx": 4.173,
+     "TSLAx": 4.1671,
+     "WBTC": 1.8246,
+     "HOODx": 1.7793
+    },
+    "four_quote_subset_that_fits_15_sol": {
+     "quotes": [
+      "WBTC",
+      "SPYx",
+      "NVDAx",
+      "TSLAx"
+     ],
+     "sol_eq": 14.339,
+     "captures_pnl_sol": 33.955,
+     "of_total": 38.026,
+     "positions": 60,
+     "peak_concurrent_notional_sol": 12.892
+    },
+    "correction": "an earlier revision prescribed '~10-15 SOL-equivalent per quote asset', which over 7 quotes implies 70-105 SOL. That was a guess and is 2-3x the measured requirement. It also conflated inventory HELD (the target's 143 SOL-eq of accumulated quote holdings) with inventory REQUIRED (31.72 SOL-eq).",
+    "binding_constraint": "NOT inventory at our size. The binding constraints are the unhedged quote-price exposure and the LaunchLab/CPMM decode work."
+   }
+  },
+  "failure_modes": [
+   {
+    "error": "Custom(1120) = 0x460",
+    "n": 348,
+    "route": "GsaJ3 0x0c",
+    "meaning": "router 'nothing to sell': keep >= balance (LaunchLab analogue of 170)",
+    "proof": "4xoe54t1eAUEqEphSkSfdHEFm5bKNUQ7Lz9hUR5kfLQhXfgmoDtuxDBRJ58jP6QaPWeowkwKxjMdZE6StQzLvqcA - keep == balance exactly on every sampled failure"
+   },
+   {
+    "error": "Custom(35) = 0x23",
+    "n": 178,
+    "route": "Token-2022 CloseAccount at ix 2",
+    "meaning": "NEW TO CUSTOM PAIRS: 'An account can only be closed if its withheld fee balance is zero, harvest fees to the mint and try again' - any Token-2022 transfer-fee coin blocks the rent-refunding close",
+    "proof": "4zmE9GKwseMFqk3QabiWFqd7DWHKoaLnND16WmTedNoEW471WrtNz8Em7qQHVzdoFyVhXez7Ufu2cUfs46hkHjvg"
+   },
+   {
+    "error": "Custom(170) = 0xaa",
+    "n": 160,
+    "route": "GsaJ3 0x1f",
+    "meaning": "router 'nothing to sell', losing multicast copy"
+   },
+   {
+    "error": "Custom(3102) = 0xc1e",
+    "n": 98,
+    "route": "GsaJ3 0x1f",
+    "meaning": "associated_base_user.data_len < 165 - the winning copy already closed the account"
+   },
+   {
+    "error": "Custom(6010)",
+    "n": 98,
+    "route": "pump buy",
+    "meaning": "AccountTypeNotSupported: missing quote ATA"
+   },
+   {
+    "error": "ProgramFailedToComplete (** PANICKED **)",
+    "n": 136,
+    "route": "GsaJ3 0x0c (96) / 0x0b (40)",
+    "meaning": "router panics reading a token account with data_len < 72"
+   },
+   {
+    "error": "Custom(6004)",
+    "n": 34,
+    "route": "LaunchLab buy",
+    "meaning": "ExceededSlippage, buy_exact_in.rs:228"
+   },
+   {
+    "error": "Custom(6042)",
+    "n": 24,
+    "route": "pump buy",
+    "meaning": "BuySlippageBelowMinTokensOut, buy_v2.rs:858"
+   },
+   {
+    "error": "Custom(110) = 0x6e",
+    "n": 18,
+    "route": "GsaJ3 0x12",
+    "meaning": "CPMM 'nothing to sell', same keep == balance proof"
+   },
+   {
+    "error": "Custom(6005)",
+    "n": 1,
+    "route": "CPMM buy",
+    "meaning": "ExceededSlippage, swap_base_input.rs:150"
+   }
+  ],
+  "new_relative_to_the_sol_lane": [
+   "the Token-2022 close block (strands 2157600 lamports of rent and needs a HarvestWithheldTokensToMint before the close)",
+   "the missing-quote-ATA revert",
+   "the broken router opcode 0x0b (61 attempts, 0 successes, a panic after 863 CU on a 34-byte payload)"
+  ],
+  "scorer_changes": [
+   "a quote dimension on every trade row: read BondingCurve.quote_mint at offset 83; on a custom pair TradeEvent.sol_amount, virtual_sol_reserves and real_sol_reserves are all 0 and the live numbers are quote_amount / virtual_quote_reserves / real_quote_reserves at the END of the body",
+   "the full TradeEvent tail: docs/idls/pumpfunbondingcurve_idl already carries it and is correct (re-verified byte-exact: 365 B body on 4Ejbt..., 351 B on 2cnec..., zero left over). After last_update_timestamp come ix_name: string, mayhem_mode: bool, cashback_fee_basis_points: u64, cashback: u64, buyback_fee_basis_points: u64, buyback_fee: u64, shareholders: Vec<Shareholder>, quote_mint: pubkey, quote_amount: u64, virtual_quote_reserves: u64, real_quote_reserves: u64. The risk is any hand-rolled decoder that stops at last_update_timestamp or reads fixed offsets - ix_name and shareholders are variable-length. (CreateEvent IS 8 bytes short in our copy, see CUSTOM_PAIRS.md s3.)",
+   "a quote->SOL price map so sizes and scores are comparable across quotes",
+   "two more venues: Raydium LaunchLab (buy_exact_in faea0d7bd59c13ec, sell_exact_in 9527de9bd37c981a, per-quote global_config) carries 39 of 84 positions and +31.70 of the +38.03 SOL; Raydium CPMM 2 more",
+   "is_cashback_coin (BondingCurve offset 82) and is_mayhem_mode (offset 81) in the cost model - they move the effective fee between 95 and 125 bps a side"
+  ],
+  "sniper_design_changes": {
+   "s8_router": "add a quote-generic sell (keep, min_quote_out, 26 accounts, CPI sell_v2) and a LaunchLab sell - i.e. the target's 0x1f and 0x0c. The 17-byte {keep, min_out} payload and the keep >= balance -> 170 guard we already specified are exactly what the target does. The BUY side needs no router work: 96 of 100 buys are top-level direct program calls because with no SOL leg there is nothing for a router to compute.",
+   "s6_landing": "cheaper and simpler: no priority fee on sells, a flat 1.0-1.1M lamport tip, one buy copy, three sell copies. Sender + Jito are adequate; the private node1 advantage matters much less here because nothing is contested.",
+   "s7_exits": "the target's exit is the same slot-clocked ladder with min_out = 0 and a median of 4 chunks. Our unit = R // 100 chunk arithmetic does not apply - chunks are a constant absolute size per ladder. The keep = 0 flush must be able to retry WITHOUT the close when the coin has a Token-2022 transfer fee.",
+   "new_component": "an inventory manager: separate funding wallet, aggregator quote, slippage-tolerant retry (the target's own single attempt failed on slippage), per-quote floor and ceiling, and a hedge-or-hold decision",
+   "s4_streams": "sub B subscribes to a bonding-curve account; LaunchLab and CPMM pools are different account types with different layouts, and two-thirds of the money is behind them"
+  }
+ },
+ "recommendation": {
+  "verdict": "DO NOT BUILD THE CUSTOM-PAIR LANE NOW. Add the observability now and revisit in a week. (Verdict unchanged; two of the three arguments that carried it were wrong and are withdrawn.)",
+  "for_waiting": [
+   "OPTIONALITY, NOT RATE: 83% of the profit is on Raydium LaunchLab, a venue we do not decode at all, and 2 more positions on CPMM. The lane that maps onto our existing creation-snipe machinery - the pump curve - is the unprofitable third: +0.0348 SOL per SOL of notional (+0.0320 after gas) against a +0.10 Phase-2 gate, bootstrap 95% CI on the mean [-0.03, +0.27] SOL/position, P(mean<=0)=0.09, median position return -2.37%, -0.75 SOL excluding its top three.",
+   "A BUSINESS DECISION NOT TAKEN: the working inventory has to be HELD as tokenised equities - 31.72 SOL-eq, or 14.34 for the four-quote subset - unhedged, priced by a number we cannot source on chain.",
+   "SAMPLE: 84 positions in one 26-hour window, one operator, on a feature two days old; the top 3 of 84 positions are a third of the P&L."
+  ],
+  "for_the_observability_now": [
+   "the decoder work is about a day",
+   "it is needed anyway: a SOL-field decoder now silently records zeros for a growing share of pump volume, and CreateEvent in our IDL copy is 8 bytes short for every launch",
+   "without it the scorer silently records zeros for a growing share of pump volume"
+  ],
+  "conditions_that_would_change_it": [
+   {
+    "condition": "rate",
+    "trigger": "RATE MEASURED PER UNIT OF CAPITAL: a second 24-hour census holding the book at >= 1 bankroll-turn/day on <= 15 SOL-equivalent of working inventory. This window cleared it (1.10 turns/day on 31.72 SOL-eq; 2.17 on the 14.34 SOL-eq subset).",
+    "withdrawn_trigger": "'>= 15 positions/hour, or custom-pair hourly P&L within 2x of the SOL lane's' - compares against a book that needs 73-110 SOL and 3-6 concurrent positions"
+   },
+   {
+    "condition": "competition",
+    "trigger": "priority fee per landed custom-pair trade stays under ~1M lamports for a week while volume grows (build early); if it converges on ~10M the window has closed (do not enter)"
+   },
+   {
+    "condition": "where the money is",
+    "trigger": "if the LaunchLab result (+18.69% over 39 positions) holds in a second window, the right project is a quote-agnostic LaunchLab cut-in lane, not a custom-pair pump sniper"
+   },
+   {
+    "condition": "inventory",
+    "trigger": "if we decide not to hold tokenised stocks the lane is off regardless of returns - there is no SOL-in path, the program rejects it"
+   }
+  ],
+  "interim_actions": [
+   "implement scorer changes 1, 2 and 5 this week",
+   "add quote_mint and venue in {pump, launchlab, cpmm} columns to the study rows",
+   "re-run the census at +7 days",
+   "leave the sniper roadmap unchanged"
+  ],
+  "withdrawn_arguments": [
+   {
+    "argument": "+1.42 SOL/hour against the SOL book's +10.5 SOL/hour - a rate that cannot support a bankroll",
+    "why_withdrawn": "the comparator needs 3-6 concurrent positions, up to 56 SOL of open exposure and a 73.4-109.6 SOL working balance (recovered/session2/results/entries.json cadence). At 15 SOL and one position at a time it is not reproducible and therefore not a choice. And the claim is false at our size: the custom-pair book returned +38.03 SOL on 31.72 SOL-eq of working inventory in 26.2 h = +120% = 1.10 bankroll-turns/day; the 14.34 SOL-eq four-quote subset does 2.17 turns/day. 77 of 84 positions survive a strict one-at-a-time rule, carrying 95.3% of the P&L."
+   },
+   {
+    "argument": "the 43 pump-curve snipes returned +3.48% against a 2.77% break-even",
+    "why_withdrawn": "double-counts the venue fee. +3.48% is NET of a 2.54% venue cost, measured from the wallet's own balance deltas. The correct and stronger statement is in economics.realised.by_venue.pump_curve.correct_statement."
+   }
+  ],
+  "what_is_now_true_and_was_not_said": [
+   "the custom-pair book IS reproducible under our constraints: peak concurrent notional 15.83 SOL, peak 2 concurrent positions, no position above 9.98 SOL, 77 of 84 positions survive one-at-a-time",
+   "return on capital, the metric a 15 SOL bankroll binds on, clears easily: +120% on 31.72 SOL-eq in 26.2 h, and +33.96 SOL (89.3% of the book) on a 14.34 SOL-eq four-quote footing"
+  ]
+ },
+ "not_established": [
+  "the client-side rule that sets the chunk size (constant within a ladder: 5658432657603 / 7236455869475 / 8403844266420 across three ladders; not a fixed fraction of the entry; the router does not compute it)",
+  "the last 3 bytes of the buy's 7-byte ComputeBudget tail (byte 4 in {0x01,0x10}, byte 5 a small counter 0x00-0x16, byte 6 in {0x07,0x09,0x0f}); the leading u32 is the trigger id",
+  "router opcode 0x0b semantics beyond the payload shape (0b | deadline_slot u64 | quote_in u64 | min_tokens_out u64 | 0x00 | max_lamports_of_trigger_wallet u64, 19 accounts); 61 attempts, 0 successes, always the same panic",
+  "whether the quote-denominated cashback is claimable and how: claim_cashback 253a237ebe35e4c5 and claim_cashback_v2 7af3cc415e741d37 exist; the wallet's UserVolumeAccumulator shows cashback_earned 1073681026247 vs total_cashback_claimed 1056981102983 lamports (it does claim on the SOL lane) and stable_cashback_earned 7179491638 vs total_stable_cashback_claimed 2584161355 in units we have not identified; no claim was observed in the window and the quote cashback ATAs still hold their balances (SPYx 0.01000578, NVDAx 0.03800037, USDC 12.827969, HOODx 0.00943363, WBTC 0.00008279)",
+  "the quote/SOL price path over the window - the wallet never traded quote against SOL",
+  {
+   "item": "what the 1024 bytes of an initialised sharing_config mean",
+   "now_established": "its derivation - PDA([\"sharing-config\", base_mint], pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ), canonical bump, reproduced on 168 of 168 instructions over 43 coins - and its state: 32 of the 43 pump-curve coins have no such account (getAccountInfo null), 11 have a pfee-owned 1024-byte one",
+   "still_open": "the layout and whether it ever carries a live fee split; shareholders is empty in both decoded TradeEvents"
+  },
+  "a byte-level diff of the routers' 2026-08-12 and 2026-09-09 builds - BPFLoaderUpgradeable keeps no history and no hash of the old build exists on disk; the change is proven only by the +193-instruction listing delta and the moved entrypoint/handler offsets",
+  "the identity of the minor tip destinations 96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5, Cw8CFyM9FkoMi7K7Crf6HNQqf4uEMzpKw6QNghXLvLkY, ADuUkR4vqLUMWXxW9gh6D6L8pMSawimctcNZ5pGwDcEt, DfXygSm4jCyNCybVYYK6DwvWqjKee8pbDmJGcLWNDXjh",
+  {
+   "item": "whether the 30 bps cashback is claimable on a QUOTE mint",
+   "why_it_matters": "the 191.8 bps pump-curve break-even assumes it is, and it applies to only 14 of the 43 coins the wallet bought; the 251.9 bps figure assumes it is not",
+   "tried": "no claim transaction observed in the window; the quote cashback ATAs still hold their balances"
+  }
+ ],
+ "watch_list": [
+  "positions per hour and P&L per hour on a second 24-hour census - the recommendation turns on these",
+  "priority fee per landed custom-pair trade (204654 lamports today) as the competition gauge",
+  "whether the pump-curve half stays unprofitable while LaunchLab carries the book",
+  "whether the operator fixes router opcode 0x0b - a working guarded LaunchLab buy is the strongest single leading indicator that this lane is being taken seriously",
+  "the first outbound quote transfer or quote->SOL swap by the wallet",
+  "growth of the traded quote set beyond the current 7 of 93 allowlisted mints",
+  "claim_cashback_v2 on a quote mint - worth 60 bps of round-trip cost on every pump-curve trade"
+ ]
+}

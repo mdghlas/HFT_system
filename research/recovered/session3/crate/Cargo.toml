@@ -1,0 +1,34 @@
+[package]
+name = "pump-scorer"
+version = "0.1.0"
+edition = "2024"
+description = "Long-running wallet and creator scorer for pump.fun bonding curves over the Helius Enhanced WebSocket"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "pump-scorer"
+path = "src/main.rs"
+
+[dependencies]
+tokio = { version = "1", features = ["full"] }
+tokio-tungstenite = { version = "0.24", features = ["rustls-tls-webpki-roots"] }
+# tokio-tungstenite pulls rustls without a crypto provider; `ring` supplies one (installed in main).
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+futures-util = "0.3"
+serde = { version = "1", features = ["derive"] }
+# float_roundtrip: exact float parsing, so the all-time sums (f64) in the checkpoint, the
+# registry and the archive read back bit for bit; the stream's notifications carry almost
+# no floats, so the hot path does not pay for it.
+serde_json = { version = "1", features = ["float_roundtrip"] }
+bs58 = "0.5"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+tracing-appender = "0.2"
+chrono = "0.4"
+clap = { version = "4", features = ["derive"] }
+
+[profile.release]
+debug = false
+codegen-units = 4

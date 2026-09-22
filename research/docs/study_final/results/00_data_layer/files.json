@@ -1,0 +1,1820 @@
+{
+ "files": [
+  {
+   "i": 0,
+   "file": "triggers_20260910T013201Z.jsonl.gz",
+   "rows": 11150,
+   "slot_min": 445759199,
+   "slot_max": 445770615,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 11150
+   }
+  },
+  {
+   "i": 1,
+   "file": "triggers_20260910T023203Z.jsonl.gz",
+   "rows": 13369,
+   "slot_min": 445770612,
+   "slot_max": 445782012,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 13369
+   }
+  },
+  {
+   "i": 2,
+   "file": "triggers_20260910T033207Z.jsonl.gz",
+   "rows": 8101,
+   "slot_min": 445782009,
+   "slot_max": 445793441,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 8101
+   }
+  },
+  {
+   "i": 3,
+   "file": "triggers_20260910T043208Z.jsonl.gz",
+   "rows": 5545,
+   "slot_min": 445793432,
+   "slot_max": 445840748,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 5545
+   }
+  },
+  {
+   "i": 4,
+   "file": "triggers_20260910T084035Z.jsonl.gz",
+   "rows": 769,
+   "slot_min": 445840758,
+   "slot_max": 445842300,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 769
+   }
+  },
+  {
+   "i": 5,
+   "file": "triggers_20260910T084906Z.jsonl.gz",
+   "rows": 5522,
+   "slot_min": 445842372,
+   "slot_max": 445854050,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 5522
+   }
+  },
+  {
+   "i": 6,
+   "file": "triggers_20260910T095028Z.jsonl.gz",
+   "rows": 4693,
+   "slot_min": 445854072,
+   "slot_max": 445865771,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 4693
+   }
+  },
+  {
+   "i": 7,
+   "file": "triggers_20260910T105151Z.jsonl.gz",
+   "rows": 6067,
+   "slot_min": 445865772,
+   "slot_max": 445877389,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 6067
+   }
+  },
+  {
+   "i": 8,
+   "file": "triggers_20260910T115302Z.jsonl.gz",
+   "rows": 7992,
+   "slot_min": 445877391,
+   "slot_max": 445889016,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 7992
+   }
+  },
+  {
+   "i": 9,
+   "file": "triggers_20260910T125428Z.jsonl.gz",
+   "rows": 7517,
+   "slot_min": 445889009,
+   "slot_max": 445900473,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 7517
+   }
+  },
+  {
+   "i": 10,
+   "file": "triggers_20260910T135513Z.jsonl.gz",
+   "rows": 6906,
+   "slot_min": 445900480,
+   "slot_max": 445911870,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 6906
+   }
+  },
+  {
+   "i": 11,
+   "file": "triggers_20260910T145516Z.jsonl.gz",
+   "rows": 7325,
+   "slot_min": 445911870,
+   "slot_max": 445923204,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 7325
+   }
+  },
+  {
+   "i": 12,
+   "file": "triggers_20260910T155518Z.jsonl.gz",
+   "rows": 8734,
+   "slot_min": 445923201,
+   "slot_max": 445934552,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 8734
+   }
+  },
+  {
+   "i": 13,
+   "file": "triggers_20260910T165524Z.jsonl.gz",
+   "rows": 7529,
+   "slot_min": 445934548,
+   "slot_max": 445945910,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 7529
+   }
+  },
+  {
+   "i": 14,
+   "file": "triggers_20260910T175526Z.jsonl.gz",
+   "rows": 8003,
+   "slot_min": 445945913,
+   "slot_max": 445957286,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 8003
+   }
+  },
+  {
+   "i": 15,
+   "file": "triggers_20260910T185532Z.jsonl.gz",
+   "rows": 8526,
+   "slot_min": 445957302,
+   "slot_max": 445968710,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 8526
+   }
+  },
+  {
+   "i": 16,
+   "file": "triggers_20260910T195535Z.jsonl.gz",
+   "rows": 5361,
+   "slot_min": 445968719,
+   "slot_max": 445975066,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 5361
+   }
+  },
+  {
+   "i": 17,
+   "file": "triggers_20260910T202924Z.jsonl.gz",
+   "rows": 7288,
+   "slot_min": 445975160,
+   "slot_max": 445986519,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 7288
+   }
+  },
+  {
+   "i": 18,
+   "file": "triggers_20260910T212926Z.jsonl.gz",
+   "rows": 8577,
+   "slot_min": 445986519,
+   "slot_max": 445997910,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 8577
+   }
+  },
+  {
+   "i": 19,
+   "file": "triggers_20260910T222931Z.jsonl.gz",
+   "rows": 11073,
+   "slot_min": 445997907,
+   "slot_max": 446009297,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 11073
+   }
+  },
+  {
+   "i": 20,
+   "file": "triggers_20260910T232936Z.jsonl.gz",
+   "rows": 7540,
+   "slot_min": 446009313,
+   "slot_max": 446020671,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 7540
+   }
+  },
+  {
+   "i": 21,
+   "file": "triggers_20260911T002941Z.jsonl.gz",
+   "rows": 8214,
+   "slot_min": 446020662,
+   "slot_max": 446032071,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 8214
+   }
+  },
+  {
+   "i": 22,
+   "file": "triggers_20260911T012944Z.jsonl.gz",
+   "rows": 6156,
+   "slot_min": 446032081,
+   "slot_max": 446043507,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 6156
+   }
+  },
+  {
+   "i": 23,
+   "file": "triggers_20260911T022948Z.jsonl.gz",
+   "rows": 5161,
+   "slot_min": 446043529,
+   "slot_max": 446054883,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 5161
+   }
+  },
+  {
+   "i": 24,
+   "file": "triggers_20260911T032951Z.jsonl.gz",
+   "rows": 5679,
+   "slot_min": 446054888,
+   "slot_max": 446066268,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 5679
+   }
+  },
+  {
+   "i": 25,
+   "file": "triggers_20260911T042953Z.jsonl.gz",
+   "rows": 4296,
+   "slot_min": 446066268,
+   "slot_max": 446077650,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 4296
+   }
+  },
+  {
+   "i": 26,
+   "file": "triggers_20260911T052955Z.jsonl.gz",
+   "rows": 2778,
+   "slot_min": 446077647,
+   "slot_max": 446089040,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 2778
+   }
+  },
+  {
+   "i": 27,
+   "file": "triggers_20260911T063009Z.jsonl.gz",
+   "rows": 4714,
+   "slot_min": 446089064,
+   "slot_max": 446100527,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 4714
+   }
+  },
+  {
+   "i": 28,
+   "file": "triggers_20260911T073021Z.jsonl.gz",
+   "rows": 1966,
+   "slot_min": 446100524,
+   "slot_max": 446106324,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 1966
+   }
+  },
+  {
+   "i": 29,
+   "file": "triggers_20260911T093422Z.jsonl.gz",
+   "rows": 3072,
+   "slot_min": 446124102,
+   "slot_max": 446135478,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 3072
+   }
+  },
+  {
+   "i": 30,
+   "file": "triggers_20260911T103431Z.jsonl.gz",
+   "rows": 3264,
+   "slot_min": 446135513,
+   "slot_max": 446142450,
+   "ts_min": null,
+   "ts_max": null,
+   "eras": {
+    "v3": 3264
+   }
+  },
+  {
+   "i": 31,
+   "file": "triggers_20260911T175218Z.jsonl.gz",
+   "rows": 13597,
+   "slot_min": 446218202,
+   "slot_max": 446229513,
+   "ts_min": 1789149131,
+   "ts_max": 1789152731,
+   "eras": {
+    "v4": 13597
+   }
+  },
+  {
+   "i": 32,
+   "file": "triggers_20260911T185222Z.jsonl.gz",
+   "rows": 11991,
+   "slot_min": 446229508,
+   "slot_max": 446240892,
+   "ts_min": 1789152729,
+   "ts_max": 1789156334,
+   "eras": {
+    "v4": 11991
+   }
+  },
+  {
+   "i": 33,
+   "file": "triggers_20260911T195332Z.jsonl.gz",
+   "rows": 15477,
+   "slot_min": 446240894,
+   "slot_max": 446252454,
+   "ts_min": 1789156335,
+   "ts_max": 1789160004,
+   "eras": {
+    "v4": 15477
+   }
+  },
+  {
+   "i": 34,
+   "file": "triggers_20260911T205419Z.jsonl.gz",
+   "rows": 17685,
+   "slot_min": 446252455,
+   "slot_max": 446263965,
+   "ts_min": 1789160005,
+   "ts_max": 1789163652,
+   "eras": {
+    "v4": 17685
+   }
+  },
+  {
+   "i": 35,
+   "file": "triggers_20260911T215528Z.jsonl.gz",
+   "rows": 15473,
+   "slot_min": 446263958,
+   "slot_max": 446275547,
+   "ts_min": 1789163649,
+   "ts_max": 1789167321,
+   "eras": {
+    "v4": 15473
+   }
+  },
+  {
+   "i": 36,
+   "file": "triggers_20260911T225535Z.jsonl.gz",
+   "rows": 13577,
+   "slot_min": 446275548,
+   "slot_max": 446286949,
+   "ts_min": 1789167321,
+   "ts_max": 1789170928,
+   "eras": {
+    "v4": 13577
+   }
+  },
+  {
+   "i": 37,
+   "file": "triggers_20260911T235541Z.jsonl.gz",
+   "rows": 10901,
+   "slot_min": 446286947,
+   "slot_max": 446298314,
+   "ts_min": 1789170927,
+   "ts_max": 1789174533,
+   "eras": {
+    "v4": 10901
+   }
+  },
+  {
+   "i": 38,
+   "file": "triggers_20260912T005544Z.jsonl.gz",
+   "rows": 8963,
+   "slot_min": 446298321,
+   "slot_max": 446309707,
+   "ts_min": 1789174535,
+   "ts_max": 1789178136,
+   "eras": {
+    "v4": 8963
+   }
+  },
+  {
+   "i": 39,
+   "file": "triggers_20260912T015546Z.jsonl.gz",
+   "rows": 9389,
+   "slot_min": 446309713,
+   "slot_max": 446321061,
+   "ts_min": 1789178138,
+   "ts_max": 1789181738,
+   "eras": {
+    "v4": 9389
+   }
+  },
+  {
+   "i": 40,
+   "file": "triggers_20260912T025548Z.jsonl.gz",
+   "rows": 8850,
+   "slot_min": 446321058,
+   "slot_max": 446332421,
+   "ts_min": 1789181737,
+   "ts_max": 1789185341,
+   "eras": {
+    "v4": 8850
+   }
+  },
+  {
+   "i": 41,
+   "file": "triggers_20260912T035550Z.jsonl.gz",
+   "rows": 6839,
+   "slot_min": 446332422,
+   "slot_max": 446343778,
+   "ts_min": 1789185341,
+   "ts_max": 1789188943,
+   "eras": {
+    "v4": 6839
+   }
+  },
+  {
+   "i": 42,
+   "file": "triggers_20260912T045552Z.jsonl.gz",
+   "rows": 5492,
+   "slot_min": 446343770,
+   "slot_max": 446355147,
+   "ts_min": 1789188941,
+   "ts_max": 1789192544,
+   "eras": {
+    "v4": 5492
+   }
+  },
+  {
+   "i": 43,
+   "file": "triggers_20260912T055553Z.jsonl.gz",
+   "rows": 6990,
+   "slot_min": 446355140,
+   "slot_max": 446366486,
+   "ts_min": 1789192542,
+   "ts_max": 1789196146,
+   "eras": {
+    "v4": 6990
+   }
+  },
+  {
+   "i": 44,
+   "file": "triggers_20260912T065555Z.jsonl.gz",
+   "rows": 5544,
+   "slot_min": 446366483,
+   "slot_max": 446377864,
+   "ts_min": 1789196145,
+   "ts_max": 1789199748,
+   "eras": {
+    "v4": 5544
+   }
+  },
+  {
+   "i": 45,
+   "file": "triggers_20260912T075557Z.jsonl.gz",
+   "rows": 5783,
+   "slot_min": 446377860,
+   "slot_max": 446389240,
+   "ts_min": 1789199747,
+   "ts_max": 1789203350,
+   "eras": {
+    "v4": 5783
+   }
+  },
+  {
+   "i": 46,
+   "file": "triggers_20260912T085603Z.jsonl.gz",
+   "rows": 3827,
+   "slot_min": 446389260,
+   "slot_max": 446400652,
+   "ts_min": 1789203356,
+   "ts_max": 1789206954,
+   "eras": {
+    "v4": 3827
+   }
+  },
+  {
+   "i": 47,
+   "file": "triggers_20260912T095604Z.jsonl.gz",
+   "rows": 6453,
+   "slot_min": 446400659,
+   "slot_max": 446411965,
+   "ts_min": 1789206957,
+   "ts_max": 1789210556,
+   "eras": {
+    "v4": 6453
+   }
+  },
+  {
+   "i": 48,
+   "file": "triggers_20260912T105606Z.jsonl.gz",
+   "rows": 6136,
+   "slot_min": 446411971,
+   "slot_max": 446423318,
+   "ts_min": 1789210558,
+   "ts_max": 1789214155,
+   "eras": {
+    "v4": 6136
+   }
+  },
+  {
+   "i": 49,
+   "file": "triggers_20260912T115607Z.jsonl.gz",
+   "rows": 6760,
+   "slot_min": 446423331,
+   "slot_max": 446434739,
+   "ts_min": 1789214159,
+   "ts_max": 1789217760,
+   "eras": {
+    "v4": 6760
+   }
+  },
+  {
+   "i": 50,
+   "file": "triggers_20260912T125622Z.jsonl.gz",
+   "rows": 8214,
+   "slot_min": 446434730,
+   "slot_max": 446446138,
+   "ts_min": 1789217757,
+   "ts_max": 1789221375,
+   "eras": {
+    "v4": 8214
+   }
+  },
+  {
+   "i": 51,
+   "file": "triggers_20260912T135628Z.jsonl.gz",
+   "rows": 8602,
+   "slot_min": 446446140,
+   "slot_max": 446457518,
+   "ts_min": 1789221376,
+   "ts_max": 1789224979,
+   "eras": {
+    "v4": 8602
+   }
+  },
+  {
+   "i": 52,
+   "file": "triggers_20260912T145631Z.jsonl.gz",
+   "rows": 7403,
+   "slot_min": 446457513,
+   "slot_max": 446468301,
+   "ts_min": 1789224978,
+   "ts_max": 1789228397,
+   "eras": {
+    "v4": 7403
+   }
+  },
+  {
+   "i": 53,
+   "file": "triggers_20260912T164951Z.jsonl.gz",
+   "rows": 6321,
+   "slot_min": 446478988,
+   "slot_max": 446490340,
+   "ts_min": 1789231784,
+   "ts_max": 1789235382,
+   "eras": {
+    "v4": 6321
+   }
+  },
+  {
+   "i": 54,
+   "file": "triggers_20260912T175005Z.jsonl.gz",
+   "rows": 6264,
+   "slot_min": 446490336,
+   "slot_max": 446499472,
+   "ts_min": 1789235381,
+   "ts_max": 1789238279,
+   "eras": {
+    "v4": 6264
+   }
+  },
+  {
+   "i": 55,
+   "file": "triggers_20260912T184003Z.jsonl.gz",
+   "rows": 11452,
+   "slot_min": 446499842,
+   "slot_max": 446511149,
+   "ts_min": 1789238397,
+   "ts_max": 1789241995,
+   "eras": {
+    "v5": 11452
+   }
+  },
+  {
+   "i": 56,
+   "file": "triggers_20260912T194008Z.jsonl.gz",
+   "rows": 9835,
+   "slot_min": 446511157,
+   "slot_max": 446522519,
+   "ts_min": 1789241997,
+   "ts_max": 1789245600,
+   "eras": {
+    "v5": 9835
+   }
+  },
+  {
+   "i": 57,
+   "file": "triggers_20260912T204011Z.jsonl.gz",
+   "rows": 9314,
+   "slot_min": 446522534,
+   "slot_max": 446533904,
+   "ts_min": 1789245605,
+   "ts_max": 1789249204,
+   "eras": {
+    "v5": 9314
+   }
+  },
+  {
+   "i": 58,
+   "file": "triggers_20260912T214034Z.jsonl.gz",
+   "rows": 11216,
+   "slot_min": 446533914,
+   "slot_max": 446545362,
+   "ts_min": 1789249207,
+   "ts_max": 1789252826,
+   "eras": {
+    "v5": 11216
+   }
+  },
+  {
+   "i": 59,
+   "file": "triggers_20260912T224103Z.jsonl.gz",
+   "rows": 10285,
+   "slot_min": 446545365,
+   "slot_max": 446556884,
+   "ts_min": 1789252827,
+   "ts_max": 1789256455,
+   "eras": {
+    "v5": 10285
+   }
+  },
+  {
+   "i": 60,
+   "file": "triggers_20260912T234109Z.jsonl.gz",
+   "rows": 8986,
+   "slot_min": 446556877,
+   "slot_max": 446568302,
+   "ts_min": 1789256453,
+   "ts_max": 1789260062,
+   "eras": {
+    "v5": 8986
+   }
+  },
+  {
+   "i": 61,
+   "file": "triggers_20260913T004119Z.jsonl.gz",
+   "rows": 9262,
+   "slot_min": 446568300,
+   "slot_max": 446579710,
+   "ts_min": 1789260061,
+   "ts_max": 1789263668,
+   "eras": {
+    "v5": 9262
+   }
+  },
+  {
+   "i": 62,
+   "file": "triggers_20260913T014121Z.jsonl.gz",
+   "rows": 7237,
+   "slot_min": 446579729,
+   "slot_max": 446591123,
+   "ts_min": 1789263674,
+   "ts_max": 1789267273,
+   "eras": {
+    "v5": 7237
+   }
+  },
+  {
+   "i": 63,
+   "file": "triggers_20260913T024123Z.jsonl.gz",
+   "rows": 6692,
+   "slot_min": 446591132,
+   "slot_max": 446602562,
+   "ts_min": 1789267276,
+   "ts_max": 1789270875,
+   "eras": {
+    "v5": 6692
+   }
+  },
+  {
+   "i": 64,
+   "file": "triggers_20260913T034125Z.jsonl.gz",
+   "rows": 8148,
+   "slot_min": 446602560,
+   "slot_max": 446613987,
+   "ts_min": 1789270874,
+   "ts_max": 1789274477,
+   "eras": {
+    "v5": 8148
+   }
+  },
+  {
+   "i": 65,
+   "file": "triggers_20260913T044127Z.jsonl.gz",
+   "rows": 4978,
+   "slot_min": 446613993,
+   "slot_max": 446625426,
+   "ts_min": 1789274479,
+   "ts_max": 1789278080,
+   "eras": {
+    "v5": 4978
+   }
+  },
+  {
+   "i": 66,
+   "file": "triggers_20260913T054134Z.jsonl.gz",
+   "rows": 5401,
+   "slot_min": 446625449,
+   "slot_max": 446636920,
+   "ts_min": 1789278087,
+   "ts_max": 1789281686,
+   "eras": {
+    "v5": 5401
+   }
+  },
+  {
+   "i": 67,
+   "file": "triggers_20260913T064135Z.jsonl.gz",
+   "rows": 4163,
+   "slot_min": 446636913,
+   "slot_max": 446651285,
+   "ts_min": 1789281684,
+   "ts_max": 1789286204,
+   "eras": {
+    "v5": 4163
+   }
+  },
+  {
+   "i": 68,
+   "file": "triggers_20260913T075659Z.jsonl.gz",
+   "rows": 3117,
+   "slot_min": 446651309,
+   "slot_max": 446662693,
+   "ts_min": 1789286212,
+   "ts_max": 1789289812,
+   "eras": {
+    "v5": 3117
+   }
+  },
+  {
+   "i": 69,
+   "file": "triggers_20260913T085704Z.jsonl.gz",
+   "rows": 1763,
+   "slot_min": 446662711,
+   "slot_max": 446668347,
+   "ts_min": 1789289817,
+   "ts_max": 1789291590,
+   "eras": {
+    "v5": 1763
+   }
+  },
+  {
+   "i": 70,
+   "file": "triggers_20260913T092914Z.jsonl.gz",
+   "rows": 2275,
+   "slot_min": 446668847,
+   "slot_max": 446674287,
+   "ts_min": 1789291747,
+   "ts_max": 1789293462,
+   "eras": {
+    "v5": 2275
+   }
+  },
+  {
+   "i": 71,
+   "file": "triggers_20260913T095819Z.jsonl.gz",
+   "rows": 1176,
+   "slot_min": 446674381,
+   "slot_max": 446677290,
+   "ts_min": 1789293492,
+   "ts_max": 1789294409,
+   "eras": {
+    "v5": 1176
+   }
+  },
+  {
+   "i": 72,
+   "file": "triggers_20260913T101407Z.jsonl.gz",
+   "rows": 6282,
+   "slot_min": 446677390,
+   "slot_max": 446688789,
+   "ts_min": 1789294440,
+   "ts_max": 1789298039,
+   "eras": {
+    "v5": 6282
+   }
+  },
+  {
+   "i": 73,
+   "file": "triggers_20260913T111410Z.jsonl.gz",
+   "rows": 6284,
+   "slot_min": 446688792,
+   "slot_max": 446700206,
+   "ts_min": 1789298040,
+   "ts_max": 1789301642,
+   "eras": {
+    "v5": 6284
+   }
+  },
+  {
+   "i": 74,
+   "file": "triggers_20260913T121412Z.jsonl.gz",
+   "rows": 7201,
+   "slot_min": 446700213,
+   "slot_max": 446711632,
+   "ts_min": 1789301644,
+   "ts_max": 1789305245,
+   "eras": {
+    "v5": 7201
+   }
+  },
+  {
+   "i": 75,
+   "file": "triggers_20260913T131414Z.jsonl.gz",
+   "rows": 9175,
+   "slot_min": 446711636,
+   "slot_max": 446722990,
+   "ts_min": 1789305246,
+   "ts_max": 1789308839,
+   "eras": {
+    "v5": 9175
+   }
+  },
+  {
+   "i": 76,
+   "file": "triggers_20260913T141420Z.jsonl.gz",
+   "rows": 4225,
+   "slot_min": 446722992,
+   "slot_max": 446731082,
+   "ts_min": 1789308840,
+   "ts_max": 1789311398,
+   "eras": {
+    "v5": 4225
+   }
+  },
+  {
+   "i": 77,
+   "file": "triggers_20260913T145920Z.jsonl.gz",
+   "rows": 8157,
+   "slot_min": 446731572,
+   "slot_max": 446742972,
+   "ts_min": 1789311554,
+   "ts_max": 1789315154,
+   "eras": {
+    "v5": 8157
+   }
+  },
+  {
+   "i": 78,
+   "file": "triggers_20260913T160006Z.jsonl.gz",
+   "rows": 4168,
+   "slot_min": 446742963,
+   "slot_max": 446747396,
+   "ts_min": 1789315151,
+   "ts_max": 1789316553,
+   "eras": {
+    "v5": 4168
+   }
+  },
+  {
+   "i": 79,
+   "file": "triggers_20260913T162342Z.jsonl.gz",
+   "rows": 11404,
+   "slot_min": 446747595,
+   "slot_max": 446758987,
+   "ts_min": 1789316615,
+   "ts_max": 1789320214,
+   "eras": {
+    "v5": 11404
+   }
+  },
+  {
+   "i": 80,
+   "file": "triggers_20260913T172627Z.jsonl.gz",
+   "rows": 14333,
+   "slot_min": 446758988,
+   "slot_max": 446770895,
+   "ts_min": 1789320214,
+   "ts_max": 1789323978,
+   "eras": {
+    "v5": 14333
+   }
+  },
+  {
+   "i": 81,
+   "file": "triggers_20260913T182719Z.jsonl.gz",
+   "rows": 9120,
+   "slot_min": 446770889,
+   "slot_max": 446781226,
+   "ts_min": 1789323977,
+   "ts_max": 1789327242,
+   "eras": {
+    "v5": 9120
+   }
+  },
+  {
+   "i": 82,
+   "file": "triggers_20260913T192241Z.jsonl.gz",
+   "rows": 11607,
+   "slot_min": 446781583,
+   "slot_max": 446792977,
+   "ts_min": 1789327354,
+   "ts_max": 1789330953,
+   "eras": {
+    "v5": 11607
+   }
+  },
+  {
+   "i": 83,
+   "file": "triggers_20260913T202246Z.jsonl.gz",
+   "rows": 10081,
+   "slot_min": 446792984,
+   "slot_max": 446804384,
+   "ts_min": 1789330956,
+   "ts_max": 1789334558,
+   "eras": {
+    "v5": 10081
+   }
+  },
+  {
+   "i": 84,
+   "file": "triggers_20260913T212248Z.jsonl.gz",
+   "rows": 11249,
+   "slot_min": 446804377,
+   "slot_max": 446815815,
+   "ts_min": 1789334556,
+   "ts_max": 1789338160,
+   "eras": {
+    "v5": 11249
+   }
+  },
+  {
+   "i": 85,
+   "file": "triggers_20260913T222251Z.jsonl.gz",
+   "rows": 12244,
+   "slot_min": 446815812,
+   "slot_max": 446827203,
+   "ts_min": 1789338159,
+   "ts_max": 1789341764,
+   "eras": {
+    "v5": 12244
+   }
+  },
+  {
+   "i": 86,
+   "file": "triggers_20260913T232255Z.jsonl.gz",
+   "rows": 10855,
+   "slot_min": 446827201,
+   "slot_max": 446838616,
+   "ts_min": 1789341763,
+   "ts_max": 1789345368,
+   "eras": {
+    "v5": 10855
+   }
+  },
+  {
+   "i": 87,
+   "file": "triggers_20260914T002258Z.jsonl.gz",
+   "rows": 8900,
+   "slot_min": 446838609,
+   "slot_max": 446850014,
+   "ts_min": 1789345365,
+   "ts_max": 1789348970,
+   "eras": {
+    "v5": 8900
+   }
+  },
+  {
+   "i": 88,
+   "file": "triggers_20260914T012302Z.jsonl.gz",
+   "rows": 8327,
+   "slot_min": 446850023,
+   "slot_max": 446878860,
+   "ts_min": 1789348973,
+   "ts_max": 1789358070,
+   "eras": {
+    "v5": 8327
+   }
+  },
+  {
+   "i": 89,
+   "file": "triggers_20260914T035514Z.jsonl.gz",
+   "rows": 6582,
+   "slot_min": 446878872,
+   "slot_max": 446890718,
+   "ts_min": 1789358073,
+   "ts_max": 1789361812,
+   "eras": {
+    "v5": 6582
+   }
+  },
+  {
+   "i": 90,
+   "file": "triggers_20260914T045715Z.jsonl.gz",
+   "rows": 4971,
+   "slot_min": 446890714,
+   "slot_max": 446902493,
+   "ts_min": 1789361811,
+   "ts_max": 1789365529,
+   "eras": {
+    "v5": 4971
+   }
+  },
+  {
+   "i": 91,
+   "file": "triggers_20260914T055918Z.jsonl.gz",
+   "rows": 5807,
+   "slot_min": 446902511,
+   "slot_max": 446914317,
+   "ts_min": 1789365535,
+   "ts_max": 1789369254,
+   "eras": {
+    "v5": 5807
+   }
+  },
+  {
+   "i": 92,
+   "file": "triggers_20260914T070124Z.jsonl.gz",
+   "rows": 5555,
+   "slot_min": 446914332,
+   "slot_max": 446926151,
+   "ts_min": 1789369259,
+   "ts_max": 1789372980,
+   "eras": {
+    "v5": 5555
+   }
+  },
+  {
+   "i": 93,
+   "file": "triggers_20260914T080310Z.jsonl.gz",
+   "rows": 5543,
+   "slot_min": 446926150,
+   "slot_max": 446937800,
+   "ts_min": 1789372980,
+   "ts_max": 1789376659,
+   "eras": {
+    "v5": 5543
+   }
+  },
+  {
+   "i": 94,
+   "file": "triggers_20260914T090513Z.jsonl.gz",
+   "rows": 6069,
+   "slot_min": 446937813,
+   "slot_max": 446949620,
+   "ts_min": 1789376663,
+   "ts_max": 1789380387,
+   "eras": {
+    "v5": 6069
+   }
+  },
+  {
+   "i": 95,
+   "file": "triggers_20260914T100640Z.jsonl.gz",
+   "rows": 6959,
+   "slot_min": 446949634,
+   "slot_max": 446961306,
+   "ts_min": 1789380392,
+   "ts_max": 1789384073,
+   "eras": {
+    "v5": 6959
+   }
+  },
+  {
+   "i": 96,
+   "file": "triggers_20260914T110804Z.jsonl.gz",
+   "rows": 7097,
+   "slot_min": 446961297,
+   "slot_max": 446972738,
+   "ts_min": 1789384070,
+   "ts_max": 1789387677,
+   "eras": {
+    "v5": 7097
+   }
+  },
+  {
+   "i": 97,
+   "file": "triggers_20260914T120809Z.jsonl.gz",
+   "rows": 8958,
+   "slot_min": 446972741,
+   "slot_max": 446984164,
+   "ts_min": 1789387678,
+   "ts_max": 1789391281,
+   "eras": {
+    "v5": 8958
+   }
+  },
+  {
+   "i": 98,
+   "file": "triggers_20260914T130819Z.jsonl.gz",
+   "rows": 9498,
+   "slot_min": 446984161,
+   "slot_max": 446995594,
+   "ts_min": 1789391280,
+   "ts_max": 1789394891,
+   "eras": {
+    "v5": 9498
+   }
+  },
+  {
+   "i": 99,
+   "file": "triggers_20260914T140823Z.jsonl.gz",
+   "rows": 12626,
+   "slot_min": 446995596,
+   "slot_max": 447006983,
+   "ts_min": 1789394891,
+   "ts_max": 1789398495,
+   "eras": {
+    "v5": 12626
+   }
+  },
+  {
+   "i": 100,
+   "file": "triggers_20260914T150831Z.jsonl.gz",
+   "rows": 11847,
+   "slot_min": 447006980,
+   "slot_max": 447018286,
+   "ts_min": 1789398494,
+   "ts_max": 1789402062,
+   "eras": {
+    "v5": 11847
+   }
+  },
+  {
+   "i": 101,
+   "file": "triggers_20260914T160934Z.jsonl.gz",
+   "rows": 15313,
+   "slot_min": 447018283,
+   "slot_max": 447029978,
+   "ts_min": 1789402061,
+   "ts_max": 1789405766,
+   "eras": {
+    "v5": 15313
+   }
+  },
+  {
+   "i": 102,
+   "file": "triggers_20260914T170945Z.jsonl.gz",
+   "rows": 9596,
+   "slot_min": 447029973,
+   "slot_max": 447041381,
+   "ts_min": 1789405765,
+   "ts_max": 1789409369,
+   "eras": {
+    "v5": 9596
+   }
+  },
+  {
+   "i": 103,
+   "file": "triggers_20260914T181211Z.jsonl.gz",
+   "rows": 9199,
+   "slot_min": 447041418,
+   "slot_max": 447053226,
+   "ts_min": 1789409381,
+   "ts_max": 1789413123,
+   "eras": {
+    "v5": 9199
+   }
+  },
+  {
+   "i": 104,
+   "file": "triggers_20260914T191214Z.jsonl.gz",
+   "rows": 16746,
+   "slot_min": 447053228,
+   "slot_max": 447064602,
+   "ts_min": 1789413124,
+   "ts_max": 1789416726,
+   "eras": {
+    "v5": 16746
+   }
+  },
+  {
+   "i": 105,
+   "file": "triggers_20260914T201220Z.jsonl.gz",
+   "rows": 14918,
+   "slot_min": 447064595,
+   "slot_max": 447075955,
+   "ts_min": 1789416724,
+   "ts_max": 1789420331,
+   "eras": {
+    "v5": 14918
+   }
+  },
+  {
+   "i": 106,
+   "file": "triggers_20260914T211224Z.jsonl.gz",
+   "rows": 10664,
+   "slot_min": 447075954,
+   "slot_max": 447087331,
+   "ts_min": 1789420331,
+   "ts_max": 1789423936,
+   "eras": {
+    "v5": 10664
+   }
+  },
+  {
+   "i": 107,
+   "file": "triggers_20260914T221226Z.jsonl.gz",
+   "rows": 13826,
+   "slot_min": 447087328,
+   "slot_max": 447098681,
+   "ts_min": 1789423935,
+   "ts_max": 1789427539,
+   "eras": {
+    "v5": 13826
+   }
+  },
+  {
+   "i": 108,
+   "file": "triggers_20260914T231229Z.jsonl.gz",
+   "rows": 12283,
+   "slot_min": 447098684,
+   "slot_max": 447110104,
+   "ts_min": 1789427540,
+   "ts_max": 1789431141,
+   "eras": {
+    "v5": 12283
+   }
+  },
+  {
+   "i": 109,
+   "file": "triggers_20260915T001311Z.jsonl.gz",
+   "rows": 12437,
+   "slot_min": 447110109,
+   "slot_max": 447121628,
+   "ts_min": 1789431143,
+   "ts_max": 1789434782,
+   "eras": {
+    "v5": 12437
+   }
+  },
+  {
+   "i": 110,
+   "file": "triggers_20260915T011347Z.jsonl.gz",
+   "rows": 12230,
+   "slot_min": 447121633,
+   "slot_max": 447133144,
+   "ts_min": 1789434784,
+   "ts_max": 1789438420,
+   "eras": {
+    "v5": 12230
+   }
+  },
+  {
+   "i": 111,
+   "file": "triggers_20260915T021418Z.jsonl.gz",
+   "rows": 8541,
+   "slot_min": 447133140,
+   "slot_max": 447144645,
+   "ts_min": 1789438418,
+   "ts_max": 1789442051,
+   "eras": {
+    "v5": 8541
+   }
+  },
+  {
+   "i": 112,
+   "file": "triggers_20260915T031423Z.jsonl.gz",
+   "rows": 9188,
+   "slot_min": 447144638,
+   "slot_max": 447156046,
+   "ts_min": 1789442049,
+   "ts_max": 1789445656,
+   "eras": {
+    "v5": 9188
+   }
+  },
+  {
+   "i": 113,
+   "file": "triggers_20260915T041445Z.jsonl.gz",
+   "rows": 8323,
+   "slot_min": 447156047,
+   "slot_max": 447167488,
+   "ts_min": 1789445657,
+   "ts_max": 1789449269,
+   "eras": {
+    "v5": 8323
+   }
+  },
+  {
+   "i": 114,
+   "file": "triggers_20260915T051506Z.jsonl.gz",
+   "rows": 6140,
+   "slot_min": 447167516,
+   "slot_max": 447179013,
+   "ts_min": 1789449278,
+   "ts_max": 1789452899,
+   "eras": {
+    "v5": 6140
+   }
+  },
+  {
+   "i": 115,
+   "file": "triggers_20260915T061509Z.jsonl.gz",
+   "rows": 5976,
+   "slot_min": 447179008,
+   "slot_max": 447190406,
+   "ts_min": 1789452898,
+   "ts_max": 1789456503,
+   "eras": {
+    "v5": 5976
+   }
+  },
+  {
+   "i": 116,
+   "file": "triggers_20260915T071511Z.jsonl.gz",
+   "rows": 7018,
+   "slot_min": 447190402,
+   "slot_max": 447201833,
+   "ts_min": 1789456501,
+   "ts_max": 1789460102,
+   "eras": {
+    "v5": 7018
+   }
+  },
+  {
+   "i": 117,
+   "file": "triggers_20260915T081513Z.jsonl.gz",
+   "rows": 5925,
+   "slot_min": 447201838,
+   "slot_max": 447213218,
+   "ts_min": 1789460104,
+   "ts_max": 1789463700,
+   "eras": {
+    "v5": 5925
+   }
+  },
+  {
+   "i": 118,
+   "file": "triggers_20260915T091525Z.jsonl.gz",
+   "rows": 7425,
+   "slot_min": 447213270,
+   "slot_max": 447224726,
+   "ts_min": 1789463717,
+   "ts_max": 1789467316,
+   "eras": {
+    "v5": 7425
+   }
+  },
+  {
+   "i": 119,
+   "file": "triggers_20260915T101531Z.jsonl.gz",
+   "rows": 6682,
+   "slot_min": 447224726,
+   "slot_max": 447236142,
+   "ts_min": 1789467316,
+   "ts_max": 1789470923,
+   "eras": {
+    "v5": 6682
+   }
+  },
+  {
+   "i": 120,
+   "file": "triggers_20260915T111534Z.jsonl.gz",
+   "rows": 7509,
+   "slot_min": 447236141,
+   "slot_max": 447247539,
+   "ts_min": 1789470923,
+   "ts_max": 1789474524,
+   "eras": {
+    "v5": 7509
+   }
+  },
+  {
+   "i": 121,
+   "file": "triggers_20260915T121537Z.jsonl.gz",
+   "rows": 8541,
+   "slot_min": 447247553,
+   "slot_max": 447258976,
+   "ts_min": 1789474529,
+   "ts_max": 1789478129,
+   "eras": {
+    "v5": 8541
+   }
+  },
+  {
+   "i": 122,
+   "file": "triggers_20260915T131546Z.jsonl.gz",
+   "rows": 10569,
+   "slot_min": 447258976,
+   "slot_max": 447270393,
+   "ts_min": 1789478129,
+   "ts_max": 1789481739,
+   "eras": {
+    "v5": 10569
+   }
+  },
+  {
+   "i": 123,
+   "file": "triggers_20260915T141550Z.jsonl.gz",
+   "rows": 14549,
+   "slot_min": 447270384,
+   "slot_max": 447281781,
+   "ts_min": 1789481736,
+   "ts_max": 1789485343,
+   "eras": {
+    "v5": 14549
+   }
+  },
+  {
+   "i": 124,
+   "file": "triggers_20260915T151558Z.jsonl.gz",
+   "rows": 15401,
+   "slot_min": 447281784,
+   "slot_max": 447293190,
+   "ts_min": 1789485344,
+   "ts_max": 1789488951,
+   "eras": {
+    "v5": 15401
+   }
+  },
+  {
+   "i": 125,
+   "file": "triggers_20260915T161608Z.jsonl.gz",
+   "rows": 14468,
+   "slot_min": 447293191,
+   "slot_max": 447304572,
+   "ts_min": 1789488951,
+   "ts_max": 1789492560,
+   "eras": {
+    "v5": 14468
+   }
+  },
+  {
+   "i": 126,
+   "file": "triggers_20260915T171614Z.jsonl.gz",
+   "rows": 15796,
+   "slot_min": 447304567,
+   "slot_max": 447315967,
+   "ts_min": 1789492558,
+   "ts_max": 1789496167,
+   "eras": {
+    "v5": 15796
+   }
+  },
+  {
+   "i": 127,
+   "file": "triggers_20260915T181617Z.jsonl.gz",
+   "rows": 16521,
+   "slot_min": 447315969,
+   "slot_max": 447327310,
+   "ts_min": 1789496167,
+   "ts_max": 1789499770,
+   "eras": {
+    "v5": 16521
+   }
+  },
+  {
+   "i": 128,
+   "file": "triggers_20260915T191623Z.jsonl.gz",
+   "rows": 19001,
+   "slot_min": 447327302,
+   "slot_max": 447338670,
+   "ts_min": 1789499767,
+   "ts_max": 1789503376,
+   "eras": {
+    "v5": 19001
+   }
+  },
+  {
+   "i": 129,
+   "file": "triggers_20260915T201633Z.jsonl.gz",
+   "rows": 18053,
+   "slot_min": 447338673,
+   "slot_max": 447350034,
+   "ts_min": 1789503377,
+   "ts_max": 1789506985,
+   "eras": {
+    "v5": 18053
+   }
+  },
+  {
+   "i": 130,
+   "file": "triggers_20260915T211635Z.jsonl.gz",
+   "rows": 27228,
+   "slot_min": 447350025,
+   "slot_max": 447361332,
+   "ts_min": 1789506983,
+   "ts_max": 1789510588,
+   "eras": {
+    "v5": 27228
+   }
+  },
+  {
+   "i": 131,
+   "file": "triggers_20260915T221718Z.jsonl.gz",
+   "rows": 26485,
+   "slot_min": 447361330,
+   "slot_max": 447372777,
+   "ts_min": 1789510587,
+   "ts_max": 1789514231,
+   "eras": {
+    "v5": 26485
+   }
+  },
+  {
+   "i": 132,
+   "file": "triggers_20260915T231723Z.jsonl.gz",
+   "rows": 12009,
+   "slot_min": 447372771,
+   "slot_max": 447384158,
+   "ts_min": 1789514229,
+   "ts_max": 1789517836,
+   "eras": {
+    "v5": 12009
+   }
+  },
+  {
+   "i": 133,
+   "file": "triggers_20260916T001726Z.jsonl.gz",
+   "rows": 17572,
+   "slot_min": 447384154,
+   "slot_max": 447395419,
+   "ts_min": 1789517834,
+   "ts_max": 1789521439,
+   "eras": {
+    "v5": 17572
+   }
+  },
+  {
+   "i": 134,
+   "file": "triggers_20260916T011804Z.jsonl.gz",
+   "rows": 29687,
+   "slot_min": 447395418,
+   "slot_max": 447406840,
+   "ts_min": 1789521439,
+   "ts_max": 1789525077,
+   "eras": {
+    "v5": 29687
+   }
+  },
+  {
+   "i": 135,
+   "file": "triggers_20260916T021841Z.jsonl.gz",
+   "rows": 13689,
+   "slot_min": 447406836,
+   "slot_max": 447418301,
+   "ts_min": 1789525076,
+   "ts_max": 1789528713,
+   "eras": {
+    "v5": 13689
+   }
+  },
+  {
+   "i": 136,
+   "file": "triggers_20260916T031919Z.jsonl.gz",
+   "rows": 13013,
+   "slot_min": 447418299,
+   "slot_max": 447429804,
+   "ts_min": 1789528713,
+   "ts_max": 1789532351,
+   "eras": {
+    "v5": 13013
+   }
+  },
+  {
+   "i": 137,
+   "file": "triggers_20260916T041928Z.jsonl.gz",
+   "rows": 7806,
+   "slot_min": 447429808,
+   "slot_max": 447441207,
+   "ts_min": 1789532353,
+   "ts_max": 1789535960,
+   "eras": {
+    "v5": 7806
+   }
+  },
+  {
+   "i": 138,
+   "file": "triggers_20260916T051929Z.jsonl.gz",
+   "rows": 4687,
+   "slot_min": 447441213,
+   "slot_max": 447452586,
+   "ts_min": 1789535961,
+   "ts_max": 1789539562,
+   "eras": {
+    "v5": 4687
+   }
+  },
+  {
+   "i": 139,
+   "file": "triggers_20260916T061931Z.jsonl.gz",
+   "rows": 5463,
+   "slot_min": 447452578,
+   "slot_max": 447463989,
+   "ts_min": 1789539559,
+   "ts_max": 1789543163,
+   "eras": {
+    "v5": 5463
+   }
+  },
+  {
+   "i": 140,
+   "file": "triggers_20260916T071932Z.jsonl.gz",
+   "rows": 5821,
+   "slot_min": 447463992,
+   "slot_max": 447475370,
+   "ts_min": 1789543164,
+   "ts_max": 1789546765,
+   "eras": {
+    "v5": 5821
+   }
+  },
+  {
+   "i": 141,
+   "file": "triggers_20260916T081934Z.jsonl.gz",
+   "rows": 5576,
+   "slot_min": 447475373,
+   "slot_max": 447486763,
+   "ts_min": 1789546766,
+   "ts_max": 1789550367,
+   "eras": {
+    "v5": 5576
+   }
+  },
+  {
+   "i": 142,
+   "file": "triggers_20260916T091936Z.jsonl.gz",
+   "rows": 4623,
+   "slot_min": 447486755,
+   "slot_max": 447498163,
+   "ts_min": 1789550364,
+   "ts_max": 1789553968,
+   "eras": {
+    "v5": 4623
+   }
+  },
+  {
+   "i": 143,
+   "file": "triggers_20260916T101937Z.jsonl.gz",
+   "rows": 6367,
+   "slot_min": 447498159,
+   "slot_max": 447509595,
+   "ts_min": 1789553967,
+   "ts_max": 1789557570,
+   "eras": {
+    "v5": 6367
+   }
+  },
+  {
+   "i": 144,
+   "file": "triggers_20260916T111942Z.jsonl.gz",
+   "rows": 7392,
+   "slot_min": 447509600,
+   "slot_max": 447520989,
+   "ts_min": 1789557572,
+   "ts_max": 1789561174,
+   "eras": {
+    "v5": 7392
+   }
+  },
+  {
+   "i": 145,
+   "file": "triggers_20260916T121944Z.jsonl.gz",
+   "rows": 9431,
+   "slot_min": 447520993,
+   "slot_max": 447532354,
+   "ts_min": 1789561175,
+   "ts_max": 1789564777,
+   "eras": {
+    "v5": 9431
+   }
+  },
+  {
+   "i": 146,
+   "file": "triggers_20260916T131948Z.jsonl.gz",
+   "rows": 10548,
+   "slot_min": 447532355,
+   "slot_max": 447543707,
+   "ts_min": 1789564777,
+   "ts_max": 1789568379,
+   "eras": {
+    "v5": 10548
+   }
+  },
+  {
+   "i": 147,
+   "file": "triggers_20260916T141955Z.jsonl.gz",
+   "rows": 12956,
+   "slot_min": 447543715,
+   "slot_max": 447555099,
+   "ts_min": 1789568381,
+   "ts_max": 1789571984,
+   "eras": {
+    "v5": 12956
+   }
+  },
+  {
+   "i": 148,
+   "file": "triggers_20260916T152103Z.jsonl.gz",
+   "rows": 12672,
+   "slot_min": 447555113,
+   "slot_max": 447566711,
+   "ts_min": 1789571989,
+   "ts_max": 1789575655,
+   "eras": {
+    "v5": 12672
+   }
+  },
+  {
+   "i": 149,
+   "file": "triggers_20260916T162110Z.jsonl.gz",
+   "rows": 15447,
+   "slot_min": 447566712,
+   "slot_max": 447578085,
+   "ts_min": 1789575655,
+   "ts_max": 1789579263,
+   "eras": {
+    "v5": 15447
+   }
+  },
+  {
+   "i": 150,
+   "file": "triggers_20260916T172114Z.jsonl.gz",
+   "rows": 9185,
+   "slot_min": 447578079,
+   "slot_max": 447583910,
+   "ts_min": 1789579261,
+   "ts_max": 1789581116,
+   "eras": {
+    "v5": 9185
+   }
+  }
+ ],
+ "rows_total": 1370337,
+ "vec_rows": 525642,
+ "counts": {},
+ "seconds": 467.62466406822205
+}

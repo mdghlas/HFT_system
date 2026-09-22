@@ -1,0 +1,39 @@
+# --- secrets and keys: never in the repository ---
+.env
+*.env
+!deploy/systemd/run.env.example
+!research/recovered/session3/crate/.env.example
+*keypair*.json
+**/keys/
+bot/.run.env
+bot/.guard.env
+bot/.guard.state
+bot/guard.log
+bot/guard.heartbeat
+
+# --- build output ---
+target/
+**/target/
+__pycache__/
+*.pyc
+
+# --- run output and recordings (gigabytes; the results are summarised in the docs and BUILD_LOG) ---
+bot/out/
+bot/out_*/
+bot/logs*/
+*.hftf
+*.hftf.gz
+
+# --- the study archive and the big data-layer files (on the laptop / the box; > 100 MB) ---
+study_archive
+target_wallet
+scorer
+research/docs/study_final/results/00_data_layer/*.gz
+research/docs/study_final/results/00_data_layer/*.jsonl
+research/docs/study_final/strict_list_design/depth_study/compact.tsv
+research/docs/target_live/census_decoded.jsonl
+research/docs/target_live/*.jsonl
+research/docs/target_live/*.jsonl.gz
+research/**/*.gz
+research/**/*.tsv
+research/.git.disabled

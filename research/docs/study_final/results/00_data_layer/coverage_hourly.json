@@ -1,0 +1,2228 @@
+{
+ "definition": "Hourly coverage series from observed versus expected slots (DATA_QUALITY_FOR_ANALYSIS.md), never\nfrom row counts. Inputs: status_ticks.tsv (the watchdog's slot clock every ~30 s), gap_events.tsv (the\nengine's own voided slot ranges, pump feed), run_forever.log (restarts). Output: coverage_hourly.json/.md.\nExpected slots in an hour = slots the clock advanced while the scorer was up (between consecutive ticks\n< 300 s apart) + slots lost to downtime (a restart, or a tick gap > 300 s); observed = expected minus\ngap slots inside the hour minus downtime slots. dropped = the delta of the dropped-notification counter.",
+ "hours": [
+  {
+   "hour": "2026-09-10T01:00Z",
+   "slot_first": 445759293,
+   "slot_last": 445764458,
+   "expected_slots": 5467,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-10T02:00Z",
+   "slot_first": 445764555,
+   "slot_last": 445775878,
+   "expected_slots": 11420,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-10T03:00Z",
+   "slot_first": 445775976,
+   "slot_last": 445787360,
+   "expected_slots": 11482,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-10T04:00Z",
+   "slot_first": 445787457,
+   "slot_last": 445798703,
+   "expected_slots": 11343,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-10T05:00Z",
+   "slot_first": 445798802,
+   "slot_last": 445803385,
+   "expected_slots": 4682,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-10T08:00Z",
+   "slot_first": 445803409,
+   "slot_last": 445844442,
+   "expected_slots": 41057,
+   "downtime_slots": 36171,
+   "gap_slots": 36083,
+   "coverage": 0.0,
+   "dropped": 0,
+   "reconnects": 1,
+   "voided": 5,
+   "flags": [
+    "before_window",
+    "coverage<0.9"
+   ]
+  },
+  {
+   "hour": "2026-09-10T09:00Z",
+   "slot_first": 445844523,
+   "slot_last": 445855868,
+   "expected_slots": 11426,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-10T10:00Z",
+   "slot_first": 445855971,
+   "slot_last": 445867322,
+   "expected_slots": 11454,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-10T11:00Z",
+   "slot_first": 445867421,
+   "slot_last": 445878743,
+   "expected_slots": 11421,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-10T12:00Z",
+   "slot_first": 445878844,
+   "slot_last": 445890015,
+   "expected_slots": 11272,
+   "downtime_slots": 0,
+   "gap_slots": 7,
+   "coverage": 0.9994,
+   "dropped": 0,
+   "reconnects": 1,
+   "voided": 6,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-10T13:00Z",
+   "slot_first": 445890115,
+   "slot_last": 445901395,
+   "expected_slots": 11380,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-10T14:00Z",
+   "slot_first": 445901495,
+   "slot_last": 445912729,
+   "expected_slots": 11334,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-10T15:00Z",
+   "slot_first": 445912827,
+   "slot_last": 445924122,
+   "expected_slots": 11393,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-10T16:00Z",
+   "slot_first": 445924220,
+   "slot_last": 445935438,
+   "expected_slots": 11316,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-10T17:00Z",
+   "slot_first": 445935534,
+   "slot_last": 445946737,
+   "expected_slots": 11299,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-10T18:00Z",
+   "slot_first": 445946834,
+   "slot_last": 445958138,
+   "expected_slots": 11401,
+   "downtime_slots": 0,
+   "gap_slots": 10,
+   "coverage": 0.9991,
+   "dropped": 0,
+   "reconnects": 2,
+   "voided": 30,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-10T19:00Z",
+   "slot_first": 445958230,
+   "slot_last": 445969584,
+   "expected_slots": 11446,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-10T20:00Z",
+   "slot_first": 445969685,
+   "slot_last": 445980948,
+   "expected_slots": 11364,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-10T21:00Z",
+   "slot_first": 445981047,
+   "slot_last": 445992275,
+   "expected_slots": 11327,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-10T22:00Z",
+   "slot_first": 445992375,
+   "slot_last": 446003643,
+   "expected_slots": 11368,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-10T23:00Z",
+   "slot_first": 446003739,
+   "slot_last": 446015022,
+   "expected_slots": 11379,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-11T00:00Z",
+   "slot_first": 446015098,
+   "slot_last": 446026430,
+   "expected_slots": 11408,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-11T01:00Z",
+   "slot_first": 446026529,
+   "slot_last": 446037835,
+   "expected_slots": 11405,
+   "downtime_slots": 0,
+   "gap_slots": 8,
+   "coverage": 0.9993,
+   "dropped": 0,
+   "reconnects": 1,
+   "voided": 17,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-11T02:00Z",
+   "slot_first": 446037930,
+   "slot_last": 446049180,
+   "expected_slots": 11345,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-11T03:00Z",
+   "slot_first": 446049277,
+   "slot_last": 446060537,
+   "expected_slots": 11357,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-11T04:00Z",
+   "slot_first": 446060630,
+   "slot_last": 446071991,
+   "expected_slots": 11454,
+   "downtime_slots": 0,
+   "gap_slots": 5,
+   "coverage": 0.9996,
+   "dropped": 0,
+   "reconnects": 1,
+   "voided": 29,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-11T05:00Z",
+   "slot_first": 446072087,
+   "slot_last": 446083393,
+   "expected_slots": 11402,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-11T06:00Z",
+   "slot_first": 446083488,
+   "slot_last": 446094774,
+   "expected_slots": 11381,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-11T07:00Z",
+   "slot_first": 446094870,
+   "slot_last": 446106166,
+   "expected_slots": 11392,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-11T08:00Z",
+   "slot_first": 446106259,
+   "slot_last": 446106259,
+   "expected_slots": 93,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-11T09:00Z",
+   "slot_first": 446124184,
+   "slot_last": 446128969,
+   "expected_slots": 22710,
+   "downtime_slots": 17925,
+   "gap_slots": 0,
+   "coverage": 0.2107,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window",
+    "coverage<0.9"
+   ]
+  },
+  {
+   "hour": "2026-09-11T10:00Z",
+   "slot_first": 446129068,
+   "slot_last": 446140340,
+   "expected_slots": 11371,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-11T11:00Z",
+   "slot_first": 446140439,
+   "slot_last": 446142466,
+   "expected_slots": 2126,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window"
+   ]
+  },
+  {
+   "hour": "2026-09-11T17:00Z",
+   "slot_first": 446218295,
+   "slot_last": 446219648,
+   "expected_slots": 77182,
+   "downtime_slots": 75829,
+   "gap_slots": 0,
+   "coverage": 0.0175,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "before_window",
+    "coverage<0.9"
+   ]
+  },
+  {
+   "hour": "2026-09-11T18:00Z",
+   "slot_first": 446219747,
+   "slot_last": 446230952,
+   "expected_slots": 11304,
+   "downtime_slots": 0,
+   "gap_slots": 6,
+   "coverage": 0.9995,
+   "dropped": 0,
+   "reconnects": 1,
+   "voided": 35,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-11T19:00Z",
+   "slot_first": 446231047,
+   "slot_last": 446242253,
+   "expected_slots": 11301,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-11T20:00Z",
+   "slot_first": 446242348,
+   "slot_last": 446253662,
+   "expected_slots": 11409,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-11T21:00Z",
+   "slot_first": 446253758,
+   "slot_last": 446265000,
+   "expected_slots": 11338,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-11T22:00Z",
+   "slot_first": 446265141,
+   "slot_last": 446276374,
+   "expected_slots": 11374,
+   "downtime_slots": 0,
+   "gap_slots": 6,
+   "coverage": 0.9995,
+   "dropped": 0,
+   "reconnects": 1,
+   "voided": 24,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-11T23:00Z",
+   "slot_first": 446276470,
+   "slot_last": 446287742,
+   "expected_slots": 11368,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T00:00Z",
+   "slot_first": 446287834,
+   "slot_last": 446299061,
+   "expected_slots": 11319,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T01:00Z",
+   "slot_first": 446299159,
+   "slot_last": 446310542,
+   "expected_slots": 11481,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T02:00Z",
+   "slot_first": 446310638,
+   "slot_last": 446321862,
+   "expected_slots": 11320,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T03:00Z",
+   "slot_first": 446321959,
+   "slot_last": 446333154,
+   "expected_slots": 11292,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T04:00Z",
+   "slot_first": 446333252,
+   "slot_last": 446344575,
+   "expected_slots": 11421,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T05:00Z",
+   "slot_first": 446344672,
+   "slot_last": 446355945,
+   "expected_slots": 11370,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T06:00Z",
+   "slot_first": 446356039,
+   "slot_last": 446367232,
+   "expected_slots": 11287,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T07:00Z",
+   "slot_first": 446367330,
+   "slot_last": 446378572,
+   "expected_slots": 11340,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T08:00Z",
+   "slot_first": 446378671,
+   "slot_last": 446390021,
+   "expected_slots": 11449,
+   "downtime_slots": 0,
+   "gap_slots": 12,
+   "coverage": 0.999,
+   "dropped": 0,
+   "reconnects": 2,
+   "voided": 4,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T09:00Z",
+   "slot_first": 446390119,
+   "slot_last": 446401412,
+   "expected_slots": 11391,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T10:00Z",
+   "slot_first": 446401507,
+   "slot_last": 446412685,
+   "expected_slots": 11273,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T11:00Z",
+   "slot_first": 446412781,
+   "slot_last": 446424016,
+   "expected_slots": 11331,
+   "downtime_slots": 0,
+   "gap_slots": 6,
+   "coverage": 0.9995,
+   "dropped": 0,
+   "reconnects": 1,
+   "voided": 7,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T12:00Z",
+   "slot_first": 446424112,
+   "slot_last": 446435387,
+   "expected_slots": 11371,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T13:00Z",
+   "slot_first": 446435476,
+   "slot_last": 446446821,
+   "expected_slots": 11434,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T14:00Z",
+   "slot_first": 446446920,
+   "slot_last": 446458197,
+   "expected_slots": 11376,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T15:00Z",
+   "slot_first": 446458294,
+   "slot_last": 446468282,
+   "expected_slots": 10085,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T16:00Z",
+   "slot_first": 446479079,
+   "slot_last": 446480911,
+   "expected_slots": 12629,
+   "downtime_slots": 10797,
+   "gap_slots": 0,
+   "coverage": 0.1451,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "coverage<0.9"
+   ]
+  },
+  {
+   "hour": "2026-09-12T17:00Z",
+   "slot_first": 446481007,
+   "slot_last": 446492212,
+   "expected_slots": 11301,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T18:00Z",
+   "slot_first": 446492308,
+   "slot_last": 446503594,
+   "expected_slots": 11382,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T19:00Z",
+   "slot_first": 446503680,
+   "slot_last": 446514907,
+   "expected_slots": 11313,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T20:00Z",
+   "slot_first": 446515006,
+   "slot_last": 446526300,
+   "expected_slots": 11393,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T21:00Z",
+   "slot_first": 446526399,
+   "slot_last": 446537591,
+   "expected_slots": 11291,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T22:00Z",
+   "slot_first": 446537692,
+   "slot_last": 446548995,
+   "expected_slots": 11404,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-12T23:00Z",
+   "slot_first": 446549088,
+   "slot_last": 446560432,
+   "expected_slots": 11437,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-13T00:00Z",
+   "slot_first": 446560529,
+   "slot_last": 446571854,
+   "expected_slots": 11422,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-13T01:00Z",
+   "slot_first": 446571951,
+   "slot_last": 446583264,
+   "expected_slots": 11410,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-13T02:00Z",
+   "slot_first": 446583364,
+   "slot_last": 446594645,
+   "expected_slots": 11381,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-13T03:00Z",
+   "slot_first": 446594739,
+   "slot_last": 446606040,
+   "expected_slots": 11395,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-13T04:00Z",
+   "slot_first": 446606136,
+   "slot_last": 446617532,
+   "expected_slots": 11492,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-13T05:00Z",
+   "slot_first": 446617629,
+   "slot_last": 446628950,
+   "expected_slots": 11418,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-13T06:00Z",
+   "slot_first": 446629045,
+   "slot_last": 446640357,
+   "expected_slots": 11407,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-13T07:00Z",
+   "slot_first": 446640457,
+   "slot_last": 446651846,
+   "expected_slots": 11489,
+   "downtime_slots": 3186,
+   "gap_slots": 3129,
+   "coverage": 0.4503,
+   "dropped": 0,
+   "reconnects": 1,
+   "voided": 6,
+   "flags": [
+    "coverage<0.9"
+   ]
+  },
+  {
+   "hour": "2026-09-13T08:00Z",
+   "slot_first": 446651968,
+   "slot_last": 446663223,
+   "expected_slots": 11377,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-13T09:00Z",
+   "slot_first": 446663322,
+   "slot_last": 446674663,
+   "expected_slots": 11440,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-13T10:00Z",
+   "slot_first": 446674758,
+   "slot_last": 446686099,
+   "expected_slots": 11436,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-13T11:00Z",
+   "slot_first": 446686196,
+   "slot_last": 446697465,
+   "expected_slots": 11366,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-13T12:00Z",
+   "slot_first": 446697560,
+   "slot_last": 446708927,
+   "expected_slots": 11462,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-13T13:00Z",
+   "slot_first": 446709024,
+   "slot_last": 446720270,
+   "expected_slots": 11343,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-13T14:00Z",
+   "slot_first": 446720367,
+   "slot_last": 446731659,
+   "expected_slots": 11389,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-13T15:00Z",
+   "slot_first": 446731754,
+   "slot_last": 446743068,
+   "expected_slots": 11409,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-13T16:00Z",
+   "slot_first": 446743121,
+   "slot_last": 446754493,
+   "expected_slots": 11425,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-13T17:00Z",
+   "slot_first": 446754539,
+   "slot_last": 446765852,
+   "expected_slots": 11359,
+   "downtime_slots": 1236,
+   "gap_slots": 1706,
+   "coverage": 0.741,
+   "dropped": 22991,
+   "reconnects": 1,
+   "voided": 198,
+   "flags": [
+    "dropped_notifications",
+    "coverage<0.9"
+   ]
+  },
+  {
+   "hour": "2026-09-13T18:00Z",
+   "slot_first": 446765947,
+   "slot_last": 446777255,
+   "expected_slots": 11403,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-13T19:00Z",
+   "slot_first": 446777348,
+   "slot_last": 446788668,
+   "expected_slots": 11413,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-13T20:00Z",
+   "slot_first": 446788765,
+   "slot_last": 446800030,
+   "expected_slots": 11362,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-13T21:00Z",
+   "slot_first": 446800126,
+   "slot_last": 446811517,
+   "expected_slots": 11487,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-13T22:00Z",
+   "slot_first": 446811616,
+   "slot_last": 446822857,
+   "expected_slots": 11340,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-13T23:00Z",
+   "slot_first": 446822953,
+   "slot_last": 446834217,
+   "expected_slots": 11360,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-14T00:00Z",
+   "slot_first": 446834316,
+   "slot_last": 446845609,
+   "expected_slots": 11392,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-14T01:00Z",
+   "slot_first": 446845707,
+   "slot_last": 446850280,
+   "expected_slots": 4671,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-14T02:00Z",
+   "slot_first": 446850315,
+   "slot_last": 446868413,
+   "expected_slots": 18133,
+   "downtime_slots": 17512,
+   "gap_slots": 17382,
+   "coverage": 0.0,
+   "dropped": 0,
+   "reconnects": 1,
+   "voided": 16,
+   "flags": [
+    "coverage<0.9"
+   ]
+  },
+  {
+   "hour": "2026-09-14T03:00Z",
+   "slot_first": 446868511,
+   "slot_last": 446879833,
+   "expected_slots": 11420,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-14T04:00Z",
+   "slot_first": 446879935,
+   "slot_last": 446891235,
+   "expected_slots": 11402,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-14T05:00Z",
+   "slot_first": 446891334,
+   "slot_last": 446902557,
+   "expected_slots": 11322,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-14T06:00Z",
+   "slot_first": 446902649,
+   "slot_last": 446914068,
+   "expected_slots": 11511,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-14T07:00Z",
+   "slot_first": 446914170,
+   "slot_last": 446925485,
+   "expected_slots": 11417,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-14T08:00Z",
+   "slot_first": 446925586,
+   "slot_last": 446936938,
+   "expected_slots": 11453,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-14T09:00Z",
+   "slot_first": 446937042,
+   "slot_last": 446948387,
+   "expected_slots": 11449,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-14T10:00Z",
+   "slot_first": 446948486,
+   "slot_last": 446959797,
+   "expected_slots": 11410,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-14T11:00Z",
+   "slot_first": 446959894,
+   "slot_last": 446971150,
+   "expected_slots": 11353,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-14T12:00Z",
+   "slot_first": 446971233,
+   "slot_last": 446982621,
+   "expected_slots": 11471,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-14T13:00Z",
+   "slot_first": 446982716,
+   "slot_last": 446994027,
+   "expected_slots": 11406,
+   "downtime_slots": 0,
+   "gap_slots": 13,
+   "coverage": 0.9989,
+   "dropped": 0,
+   "reconnects": 2,
+   "voided": 28,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-14T14:00Z",
+   "slot_first": 446994100,
+   "slot_last": 447005342,
+   "expected_slots": 11315,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-14T15:00Z",
+   "slot_first": 447005439,
+   "slot_last": 447016717,
+   "expected_slots": 11375,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": []
+  },
+  {
+   "hour": "2026-09-14T16:00Z",
+   "slot_first": 447016848,
+   "slot_last": 447028136,
+   "expected_slots": 11419,
+   "downtime_slots": 0,
+   "gap_slots": 729,
+   "coverage": 0.9362,
+   "dropped": 10725,
+   "reconnects": 1,
+   "voided": 149,
+   "flags": [
+    "after_0914_1600",
+    "dropped_notifications"
+   ]
+  },
+  {
+   "hour": "2026-09-14T17:00Z",
+   "slot_first": 447028233,
+   "slot_last": 447038944,
+   "expected_slots": 10808,
+   "downtime_slots": 0,
+   "gap_slots": 1807,
+   "coverage": 0.8328,
+   "dropped": 27313,
+   "reconnects": 3,
+   "voided": 259,
+   "flags": [
+    "after_0914_1600",
+    "dropped_notifications",
+    "coverage<0.9"
+   ]
+  },
+  {
+   "hour": "2026-09-14T18:00Z",
+   "slot_first": 447038961,
+   "slot_last": 447050852,
+   "expected_slots": 11908,
+   "downtime_slots": 4422,
+   "gap_slots": 5760,
+   "coverage": 0.1449,
+   "dropped": 89871,
+   "reconnects": 2,
+   "voided": 622,
+   "flags": [
+    "after_0914_1600",
+    "dropped_notifications",
+    "coverage<0.9"
+   ]
+  },
+  {
+   "hour": "2026-09-14T19:00Z",
+   "slot_first": 447050945,
+   "slot_last": 447062223,
+   "expected_slots": 11371,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600"
+   ]
+  },
+  {
+   "hour": "2026-09-14T20:00Z",
+   "slot_first": 447062322,
+   "slot_last": 447073621,
+   "expected_slots": 11398,
+   "downtime_slots": 0,
+   "gap_slots": 5,
+   "coverage": 0.9996,
+   "dropped": 0,
+   "reconnects": 1,
+   "voided": 27,
+   "flags": [
+    "after_0914_1600"
+   ]
+  },
+  {
+   "hour": "2026-09-14T21:00Z",
+   "slot_first": 447073718,
+   "slot_last": 447084934,
+   "expected_slots": 11313,
+   "downtime_slots": 0,
+   "gap_slots": 8,
+   "coverage": 0.9993,
+   "dropped": 0,
+   "reconnects": 1,
+   "voided": 7,
+   "flags": [
+    "after_0914_1600"
+   ]
+  },
+  {
+   "hour": "2026-09-14T22:00Z",
+   "slot_first": 447085030,
+   "slot_last": 447096310,
+   "expected_slots": 11376,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600"
+   ]
+  },
+  {
+   "hour": "2026-09-14T23:00Z",
+   "slot_first": 447096404,
+   "slot_last": 447107729,
+   "expected_slots": 11419,
+   "downtime_slots": 0,
+   "gap_slots": 5,
+   "coverage": 0.9996,
+   "dropped": 0,
+   "reconnects": 1,
+   "voided": 23,
+   "flags": [
+    "after_0914_1600"
+   ]
+  },
+  {
+   "hour": "2026-09-15T00:00Z",
+   "slot_first": 447107828,
+   "slot_last": 447119009,
+   "expected_slots": 11280,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600"
+   ]
+  },
+  {
+   "hour": "2026-09-15T01:00Z",
+   "slot_first": 447119098,
+   "slot_last": 447130533,
+   "expected_slots": 11524,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600"
+   ]
+  },
+  {
+   "hour": "2026-09-15T02:00Z",
+   "slot_first": 447130630,
+   "slot_last": 447141921,
+   "expected_slots": 11388,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600"
+   ]
+  },
+  {
+   "hour": "2026-09-15T03:00Z",
+   "slot_first": 447142019,
+   "slot_last": 447153257,
+   "expected_slots": 11336,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600"
+   ]
+  },
+  {
+   "hour": "2026-09-15T04:00Z",
+   "slot_first": 447153357,
+   "slot_last": 447164730,
+   "expected_slots": 11473,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600"
+   ]
+  },
+  {
+   "hour": "2026-09-15T05:00Z",
+   "slot_first": 447164828,
+   "slot_last": 447176084,
+   "expected_slots": 11354,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600"
+   ]
+  },
+  {
+   "hour": "2026-09-15T06:00Z",
+   "slot_first": 447176182,
+   "slot_last": 447187546,
+   "expected_slots": 11462,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-15T07:00Z",
+   "slot_first": 447187642,
+   "slot_last": 447198923,
+   "expected_slots": 11377,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-15T08:00Z",
+   "slot_first": 447199021,
+   "slot_last": 447210280,
+   "expected_slots": 11357,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-15T09:00Z",
+   "slot_first": 447210377,
+   "slot_last": 447221791,
+   "expected_slots": 11511,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-15T10:00Z",
+   "slot_first": 447221889,
+   "slot_last": 447233122,
+   "expected_slots": 11331,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-15T11:00Z",
+   "slot_first": 447233216,
+   "slot_last": 447244562,
+   "expected_slots": 11440,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-15T12:00Z",
+   "slot_first": 447244661,
+   "slot_last": 447256020,
+   "expected_slots": 11458,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-15T13:00Z",
+   "slot_first": 447256115,
+   "slot_last": 447267387,
+   "expected_slots": 11367,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-15T14:00Z",
+   "slot_first": 447267487,
+   "slot_last": 447278707,
+   "expected_slots": 11320,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-15T15:00Z",
+   "slot_first": 447278806,
+   "slot_last": 447290098,
+   "expected_slots": 11391,
+   "downtime_slots": 0,
+   "gap_slots": 5,
+   "coverage": 0.9996,
+   "dropped": 0,
+   "reconnects": 1,
+   "voided": 11,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-15T16:00Z",
+   "slot_first": 447290194,
+   "slot_last": 447301463,
+   "expected_slots": 11365,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-15T17:00Z",
+   "slot_first": 447301557,
+   "slot_last": 447312914,
+   "expected_slots": 11451,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-15T18:00Z",
+   "slot_first": 447313010,
+   "slot_last": 447324179,
+   "expected_slots": 11265,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-15T19:00Z",
+   "slot_first": 447324276,
+   "slot_last": 447335509,
+   "expected_slots": 11330,
+   "downtime_slots": 0,
+   "gap_slots": 13,
+   "coverage": 0.9989,
+   "dropped": 0,
+   "reconnects": 2,
+   "voided": 117,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-15T20:00Z",
+   "slot_first": 447335605,
+   "slot_last": 447346853,
+   "expected_slots": 11344,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-15T21:00Z",
+   "slot_first": 447346951,
+   "slot_last": 447358153,
+   "expected_slots": 11300,
+   "downtime_slots": 0,
+   "gap_slots": 12,
+   "coverage": 0.9989,
+   "dropped": 0,
+   "reconnects": 2,
+   "voided": 107,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-15T22:00Z",
+   "slot_first": 447358243,
+   "slot_last": 447369490,
+   "expected_slots": 11337,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-15T23:00Z",
+   "slot_first": 447369590,
+   "slot_last": 447380858,
+   "expected_slots": 11368,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-16T00:00Z",
+   "slot_first": 447380954,
+   "slot_last": 447392154,
+   "expected_slots": 11296,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-16T01:00Z",
+   "slot_first": 447392243,
+   "slot_last": 447403328,
+   "expected_slots": 11174,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-16T02:00Z",
+   "slot_first": 447403405,
+   "slot_last": 447414735,
+   "expected_slots": 11407,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-16T03:00Z",
+   "slot_first": 447414835,
+   "slot_last": 447426124,
+   "expected_slots": 11389,
+   "downtime_slots": 0,
+   "gap_slots": 14,
+   "coverage": 0.9988,
+   "dropped": 0,
+   "reconnects": 2,
+   "voided": 60,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-16T04:00Z",
+   "slot_first": 447426218,
+   "slot_last": 447437504,
+   "expected_slots": 11380,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-16T05:00Z",
+   "slot_first": 447437604,
+   "slot_last": 447448887,
+   "expected_slots": 11383,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-16T06:00Z",
+   "slot_first": 447448987,
+   "slot_last": 447460253,
+   "expected_slots": 11366,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-16T07:00Z",
+   "slot_first": 447460352,
+   "slot_last": 447471606,
+   "expected_slots": 11353,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-16T08:00Z",
+   "slot_first": 447471701,
+   "slot_last": 447483043,
+   "expected_slots": 11437,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-16T09:00Z",
+   "slot_first": 447483144,
+   "slot_last": 447494401,
+   "expected_slots": 11358,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-16T10:00Z",
+   "slot_first": 447494493,
+   "slot_last": 447505787,
+   "expected_slots": 11386,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-16T11:00Z",
+   "slot_first": 447505879,
+   "slot_last": 447517234,
+   "expected_slots": 11447,
+   "downtime_slots": 0,
+   "gap_slots": 17,
+   "coverage": 0.9985,
+   "dropped": 0,
+   "reconnects": 2,
+   "voided": 21,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-16T12:00Z",
+   "slot_first": 447517331,
+   "slot_last": 447528582,
+   "expected_slots": 11348,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-16T13:00Z",
+   "slot_first": 447528678,
+   "slot_last": 447539930,
+   "expected_slots": 11348,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-16T14:00Z",
+   "slot_first": 447540028,
+   "slot_last": 447551276,
+   "expected_slots": 11346,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-16T15:00Z",
+   "slot_first": 447551372,
+   "slot_last": 447562679,
+   "expected_slots": 11403,
+   "downtime_slots": 0,
+   "gap_slots": 242,
+   "coverage": 0.9788,
+   "dropped": 0,
+   "reconnects": 3,
+   "voided": 64,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-16T16:00Z",
+   "slot_first": 447562774,
+   "slot_last": 447574027,
+   "expected_slots": 11348,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  },
+  {
+   "hour": "2026-09-16T17:00Z",
+   "slot_first": 447574124,
+   "slot_last": 447583873,
+   "expected_slots": 9846,
+   "downtime_slots": 0,
+   "gap_slots": 0,
+   "coverage": 1.0,
+   "dropped": 0,
+   "reconnects": 0,
+   "voided": 0,
+   "flags": [
+    "after_0914_1600",
+    "v1_blind"
+   ]
+  }
+ ]
+}

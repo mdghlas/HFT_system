@@ -1,0 +1,178 @@
+{
+  "_comment": "PROBE config at rung L2 (criterion \u00a79 A's pre-declared escalation): identical to config.probe.json except the engine (buy priority 7.9M lamports). Same out_dir (the book and nonces carry over), so the report separates the rung by --since.",
+  "mode": {
+    "shadow": false
+  },
+  "paths": {
+    "follow_list": "scorer/out_v1/follow_list.json",
+    "engine_json": "bot/engine/FINAL_MATH_ENGINE_L2_probe.json",
+    "out_dir": "bot/out_probe",
+    "log_dir": "bot/logs_probe",
+    "recorder_dir": "bot/out_probe/frames"
+  },
+  "streams": {
+    "ws": {
+      "enabled": false,
+      "url": "wss://mainnet.helius-rpc.com",
+      "programs": [
+        "pump"
+      ]
+    },
+    "preconf": {
+      "enabled": false,
+      "url": "wss://beta.helius-rpc.com",
+      "regions": [
+        "fra",
+        "ams"
+      ],
+      "include_bam": false,
+      "wallets_only": true,
+      "classes": [
+        "hot"
+      ]
+    },
+    "laserstream": {
+      "enabled": true,
+      "url": "https://laserstream-mainnet-fra.helius-rpc.com"
+    },
+    "backfill": {
+      "enabled": true,
+      "url": "https://mainnet.helius-rpc.com"
+    },
+    "max_supported_transaction_version": 1,
+    "channel_capacity": 65536,
+    "silence_warn_s": 20,
+    "silence_reconnect_s": 60,
+    "credit_budget": 400000,
+    "record_keep": 400
+  },
+  "risk": {
+    "max_open_positions": 1,
+    "max_sol_per_position": 0.01,
+    "max_sol_per_hour": 1000.0,
+    "failed_copy_fees_sol_per_hour": 0.15,
+    "credits_per_day": 100000000,
+    "max_loss_sol": 0.2,
+    "min_balance_reserve_sol": 0.005
+  },
+  "keys": {
+    "hot_keypair_path": "/home/hft/.config/hft/keys/hot.json",
+    "nonce_pool": [
+      "GgiqreVUQeLonShLN7UP7BRjNcJq5tHpyTvWjj4rU4gY",
+      "QMNXEe7wFwzvRfDjuf9vitX83hB1iYM2GFPAjCRCBXQ",
+      "Dy4fbkiNrkDdFJiL3yuwgV73y1EbKELbjJacFtP4Hrdv",
+      "GqHw4TxvHr3K4PXnRkcYE129CxxdMyexiX4PjM9J4hf7"
+    ],
+    "shadow_seed": "REPLACE_WITH_64_HEX_CHARS_GENERATED_ONCE_PER_INSTALL",
+    "executor_program_id": "3yNH6TcwSZkkEhFyA9vJ4KQokHnNw277B1eDyYECe9ii"
+  },
+  "relays": {
+    "helius_sender_fra": {
+      "endpoint": "http://fra-sender.helius-rpc.com/fast",
+      "protocol": "http_jsonrpc",
+      "tip_accounts": [
+        "4ACfpUFoaSD9bfPdeu6DBt89gB6ENTeHBXCAi87NhDEE",
+        "D2L6yPZ2FmmmTKPgzaMKdhu6EWZcTpLy1Vhx8uvZe7NZ",
+        "9bnz4RShgq1hAnLnZbP8kbgBg1kEmcJBYQq3gQbmnSta",
+        "5VY91ws6B2hMmBFRsXkoAAdsPHBJwRfBht4DXox3xkwn",
+        "2nyhqdwKcJZR2vcqCyrYsaPVdAnFoJjiksCXJ7hfEYgD",
+        "2q5pghRs6arqVjRvT5gfgWfWcHWmw1ZuCzphgd5KfWGJ",
+        "wyvPkWjVZz1M8fHQnMMCDTQDbkManefNNhweYk5WkcF",
+        "3KCKozbAaF75qEU33jtzozcJ29yJuaLJTy2jFdzUY8bT",
+        "4vieeGHPYPG2MmyPRcYjdiDmmhN3ww7hsFNap8pVN3Ey",
+        "4TQLFNWK8AovT1gFvda5jfw2oJeRMKEmw7aH6MGBJ3or"
+      ],
+      "min_tip_lamports": 1000000,
+      "rate_limit_tps": 50,
+      "_source": "helius.dev/docs/sending-transactions/sender, fetched 2026-09-21; priority fee MANDATORY; skipPreflight true, maxRetries 0; no api-key at the default 50 TPS"
+    },
+    "jito_fra": {
+      "endpoint": "https://frankfurt.mainnet.block-engine.jito.wtf/api/v1/transactions",
+      "protocol": "http_jsonrpc",
+      "tip_accounts": [
+        "96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5",
+        "HFqU5x63VTqvQss8hp11i4wVV8bD44PvwucfZ2bU7gRe",
+        "Cw8CFyM9FkoMi7K7Crf6HNQqf4uEMzpKw6QNghXLvLkY",
+        "ADaUMid9yfUytqMBgopwjb2DTLSokTSzL1zt6iGPaS49",
+        "DfXygSm4jCyNCybVYYK6DwvWqjKee8pbDmJGcLWNDXjh",
+        "ADuUkR4vqLUMWXxW9gh6D6L8pMSawimctcNZ5pGwDcEt",
+        "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL",
+        "3AVi9Tg9Uo68tJfuvoKvqKNWKkC5wPdSSdeBnizKZ6jT"
+      ],
+      "min_tip_lamports": 1000,
+      "rate_limit_tps": 1,
+      "_source": "docs.jito.wtf/lowlatencytxnsend, fetched 2026-09-21; params [tx_b64, {encoding: base64}]; pick a tip account at RANDOM; 1 req/s/IP/region, no auth"
+    },
+    "node1_fra": {
+      "endpoint": "fra.node1.me:16666",
+      "protocol": "quic",
+      "tip_accounts": [
+        "node1PqAa3BWWzUnTHVbw8NJHC874zn9ngAkXjgWEej",
+        "node1UzzTxAAeBTpfZkQPJXBAqixsbdth11ba1NXLBG",
+        "node1Qm1bV4fwYnCurP8otJ9s5yrkPq7SPZ5uhj3Tsv",
+        "node1PUber6SFmSQgvf2ECmXsHP5o3boRSGhvJyPMX1",
+        "node1AyMbeqiVN6eoQzEAwCA6Pk826hrdqdAHR7cdJ3",
+        "node1YtWCoTwwVYTFLfS19zquRQzYX332hs1HEuRBjC"
+      ],
+      "min_tip_lamports": 1000000,
+      "rate_limit_tps": 2,
+      "_source": "node1.gitbook.io fast-landing pages, fetched 2026-09-20; user-confirmed 0.001 SOL minimum; auth = 16-byte account UUID on the first QUIC stream (DECISIONS 59); 2 TPS default"
+    },
+    "helius_rpc": {
+      "endpoint": "https://mainnet.helius-rpc.com",
+      "protocol": "http_jsonrpc",
+      "tip_accounts": [],
+      "min_tip_lamports": 0,
+      "rate_limit_tps": 10,
+      "_source": "the SERVICE lane (2026-09-21): plain sendTransaction for tipless RECLAIM / SWEEP; the Helius key is appended at run time, never written here"
+    }
+  },
+  "landing": {
+    "shadow_tip_placeholder": "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+    "cu_limit_sweep": 50000,
+    "nonce_pool_size": 4,
+    "v1_record_every": 50,
+    "service_relay": "helius_rpc",
+    "sell_verdict_slots": 12,
+    "reclaim_grace_slots": 2
+  },
+  "list": {
+    "max_age_s": 7200
+  },
+  "ops": {
+    "status_interval_s": 60,
+    "metrics_ring": 8192,
+    "hot_core": 7,
+    "require_pinning": true,
+    "orphan_sweep_interval_s": 60,
+    "reclaim_wait_slots": 8,
+    "book_checkpoint_interval_s": 10,
+    "drain_s": 120
+  },
+  "alt": {
+    "enabled": true,
+    "refresh_s": 30,
+    "batch": 100
+  },
+  "drift": {
+    "enabled": true,
+    "baselines": {
+      "axiom/non_wsol_quote": 0.6114457831325302,
+      "axiom/unknown": 0.03012048192771084,
+      "padre/unknown": 0.21635883905013192,
+      "pump-mobile/unknown": 0.25,
+      "gmgn/unknown": 0.0,
+      "direct/unknown": 0.0
+    },
+    "watched": [
+      "unknown",
+      "non_wsol_quote"
+    ],
+    "z": 3.0,
+    "min_n": 50,
+    "no_pump_ix_baseline_per_hour": 18.0,
+    "max_kits": 32,
+    "max_kit_tx": 50,
+    "max_kit_bytes": 1048576
+  }
+}

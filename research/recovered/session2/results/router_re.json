@@ -1,0 +1,1133 @@
+{
+ "summary": "DIMENSION: custom router 3hGfVcg87NiS7W1za5fFY35EgB1WfCLoikJki57UjxTA (+ sibling GsaJ3CwKWKHFkN8cSzrzEQ48B4CumHNhjTgGnKVju3eU, same source, different build: identical syscall/relocation layout, md5 differs) and the target's transaction construction. All numbers below are reproducible from scripts in /tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/ (extract_custom.py -> custom_txs.jsonl [29,881 target-paid custom txs] / direct_txs.jsonl; analyze_custom.py -> custom_stats.json; prebal.py -> prebal.json; fail_ctx.py; tx_construction.py; tails.json/tails2.json; asmtool.py; build_target_system.py -> target_system.json; router_findings.json). Only 2 RPC calls were used (getMultipleAccounts).\n\n1. PROGRAM SHAPE (asm, proven). pinocchio-style no_std program: entrypoint at custom_program.asm line 24979 (instr 25653) parses up to 128 accounts, calls the handler at instr 1402 (file line 1283). Result encoding at instr 15905-15909: *(out+0)=discriminant, *(out+4)=u32 code; discriminant 0x1a = Ok, 0 = Custom(code) (entrypoint maps 0x1a->0, Custom(c)->c, 0->1<<32 at instr 25716-25786). Opcode = data[0]. The dispatcher (instr 1412-1530) accepts exactly 19 opcodes: 0x01(9B), 0x07(17B exact), 0x08(25B), 0x09(9B exact), 0x0b, 0x0c(9B), 0x0e(25B exact), 0x0f, 0x10(9B), 0x11, 0x12(9B), 0x13, 0x14(25B), 0x1b(>=42), 0x1c(>=35), 0x1e(>=25), 0x1f(>=17), 0x20, 0x22(>=42); anything else logs \"unknown action\" and returns Custom(999) (instr 1524-1530). Used in the window (target-paid): 0x07 21,036 (6,974 OK), 0x09 2,217 (718 OK; 42 via GsaJ3), 0x0e 739 (733 OK), 0x1c 5,505 (20 OK), 0x22 313 (0 OK), 0x1e 2 (2 OK), 0x1f 69 (22 OK, all via GsaJ3). No state accounts, no PDAs: all 15 sol_invoke_signed_c call sites (wrapper instr 26164-26177, syscall at 26176) pass signers_len=0 (r4=8 dangling pointer, r5=0). Syscalls used: sol_log_, sol_invoke_signed_c, sol_get_clock_sysvar (one wrapper at 26286, 11 callers), sol_memcpy_, sol_memset_, abort. No fee is taken by the program (every lamport movement in the CPIs is pump's own: curve, fee_recipient, second fee recipient 5cjcW9..., creator vault/cashback).\n\n2. FIELD LAYOUTS (asm + full-dataset correlation).\n- 0x07 SellCurveSol (17 B): 07 | u64 tokens_to_keep | u64 min_sol_out. Program reads accounts[5] (user token account) amount at data+64; if keep >= balance -> Custom(170) (instr 2245-2250); if data_len < 72 (account closed) it panics -> ProgramFailedToComplete (instr 2227-2232); CPI pump.sell(balance-keep, min_sol_out) forwarding ALL instruction accounts verbatim (variable count r3=r8 at instr 13199-13202) then returns Ok immediately (instr 15896) - no post check, never closes the account. PROVEN: CPI amount == pre_balance - keep in 6,974/6,974 OK sells; post balance == keep in 4,792/4,792 non-closing sells; min_sol_out forwarded 6,974/6,974 and always 0.\n- 0x09 SellAmm (9 B): 09 | u64 tokens_to_keep; min_quote_out hard-coded 0. PROVEN 718/718.\n- 0x1f SellCurveUsdc (17 B, GsaJ3): 1f | keep | min_out -> pump.sell_v2 with 26 accounts; accounts[14] (associated_base_user) data_len must be >= 165 else Custom(3102) (instr 3939-3944) then keep>=balance -> 170. PROVEN 22/22 on the base-mint balance.\n- 0x0e BuyCurveSolExactIn (25 B): 0e | u64 deadline_slot | u64 sol_in (fee-EXCLUSIVE) | u64 min_tokens_out. Flow: if deadline != 0 read clock, slot > deadline -> log \"a: <deadline>-<slot>\" and Custom(101) (instr 1735-1744 -> 5387 -> 12927-12946); mint.lamports == 0 -> log \"token not initialized\" and return Ok WITHOUT trading (instr 15898-15904 -> 14781 -> r9=0x1a) [16 successful 0x0e txs in the window have this log and no CPI]; parse BondingCurve at data[8..83] (75 B: vtok, vsol, rtok, rsol, supply, complete bool, creator[32], is_mayhem, is_cashback; bool niche 2 = deserialize error -> panic path; the complete flag is NOT checked); amount = min(vtok - floor(vsol*vtok/(vsol+sol_in)) - 1, real_token_reserves) (instr 5629-5660), pre-check amount >= min_tokens_out else Custom(481) (5661 -> 6910); max_sol_cost = sol_in + sol_in/50 (5686-5689); builds Token InitializeAccount3 ([0x12]+owner, accounts [seeded,mint,user,rent]) at 5426-5441 and pump.buy (disc 0x66063d1201daebea at 5669, track_volume=0) with accounts 0..17; post-check balance(accounts[5]) >= min_tokens_out else Custom(481) (15891-15897). PROVEN on 717/717 OK buys with events: TradeEvent.sol_amount == sol_in; CPI amount == vtok0 - floor(vsol0*vtok0/(vsol0+sol_in)) - 1 (717/717) == largest amount with classic pump get_buy_price(amount)=floor(vsol*vtok/(vtok-amount))+1-vsol <= sol_in (price(amount)==sol_in and price(amount+1)>sol_in in 717/717); max_sol_cost/sol_in = 1.02 exactly (717/717); total lamports paid = 1.0125 x sol_in (679/717; fee 95 bps + 30 bps creator/cashback on top); min_tokens_out/received p10/p50/p90 = 0.60/0.89/0.96; InitializeAccount3 inside in 717/717; deadline = landing slot +1 (538), +0 (136), +8 (56).\n- 0x1e BuyCurveUsdc (25 B): same layout with quote_in in USDC units; CPI pump.buy_v2(amount, quote_in*1.02) (e.g. 185,400,000 -> 189,108,000), 28 accounts = buy_v2 IDL order + rent; 2/2 OK.\n- 0x1c BuyCurveSolAfterTriggerWallet (35 B): 1c | u64 deadline (landing+7/+8 in 5,278/5,505) | u64 sol_in | u64 min_tokens_out | u8 flag_a (=0 always) | u64 X | u8 flag_b (=1 always; 1 skips a trailer parser at instr 3296; trailer parse failure would be Custom(2800)). 20 accounts = the 19 of 0x0e + accounts[19] = trigger wallet W (System-owned, 82 distinct, balance p50 254 SOL, e.g. ardinRsN1mNYVeoJWTBsWeYeXvuR9UUDGMsCDKpb6AT 656 txs). Guard at instr 21222-21228: proceed iff lamports(W) < X else Custom(2801). PROVEN with txs_window preBalances: all 558 Custom(2801) have W_pre >= X (X == W_pre EXACTLY in 681/685 incl. 0x22), all 20 OK + 2,098 Custom(481) + 9 Custom(101) have W_pre < X; X - W_pre p10/p50/p90 = 1.00/2.02/3.07 SOL (= W's buy + fees); token_ctx shows W buying the same mint within 3 slots before the target in 1,969/2,535 checked cases (e.g. W buy at txi 472, target copies at txi 908-925 of the same slot). Semantics: X is the trigger wallet's lamport balance snapshot taken when its pending buy was observed; the router executes only after W's buy has landed (balance dropped). Then curve math as 0x0e (pre-check -> 481 in 2,098 = price already moved past the bot's min_tokens_out), max_sol_cost 1.02x, pump.buy. Custom(101) 'a: 443524803-443524804' = deadline expired by 1 slot. 2,820 Custom(0) at ix2/3 = duplicate copies failing at CreateAccountWithSeed.\n- 0x22 BuyAmmAfterTriggerWallet (42 B): 22 | deadline | quote_in | min_base_out | u8 0 | u64 X | u64 token_threshold(=0). 29 accounts = AMM buy IDL 23 + 4 extras + W twice (27,28). Guard (instr 22636-22647 family / 24106-24126): proceed iff lamports(W) < X or token_balance(acct28) < threshold else Custom(3201) (127 cases, all W_pre >= X). Pool.owner != AMM program -> log \"too fast\" + silent Ok (instr 13204-13229; never triggered). AMM math quote*10000/10025 vs pool reserves, 481 pre-check. The CPI payload it builds for buy_exact_quote_in is 32 bytes [quote_in][0][min_base_out] which the current AMM rejects with Anchor InstructionDidNotDeserialize = Custom(102) in 90/90 attempts that passed the guard: this route is BROKEN, 0 successes.\n\n3. ERROR TABLE: 999 unknown opcode; 101 deadline expired (0x0e/0x1c/0x22); 170 nothing to sell; 481 slippage vs min_tokens_out (pre- and post-CPI); 2801 (0x1c) / 3201 (0x22 & 0x20 family) trigger-wallet guard; 2701/3001/3101/3401 data too short for 0x1c/0x1e/0x1f/0x22; 2800 trailer parse; 3102 0x1f token account closed; ProgramFailedToComplete = panic reading a closed (<72 B) token account (0x07 5,089, 0x09 273). Propagated from CPIs: 6005 pump BondingCurveComplete (30 sells on migrated curves), 2006 anchor ConstraintSeeds on creator_vault (40 sells + 1 0x0e: wrong creator vault), 102 anchor InstructionDidNotDeserialize (0x22), Custom(0) at CreateAccountWithSeed = System AccountAlreadyInUse (duplicate copy), 6001 Lighthouse AssertionFailed at ix0 (8 direct buys landing at deadline+1), IncorrectProgramId at standalone CloseAccount (365, wrong token program). 'too fast' and 'token not initialized' are NOT errors: they return Ok (the tip transfer in the same tx is still paid).\n\n4. TRANSACTION CONSTRUCTION (38,128 target-paid txs). (a) Durable nonce: 4 nonce accounts (B6hb9T 3,256, 59YRdA 1,163, C6LciT 1,140, BqA2ay 1,002 txs). AdvanceNonceAccount is ix0 on 4,503/7,047 direct buys, 739/739 0x0e buys, 970/21,036 sells, 88/5,505 0x1c; every copy of an intent shares the nonce so only one can execute (losing copies are dropped by validators for free); for buys the seeded account is a second dedup (at most one CreateAccountWithSeed succeeds per seed: 2,434 seeded accounts with exactly 1 success, 3,049 with 0). (b) Non-nonce buys use Lighthouse ix0 `0f|00|00|u64 deadline|05` = assert clock.slot <= deadline with deadline = landing slot +7 (1,517) / +8 (840); the 0x1c/0x22 family instead relies on the program's own deadline field. (c) CreateAccountWithSeed(base=target, 12-hex random seed, space 182 / 2,157,600 lamports for Token-2022 mints, 165 / 2,039,290 for legacy) + InitializeAccount3 instead of the ATA program (0 ATA-program uses by the target): the pump mint (Token-2022) only carries MetadataPointer+TokenMetadata, so 182 = 165 + AccountType(1) + ImmutableOwner TLV(4) + TransferFeeAmount TLV(12) is a one-size-fits-all over-allocation (extra 118,320 lamports refunded on close). Cost: System CreateAccountWithSeed ~150 CU + InitializeAccount3 ~4-6k CU vs ATA create ~20-27k CU and 6 accounts (estimate). (d) In 0x0e the InitializeAccount3 is issued by the program (saves a top-level ix and lets 'token not initialized'/deadline/slippage abort before touching the account; the rent was already paid by the top-level CreateAccountWithSeed and is reverted only if the tx fails). (e) Sell close: the program never closes accounts; the bot appends a top-level Token CloseAccount at custom_ix_index+1 exactly when tokens_to_keep == 0 (2,182/2,294 keep==0 sells for 0x07, 127/129 for 0x09, 10/10 for 0x1f; 0/4,680 keep>0). When keep>0 the account stays open with keep tokens. Duplicate copies after a closing winner panic (ProgramFailedToComplete), after a non-closing winner get Custom(170). 479 standalone [CB|CloseAccount|tip] cleanup txs (114 OK, 365 IncorrectProgramId = wrong token program guessed). (f) ComputeBudget tail: 7 bytes on buys (direct, 0x0e, 0x1c, 0x22, 0x1e) = u32 trigger_id | u8 lane | u8 attempt | u8 sender_class; 5 bytes on sells = u32 trigger_id | u8 lane. trigger_id: 580 distinct (23..14014), NOT monotonic in time (300 inversions), shared by the buy and all sells of a token, reused for 1-6 tokens, and for 0x1c/0x22 every trigger wallet maps to exactly one id (82/82) => it is a trigger/signal id, not a copy counter. lane: sells 0/1/2(/3), 0x0e 0/1, direct pump buys 0/1/16, 0x1c/0x22/direct AMM 16. attempt: 0..25, distinct per re-send round of the same intent within a slot (rounds of 4 relay copies: LandXX, J4cL8c, 4ACfpU, TEMPaM). sender_class: {2,7,9,10,11} for nonce-lane copies, {15,18} for Lighthouse/0x1c/0x22 copies. (g) Route mixing: the same intent (same seed, same trigger_id, same slot) is sent as ONE 0x0e copy on the nonce lane (landed, 100990 CU limit, no priority fee) plus 20-45 direct buy_exact_sol_in copies on Lighthouse/relay lanes that all fail with AccountAlreadyInUse when the 0x0e copy wins (observed in 206 (pid,slot) groups with 0x07+0x0e and 376 with direct+0x07). 363 empty [CB price | CB limit 304] txs are bundle-mode fee carriers (block index +1 after a tip-less trade tx). Direct buy_exact_sol_in / AMM buy_exact_quote_in payloads are 24 bytes (track_volume OptionBool omitted) in 7,047/7,047 and 198/198.\n\n5. PURPOSE (system design, inferred from proven mechanics): the router turns each trade into an atomic, self-deciding instruction: sells compute 'balance - keep' on-chain so multicast copies need no balance knowledge and duplicates abort for 5,000 lamports with the tip reverted (170/panic); buys compute the exact-in token amount from live reserves (so a whale's buy landing one index earlier does not break the fill), carry an on-chain deadline (101), an on-chain slippage floor (481) and, in 0x1c/0x22, a trigger-wallet balance guard that makes a back-run of a specific whale's pending buy safe to spray before the whale's tx lands (2801/3201 abort cheaply otherwise). Direct buy_exact_sol_in is used for the bulk of buys because pump already implements exact-in natively (no router CU/bytes), it can be paired with Lighthouse deadlines and large priority fees on validator lanes, while the same intent is simultaneously routed through 0x0e on the nonce/relay lane. What the program does NOT do: no state, no PDAs/invoke_signed, no fees, no CloseAccount, no 'complete' flag check, no min_sol_out enforcement for sells (forwarded, always 0), no tip logic.\n\n6. RE-IMPLEMENTABILITY: yes. The used surface is 7 stateless handlers over pinocchio (entrypoint, AccountInfo raw layout, clock sysvar, bincode-style fixed-width parsing of instruction data and of the 75-byte BondingCurve after the 8-byte discriminator, u128 mul/div, two CPIs built from forwarded accounts, log strings 'too fast', 'token not initialized', 'a: ', 'unknown action', custom error codes as listed). Every byte layout, guard order, math formula (amount, max_sol_cost=sol_in+sol_in/50, AMM quote*10000/10025), account index mapping and error code is recovered above; the only unknowns are the exact semantics of unused opcodes (0x01,0x08,0x0c,0x10,0x12,0x14,0x1b,0x20,...) and the meaning of flag_a/flag_b (constant in the window).",
+ "findings": [
+  {
+   "id": "R1",
+   "claim": "The router accepts exactly 19 opcodes {0x01,0x07,0x08,0x09,0x0b,0x0c,0x0e,0x0f,0x10,0x11,0x12,0x13,0x14,0x1b,0x1c,0x1e,0x1f,0x20,0x22}; any other first byte logs 'unknown action' and returns Custom(999). 0x07/0x09/0x0e require exact lengths 17/9/25 (bincode 'Not all bytes read' otherwise); 0x1c/0x1e/0x1f/0x22 require >=35/25/17/42.",
+   "evidence": "custom_program.asm dispatcher instr 1412-1530 (file lines ~1293-1401): compare chain on w1=data[0]; length checks at instr 1421-1432 (0x07), 1549-1561 (0x0e), 1602 (0x09), 1567-1571 (0x1f, code 0xc1d=3101), 1575-1584 + 3281-3283 (0x1c), 1456-1459 (0x1e, 0xbb9=3001), 12757-12760 (0x22, 0xd49=3401); unknown at 1524-1530 (string 0x3dc45 'unknown action', r1=0x3e7).",
+   "confidence": "proven"
+  },
+  {
+   "id": "R2",
+   "claim": "0x07 data = 07|u64 tokens_to_keep|u64 min_sol_out; the program sells balance-keep via pump.sell forwarding all accounts, forwards min_sol_out unchanged (always 0), and returns Ok with no post-check and no CloseAccount. 0x09 (9 B) and 0x1f (17 B, sell_v2) identical semantics.",
+   "evidence": "custom_stats.json sell_checks: 0x07 amount==pre-keep 6974/6974, post==keep 4792/4792; 0x09 718/718; 0x1f 22/22 (base-mint balance); cpi_min_out==field 6974/6974; sell_inner_seq shows no CloseAccount at stack 2. asm: keep>=balance -> 0xaa at instr 2245-2250 / 3207-3212 / 3945-3949; variable-count CPI at 13197-13203 then Ok at 15896.",
+   "confidence": "proven"
+  },
+  {
+   "id": "R3",
+   "claim": "Custom(170) = tokens_to_keep >= current balance (duplicate copy after the winner); ProgramFailedToComplete = Rust panic slicing a token account with data_len < 72 (closed by the winning copy); Custom(3102) = 0x1f's associated_base_user data_len < 165.",
+   "evidence": "asm instr 2227-2232 (r3 > 0x47 else call panic 0x6977), 3939-3944 (0xa5 check, 0xc1e); data: 8,903 x 0x07 170 all with keep>=pre; 5,089 x 0x07 panics all with no pre token account; 23 x 0x1f 3102 all with no pre account (custom_stats.json sell_fail_classes; logs 'src/lib.rs' + '** PANICKED **' 5086/5086).",
+   "confidence": "proven"
+  },
+  {
+   "id": "R4",
+   "claim": "0x0e data = 0e|u64 deadline_slot|u64 sol_in(fee-exclusive)|u64 min_tokens_out. amount = min(vtok - floor(vsol*vtok/(vsol+sol_in)) - 1, real_token_reserves) which is exactly the largest amount whose pump buy price <= sol_in; max_sol_cost = sol_in + sol_in/50 (1.02x); TradeEvent.sol_amount == sol_in; total paid = 1.0125 x sol_in (95 bps fee + 30 bps creator/cashback on top).",
+   "evidence": "custom_stats.json buy0e: sol_eq_event 717/717, formula_hits floor_minus1 717/717 and max_amount_with_price<=sol_in 717/717, price_le_check price(amt)==sol_in 717 & price(amt+1)>sol_in 717, max_cost_ratio {1.02: 717}, total_paid_ratio 1.0125: 679; asm instr 5629-5660 (u128 mul/div, ^-1 then add = -q-1, min with rtok at 5659-5660), 5686-5689 (r1 = r2/0x32 + r2), buy discriminator 0x66063d1201daebea at 5669.",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5",
+   "claim": "0x0e/0x1c/0x22 read clock.slot via sol_get_clock_sysvar and fail with Custom(101) after logging 'a: <deadline>-<slot>' when slot > deadline; deadline 0 disables the check (0x0e). min_tokens_out is enforced by the program itself: pre-CPI against the computed amount and post-CPI against the seeded account's balance -> Custom(481).",
+   "evidence": "asm 1735-1744 (0x0e: if r6==0 skip; call clock wrapper 26286; if slot>deadline goto 5387 -> 12927-12946 log 'a: ' 0x3dc2c, '-' 0x3dc2f, r1=0x65); 12780-12786 (0x22); 9 x 0x1c Custom(101) with logs 'a: 443524803-443524804' (deadline = slot-1) and 'a: 443712215-443712220'; 481 sites 5661-5662->6910, 13297, 15891-15897, 16798, 17462, 18441, 21688-21697, 22701 all compare min field (-0x8c8/-0x8d0/-0x8d8) with computed tokens or *(token_acct+0x98); 2,098 x 0x1c and 5 x 0x0e Custom(481) all had the curve ATA already existing (fail_ctx.json).",
+   "confidence": "proven"
+  },
+  {
+   "id": "R6",
+   "claim": "'too fast' and 'token not initialized' are silent successes, not errors: the program logs and returns Ok without any CPI (the tip in the same tx is still paid). 'token not initialized' fires when the mint account has 0 lamports (16 successful 0x0e txs with no trade); 'too fast' fires when an account's owner != an expected program key (0x22: pool.owner != AMM program) and never triggered in the window. Custom(481) is NOT 'too fast'.",
+   "evidence": "asm 15898-15904 (lamports==0 -> r1=0x3dc30 len 0x15 -> goto 14781 sol_log_ -> r9=0x1a -> exit), 13204-13229 (32-byte compare of *(field0+0x28) vs *(field16+8), mismatch -> 'too fast' 0x3dc24 -> 14781), 15011-15020 (second site, r9=0x1a); custom_stats.json logs_by_err: ('CUSTOM',14,'OK') 'token not initialized' 16; no 'too fast' log anywhere in 29,881 txs; fail_ctx: 2 OK 0x0e with no curve ATA and never bought.",
+   "confidence": "proven"
+  },
+  {
+   "id": "R7",
+   "claim": "0x1c (35 B) = 1c|u64 deadline|u64 sol_in|u64 min_tokens_out|u8 flag_a(0)|u64 X|u8 flag_b(1) with accounts[19] = a trigger wallet W; the program proceeds only if lamports(W) < X else Custom(2801). X is W's exact lamport balance snapshot; the guard means 'W's pending buy has landed'. 0x22 (42 B) = same with X at @26 and a u64 token threshold at @34 (=0), W at accounts[27]/[28], error Custom(3201).",
+   "evidence": "asm 3284-3295 field reads; guard 21222-21228 (r5=*(*(r5)+0x48) lamports; if X > lamports proceed else 2801 path) and 22636-22647 (3201); prebal.json/prebal.log: 558 x 2801 and 127 x 3201 all W_pre >= X, X == W_pre exactly in 681/685; all 20 OK, 2,098 x 481, 9 x 101, 90 x 102 have W_pre < X; wguard_summary.json X-W_pre p10/p50/p90 = 1.00/2.02/3.07 SOL; token_ctx check: W bought the same mint within 3 slots before in 1,969/2,535 cases; 82 distinct W wallets (System-owned, balance p50 254 SOL), each mapped to exactly one ComputeBudget-tail trigger id (82/82).",
+   "confidence": "proven"
+  },
+  {
+   "id": "R8",
+   "claim": "0x22 (AMM buy via router) is broken against the current PumpSwap AMM: the CPI payload is 32 bytes [quote_in][0][min_base_out] and Anchor rejects it with InstructionDidNotDeserialize (Custom 102) in 90/90 attempts that passed the guard; 0 successes in the window.",
+   "evidence": "custom_txs inner data_hex 'c62e1552b4d9e870 005ed0b200000000 0000000000000000 b4f2b7004f0d0000' (32 B, 26 accounts); logs 'AnchorError occurred. Error Code: InstructionDidNotDeserialize. Error Number: 10[2]' on all 90; counts 0x22: 3201 127, dup 96, 102 90, OK 0.",
+   "confidence": "proven"
+  },
+  {
+   "id": "R9",
+   "claim": "The program never uses invoke_signed with PDA seeds, holds no state, takes no fee, never closes token accounts, and does not check the bonding curve's 'complete' flag (it only rejects an undeserializable curve).",
+   "evidence": "all 15 callers of the invoke wrapper (instr 5303,5609,6855,13202,15000,15884,16124,16789,17453,17695,18431,19652,19840,21447,21638) set r4=0x8, r5=0x0; deserializer at instr 818-900 (bool byte must be <2, 75-byte struct); only tag==2 checked at 5627-5628/21653; inner CPI sequences in custom_stats.json contain no CloseAccount at stack 2; all lamport transfers under the custom ix are at stack 3 (pump's own).",
+   "confidence": "proven"
+  },
+  {
+   "id": "R10",
+   "claim": "Account layouts: 0x0e = pump buy IDL order [0 global,1 fee_recipient,2 mint,3 bonding_curve,4 assoc_bc,5 seeded user ATA,6 user,7 system,8 token program,9 creator_vault,10 event_authority,11 pump,12 global_volume_accumulator,13 user_volume_accumulator,14 fee_config,15 fee_program] + [16 per-token extra (closed later), 17 second fee recipient 5cjcW9..., 18 rent]; 0x1c adds [19 trigger wallet]; 0x07 = [0 global,1 fee_recipient,2 mint,3 curve,4 assoc_bc,5 user ATA,6 user,7 system,8 creator_vault,9 token program,10 event_auth,11 pump,12 fee_config,13 fee_program,14 user_volume_accumulator B17Y67,15 per-token extra,16 5cjcW9]; 0x09 = AMM sell IDL 21 + [21 5oqxPJ token acct,22 31Ac5z AMM acct,23 per-token,24 3BpXnf fee-program acct,25 6rVkF4 token acct]; 0x1f = sell_v2 IDL order (26); 0x1e = buy_v2 IDL order + rent (28); 0x22 = AMM buy IDL 23 + 4 extras + W,W.",
+   "evidence": "re_samples.json / custom_stats.json sell_acct_samples vs IDL account lists (docs/idls); extra_accounts_rpc.json: B17Y67 owner pump 137 B, 5cjcW9 & 3BpXnf owner pfeeUx 208 B, 5oqxPJ/6rVkF4/BM3jhN Tokenkeg 165 B, 8Wf5Ti/5PHirr fee configs 4073 B, Hq2wp8/C2aFPd volume accumulators 600 B, ardinRsN1/AuPp4YTM System wallets 673/544 SOL; per-token extras (AVp55D, 9kLeAL, 3TZxbH, 4AWeZB) no longer exist.",
+   "confidence": "strong"
+  },
+  {
+   "id": "R11",
+   "claim": "Multicast/dedup: all copies of one intent share a durable nonce (4 nonce accounts) and the same 12-hex seed; at most one buy per seed lands (2,434 seeded accounts with exactly one successful create, 3,049 with none); the same intent is also sent as one 0x0e copy on the nonce lane plus 20-45 direct buy_exact_sol_in copies on Lighthouse/relay lanes that fail with AccountAlreadyInUse when the 0x0e copy wins.",
+   "evidence": "tx_construction.json nonce_by_kind (direct: nonce 4503 / lighthouse 2477 / plain 67; 0x0e nonce 739/739; 0x07 nonce 970 / plain 20066); tails.json distinct seeds per (pid,slot)=1 in all mixed groups; examples pid 6363 slot 443469323 (0x0e OK txi 4 + 21 direct FAIL copies same seed cb9e2dec8cec), pid 12229 slot 443512984, pid 3775 slot 443652907.",
+   "confidence": "proven"
+  },
+  {
+   "id": "R12",
+   "claim": "ComputeBudget tail = u32 trigger_id | u8 lane | u8 attempt | u8 sender_class (7 B on buys) or u32 trigger_id | u8 lane (5 B on sells). trigger_id is a trigger/signal id (580 values, shared by buy and sells of a token, reused across 1-6 tokens, one per trigger wallet for 0x1c/0x22), lane in {0,1,2,3,16}, attempt 0..25 distinct per re-send round (4 relay copies per round), sender_class in {2,7,9,10,11} (nonce lanes) or {15,18} (Lighthouse/0x1c/0x22 lanes).",
+   "evidence": "tails.json / tails2.json (lane_by_kind, u16_by_kind decoded as (attempt, class), rounds table, pid stats: n=580, min 23, max 14014, 300 inversions vs slot order, mints per pid 1:224 2:98 3:54 ...; 82/82 W -> single pid).",
+   "confidence": "strong"
+  },
+  {
+   "id": "R13",
+   "claim": "Token account creation: CreateAccountWithSeed(base=target, 12-hex seed) with space 182 / 2,157,600 lamports (Token-2022) or 165 / 2,039,290 (legacy), then InitializeAccount3; the ATA program is never used. 182 = 165 base + 1 AccountType + 4 ImmutableOwner TLV + 12 TransferFeeAmount TLV (one-size-fits-all) although pump mints only carry MetadataPointer+TokenMetadata. Sells append a top-level CloseAccount at custom_ix+1 iff tokens_to_keep == 0.",
+   "evidence": "tx_construction.json seed_params (12-hex in 100%, 182/2157600 T22 6,989+5,400+735+313+187; 165/2039290 legacy 105+58+11+4), ata_program_use = [], close_account_ctx (close@custom+1: 2171 OK 0x07, 122 OK 0x09), custom_stats close_vs_keep (keep0+close 2182, keep>0 noclose 4680, keep0 noclose 112); mint_ext_rpc.json hJNt2E... extensions [MetadataPointer, TokenMetadata].",
+   "confidence": "proven"
+  },
+  {
+   "id": "R14",
+   "claim": "Lighthouse ix0 (data 0f|00|00|u64|05 = assert clock.slot <= deadline) is used only on direct buys without a nonce (2,477), deadline = landing slot +7 (1,517) / +8 (840); 8 copies landing at deadline+1 failed at ix0 with Custom(6001). Direct buy payloads are 24 bytes (track_volume omitted) and spendable_sol_in is fee-inclusive.",
+   "evidence": "tx_construction.json lighthouse_deadline_minus_slot; build_target_system.py direct data lengths {buy_exact_sol_in 24: 7047, buy_exact_quote_in 24: 198, buy_exact_quote_in_v2 24: 24}; PHASE1 6001 proof.",
+   "confidence": "proven"
+  },
+  {
+   "id": "R15",
+   "claim": "Bundle-mode fee carriers: 363 empty [SetComputeUnitPrice | SetComputeUnitLimit 304] txs (all OK) placed at block index +1 after a tip-less trade tx; 113 [CB | Transfer | Transfer] txs are treasury sweeps.",
+   "evidence": "tx_construction.json bundle_empty {('CB|CB',304,'price','OK'):363}; kind_err OTHER:CB|SYS:Transfer|SYS:Transfer 113 (PHASE1 destinations 9BhkaAyb...).",
+   "confidence": "strong"
+  },
+  {
+   "id": "R16",
+   "claim": "CU budgets are fixed per route and sized ~1.3x the consumption: 0x0e limit 100,990 (consumed p50 75,876), 0x07 160,000/100,000 (p50 58,345), 0x09 160,000 (p50 84,907), direct buys 97,290/89,790 (p50 72,624) with larger limits (150k-546k) on some lanes, 0x1c 150,000/300,000 (p50 73,685), 0x1f 160,000 (p50 96,467), AMM direct 138,500.",
+   "evidence": "custom_stats.json cu_consumed_ok_by_op & cu_limit_by_op; tx_construction.json cu_limit_by_kind; direct_cu_p50 in tails.json.",
+   "confidence": "proven"
+  },
+  {
+   "id": "R17",
+   "claim": "GsaJ3CwKWKHFkN8cSzrzEQ48B4CumHNhjTgGnKVju3eU is a second build of the same source (identical exported symbols, identical syscall relocation sites 117/124/1527/12944/14781/15017/25887/25891/26176/26295/26887/26889-26891/30786/30820, different bytes) used for USDC-quoted sells (0x1f 69 txs) and a few AMM sells (0x09 42 txs).",
+   "evidence": "relocation parse of both .so files (asmtool.py syscall_map); md5 791a65e4... vs f2f969a6...; counts GSAJ3 0x1f 69, 0x09 42.",
+   "confidence": "strong"
+  },
+  {
+   "id": "R18",
+   "claim": "The user's docs/decoding/targetsystem.json has 10 substantive discrepancies (listed in data.discrepancies): wrong pump program id, 'ff' typo in the router id, 0x0e layout missing the leading deadline field, 'raw_token_amount' is actually tokens-to-KEEP, wrong mint indices for 0x09 (3) and 0x1f (1), missing routes 0x1c/0x22/0x1e, missing error/guard semantics, missing buy_exact_quote_in_v2 direct route, 0x1f lives on GsaJ3.",
+   "evidence": "comparison of /home/mdghlas/hft_system_decoded/docs/decoding/targetsystem.json with the proven layouts above.",
+   "confidence": "proven"
+  }
+ ],
+ "data": {
+  "program_ids": {
+   "custom_program": "3hGfVcg87NiS7W1za5fFY35EgB1WfCLoikJki57UjxTA",
+   "custom_program_sibling": "GsaJ3CwKWKHFkN8cSzrzEQ48B4CumHNhjTgGnKVju3eU",
+   "pump_fun_program": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+   "pump_amm_program": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+   "pump_fee_program": "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+   "usdc_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+   "wsol_mint": "So11111111111111111111111111111111111111112",
+   "lighthouse": "L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95",
+   "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+   "token_2022_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "durable_nonce_accounts": [
+    "B6hb9TFcRkM873EueXBVmKRu5nDuBvaMkLY5q5PQfMoi",
+    "59YRdATerESghxAzt1sj13mwkknrkC9X6UQUfWCZqyoC",
+    "C6LciTeT8gGcw4jByfwPM89Rfpa5jaKzvgqjBgw39ykY",
+    "BqA2ayyTY2VkjiSM6urtYETn6vtjRRnZiRJp3bMfyPfs"
+   ],
+   "pump_global": "4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf",
+   "pump_event_authority": "Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1",
+   "pump_fee_config": "8Wf5TiAheLUqBrKXeYg2JtAFFMWtKdG2BSFgqUcPVwTt",
+   "pump_global_volume_accumulator": "Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y",
+   "target_user_volume_accumulator": "B17Y67n9scCKUGGRcjqy1G2mTJHiBUtKsdN6mfDweFJ1",
+   "pump_fee_recipient": "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+   "pump_second_fee_recipient": "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+   "amm_global_config": "ADyA8hdefvWN2dbGGWFotbzWxrAvLW83WG6QCVXvJKqw",
+   "amm_fee_config": "5PHirr8joyTMp9JMm6nW7hNDVyEYdkzDqazxPD7RaTjx",
+   "amm_event_authority": "GS4CU59F31iL7aR2Q8zVS8DRrcRnXX1yjQ66TqNVQnaR",
+   "target_wsol_ata": "BM3jhNgmDsXqVK2pLN2cvvQpqzHpXsyXWrSrdG8wPerj",
+   "target_usdc_ata": "6mKNrzGAi6pYszVvk1eUBAirzN66qaMyBcojKFZdDEeL"
+  },
+  "discriminators": {
+   "pump_buy": [
+    102,
+    6,
+    61,
+    18,
+    1,
+    218,
+    235,
+    234
+   ],
+   "pump_sell": [
+    51,
+    230,
+    133,
+    164,
+    1,
+    127,
+    131,
+    173
+   ],
+   "pump_buy_exact_sol_in": [
+    56,
+    252,
+    116,
+    8,
+    158,
+    223,
+    205,
+    95
+   ],
+   "pump_buy_exact_quote_in_v2": [
+    194,
+    171,
+    28,
+    70,
+    104,
+    77,
+    91,
+    47
+   ],
+   "pump_buy_v2": [
+    184,
+    23,
+    238,
+    97,
+    103,
+    197,
+    211,
+    61
+   ],
+   "pump_sell_v2": [
+    93,
+    246,
+    130,
+    60,
+    231,
+    233,
+    64,
+    178
+   ],
+   "amm_buy_exact_quote_in": [
+    198,
+    46,
+    21,
+    82,
+    180,
+    217,
+    232,
+    112
+   ],
+   "amm_sell": [
+    51,
+    230,
+    133,
+    164,
+    1,
+    127,
+    131,
+    173
+   ],
+   "token_initialize_account3": 18,
+   "token_close_account": 9
+  },
+  "dispatch_table": {
+   "accepted": {
+    "0x01": 9,
+    "0x07": 17,
+    "0x08": 25,
+    "0x09": 9,
+    "0x0b": "?",
+    "0x0c": 9,
+    "0x0e": 25,
+    "0x0f": "?",
+    "0x10": 9,
+    "0x11": "?",
+    "0x12": 9,
+    "0x13": "?",
+    "0x14": 25,
+    "0x1b": ">=42",
+    "0x1c": ">=35",
+    "0x1e": ">=25",
+    "0x1f": ">=17",
+    "0x20": "?",
+    "0x22": ">=42"
+   },
+   "exact_length_required": [
+    "0x07",
+    "0x09",
+    "0x0e"
+   ],
+   "unknown_opcode": {
+    "log": "unknown action",
+    "error": 999
+   },
+   "used_in_window": {
+    "0x07": {
+     "total": 21036,
+     "ok": 6974,
+     "c170": 8903,
+     "panic": 5089,
+     "c2006": 40,
+     "c6005": 30
+    },
+    "0x09": {
+     "total": 2217,
+     "ok": 718,
+     "c170": 1226,
+     "panic": 273
+    },
+    "0x0e": {
+     "total": 739,
+     "ok": 733,
+     "ok_no_trade_token_not_initialized": 16,
+     "c481": 5,
+     "c2006": 1
+    },
+    "0x1c": {
+     "total": 5505,
+     "ok": 20,
+     "dup_c0": 2820,
+     "c481": 2098,
+     "c2801": 558,
+     "c101": 9
+    },
+    "0x22": {
+     "total": 313,
+     "ok": 0,
+     "c3201": 127,
+     "dup_c0": 96,
+     "c102": 90
+    },
+    "0x1e": {
+     "total": 2,
+     "ok": 2
+    },
+    "0x1f": {
+     "total": 69,
+     "ok": 22,
+     "c170": 24,
+     "c3102": 23
+    }
+   }
+  },
+  "routes": {
+   "0x0e_BuyCurveSolExactIn": {
+    "len": 25,
+    "layout": [
+     [
+      "opcode",
+      0,
+      1,
+      "u8"
+     ],
+     [
+      "deadline_slot",
+      1,
+      8,
+      "u64"
+     ],
+     [
+      "sol_in_lamports_fee_exclusive",
+      9,
+      8,
+      "u64"
+     ],
+     [
+      "min_tokens_out",
+      17,
+      8,
+      "u64"
+     ]
+    ],
+    "accounts": {
+     "0": "global",
+     "1": "fee_recipient",
+     "2": "mint",
+     "3": "bonding_curve",
+     "4": "associated_bonding_curve",
+     "5": "user_token_account_seeded",
+     "6": "user_signer",
+     "7": "system_program",
+     "8": "token_program",
+     "9": "creator_vault",
+     "10": "event_authority",
+     "11": "pump_program",
+     "12": "global_volume_accumulator",
+     "13": "user_volume_accumulator",
+     "14": "fee_config",
+     "15": "fee_program",
+     "16": "per_token_extra_forwarded",
+     "17": "second_fee_recipient_5cjcW9",
+     "18": "rent_sysvar"
+    },
+    "n_accounts": 19,
+    "cpi_pump_buy_accounts": "0..17",
+    "cpi_init3_accounts": [
+     5,
+     2,
+     6,
+     18
+    ],
+    "init3_data": "[0x12] + owner(32)",
+    "logic": [
+     "deadline!=0 && clock.slot>deadline -> Custom(101) log 'a: {deadline}-{slot}'",
+     "mint.lamports==0 -> log 'token not initialized', return Ok (no trade)",
+     "parse curve data[8..83]",
+     "amount=min(vtok - floor(vsol*vtok/(vsol+sol_in)) - 1, real_token_reserves)",
+     "amount<min_tokens_out -> Custom(481)",
+     "max_sol_cost=sol_in + sol_in/50",
+     "CPI InitializeAccount3 then pump.buy(amount,max_sol_cost,track_volume=0)",
+     "balance(acct5)<min_tokens_out -> Custom(481)"
+    ],
+    "cu_limit": [
+     100990,
+     94490
+    ],
+    "cu_consumed_p50": 75876,
+    "deadline_minus_landing_slot": {
+     "0": 136,
+     "1": 538,
+     "7": 3,
+     "8": 56
+    },
+    "proof": {
+     "event_sol_eq_sol_in": "717/717",
+     "formula_exact": "717/717",
+     "max_cost_1_02": "717/717",
+     "min_tokens_out_over_received_p10_p50_p90": [
+      0.602,
+      0.889,
+      0.96
+     ]
+    }
+   },
+   "0x1e_BuyCurveUsdcExactIn": {
+    "len": 25,
+    "layout": [
+     [
+      "opcode",
+      0,
+      1,
+      "u8"
+     ],
+     [
+      "deadline_slot",
+      1,
+      8,
+      "u64"
+     ],
+     [
+      "quote_in_usdc_units",
+      9,
+      8,
+      "u64"
+     ],
+     [
+      "min_tokens_out",
+      17,
+      8,
+      "u64"
+     ]
+    ],
+    "accounts": "pump buy_v2 IDL order 0..26 + 27 rent_sysvar; seeded base account at 14, USDC ATA at 15",
+    "cpi": "pump.buy_v2(amount, quote_in*1.02)",
+    "n_accounts": 28,
+    "cu_limit": 153000
+   },
+   "0x1c_BuyCurveSolAfterTriggerWallet": {
+    "len": 35,
+    "layout": [
+     [
+      "opcode",
+      0,
+      1,
+      "u8"
+     ],
+     [
+      "deadline_slot",
+      1,
+      8,
+      "u64"
+     ],
+     [
+      "sol_in_lamports_fee_exclusive",
+      9,
+      8,
+      "u64"
+     ],
+     [
+      "min_tokens_out",
+      17,
+      8,
+      "u64"
+     ],
+     [
+      "flag_a_always0",
+      25,
+      1,
+      "u8"
+     ],
+     [
+      "trigger_wallet_lamports_snapshot_X",
+      26,
+      8,
+      "u64"
+     ],
+     [
+      "flag_b_always1_skip_trailer",
+      34,
+      1,
+      "u8"
+     ]
+    ],
+    "accounts": "same as 0x0e for 0..18, plus 19 = trigger wallet W",
+    "n_accounts": 20,
+    "guard": "proceed iff lamports(W) < X else Custom(2801)",
+    "logic_order": [
+     "deadline(101)",
+     "mint lamports (silent Ok)",
+     "W guard (2801)",
+     "curve parse + amount",
+     "amount<min -> 481",
+     "max_sol_cost=1.02x",
+     "pump.buy CPI",
+     "post balance check"
+    ],
+    "deadline_minus_landing_slot": {
+     "6": 145,
+     "7": 3351,
+     "8": 1927
+    },
+    "sol_in_values_lamports": {
+     "2000000000": 394,
+     "2500000000": 91,
+     "3000000000": 2084,
+     "3500000000": 635,
+     "4000000000": 866,
+     "4500000000": 574,
+     "4300000000": 419,
+     "8000000000": 164,
+     "6000000000": 162,
+     "5000000000": 79
+    },
+    "cu_limit": [
+     150000,
+     300000,
+     159580,
+     400000,
+     500000
+    ],
+    "trigger_wallets": {
+     "distinct": 82,
+     "balance_sol_p10_p50_p90": [
+      19.5,
+      254.2,
+      1470.7
+     ],
+     "top": [
+      [
+       "ardinRsN1mNYVeoJWTBsWeYeXvuR9UUDGMsCDKpb6AT",
+       656
+      ],
+      [
+       "4vw54BmAogeRV3vPKWyFet5yf8DTLcREzdSzx4rw9Ud9",
+       423
+      ],
+      [
+       "CyaE1VxvBrahnPWkqm5VsdCvyS2QmNht2UFrKJHga54o",
+       397
+      ],
+      [
+       "Bi4rd5FH5bYEN8scZ7wevxNZyNmKHdaBcvewdPFxYdLt",
+       256
+      ],
+      [
+       "ACTbvbNm5qTLuofNRPxFPMtHAAtdH1CtzhCZatYHy831",
+       248
+      ]
+     ]
+    },
+    "proof": {
+     "failing_2801_W_pre_ge_X": "558/558",
+     "X_eq_W_pre_exact": "681/685 (incl 0x22)",
+     "passing_W_pre_lt_X": "2217/2217",
+     "X_minus_W_pre_p10_p50_p90_lamports": [
+      1000018321,
+      2017079080,
+      3072079079
+     ],
+     "W_bought_same_mint_within_3_slots_before": "1969/2535"
+    }
+   },
+   "0x22_BuyAmmAfterTriggerWallet_BROKEN": {
+    "len": 42,
+    "layout": [
+     [
+      "opcode",
+      0,
+      1,
+      "u8"
+     ],
+     [
+      "deadline_slot",
+      1,
+      8,
+      "u64"
+     ],
+     [
+      "quote_in_lamports",
+      9,
+      8,
+      "u64"
+     ],
+     [
+      "min_base_out",
+      17,
+      8,
+      "u64"
+     ],
+     [
+      "flag_a_always0",
+      25,
+      1,
+      "u8"
+     ],
+     [
+      "trigger_wallet_lamports_snapshot_X",
+      26,
+      8,
+      "u64"
+     ],
+     [
+      "trigger_wallet_token_threshold_always0",
+      34,
+      8,
+      "u64"
+     ]
+    ],
+    "accounts": "AMM buy IDL 0..22 + 23 token acct 5oqxPJ + 24 per-token + 25 fee-program acct 3BpXnf + 26 token acct 6rVkF4 + 27,28 trigger wallet W",
+    "n_accounts": 29,
+    "guard": "proceed iff lamports(W)<X or tokenbal(acct28)<threshold else Custom(3201)",
+    "too_fast": "pool.owner != AMM program -> log 'too fast' + Ok",
+    "amm_math": "quote_net=quote_in*10000/10025; base_out=pool_base - pool_base*pool_quote/(pool_quote+quote_net); base_out<min -> 481",
+    "cpi_payload_bytes": 32,
+    "cpi_result": "Anchor InstructionDidNotDeserialize Custom(102) 90/90",
+    "cu_limit": [
+     275000,
+     400000,
+     321767,
+     500000
+    ]
+   },
+   "0x07_SellCurveSol": {
+    "len": 17,
+    "layout": [
+     [
+      "opcode",
+      0,
+      1,
+      "u8"
+     ],
+     [
+      "tokens_to_keep",
+      1,
+      8,
+      "u64"
+     ],
+     [
+      "min_sol_out_forwarded",
+      9,
+      8,
+      "u64"
+     ]
+    ],
+    "sell_amount": "balance(acct5) - tokens_to_keep",
+    "accounts": {
+     "0": "global",
+     "1": "fee_recipient",
+     "2": "mint",
+     "3": "bonding_curve",
+     "4": "associated_bonding_curve",
+     "5": "user_token_account",
+     "6": "user_signer",
+     "7": "system_program",
+     "8": "creator_vault",
+     "9": "token_program",
+     "10": "event_authority",
+     "11": "pump_program",
+     "12": "fee_config",
+     "13": "fee_program",
+     "14": "user_volume_accumulator",
+     "15": "per_token_extra",
+     "16": "second_fee_recipient_5cjcW9"
+    },
+    "n_accounts": 17,
+    "cpi": "pump.sell(amount, min_sol_out) forwarding all 17 accounts; no post-check; no CloseAccount",
+    "errors": {
+     "170": "keep>=balance",
+     "panic": "token account data_len<72 (closed)"
+    },
+    "cu_limit": [
+     160000,
+     100000
+    ],
+    "cu_consumed_p50": 58345,
+    "close_account_rule": "top-level Token CloseAccount at custom_ix+1 iff tokens_to_keep==0 (2182/2294); never when keep>0 (0/4680)",
+    "proof": "amount==pre-keep 6974/6974; post==keep 4792/4792; min_sol_out always 0 and forwarded 6974/6974"
+   },
+   "0x09_SellAmm": {
+    "len": 9,
+    "layout": [
+     [
+      "opcode",
+      0,
+      1,
+      "u8"
+     ],
+     [
+      "tokens_to_keep",
+      1,
+      8,
+      "u64"
+     ]
+    ],
+    "min_quote_out": 0,
+    "accounts": "AMM sell IDL 0..20 (base_mint=3, quote_mint=4, user_base=5, user_quote=6) + 21 5oqxPJ + 22 31Ac5z + 23 per-token + 24 3BpXnf + 25 6rVkF4",
+    "n_accounts": 26,
+    "quote_asset_rule": "accounts[4]==USDC ? USDC : WSOL",
+    "cu_limit": 160000,
+    "cu_consumed_p50": 84907,
+    "proof": "718/718"
+   },
+   "0x1f_SellCurveUsdc_GsaJ3": {
+    "len": 17,
+    "layout": [
+     [
+      "opcode",
+      0,
+      1,
+      "u8"
+     ],
+     [
+      "tokens_to_keep",
+      1,
+      8,
+      "u64"
+     ],
+     [
+      "min_quote_out_forwarded",
+      9,
+      8,
+      "u64"
+     ]
+    ],
+    "accounts": "pump sell_v2 IDL order 0..25 (base_mint=1, quote_mint=2, bonding_curve=10, user=13, associated_base_user=14, USDC ATA=15)",
+    "n_accounts": 26,
+    "extra_guard": "acct14.data_len<165 -> Custom(3102)",
+    "cu_limit": 160000,
+    "cu_consumed_p50": 96467,
+    "proof": "22/22"
+   }
+  },
+  "direct_routes": {
+   "pump_buy_exact_sol_in": {
+    "data_len": 24,
+    "layout": [
+     [
+      "disc",
+      0,
+      8
+     ],
+     [
+      "spendable_sol_in_fee_inclusive",
+      8,
+      8,
+      "u64"
+     ],
+     [
+      "min_tokens_out",
+      16,
+      8,
+      "u64"
+     ]
+    ],
+    "track_volume": "omitted",
+    "mint_index": 2,
+    "user_token_account_index": 5,
+    "counts": {
+     "ok": 1579,
+     "fail": 5468
+    },
+    "cu_limits": [
+     97290,
+     89790,
+     150000,
+     300000,
+     500000
+    ],
+    "cu_consumed_p50": 72624
+   },
+   "amm_buy_exact_quote_in": {
+    "data_len": 24,
+    "layout": [
+     [
+      "disc",
+      0,
+      8
+     ],
+     [
+      "spendable_quote_in",
+      8,
+      8,
+      "u64"
+     ],
+     [
+      "min_base_amount_out",
+      16,
+      8,
+      "u64"
+     ]
+    ],
+    "base_mint_index": 3,
+    "quote_mint_index": 4,
+    "quote_rule": "accounts[4]==USDC ? USDC : WSOL",
+    "counts": {
+     "ok": 107,
+     "fail": 91,
+     "wsol": 196,
+     "usdc": 2
+    },
+    "cu_limit": 138500
+   },
+   "pump_buy_exact_quote_in_v2": {
+    "data_len": 24,
+    "layout": [
+     [
+      "disc",
+      0,
+      8
+     ],
+     [
+      "spendable_quote_in",
+      8,
+      8,
+      "u64"
+     ],
+     [
+      "min_tokens_out",
+      16,
+      8,
+      "u64"
+     ]
+    ],
+    "base_mint_index": 1,
+    "seeded_index": 14,
+    "counts": {
+     "ok": 8,
+     "fail": 16
+    }
+   }
+  },
+  "error_codes": {
+   "custom": {
+    "101": "deadline expired (log a: dl-slot)",
+    "170": "nothing to sell (keep>=balance)",
+    "481": "slippage vs min_tokens_out (pre or post CPI)",
+    "999": "unknown opcode",
+    "2701": "0x1c data<26",
+    "2800": "0x1c trailer parse error",
+    "2801": "0x1c trigger-wallet guard (W.lamports>=X)",
+    "3001": "0x1e data<25",
+    "3101": "0x1f data<17",
+    "3102": "0x1f base token account closed (<165 B)",
+    "3201": "0x22/0x20 trigger-wallet guard",
+    "3401": "0x22 data<42",
+    "ProgramFailedToComplete": "panic reading closed token account (<72 B)",
+    "Ok_no_trade": "'token not initialized' (mint lamports 0) or 'too fast' (owner mismatch)"
+   },
+   "propagated": {
+    "102": "anchor InstructionDidNotDeserialize (0x22 AMM payload)",
+    "2006": "anchor ConstraintSeeds creator_vault",
+    "6005": "pump BondingCurveComplete",
+    "0@CreateAccountWithSeed": "System AccountAlreadyInUse (duplicate copy)",
+    "6001@ix0": "Lighthouse AssertionFailed (deadline passed)",
+    "IncorrectProgramId@CloseAccount": "wrong token program on standalone close"
+   }
+  },
+  "math": {
+   "pump_buy_price": "floor(vsol*vtok/(vtok-amount)) + 1 - vsol",
+   "router_exact_in_amount": "min(vtok - floor(vsol*vtok/(vsol+sol_in)) - 1, real_token_reserves)",
+   "router_max_sol_cost": "sol_in + sol_in/50",
+   "pump_fee_on_top_bps": {
+    "protocol": 95,
+    "creator_or_cashback": [
+     0,
+     30
+    ]
+   },
+   "router_total_paid_ratio": 1.0125,
+   "direct_buy_exact_sol_in_event_sol": "spendable/(1+(95+creator_bps)/10000)",
+   "amm_router_quote_net": "quote_in*10000/10025",
+   "curve_account_parse": {
+    "offset": 8,
+    "len": 75,
+    "fields": [
+     "virtual_token_reserves u64",
+     "virtual_sol_reserves u64",
+     "real_token_reserves u64",
+     "real_sol_reserves u64",
+     "token_total_supply u64",
+     "complete bool",
+     "creator [32]",
+     "is_mayhem_mode u8",
+     "is_cashback_enabled u8"
+    ]
+   },
+   "token_account_amount_offset": 64
+  },
+  "tx_templates": {
+   "direct_buy": [
+    "AdvanceNonceAccount | Lighthouse(0f 00 00 u64 deadline 05)",
+    "SetComputeUnitLimit + 7B tail",
+    "SetComputeUnitPrice + 7B tail",
+    "CreateAccountWithSeed(base=target, seed 12hex, 182/2157600 T22 | 165/2039290)",
+    "Token.InitializeAccount3(acct,mint,owner=target)",
+    "pump.buy_exact_sol_in (24B)",
+    "SystemTransfer tip (omitted in bundle mode)"
+   ],
+   "routed_buy_0x0e": [
+    "AdvanceNonceAccount",
+    "SetComputeUnitLimit(100990)+7B tail",
+    "CreateAccountWithSeed",
+    "CUSTOM 0x0e (19 accts)",
+    "SystemTransfer tip"
+   ],
+   "routed_buy_0x1c": [
+    "SetComputeUnitPrice+7B",
+    "SetComputeUnitLimit(150000..500000)+7B",
+    "CreateAccountWithSeed",
+    "Token.InitializeAccount3 (top-level)",
+    "CUSTOM 0x1c (20 accts)",
+    "SystemTransfer tip 1000000"
+   ],
+   "sell": [
+    "[AdvanceNonceAccount]",
+    "SetComputeUnitLimit(160000|100000)+5B tail",
+    "CUSTOM 0x07/0x09/0x1f",
+    "Token.CloseAccount iff keep==0",
+    "SystemTransfer tip"
+   ],
+   "bundle_fee_carrier": [
+    "SetComputeUnitPrice",
+    "SetComputeUnitLimit(304)"
+   ],
+   "standalone_cleanup": [
+    "SetComputeUnitLimit(50000)",
+    "Token.CloseAccount",
+    "SystemTransfer tip"
+   ]
+  },
+  "multicast": {
+   "nonce_usage": {
+    "direct_buy": {
+     "nonce": 4503,
+     "lighthouse": 2477,
+     "plain": 67
+    },
+    "0x0e": {
+     "nonce": 739
+    },
+    "0x07": {
+     "nonce": 970,
+     "plain": 20066
+    },
+    "0x1c": {
+     "nonce": 88,
+     "plain": 5417
+    },
+    "0x22": {
+     "nonce": 5,
+     "plain": 308
+    }
+   },
+   "lighthouse_deadline_minus_slot": {
+    "5": 23,
+    "6": 81,
+    "7": 1517,
+    "8": 840,
+    "-1": 8
+   },
+   "seed": {
+    "hex_len": 12,
+    "same_across_copies": true,
+    "new_seed_on_reentry": "645 mints with 2 seeds; 15 accounts re-created with same seed after close"
+   },
+   "landed_buys_per_seed_max_at_once": 1,
+   "cb_tail": {
+    "buy_bytes": 7,
+    "sell_bytes": 5,
+    "fields": [
+     "u32 trigger_id",
+     "u8 lane",
+     "u8 attempt(buys)",
+     "u8 sender_class(buys)"
+    ],
+    "lane_values": {
+     "sells": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "0x0e": [
+      0,
+      1
+     ],
+     "direct_pump": [
+      0,
+      1,
+      16
+     ],
+     "0x1c_0x22_directAMM": [
+      16
+     ]
+    },
+    "sender_class_values": {
+     "nonce_lanes": [
+      2,
+      7,
+      9,
+      10,
+      11
+     ],
+     "lighthouse_or_wguard_lanes": [
+      15,
+      18
+     ]
+    },
+    "trigger_id_stats": {
+     "distinct": 580,
+     "min": 23,
+     "max": 14014,
+     "mints_per_id": {
+      "1": 224,
+      "2": 98,
+      "3": 54,
+      "4": 38,
+      "6": 18
+     }
+    }
+   },
+   "route_mixing": "same seed+trigger_id in one slot: 1 x 0x0e (nonce lane, lands) + 20..45 direct copies (4 relays x attempts) failing AccountAlreadyInUse",
+   "bundle_empty_txs": 363,
+   "standalone_close": {
+    "ok": 114,
+    "IncorrectProgramId": 365,
+    "InvalidAccountData": 4
+   }
+  },
+  "seeded_account": {
+   "space_lamports": {
+    "token2022": [
+     182,
+     2157600
+    ],
+    "legacy": [
+     165,
+     2039290
+    ]
+   },
+   "why_182": "165+1 AccountType+4 ImmutableOwner TLV+12 TransferFeeAmount TLV; pump mint extensions observed: MetadataPointer, TokenMetadata only",
+   "ata_program_used_by_target": 0,
+   "cu_estimate": {
+    "create_with_seed": 150,
+    "initialize_account3": "~4000-6000",
+    "ata_create": "~20000-27000"
+   }
+  },
+  "target_system_file": "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/target_system.json",
+  "discrepancies": [
+   {
+    "field": "program_ids.custom_program",
+    "user": "3hGfVcg87NiS7W1za5ffY35EgB1WfCLoikJki57UjxTA",
+    "correct": "3hGfVcg87NiS7W1za5fFY35EgB1WfCLoikJki57UjxTA ('ff' -> 'fF')"
+   },
+   {
+    "field": "program_ids.pump_fun_program",
+    "user": "6EF8rrecthR5Dkzon8Nwu78hRvfX9PNcEuFjmSPwziDP",
+    "correct": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P"
+   },
+   {
+    "field": "routes[0x0e].layout",
+    "user": "opcode | sol_input @1 | min_tokens_out @9 (17 B) with min_data_length 25",
+    "correct": "opcode | deadline_slot u64 @1 | sol_in u64 @9 (fee-exclusive) | min_tokens_out u64 @17; exact length 25"
+   },
+   {
+    "field": "routes[0x07/0x09/0x1f].raw_token_amount",
+    "user": "amount to sell, full dump if zero",
+    "correct": "tokens_to_KEEP: sell = balance - field (0 = sell all)"
+   },
+   {
+    "field": "routes[0x09].account_mappings.target_mint",
+    "user": 2,
+    "correct": "3 (base_mint); 2 = AMM global_config; quote mint at 4"
+   },
+   {
+    "field": "routes[0x1f].account_mappings.target_mint",
+    "user": 2,
+    "correct": "1 (base_mint); 2 = USDC quote mint; program is GsaJ3, not 3hGf"
+   },
+   {
+    "field": "routes",
+    "user": "missing",
+    "correct": "0x1c (35 B, trigger-wallet guarded curve buy), 0x22 (42 B, AMM guarded buy, broken), 0x1e (25 B USDC buy_v2), plus 12 accepted-but-unused opcodes"
+   },
+   {
+    "field": "direct_speed_mode_routes",
+    "user": "pump buy_exact_sol_in + AMM buy_exact_quote_in only",
+    "correct": "also pump buy_exact_quote_in_v2 (24 txs, base_mint index 1, seeded index 14); data lengths 24 (track_volume omitted) are correct"
+   },
+   {
+    "field": "guards/errors",
+    "user": "none",
+    "correct": "deadline (101), token-not-initialized silent Ok, min_tokens_out 481 pre+post, trigger-wallet 2801/3201, 170/panic/3102 on sells, max_sol_cost=1.02x, exact-in formula"
+   },
+   {
+    "field": "naming",
+    "user": "GuardedBuySol/GuardedSellSol",
+    "correct": "guards are deadline+slippage+(for 0x1c) trigger-wallet balance; sells have no guard except keep>=balance"
+   }
+  ],
+  "reimplementable": true,
+  "reimplementation_notes": "pinocchio no_std: entrypoint -> match data[0]; 0x07/0x09/0x1f: read amount at token_acct.data[64..72], keep>=amount -> Custom(170), invoke(pump.sell/amm.sell/sell_v2, accounts forwarded, signers=[]) ; 0x0e/0x1e/0x1c/0x22: clock check -> Custom(101) with log 'a: {dl}-{slot}', mint lamports==0 -> log 'token not initialized' return Ok, [0x1c/0x22: W.lamports>=X -> Custom(2801/3201)], parse curve @8 (75 B), amount formula, amount<min -> Custom(481), build InitializeAccount3 ([0x12]+owner) and pump.buy(amount, sol_in+sol_in/50, 0) / buy_v2, invoke, balance<min -> Custom(481). Fix 0x22 payload to [quote_in][min_base_out][track_volume 0] (24-25 B). Error codes and strings as in error_codes."
+ },
+ "open_questions": [
+  "Exact semantics of the two constant flag bytes in 0x1c (@25 always 0, @34 always 1) and of the optional trailer parsed when flag_b != 1 (parser at instr 1068, error 2800): never exercised in the window.",
+  "Identity/role of the per-token 'extra' account forwarded at 0x0e idx16 / 0x07 idx15 / 0x09 idx23 / 0x22 idx24 (accounts no longer exist on chain: AVp55D..., 9kLeALNf..., 3TZxbH..., 4AWeZB...); it receives no transfers and is probably a pump cashback/mayhem or sharing account passed as a remaining account.",
+  "Layouts and purposes of the 12 accepted-but-unused opcodes (0x01, 0x08 [u64@9 must be nonzero, else Custom(100)], 0x0b, 0x0c, 0x0f, 0x10, 0x11, 0x12, 0x13, 0x14, 0x1b [42 B + trailer], 0x20 [USDC curve buy with trigger-wallet guard, 3201 family]) and whether the two 3-account CPIs at instr 19652/21447 are Token CloseAccount for a 'sell-and-close' opcode.",
+  "Whether the two 'too fast' compare sites (instr 15001-15020: field@0x20 owner vs field@0x70 key; 13204-13229: field0 owner vs field16 key) belong to 0x22 (pool vs AMM program) and an unused opcode; the log never fired in the window so this could not be confirmed from data.",
+  "How the bot derives min_tokens_out (p50 = 0.89 of received) and the sol_in ladder for 0x1c (3.0/4.0/3.5/4.5/4.3/2.0 SOL) from the trigger wallet's buy size (X - W_pre p50 = 2.0 SOL): needs the per-trigger analysis dimension.",
+  "Precise CU cost of CreateAccountWithSeed+InitializeAccount3 vs ATA create was estimated from known program costs, not measured on this dataset (no ATA-program txs by the target)."
+ ],
+ "files_written": [
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/extract_custom.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/custom_txs.jsonl",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/direct_txs.jsonl",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/analyze_custom.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/custom_stats.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/asmtool.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/site481.txt",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/site2801.txt",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/site3201a.txt",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/site3201b.txt",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/fail_ctx.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/fail_ctx.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/prebal.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/prebal.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/wguard_summary.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/tx_construction.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/tx_construction.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/tails.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/tails2.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/extra_accounts_rpc.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/mint_ext_rpc.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/build_target_system.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/target_system.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/router/router_findings.json"
+ ]
+}

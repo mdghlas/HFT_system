@@ -1,0 +1,79 @@
+# SVM test harness for `pump_copy_executor` — SPEC_CORE.md §9.
+#
+# A SEPARATE crate on purpose: the program crate stays `no_std`, pinocchio-only and
+# dependency-free.  Nothing here is a path dependency on it — the tests load the built
+# ELF from ../target/deploy/pump_copy_executor.so and the real mainnet binaries from
+# ../fixtures/elf/, so what is tested is exactly what would be deployed.
+#
+# Its own workspace root (the empty `[workspace]`), so `cargo test` here never reaches
+# into the program crate's build.
+[workspace]
+
+[package]
+name = "svm-tests"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89.0"
+publish = false
+
+[features]
+default = []
+e2e = ["dep:litesvm"]
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+# Fixture loading (the JSON that fixtures/dump_fixtures.py writes).
+serde_json = "1"
+base64 = "0.22"
+bs58 = "0.5"
+# tests/sync.rs (SPEC §10.11): the wire serializer of the transactions the BOT signed — the same
+# crate and version the bot uses (bot/facts/crate_deps.md:42), already in this lock through
+# solana-message / solana-transaction.
+wincode = "0.5"
+
+# --- the harnesses -------------------------------------------------------------------
+# Mollusk: one instruction at a time, CU pinned, the Clock slot set explicitly.
+mollusk-svm = { version = "0.15.1", features = ["inner-instructions"] }
+mollusk-svm-programs-token = "0.15.1"
+mollusk-svm-programs-token-2022 = "0.15.1"
+# LiteSVM: whole transactions (signatures, durable nonce, compute budget, fees).
+litesvm = { version = "0.16.0", optional = true }   # feature `e2e`: built only for the whole-transaction tests (heavy compile)
+
+# --- the Agave split crates, at the versions the two harnesses resolve to -------------
+solana-account = "4.3"
+solana-instruction = "3"
+solana-pubkey = "4"
+solana-keypair = "3"
+solana-signer = "3"
+solana-message = "4"
+solana-transaction = "4"
+solana-hash = "4"
+solana-clock = "3"
+solana-rent = "4"
+solana-sdk-ids = "3"
+solana-system-interface = { version = "3", features = ["bincode"] }
+solana-compute-budget-interface = { version = "3", features = ["borsh"] }
+solana-nonce = "3"
+solana-program-error = "3"
+solana-instruction-error = "2"
+solana-transaction-error = "3"
+solana-native-token = "3"
+solana-svm-log-collector = "4.2"
+agave-feature-set = "4.2"
+
+# Debug info is the single biggest memory and disk cost of this dependency tree, and a
+# test that asserts an error CODE never needs a line number.  3.7 GB box, SPEC_CORE §10.
+[profile.dev]
+debug = 0
+incremental = false
+
+[profile.test]
+debug = 0
+incremental = false
+
+# The real pump / PumpSwap ELFs run inside the interpreter; an unoptimised dependency
+# tree makes each Mollusk invocation slow enough to matter over ~90 cases.
+[profile.dev.package."*"]
+opt-level = 1

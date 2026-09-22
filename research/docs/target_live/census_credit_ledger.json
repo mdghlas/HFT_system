@@ -1,0 +1,10 @@
+{
+ "billable_calls": 11663,
+ "runs": 3,
+ "credits_per_call_documented": 1,
+ "credits_spent_documented": 11663,
+ "note": "billable_calls counts EVERY HTTP attempt including retries and unparseable 200s, so the ledger never undercounts spend.",
+ "credits_spent_ledger": 116630,
+ "credits_per_call_ledger": 10,
+ "last_stop_reason": null
+}

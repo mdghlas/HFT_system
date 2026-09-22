@@ -1,0 +1,33 @@
+   Compiling svm-tests v0.1.0 (/home/mdghlas/HFT_system/program/svm-tests)
+    Finished `test` profile [unoptimized] target(s) in 1.06s
+     Running tests/e2e.rs (target/debug/deps/e2e-9d79d25eb1f7b04a)
+
+running 1 test
+test dump_template_vectors ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.87s
+
+	Command being timed: "nice -n 10 cargo test --jobs 1 --features e2e --test e2e -- --ignored dump_template_vectors --test-threads=1"
+	User time (seconds): 1.58
+	System time (seconds): 0.38
+	Percent of CPU this job got: 100%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:01.97
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 283836
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 107
+	Minor (reclaiming a frame) page faults: 145707
+	Voluntary context switches: 2233
+	Involuntary context switches: 20
+	Swaps: 0
+	File system inputs: 16
+	File system outputs: 28440
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+exit=0

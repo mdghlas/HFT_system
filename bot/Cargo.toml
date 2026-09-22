@@ -1,0 +1,120 @@
+# hft-bot — the Phase-2 shadow bot (bot/SPEC.md §12; bot/facts/crate_deps.md §6).
+#
+# Every Solana crate is `=`-pinned to the exact version program/svm-tests/Cargo.lock proved in
+# LiteSVM (crate_deps.md §2), so a transaction this crate builds is byte-for-byte what the harness
+# landed.  Edition 2021 / rust-version 1.89 per the W-B 1b task text (crate_deps.md §6 proposed
+# 2024 / 1.95; the task text wins, recorded in BUILD_LOG.md).
+#
+# Compile on the laptop ONLY as: nice -n 10 cargo <cmd> --jobs 1  (one cargo at a time, memguard up).
+
+[package]
+name = "hft-bot"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+publish = false
+build = "build.rs"
+description = "pump.fun copy-trading bot, Phase 2: shadow mode (decides and builds, sends nothing)"
+
+[lib]
+name = "hft_bot"
+path = "src/lib.rs"
+
+[[bin]]
+name = "hft-bot"
+path = "src/main.rs"
+
+# SPEC §10.12: the archive decision-replay tool (replay-clean diff, the §8.4 paired table, the
+# scorer row/tail join).  It reads files only — no stream, no chain, no send.
+[[bin]]
+name = "hft-replay-join"
+path = "src/bin/hft-replay-join.rs"
+
+# the operator's PumpSwap sell for a position whose curve completed (runbook §10; 2026-09-22)
+[[bin]]
+name = "hft-amm-sell"
+path = "src/bin/hft-amm-sell.rs"
+required-features = ["live"]
+
+# the QUIC certificate-pin probe (2026-09-22)
+[[bin]]
+name = "hft-quic-pin"
+path = "src/bin/hft-quic-pin.rs"
+required-features = ["live"]
+
+[features]
+default = []
+# LaserStream gRPC source (SPEC §3.2, §12): the module itself is written in step 4; the deps
+# are declared now so the lock is complete.  Compile only after the default build is green.
+laserstream = ["dep:yellowstone-grpc-client", "dep:yellowstone-grpc-proto", "dep:tonic"]
+# Nothing yet (Phase 4).  It is the ONLY thing that will compile a relay client, and
+# `mode.shadow = false` is a fatal config error without it (SPEC §0, §9.5).
+# The relay client (2026-09-21): the ONLY thing that compiles a network sender.  QUIC for node1
+# (DECISIONS 59), HTTP JSON-RPC for Helius Sender and Jito; `reqwest` is always on already.
+live = ["dep:quinn", "dep:webpki-roots"]
+
+[dependencies]
+# --- Solana wire crates: pinned to program/svm-tests/Cargo.lock (crate_deps.md §2, §3, §4)
+solana-pubkey = { version = "=4.2.1", features = ["curve25519", "serde"] }   # find_program_address, create_with_seed (§4.3); serde for the records
+solana-address = "=2.6.1"                                            # the type behind Pubkey; pin only
+solana-keypair = "=3.1.2"
+solana-signer = "=3.0.1"
+solana-instruction = "=3.4.1"
+solana-message = { version = "=4.4.1", features = ["wincode"] }      # legacy + v1 messages, serialize (§4.1)
+solana-transaction = { version = "=4.1.6", features = ["wincode"] }  # VersionedTransaction::try_new + wire (§4.1)
+solana-hash = "=4.5.0"
+solana-signature = "=3.4.1"
+solana-sdk-ids = "=3.1.0"
+solana-system-interface = { version = "=3.2.0", features = ["bincode"] }        # nonce / seed / transfer builders
+solana-compute-budget-interface = { version = "=3.0.0", features = ["borsh"] }  # legacy-lane cu limit / price
+solana-transaction-error = "=3.3.2"                                  # the (index, Custom) error map
+solana-instruction-error = "=2.4.0"
+wincode = "=0.5.5"                                                   # wincode::{serialize, deserialize} of transactions
+sha2 = "0.10"                                                        # shadow key seed, seeds, synthetic nonces (the lock's 0.10.9)
+
+# --- async, streams, TLS: the scorer's proven set (scorer/Cargo.toml:14-18)
+tokio = { version = "1", features = ["full"] }
+tokio-tungstenite = { version = "0.24", features = ["rustls-tls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+futures-util = "0.3"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots", "json"] }  # RPC reads, always on (SPEC §4.4)
+quinn = { version = "0.11", optional = true, default-features = false, features = ["rustls", "runtime-tokio", "ring"] }   # node1 QUIC (`live`)
+webpki-roots = { version = "0.26", optional = true }   # QUIC TLS roots (`live`)
+
+# --- data, config, logs: shared with the scorer (scorer/Cargo.toml:19-30)
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }       # FINAL_MATH_ENGINE.json floats read back bit for bit
+bs58 = "0.5"
+base64 = "0.22"
+flate2 = "1"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+tracing-appender = "0.2"
+clap = { version = "4", features = ["derive"] }
+libc = "0.2"                                                         # SIGHUP's INHERITED disposition (§9.4) and the out_dir lock; already in the lock via tokio
+
+# --- optional (feature `laserstream`; crate_deps.md §4.2)
+yellowstone-grpc-client = { version = "13.5", optional = true }
+yellowstone-grpc-proto = { version = "12.7", optional = true }
+tonic = { version = "0.14", optional = true, default-features = false, features = ["tls-ring", "tls-webpki-roots"] }
+
+[dev-dependencies]
+# none that compile an SVM: the sync test lives in program/svm-tests (crate_deps.md §1)
+
+# Debuginfo is the largest memory and disk cost of this tree (crate_deps.md §6).
+[profile.dev]
+debug = 0
+incremental = false
+
+[profile.test]
+debug = 0
+incremental = false
+
+[profile.dev.package."*"]
+opt-level = 1            # dependencies lightly optimised so a shadow replay of 24 h of frames is not glacial
+
+[profile.release]         # never on the laptop except once to measure (SPEC §12)
+debug = false
+codegen-units = 4
+lto = false

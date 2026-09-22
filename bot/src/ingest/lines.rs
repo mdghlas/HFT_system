@@ -1,0 +1,332 @@
+//! The pipeline's data shapes: the kind-6 list record, one `triggers_<stamp>.jsonl` line, the
+//! cross-check tallies and `counters.json`, plus the small helpers that build a decode kit's
+//! contents (DECISIONS 49(a)).  Split out of `ingest/mod.rs` on 2026-09-20 so that file stays
+//! inside the ~900-line rule; nothing moved and nothing changed shape.
+
+use std::collections::BTreeMap;
+
+use serde::Serialize;
+use solana_pubkey::Pubkey;
+
+use crate::detector::{CrossCheck, DiscardReason, LaunchArgs, Trigger};
+use crate::envelope::TxView;
+use crate::frame::{kind, ListSnapshotRecord, Record};
+use crate::list::{ListSnapshot, Role2};
+use crate::types::{EnvelopeKind, Lane, Side, StreamId, Venue};
+use crate::wire::events::Event;
+use crate::frame::Control;
+
+/// The kind-6 record of a follow-list snapshot (SPEC §3.3: at start and on every reload).  It
+/// carries the whole file, so the replay swaps the list at exactly the point the live run did —
+/// which is why the reloader pushes this record instead of swapping the handle itself.
+pub fn list_record_of(s: &ListSnapshot, recv_unix_ns: u64, recv_mono_ns: u64) -> Record {
+    let payload = ListSnapshotRecord { path: s.path.display().to_string(), size: s.size, sha256: s.sha256_hex(), text: s.text.clone() };
+    Record::new(kind::LIST, recv_unix_ns, recv_mono_ns, 0, serde_json::to_vec(&payload).unwrap_or_default())
+}
+
+/// One line of `triggers_<stamp>.jsonl` (field order = serialisation order, binding for the diff).
+#[derive(Debug, Clone, Serialize)]
+pub struct TriggerLine {
+    pub seq: u64,
+    pub ev: &'static str,
+    pub stream: StreamId,
+    pub slot: u64,
+    pub txi: u32,
+    pub recv_unix_ns: u64,
+    pub sig: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub envelope: Option<EnvelopeKind>,
+    #[serde(skip_serializing_if = "Option::is_none", with = "crate::types::pk58_opt")]
+    pub lead: Option<Pubkey>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub role: Option<Role2>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lane: Option<Lane>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub terminal: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub side: Option<Side>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub venue: Option<Venue>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ix_index: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size_lamports: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size_exact: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tokens_out: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none", with = "crate::types::pk58_opt")]
+    pub mint: Option<Pubkey>,
+    #[serde(skip_serializing_if = "Option::is_none", with = "crate::types::pk58_opt")]
+    pub curve_or_pool: Option<Pubkey>,
+    #[serde(skip_serializing_if = "Option::is_none", with = "crate::types::pk58_opt")]
+    pub lead_token_account: Option<Pubkey>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dedup_nonce: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub launch: Option<LaunchArgs>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub discard: Option<DiscardReason>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub xcheck: Option<CrossCheck>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub control: Option<Control>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
+impl TriggerLine {
+    pub fn new(seq: u64, ev: &'static str, stream: StreamId, rec: &Record) -> Self {
+        Self {
+            seq,
+            ev,
+            stream,
+            slot: rec.slot_hint,
+            txi: u32::MAX,
+            recv_unix_ns: rec.recv_unix_ns,
+            sig: String::new(),
+            envelope: None,
+            lead: None,
+            role: None,
+            lane: None,
+            terminal: None,
+            side: None,
+            venue: None,
+            ix_index: None,
+            size_lamports: None,
+            size_exact: None,
+            tokens_out: None,
+            mint: None,
+            curve_or_pool: None,
+            lead_token_account: None,
+            dedup_nonce: None,
+            launch: None,
+            discard: None,
+            xcheck: None,
+            control: None,
+            note: None,
+        }
+    }
+
+    pub fn with_trigger(mut self, t: &Trigger, role: Option<Role2>) -> Self {
+        self.slot = t.key.slot;
+        self.txi = t.key.lead_txi;
+        self.sig = bs58::encode(t.sig).into_string();
+        self.envelope = Some(t.envelope);
+        self.lead = Some(t.key.lead);
+        self.role = role;
+        self.lane = Some(t.key.lane);
+        self.terminal = Some(t.terminal.label());
+        self.side = Some(t.side);
+        self.venue = Some(t.venue);
+        self.ix_index = Some(t.ix_index);
+        self.size_lamports = Some(t.size_lamports);
+        self.size_exact = Some(t.size_exact);
+        self.tokens_out = t.tokens_out;
+        self.mint = Some(t.key.mint);
+        self.curve_or_pool = Some(t.curve_or_pool);
+        self.lead_token_account = t.lead_token_account;
+        self.dedup_nonce = t.dedup.map(|d| d.1);
+        self.launch = t.creator_launch.clone();
+        self
+    }
+}
+
+/// Cross-check tallies per terminal (SPEC §4.5, §11).
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct XcheckCounts {
+    pub n: u64,
+    pub matched: u64,
+    pub side_mismatch: u64,
+    pub size_mismatch: u64,
+    pub bound_violated: u64,
+    pub no_event: u64,
+    pub launch_match: u64,
+    pub launch_mismatch: u64,
+}
+
+/// `counters.json`.
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct Counters {
+    pub records: u64,
+    pub records_by_kind: BTreeMap<u8, u64>,
+    pub frames_ws: u64,
+    pub frames_preconf: u64,
+    /// LaserStream records (kind 3), wired 2026-09-21
+    pub frames_laser: u64,
+    pub bytes_ws: u64,
+    pub bytes_preconf: u64,
+    pub bytes_laser: u64,
+    pub ws_replies: u64,
+    pub ws_parse_fail: u64,
+    pub ws_no_body: u64,
+    pub ws_failed_tx: u64,
+    pub envelope_fail: u64,
+    pub envelope_legacy: u64,
+    pub envelope_v0: u64,
+    pub envelope_v1: u64,
+    pub preconf_status_unexpected: u64,
+    /// a pre-confirmation frame whose 18-byte prefix did not parse — its own counter, never
+    /// `ws_parse_fail`: the frame format documents "always check the version byte first"
+    /// (`streams.md`), so a version change on that feed must be visible on its own line
+    pub preconf_parse_fail: u64,
+    /// a kind-3 record that did not decode as a `SubscribeUpdate`
+    pub laser_parse_fail: u64,
+    /// kind-3 updates that are not transactions (pings, slot marks, block metas) — counted, not errors
+    pub laser_non_tx: u64,
+    /// transactions this feed delivered with `meta.err` set — never triggers, like `ws_failed_tx`
+    pub laser_failed_tx: u64,
+    /// live: `BlockMeta` updates (the blockhash lane's lifetime), nonce-account updates, and OUR
+    /// transactions through the `own` filter (failed included)
+    pub laser_meta: u64,
+    pub laser_account: u64,
+    pub laser_own_tx: u64,
+    /// 2026-09-22: the same transaction on a second feed — its trigger decided once, its
+    /// events applied once (`Pipeline::seen_triggers` / `seen_events`)
+    pub dup_trigger_feed: u64,
+    pub dup_events_feed: u64,
+    /// 2026-09-22: boundaries run on the stall watchdog's clock while every feed was silent
+    pub stall_ticks: u64,
+    pub not_listed: u64,
+    pub no_pump_ix: u64,
+    pub triggers: u64,
+    /// 2026-09-22: DISTINCT triggers by the feed that delivered them first — the pre-confirmation
+    /// coverage the criterion gates on is `preconf / (preconf + laser + ws)`: a trigger the
+    /// backbone delivered first is one the pre-confirmation feed missed or brought too late
+    pub triggers_first_preconf: u64,
+    pub triggers_first_laser: u64,
+    pub triggers_first_ws: u64,
+    pub triggers_by_terminal: BTreeMap<String, u64>,
+    pub buys_by_terminal: BTreeMap<String, u64>,
+    pub sells_by_terminal: BTreeMap<String, u64>,
+    pub launches: u64,
+    pub bound_sizes: u64,
+    pub discards: u64,
+    pub discards_by_terminal: BTreeMap<String, BTreeMap<String, u64>>,
+    pub discards_by_hour: BTreeMap<String, BTreeMap<String, u64>>,
+    pub ignores_by_terminal: BTreeMap<String, u64>,
+    pub duplicates: u64,
+    pub xcheck_by_terminal: BTreeMap<String, XcheckCounts>,
+    pub xcheck_mismatches: u64,
+    /// launches where the parsed `is_holder_reward` could be compared against the mint's own
+    /// `CreateEvent` (`holder_rewards.md` §4(2) item 2)
+    pub holder_flag_checked: u64,
+    /// …and disagreed: the `create_v2` argument layout moved.  Zero over a day of launches is
+    /// what licenses the lane-C buy to trust the pre-confirmation parse.
+    pub holder_flag_mismatch: u64,
+    /// the instruction bytes did not decode as a Borsh bool (or a terminal wrapper's layout grew),
+    /// so the parse produced `None` and the event had to supply the flag
+    pub holder_flag_unparsed: u64,
+    /// the lookup-table cache (DECISIONS 46): the two named miss counters, the 46(e) coin
+    /// refusal, and the per-terminal comparison against `meta.loadedAddresses` — which is exactly
+    /// which triggers a live pre-confirmation bot would have missed (46 refinement (iii))
+    pub alt: crate::alt::AltStats,
+    /// drift alarms raised (DECISIONS 49(a)) and decode kits written
+    pub drift_alarms: u64,
+    pub decode_kits: u64,
+    /// kits an alarm asked for that `max_kits` refused (`drift.rs` `write_kit`): without it a run
+    /// that hit the cap looks like a run with fewer alarms worth investigating
+    pub decode_kits_suppressed: u64,
+    /// DECISIONS 49(b), the paper arm: discarded triggers the backbone later showed to be BUYS,
+    /// which is where a default-size late entry would have gone in
+    pub late_default_buys: u64,
+    /// …and the ones it showed to be SELLS — a default-size entry would have bought blind into
+    /// the wallet's exit on these.  This counter IS decision 49's argument, measured on our own
+    /// feed: "what is missing is the side, not the size".
+    pub late_default_wrong_side: u64,
+    /// a discard the backbone never explained (no event for the lead in the frame)
+    pub late_default_unknown: u64,
+    /// discards the arm REFUSED to value: structurally untradable classifications
+    /// (`non_sol_quote`, `usdc_*`, `two_sided`, `percentage_sell`, `layout_drift`, …), which are
+    /// the majority of Axiom's and Padre's discard rows and could never be entered at any fill
+    /// (DECISIONS 50(b)).  Keeping them out of the arm keeps its denominator honest; keeping the
+    /// count keeps it auditable (`ingest::late_default_applies`)
+    pub late_default_untradable: u64,
+    pub gaps: u64,
+    pub drops_reported: u64,
+    pub controls: BTreeMap<String, u64>,
+    pub list_reloads: u64,
+    pub list_reload_failures: u64,
+    pub clock_marks: u64,
+    pub first_slot: u64,
+    pub last_slot: u64,
+    pub first_unix_ns: u64,
+    pub last_unix_ns: u64,
+    pub duration_s: f64,
+    pub frames_per_s: f64,
+    pub bytes_per_s: f64,
+    pub list_len: usize,
+    pub list_sha256: String,
+    pub recorder_dropped: u64,
+    pub max_rss_kb: u64,
+}
+
+impl Counters {
+    pub fn bump(map: &mut BTreeMap<String, u64>, k: String) {
+        *map.entry(k).or_insert(0) += 1;
+    }
+
+    pub fn finish(&mut self) {
+        let ns = self.last_unix_ns.saturating_sub(self.first_unix_ns);
+        self.duration_s = ns as f64 / 1e9;
+        if ns > 0 {
+            let s = self.duration_s;
+            self.frames_per_s = (self.frames_ws + self.frames_preconf + self.frames_laser) as f64 / s;
+            self.bytes_per_s = (self.bytes_ws + self.bytes_preconf + self.bytes_laser) as f64 / s;
+        }
+        self.max_rss_kb = max_rss_kb();
+    }
+}
+
+/// `VmHWM` from `/proc/self/status` (kB), 0 when unreadable.
+pub fn max_rss_kb() -> u64 {
+    std::fs::read_to_string("/proc/self/status")
+        .ok()
+        .and_then(|s| s.lines().find(|l| l.starts_with("VmHWM:")).and_then(|l| l.split_whitespace().nth(1).and_then(|v| v.parse().ok())))
+        .unwrap_or(0)
+}
+
+/// The raw wire bytes, base64 — half of what a re-decode starts from (DECISIONS 49(a)).
+pub fn base64_of(bytes: &[u8]) -> String {
+    use base64::Engine;
+    base64::engine::general_purpose::STANDARD.encode(bytes)
+}
+
+/// The account list AS THE BOT RESOLVED IT: the static keys, then the ALT-loaded addresses the
+/// cache named, `?` where it could not.  This is the half that had to be reconstructed by hand for
+/// Padre (DECISIONS 45, 49(a)).
+pub fn resolved_accounts(view: &TxView) -> Vec<String> {
+    view.keys
+        .iter()
+        .map(|k| k.to_string())
+        .chain(view.loaded.iter().map(|k| match k {
+            Some(k) => k.to_string(),
+            None => "?".to_string(),
+        }))
+        .collect()
+}
+
+/// The backbone's own events for the transaction — the ground truth a re-derived layout is checked
+/// against (decision 45 re-derived Axiom's hop ids exactly this way: "83 buys where declared SOL in
+/// − (sol + fee + creator fee) ∈ {0, −1}, 491 of 491 sells where the declared bound ≥ the event's
+/// token amount").  Written by hand rather than derived, so the kit carries the fields a
+/// re-decode compares against and nothing else.
+pub fn events_json(events: &[(u32, Event)]) -> Vec<serde_json::Value> {
+    events
+        .iter()
+        .map(|(i, e)| match e {
+            Event::Trade(t) => serde_json::json!({
+                "ix": i, "event": "trade", "mint": t.mint.to_string(), "user": t.user.to_string(),
+                "is_buy": t.is_buy, "sol_amount": t.sol_amount, "token_amount": t.token_amount,
+                "fee": t.fee, "creator_fee": t.creator_fee, "buy_total": t.buy_total(),
+                "virtual_sol_reserves": t.virtual_sol_reserves, "virtual_token_reserves": t.virtual_token_reserves,
+            }),
+            Event::Create(c) => serde_json::json!({
+                "ix": i, "event": "create", "mint": c.mint.to_string(), "creator": c.creator.to_string(),
+                "user": c.user.to_string(), "is_holder_reward": c.is_holder_reward,
+            }),
+            Event::Complete(c) => serde_json::json!({"ix": i, "event": "complete", "mint": c.mint.to_string()}),
+        })
+        .collect()
+}

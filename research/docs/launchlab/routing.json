@@ -1,0 +1,2037 @@
+{
+ "_meta": {
+  "task": "R3 - how LaunchLab trades reach the chain",
+  "program": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj",
+  "compiled": "2026-09-11",
+  "method": "getSignaturesForAddress(LanMV9s) paged, then getTransaction(encoding=json, maxSupportedTransactionVersion=0, commitment=confirmed) for every successful signature in two disjoint windows; all offsets/indices derived by intersecting positions across the whole sample, never from one example.",
+  "windows": [
+   {
+    "id": "A",
+    "slots": [
+     446060801,
+     446061726
+    ],
+    "utc": [
+     "2026-09-11T04:00:54Z",
+     "2026-09-11T04:05:49Z"
+    ],
+    "signatures_pulled": 4000,
+    "ok": 3578,
+    "fetched": 2600,
+    "trade_txs": 2592
+   },
+   {
+    "id": "B",
+    "slots": [
+     445984819,
+     445985156
+    ],
+    "utc": [
+     "2026-09-10T21:20:20Z",
+     "2026-09-10T21:22:05Z"
+    ],
+    "signatures_pulled": 7000,
+    "ok": 1218,
+    "fetched": 1200,
+    "trade_txs": 1200,
+    "note": "window of the target's own trade 2WoZdTwhysYt9NTfwfD9cMR1fJhL6Vv3rTJAwYU9PafbNWNfUfvvkarQHAD7tA4wRDbJrKGWHErqPjTG3eZshixo (slot 445985156); >82% of signatures in this window failed"
+   }
+  ],
+  "total_trade_txs": 3792,
+  "confidence": "proven = exact on the full sample; not_established = could not be derived from bytes"
+ },
+ "launchlab_instructions": {
+  "buy_exact_in": {
+   "discriminator": "faea0d7bd59c13ec",
+   "anchor_check": "sha256('global:buy_exact_in')[..8]",
+   "data_len": 32,
+   "accounts": 18,
+   "args": [
+    {
+     "name": "amount_in",
+     "offset": 8,
+     "type": "u64_le",
+     "units": "quote"
+    },
+    {
+     "name": "minimum_amount_out",
+     "offset": 16,
+     "type": "u64_le",
+     "units": "base"
+    },
+    {
+     "name": "share_fee_rate",
+     "offset": 24,
+     "type": "u64_le",
+     "observed": "0 on all"
+    }
+   ],
+   "count": 1882
+  },
+  "sell_exact_in": {
+   "discriminator": "9527de9bd37c981a",
+   "anchor_check": "sha256('global:sell_exact_in')[..8]",
+   "data_len": 32,
+   "accounts": 18,
+   "args": [
+    {
+     "name": "amount_in",
+     "offset": 8,
+     "type": "u64_le",
+     "units": "base"
+    },
+    {
+     "name": "minimum_amount_out",
+     "offset": 16,
+     "type": "u64_le",
+     "units": "quote"
+    },
+    {
+     "name": "share_fee_rate",
+     "offset": 24,
+     "type": "u64_le"
+    }
+   ],
+   "count": 1747
+  },
+  "buy_exact_out": {
+   "discriminator": "18d3742869039938",
+   "anchor_check": "sha256('global:buy_exact_out')[..8]",
+   "data_len": 32,
+   "accounts": 18,
+   "args": [
+    {
+     "name": "amount_out",
+     "offset": 8,
+     "type": "u64_le",
+     "units": "base",
+     "verified": "equals the user's base-token delta on 6/6 checked"
+    },
+    {
+     "name": "maximum_amount_in",
+     "offset": 16,
+     "type": "u64_le",
+     "units": "quote",
+     "note": "a cap; actual spend ~91% of it"
+    },
+    {
+     "name": "share_fee_rate",
+     "offset": 24,
+     "type": "u64_le",
+     "observed": "0 on 174/174"
+    }
+   ],
+   "count": 174,
+   "new_since_previous_decoding": true,
+   "evidence_sig": "211SWR2LrCPgNB9rcGgzZCp4Y8qERxvwRjPYyeowWFZQ6qu77oVe5JGM4FajtCZanPSbfii4aWL4q96jFWNh4i9Y",
+   "evidence_data": "18d3742869039938eb368e5800000000780c0000000000000000000000000000"
+  },
+  "sell_exact_out": {
+   "discriminator": "5fc8472208090ba6",
+   "anchor_check": "sha256('global:sell_exact_out')[..8]",
+   "count": 0
+  },
+  "account_order_18": [
+   "payer",
+   "authority",
+   "global_config",
+   "platform_config",
+   "pool_state",
+   "user_base_ata",
+   "user_quote_ata",
+   "base_vault",
+   "quote_vault",
+   "base_mint",
+   "quote_mint",
+   "base_token_program",
+   "quote_token_program",
+   "event_authority",
+   "program",
+   "system_program",
+   "platform_fee_vault",
+   "creator_fee_vault"
+  ],
+  "other_seen": {
+   "migrate_to_cpswap": {
+    "discriminator": "885cc8671cda908c",
+    "count": 1
+   },
+   "25be7ede2c9aab11": {
+    "name": "initialize_with_token_2022",
+    "anchor_check": "sha256('global:initialize_with_token_2022')[..8] - verified in this session",
+    "role": "StonkFun pool creation (16 accounts as seen here, 160-174 B)",
+    "count": 30
+   },
+   "75f1c6a8f8da501d": {
+    "name": "claim_platform_fee_from_vault",
+    "anchor_check": "sha256('global:claim_platform_fee_from_vault')[..8] - verified in this session",
+    "data_len": 8,
+    "accounts": 9,
+    "count": 5
+   }
+  }
+ },
+ "top_level_vs_inner": {
+  "headline": {
+   "inner_under_a_router": 3202,
+   "inner_pct": 84.44,
+   "top_level": 590,
+   "top_level_pct": 15.56,
+   "top_level_pct_window_A": 9.18,
+   "top_level_pct_window_B": 29.33,
+   "inner_stack_height": {
+    "2": 2359,
+    "3": 1,
+    "window": "A"
+   }
+  },
+  "rows": [
+   {
+    "program": "FLASHX8DrLbgeR8FcfNV1F5krxYcYMUdBkrP1EPBtxB9",
+    "n": 1782,
+    "pct_combined": 46.99,
+    "pct_window_A": 46.64,
+    "pct_window_B": 47.75,
+    "ix": {
+     "buy_exact_in": 924,
+     "sell_exact_in": 858
+    },
+    "uses_alt": 1782,
+    "name": "Axiom"
+   },
+   {
+    "program": "TOPLEVEL",
+    "n": 590,
+    "pct_combined": 15.56,
+    "pct_window_A": 9.18,
+    "pct_window_B": 29.33,
+    "ix": {
+     "sell_exact_in": 303,
+     "buy_exact_in": 113,
+     "buy_exact_out": 174
+    },
+    "uses_alt": 200,
+    "name": "(no router - LaunchLab is the top-level program)"
+   },
+   {
+    "program": "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
+    "n": 579,
+    "pct_combined": 15.27,
+    "pct_window_A": 18.21,
+    "pct_window_B": 8.92,
+    "ix": {
+     "buy_exact_in": 298,
+     "sell_exact_in": 281
+    },
+    "uses_alt": 525,
+    "name": "Jupiter v6"
+   },
+   {
+    "program": "DF1ow4tspfHX9JwWJsAb9epbkA8hmpSEAtxXy1V27QBH",
+    "n": 303,
+    "pct_combined": 7.99,
+    "pct_window_A": 10.42,
+    "pct_window_B": 2.75,
+    "ix": {
+     "buy_exact_in": 181,
+     "sell_exact_in": 122
+    },
+    "uses_alt": 303,
+    "name": "DFlow"
+   },
+   {
+    "program": "GMGNreQcJFufBiCTLDBgKhYEfEe9B454UjpDr5CaSLA1",
+    "n": 195,
+    "pct_combined": 5.14,
+    "pct_window_A": 5.79,
+    "pct_window_B": 3.75,
+    "ix": {
+     "buy_exact_in": 103,
+     "sell_exact_in": 92
+    },
+    "uses_alt": 195,
+    "name": "GMGN"
+   },
+   {
+    "program": "term9YPb9mzAsABaqN71A4xdbxHmpBNZavpBiQKZzN3",
+    "n": 113,
+    "pct_combined": 2.98,
+    "pct_window_A": 2.62,
+    "pct_window_B": 3.75,
+    "ix": {
+     "buy_exact_in": 113
+    },
+    "uses_alt": 113,
+    "name": "Padre (terminal-proxy)"
+   },
+   {
+    "program": "proVF4pMXVaYqmy4NjniPh4pqKNfMmsihgd4wdkCX3u",
+    "n": 101,
+    "pct_combined": 2.66,
+    "pct_window_A": 3.67,
+    "pct_window_B": 0.5,
+    "ix": {
+     "buy_exact_in": 59,
+     "sell_exact_in": 42
+    },
+    "uses_alt": 101,
+    "name": "not_established"
+   },
+   {
+    "program": "G7MVcM9YzGxrmLtmobUgyt8A6WhQ2dgQX3aSJcPejdEp",
+    "n": 17,
+    "pct_combined": 0.45,
+    "pct_window_A": 0.58,
+    "pct_window_B": 0.17,
+    "ix": {
+     "buy_exact_in": 6,
+     "sell_exact_in": 11
+    },
+    "uses_alt": 17,
+    "name": "not_established"
+   },
+   {
+    "program": "BhXyRawr5GikuipLCCAQw61kKEvjUzTDbNfiTbFaUP9Z",
+    "n": 16,
+    "pct_combined": 0.42,
+    "pct_window_A": 0.0,
+    "pct_window_B": 1.33,
+    "ix": {
+     "sell_exact_in": 6,
+     "buy_exact_in": 10
+    },
+    "uses_alt": 16,
+    "name": "not_established"
+   },
+   {
+    "program": "J7pourVwqP1VtRNBiFNqbdGxwkx7ta2LHAURURRRJqmd",
+    "n": 15,
+    "pct_combined": 0.4,
+    "pct_window_A": 0.46,
+    "pct_window_B": 0.25,
+    "ix": {
+     "buy_exact_in": 15
+    },
+    "uses_alt": 15,
+    "name": "not_established"
+   },
+   {
+    "program": "MaestroAAe9ge5HTc64VbBQZ6fP77pwvrhM8i1XWSAx",
+    "n": 13,
+    "pct_combined": 0.34,
+    "pct_window_A": 0.5,
+    "pct_window_B": 0.0,
+    "ix": {
+     "buy_exact_in": 8,
+     "sell_exact_in": 5
+    },
+    "uses_alt": 13,
+    "name": "Maestro"
+   },
+   {
+    "program": "DDDDUigGhUBq9LGJFEsbNckwuQiYJY6y5kFXF5tbpL9Z",
+    "n": 12,
+    "pct_combined": 0.32,
+    "pct_window_A": 0.39,
+    "pct_window_B": 0.17,
+    "ix": {
+     "sell_exact_in": 6,
+     "buy_exact_in": 6
+    },
+    "uses_alt": 12,
+    "name": "not_established"
+   },
+   {
+    "program": "b1oomGGqPKGD6errbyfbVMBuzSC8WtAAYo8MwNafWW1",
+    "n": 9,
+    "pct_combined": 0.24,
+    "pct_window_A": 0.35,
+    "pct_window_B": 0.0,
+    "ix": {
+     "buy_exact_in": 9
+    },
+    "uses_alt": 9,
+    "name": "Bloom"
+   },
+   {
+    "program": "DJtncJgdXjcbbYHgN2fXN6DzEFzrW7Zf5Qi7SDgv1wbW",
+    "n": 9,
+    "pct_combined": 0.24,
+    "pct_window_A": 0.19,
+    "pct_window_B": 0.33,
+    "ix": {
+     "sell_exact_in": 7,
+     "buy_exact_in": 2
+    },
+    "uses_alt": 9,
+    "name": "not_established"
+   },
+   {
+    "program": "4KRSet9YXoCKDamKQfoTc4MsnPU4w847KhPoYBcrRooY",
+    "n": 9,
+    "pct_combined": 0.24,
+    "pct_window_A": 0.0,
+    "pct_window_B": 0.75,
+    "ix": {
+     "buy_exact_in": 9
+    },
+    "uses_alt": 9,
+    "name": "not_established"
+   },
+   {
+    "program": "GsaJ3CwKWKHFkN8cSzrzEQ48B4CumHNhjTgGnKVju3eU",
+    "n": 7,
+    "pct_combined": 0.18,
+    "pct_window_A": 0.27,
+    "pct_window_B": 0.0,
+    "ix": {
+     "sell_exact_in": 7
+    },
+    "uses_alt": 0,
+    "name": "target's router GsaJ3"
+   },
+   {
+    "program": "AveaiuA1emN71q9mS2QQ9BEWNAAHmp8sHSvwLFHQjufM",
+    "n": 6,
+    "pct_combined": 0.16,
+    "pct_window_A": 0.23,
+    "pct_window_B": 0.0,
+    "ix": {
+     "buy_exact_in": 4,
+     "sell_exact_in": 2
+    },
+    "uses_alt": 6,
+    "name": "not_established"
+   },
+   {
+    "program": "routeUGWgWzqBWFcrCfv8tritsqukccJPu3q5GPP3xS",
+    "n": 5,
+    "pct_combined": 0.13,
+    "pct_window_A": 0.19,
+    "pct_window_B": 0.0,
+    "ix": {
+     "buy_exact_in": 4,
+     "sell_exact_in": 1
+    },
+    "uses_alt": 5,
+    "name": "not_established"
+   },
+   {
+    "program": "4jKaNVZiHKDskK5Eqc6g2CWhk4s4hp8YuW1xwLf8PYJp",
+    "n": 4,
+    "pct_combined": 0.11,
+    "pct_window_A": 0.12,
+    "pct_window_B": 0.08,
+    "ix": {
+     "buy_exact_in": 2,
+     "sell_exact_in": 2
+    },
+    "uses_alt": 4,
+    "name": "not_established"
+   },
+   {
+    "program": "3CSRQSomjeEdimgg2jZxWLaq53drtzVnu25PTBpL2rhi",
+    "n": 3,
+    "pct_combined": 0.08,
+    "pct_window_A": 0.12,
+    "pct_window_B": 0.0,
+    "ix": {
+     "buy_exact_in": 3
+    },
+    "uses_alt": 3,
+    "name": "not_established"
+   },
+   {
+    "program": "7obtMdiXQaLCao2mCRzsanxRusUH8QAz8eT5PJyUTHFQ",
+    "n": 1,
+    "pct_combined": 0.03,
+    "pct_window_A": 0.04,
+    "pct_window_B": 0.0,
+    "ix": {
+     "sell_exact_in": 1
+    },
+    "uses_alt": 1,
+    "name": "not_established"
+   },
+   {
+    "program": "B3111yJCeHBcA1bizdJjUFPALfhAfSRnAbJzGUtnt56A",
+    "n": 1,
+    "pct_combined": 0.03,
+    "pct_window_A": 0.04,
+    "pct_window_B": 0.0,
+    "ix": {
+     "sell_exact_in": 1
+    },
+    "uses_alt": 1,
+    "name": "not_established"
+   },
+   {
+    "program": "7UkjsRbLRbEbSZpVZTYQxDnByNe9ycgv5QxNGPp3TgYP",
+    "n": 1,
+    "pct_combined": 0.03,
+    "pct_window_A": 0.0,
+    "pct_window_B": 0.08,
+    "ix": {
+     "buy_exact_in": 1
+    },
+    "uses_alt": 1,
+    "name": "not_established"
+   },
+   {
+    "program": "BBRouter1cVunVXvkcqeKkZQcBK7ruan37PPm3xzWaXD",
+    "n": 1,
+    "pct_combined": 0.03,
+    "pct_window_A": 0.0,
+    "pct_window_B": 0.08,
+    "ix": {
+     "buy_exact_in": 1
+    },
+    "uses_alt": 1,
+    "name": "not_established"
+   }
+  ],
+  "absent_routers": {
+   "checked_as_any_account_key_in_3800_txs": 0,
+   "programs": {
+    "OKX_dex_router": "6m2CDdhRgxpH4WjvdzxAYbGxwdGUz5MziiL5jek2kBma",
+    "OKX_alt": "okxDEXFcjcuFKFNgtcH1Cs9tA6EyTMQ5yYVPMGSFmTV",
+    "pump_mobile": "6Vo3245eszAb5wuqEMw8mGdbfRUdKbHhDHP5LcaGuTAB",
+    "target_router_3hGfV": "3hGfVcg87NiS7W1za5fFY35EgB1WfCLoikJki57UjxTA",
+    "pump_mayhem": "MAyhSmzXzV1pTf7LsNkrNwkWKTo4ougAJ1PPg47MD4e",
+    "photon": "BSfD6SHZigAfDWSjzD5Q41jw8LmKwtmjskPH9XW1mrRW",
+    "trojan": "AKbotMAGJmYPwV8z55Lqiqgijt2KcjLeFGue5sw1noHM",
+    "bullx": "H9JwZmZqD7kbv931FLcJCWmdqvKeUasjggGKPtK7TYHR"
+   },
+   "note": "all of these appear on pump.fun in the same period, so absence on LaunchLab is a routing fact"
+  },
+  "failed_traffic": {
+   "window_A": {
+    "failures": 422,
+    "of_signatures": 4000,
+    "top_level_LaunchLab": 129,
+    "axiom": 53,
+    "jupiter": 24,
+    "never_reached_a_LaunchLab_ix": 184
+   },
+   "window_B": {
+    "failures_sampled": 1500,
+    "failure_rate": ">82%",
+    "EZjW2mg3yjQ8Xv6SQp4U3jn7HRbM9Y3NBTzPgh32komh": {
+     "count": 1229,
+     "err": "Custom(7) at its own instruction, no CPI",
+     "example": "36jjugFbj2ncBTmxqzBt3JJQSPtpCvsk8KtXWfuEeaXnvUF4tZKLzzbkGvWJQyf57rAwhExZqxoqCQHiEC5na31D"
+    },
+    "3pKoJtQNiAfmZdxQ2iVNDwcmwVPUa9uN5HM6HzpywDcQ": {
+     "count": 208,
+     "err": "Custom(3) before the LaunchLab leg",
+     "example": "4iSuB4PGVRPBH7syvvoyZ4xyZJCsGmNUTi6skveESn4nkKbjnjGrfz7dkkYeuyAQH7RpoqD3ikai3N3LboA6qdJn"
+    },
+    "genuine_failed_launchlab_trades": 219
+   },
+   "implication": "in a burst >80% of signatures naming LaunchLab are atomic-arb attempts that never trade; filter on a trade discriminator being present, not on the program id being in the account list"
+  }
+ },
+ "routers": {
+  "FLASHX8DrLbgeR8FcfNV1F5krxYcYMUdBkrP1EPBtxB9": {
+   "name": "Axiom",
+   "share_pct": 46.99,
+   "n": 1782,
+   "buys": 924,
+   "sells": 858,
+   "routes_to_launchlab": true,
+   "instruction": {
+    "opcode_byte0": "0x00",
+    "discriminator": null,
+    "layout": [
+     {
+      "field": "opcode",
+      "offset": 0,
+      "len": 1,
+      "value": "0x00"
+     },
+     {
+      "field": "p1",
+      "offset": 1,
+      "len": 8,
+      "type": "u64_le",
+      "meaning": "SELL: an UPPER BOUND on the raw base tokens, never an equality - the router clamps down to the wallet balance before the CPI. Exact on 839/851 (windows A+B) and 208/211 (window R). The 3 window-R misses were +33.3% each; the verifier's 512j9F9PN... is +200.0%. size = min(this u64, signer's cached pre-trade base-token balance) is CORRECT on 4 of 4 clamped cases found. BUY: SOL lamports entering the route, NOT the LaunchLab quote amount."
+     },
+     {
+      "field": "p2",
+      "offset": 9,
+      "len": 8,
+      "type": "u64_le",
+      "meaning": "Axiom-enforced min out, not forwarded to the CPI"
+     },
+     {
+      "field": "is_sell",
+      "offset": 17,
+      "len": 1,
+      "type": "u8",
+      "meaning": "1 = sell_exact_in, 0 = buy_exact_in; exact on 1782/1782"
+     },
+     {
+      "field": "route_len_n",
+      "offset": 18,
+      "len": 1,
+      "type": "u8"
+     },
+     {
+      "field": "route",
+      "offset": 19,
+      "len": "n",
+      "type": "u8[n]",
+      "meaning": "hop ids; LaunchLab hop id = 0x07"
+     },
+     {
+      "field": "cfg_a,cfg_b",
+      "offset": "len-2,len-1",
+      "len": 2,
+      "meaning": "unresolved client settings"
+     }
+    ],
+    "data_len": "21 + n (+ hop payloads)"
+   },
+   "launchlab_hop_id": "0x07",
+   "routes_observed_window_A": {
+    "07 0e 0e 0d 00": {
+     "is_sell": 1,
+     "n": 317,
+     "p1_eq_amount_in": "314/317"
+    },
+    "0d 0e 0e 07 00": {
+     "is_sell": 0,
+     "n": 296,
+     "accounts[5]": "675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8"
+    },
+    "0d 0a 0a 00": {
+     "is_sell": 0,
+     "n": 152
+    },
+    "07 0e 0d 00": {
+     "is_sell": 1,
+     "n": 89,
+     "p1_eq_amount_in": "82/89"
+    },
+    "07 0a 08 00": {
+     "is_sell": 1,
+     "n": 82,
+     "p1_eq_amount_in": "82/82"
+    },
+    "0c 07 00": {
+     "is_sell": 0,
+     "n": 52,
+     "accounts[5]": "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc"
+    },
+    "07 1f 00": {
+     "is_sell": 1,
+     "n": 23
+    },
+    "07 0c 07": {
+     "is_sell": 1,
+     "n": 22
+    },
+    "1f 07 00": {
+     "is_sell": 0,
+     "n": 14,
+     "accounts[5]": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA"
+    },
+    "07 00": {
+     "is_sell": 1,
+     "n": 4
+    }
+   },
+   "account_block": {
+    "anchor": "the index q where account_keys[ta[q]] == LanMV9s AND ta[q+15] is the same key",
+    "contiguous_18": "verified 1209/1209, ta[q+1..q+18] == LaunchLab accounts 0..17",
+    "pool_state": "ta[q+5]",
+    "base_mint": "ta[q+10]",
+    "quote_mint": "ta[q+11]",
+    "user_base_ata": "ta[q+6]",
+    "user_quote_ata": "ta[q+7]",
+    "base_vault": "ta[q+8]",
+    "quote_vault": "ta[q+9]"
+   },
+   "evidence": {
+    "sell": "AZYUabsaZQtWvMqeZqsK193ZKVAGXH7viUSha6Js17V49QbPj1XMT8cDviTM6tSCLmed4m86ck3xZ6SaY8592tq",
+    "sell_data": "00fd1c00221c11000003a8ff4c000000000105070e0e0d003200",
+    "buy": "5dZXthXkedM7oqRsfWXZbPNbjK849ELVYXwDyFjqpoLBVD4W5K8xayh9L9zMMCJGvbMbhEorDSLubqdKs5TpYNqq",
+    "buy_data": "00aaafa40000000000a8e799010c00000000050d0e0e07003200"
+   },
+   "q_occurrences": "the program id appears TWICE, always exactly 15 apart (382/382 window-R legs). q MUST be the LOWEST index; taking the last breaks every offset by 15. Positions: (5,20)x211 (36,51)x100 (38,53)x18 (31,46)x13 (67,82)x11"
+  },
+  "TOPLEVEL": {
+   "name": "(no router)",
+   "share_pct": 15.56,
+   "n": 590,
+   "buys": 113,
+   "buy_exact_out": 174,
+   "sells": 303,
+   "instruction": "the LaunchLab instruction itself",
+   "account_block": {
+    "pool_state": "accounts[4]",
+    "base_mint": "accounts[9]",
+    "quote_mint": "accounts[10]",
+    "user": "accounts[0]"
+   },
+   "side": "from the discriminator",
+   "size": "u64 @8 (exact for *_exact_in; base-token out for buy_exact_out)",
+   "evidence": {
+    "sell": "2igZnoZaB1g9K4ecYAhJVT9Qx3oYhYYKdAXE1my3qtHgZvo91VT71L6nNC38ypPFyDQ4KkMHb4zwR1y9si3s4rmT",
+    "sell_data": "9527de9bd37c981a083ac4c0b80000007e45576c050000000000000000000000"
+   }
+  },
+  "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4": {
+   "name": "Jupiter v6",
+   "share_pct": 15.27,
+   "n": 579,
+   "buys": 298,
+   "sells": 281,
+   "routes_to_launchlab": true,
+   "instructions": {
+    "bb64facc31c4af14": {
+     "name": "route_v2",
+     "anchor_check": "sha256('global:route_v2')[..8]",
+     "n": 490,
+     "in_amount_offset": 8,
+     "in_amount_is_launchlab_amount_in": "201/202 on sells; 1/288 on buys"
+    },
+    "e517cb977ae3ad2a": {
+     "name": "route",
+     "anchor_check": "sha256('global:route')[..8]",
+     "n": 89,
+     "in_amount_offset": "variable - after Vec<RoutePlanStep>; observed 24 (3 steps, len 43), 28 (4 steps, len 47), 30, 33"
+    }
+   },
+   "account_block": {
+    "anchor": "same q rule as Axiom (LanMV9s at q and q+15, 579/579)",
+    "pool_state": "ta[q+5]",
+    "base_mint": "ta[q+10]",
+    "quote_mint": "ta[q+11]",
+    "tail_note": "system/platform_fee_vault/creator_fee_vault sit at q+17/q+18/q+19, not q+16..q+18"
+   },
+   "side_rule": "route_v2 only: ta[4] is destination_mint; ta[4]==base_mint => buy (288/288), else sell (202/202, wSOL on 164). route: not_established",
+   "evidence": {
+    "buy": "4GFaXDcPtPzqda2QY5gRK6d9pP2bConNJY8cMQvjNzsxt6fgZaaPMyxC9coXik8pySr9RsiFHzaEKxhRj5r2EnqQ",
+    "sell": "67KKBvmqMpqz2SuE4ZZD7J8iXRKfjXhBfvWNFod9kBdATVGW4zAEJybsvhNitXzQzEJdsxbrZxd6ZtRSESRFBDhT",
+    "sell_data": "bb64facc31c4af1444999685fd0200005ce0bb0200000000ac0d0000000002000000...",
+    "sell_in_amount": 3287891220804
+   },
+   "q_occurrences": "the program id appears TWICE, always exactly 15 apart (128/128 window-R legs). q MUST be the LOWEST index. Positions: (11,26)x48 (9,24)x30 (10,25)x9 (38,53)x9 (30,45)x5",
+   "side_rule_CORRECTED_2026_09_11": {
+    "was": "ta[4] == base_mint => buy (288/288), else sell (202/202)",
+    "what_it_actually_tests": "whether the LaunchLab hop is the route's TERMINAL hop. ta[3]/ta[4] are the ROUTE's input and output mints, not the hop's.",
+    "failure": "on a circular or multi-hop route a genuine buy_exact_in falls through to the 'else sell' branch SILENTLY, and the sell size rule (u64 @8) then reads the route's in_amount in a different mint at a different decimal scale",
+    "now": "require ta[3] != ta[4] AND ta[4] == base_mint for buy; ta[3] != ta[4] AND ta[3] == base_mint for sell; otherwise side = UNKNOWN and the size is suppressed with it. The size rule must NEVER fire on an inferred side.",
+    "counterexample": {
+     "signature": "3VD4t3MTukAwM7vbioGja5BNiEonA5rKZ94tMSuCYLREmPEiFNbu1BLmPmeNBnXaFVYGovBD19rYWi5iHmZAAy6B",
+     "slot": 446088287,
+     "ta_3": "So11111111111111111111111111111111111111112",
+     "ta_4": "So11111111111111111111111111111111111111112",
+     "launchlab_occurrences": [
+      30,
+      45
+     ],
+     "true": {
+      "disc": "faea0d7bd59c13ec",
+      "name": "buy_exact_in",
+      "amount_in": 796571,
+      "pool": "GwJ4CZ1R4CiMfBvFRhrjjebi1ev7bus8k5kCc3LtTq3t",
+      "base": "14fTCYSkeg1sPXA7vkDw5i8V4X7H7aAoppsprk45JKFm",
+      "quote": "SiLVFMgD3eD2rgK628NbTBq9MnuJF5FW2CRaVyTB35L"
+     },
+     "old_rule_output": {
+      "side": "sell",
+      "size": 130964460,
+      "size_ratio": 164.4
+     }
+    },
+    "guard_cost": "window R: 95/95 route_v2 legs pass ta[3]!=ta[4]; 0 of 40 buys and 0 of 55 sells would have been inverted. Free."
+   }
+  },
+  "DF1ow4tspfHX9JwWJsAb9epbkA8hmpSEAtxXy1V27QBH": {
+   "name": "DFlow",
+   "share_pct": 7.99,
+   "n": 303,
+   "buys": 181,
+   "sells": 122,
+   "routes_to_launchlab": true,
+   "instructions": {
+    "f8c69e91e17587c8": {
+     "name": "swap",
+     "anchor_check": "sha256('global:swap')[..8]",
+     "n": 280
+    },
+    "414b3f4ceb5b5b88": {
+     "name": "swap2",
+     "anchor_check": "sha256('global:swap2')[..8]",
+     "n": 18
+    },
+    "a8ac184dc59c8765": {
+     "name": "not_established",
+     "n": 2
+    },
+    "5f7bd5f67a0156e7": {
+     "name": "not_established",
+     "n": 1
+    }
+   },
+   "account_block": {
+    "anchor": "LanMV9s appears exactly once in ta (303/303), at q",
+    "pool_state": "ta[q+5]",
+    "base_mint": "ta[q+10]",
+    "quote_mint": "ta[q+11]",
+    "event_authority": "ta[q+12]",
+    "platform_fee_vault": "ta[q+13]",
+    "creator_fee_vault": "ta[q+14]",
+    "user_ata_note": "buy: base at q+7, quote at q+6; sell: base at q+6, quote at q+7"
+   },
+   "side_rule": "not_established from bytes alone (the ATA swap at q+6/q+7 needs ATA identities)",
+   "size": "not_established at a fixed offset - the payload is a route plan with an embedded 32-byte blob; amount offset observed 90-136",
+   "evidence": {
+    "buy": "5PjdHkbBewgYJkthx9j9JtiHQanRJCPkcmoXW4ykEApc4idq8Lm2GGHzun8Y2qF9gbX7bTnXkaqHJ3UVFemKqzjY",
+    "sell": "3TDU52N7BSDXyMoNJNmwFV3kXfMvpCjxWXbe1APFCfteGomRxErKaJ3xDVN29YG8Ga7FhCYPz4kCA1carCkVm9Eu",
+    "sell_amount_offset_in_that_tx": 92
+   },
+   "discriminators_CORRECTED_2026_09_11": {
+    "was": [
+     "f8c69e91e17587c8 swap",
+     "414b3f4ceb5b5b88 swap2"
+    ],
+    "observed_window_R": {
+     "f8c69e91e17587c8": 53,
+     "414b3f4ceb5b5b88": 6,
+     "5f7bd5f67a0156e7": 5,
+     "a8ac184dc59c8765": 2,
+     "cd4d7f6cf120c4c3": 2
+    },
+    "impact": "a two-discriminator gate drops 15 of 68 = 22% of DFlow legs",
+    "rule": "key DFlow on the PROGRAM ID and the q-rule, not on the discriminator. The account offsets (q+5, q+10, q+11) held on 68/68 regardless of discriminator.",
+    "collision": "f8c69e91e17587c8 = sha256('global:swap')[..8] and is shared by DFlow, GMGN and G7MVcM9Y at DIFFERENT offsets (+5 vs +7). Routing must be by program id first."
+   }
+  },
+  "GMGNreQcJFufBiCTLDBgKhYEfEe9B454UjpDr5CaSLA1": {
+   "name": "GMGN",
+   "share_pct": 5.14,
+   "n": 195,
+   "buys": 103,
+   "sells": 92,
+   "routes_to_launchlab": true,
+   "instructions": {
+    "f8c69e91e17587c8": {
+     "name": "swap",
+     "anchor_check": "sha256('global:swap')[..8]",
+     "data_len": {
+      "72": 141,
+      "82": 9
+     }
+    }
+   },
+   "account_block": {
+    "anchor": "LanMV9s appears once, at q (195/195)",
+    "authority": "ta[q+4]",
+    "global_config": "ta[q+5]",
+    "platform_config": "ta[q+6]",
+    "pool_state": "ta[q+7]",
+    "base_vault": "ta[q+8]",
+    "quote_vault": "ta[q+9]",
+    "base_mint": "ta[q+10]",
+    "quote_mint": "ta[q+11]",
+    "event_authority": "ta[q+14]",
+    "user_base_ata": "ta[q+3]",
+    "user_quote_ata": "ta[q+2]"
+   },
+   "side_rule": "ta[3]==base_mint => buy (77/77); ta[1]==base_mint => sell (73/73)",
+   "size": {
+    "sell": "u64 @8 == inner amount_in on 92/92 (echoed at @36)",
+    "buy": "not available - @8 is the SOL leg (0/103)"
+   },
+   "evidence": {
+    "buy": "xxtZzDs4ht1BQvSdgoFJgBCkP7LTaLUMYrdTVtFXbiJEDoN2J9togSbfo3ZBAsmpNEVccPqUt3APxK8TdPEYNCf",
+    "sell": "4Zs7rb9J7GHRQ1j72esAvxuiyYStLmUZ7kjYpY3TSNNmJnLBDurDdAZfCNu57KdWW2ykFnWpGm1d3jM4Pjip3Lqc",
+    "sell_data": "f8c69e91e17587c89959e120f6020000d6f9fc0c00000000af7b170900000000010000009959e120f6020000...",
+    "sell_amount": 3256136849817
+   }
+  },
+  "term9YPb9mzAsABaqN71A4xdbxHmpBNZavpBiQKZzN3": {
+   "name": "Padre (terminal-proxy)",
+   "share_pct": 2.98,
+   "n": 113,
+   "buys": 113,
+   "sells": 0,
+   "routes_to_launchlab": true,
+   "instructions": {
+    "e517cb977ae3ad2a": {
+     "name": "route",
+     "anchor_check": "sha256('global:route')[..8]",
+     "data_len": 33,
+     "accounts": 20,
+     "layout": "bytes 0..19 constant e517cb977ae3ad2a 00000000 00 01000000 06 0e 00 ; u64 @20 = Padre-enforced min base out ; bytes 28..32 zero",
+     "note": "the inner minimum_amount_out is 0 on 113/113"
+    }
+   },
+   "account_block": {
+    "anchor": "LanMV9s at q = 6 (113/113)",
+    "pool_state": "ta[q+1] (abs 7)",
+    "global_config": "ta[q+2]",
+    "platform_config": "ta[q+3]",
+    "user_quote_ata": "ta[q+4]",
+    "user_base_ata": "ta[q+5]",
+    "base_vault": "ta[q+6]",
+    "quote_vault": "ta[q+7]",
+    "base_mint": "ta[q+8] (abs 14)",
+    "quote_mint": "ta[q+9] (abs 15)",
+    "authority": "ta[q+10]",
+    "event_authority": "ta[q+11]",
+    "platform_fee_vault": "ta[q+12]",
+    "creator_fee_vault": "ta[q+13]",
+    "payer": "ta[0]"
+   },
+   "size": "NOT in this instruction. The SOL->quote hop is a separate top-level ix RouteOpen 49f2ace29e1c9a3f which CPIs the venue; its output becomes buy_exact_in.amount_in",
+   "tx_template": [
+    "ComputeBudget x2",
+    "ValidateNonce de44ee3bb9b63f88",
+    "RouteOpen 49f2ace29e1c9a3f",
+    "route e517cb977ae3ad2a",
+    "RouteClose 3f09724204f52fa1",
+    "System transfer x2"
+   ],
+   "evidence": {
+    "sig": "3r3qzqvyEZSS9MaupV4wqCC3HTDJhg2TkaTutkWtkC9nEXhTzKp7PDCeVxBrPphcaGhWfpcgH528HUb6Wip1usb7",
+    "route_data": "e517cb977ae3ad2a000000000001000000060e003c68db09170300000000000000",
+    "routeopen_wrap_lamports": 350000000,
+    "inner_hop": "Meteora DLMM LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo 414b3f4ceb5b5b88 in=350000000 -> 126248938190 STONK",
+    "launchlab_amount_in": 126248938190
+   }
+  },
+  "proVF4pMXVaYqmy4NjniPh4pqKNfMmsihgd4wdkCX3u": {
+   "name": "not_established",
+   "share_pct": 2.66,
+   "n": 101,
+   "buys": 59,
+   "sells": 42,
+   "routes_to_launchlab": true,
+   "previously_undecoded": true,
+   "instructions": {
+    "aa2955b184501f35": {
+     "name": "not_established",
+     "n": 85
+    },
+    "bbc9d433109bec3c": {
+     "name": "not_established",
+     "n": 10
+    }
+   },
+   "account_block": {
+    "anchor": "LanMV9s once, at q (93/93)",
+    "user_quote_ata": "ta[q+2]",
+    "user_base_ata": "ta[q+3]",
+    "authority": "ta[q+4]",
+    "global_config": "ta[q+5]",
+    "platform_config": "ta[q+6]",
+    "pool_state": "ta[q+7]",
+    "base_vault": "ta[q+8]",
+    "quote_vault": "ta[q+9]",
+    "base_mint": "ta[q+10]",
+    "quote_mint": "ta[q+11]",
+    "base_token_program": "ta[q+12]",
+    "quote_token_program": "ta[q+13]",
+    "system": "ta[q+14]",
+    "platform_fee_vault": "ta[q+15]",
+    "creator_fee_vault": "ta[q+16]",
+    "event_authority": "ta[q+17]"
+   },
+   "side_rule": "ta[4]==base_mint => buy (51/51); ta[3]==base_mint => sell (37/37)",
+   "size": {
+    "sell": "u64 @16 == inner amount_in on 40/40",
+    "buy": "not available"
+   },
+   "could_not_extract": [
+    "instruction names",
+    "meaning of u64 @8 (deadline/slot-like)",
+    "a consistent min-out offset"
+   ],
+   "evidence": {
+    "buy": "34LUYunwF5XJ4rA97bHyyVFEHWsofE4f9TwMpA2tLWV4k4JaSWUZMz31A5CYKKNjo9HenNHE8Et8r2WAam3SBFF3",
+    "sell": "jynZ72iWH9GGLMqjN7B6499QH4YTZ2EmjevDodsgFQ4kQPTAuuxUtSrugJY9vNjn8UUxgBDYKcJYXYngBXnBoLc",
+    "sell_data": "aa2955b184501f3558beb73b000000006985a8dcbb19000081cabf0800000000...",
+    "sell_amount": 28294651610473
+   }
+  },
+  "GsaJ3CwKWKHFkN8cSzrzEQ48B4CumHNhjTgGnKVju3eU": {
+   "name": "target's router",
+   "share_pct": 0.18,
+   "n": 7,
+   "sells": 7,
+   "buys": 0,
+   "routes_to_launchlab": true,
+   "instructions": {
+    "0c": {
+     "data": "0c | u64 tokens_to_keep @1",
+     "data_len": 9,
+     "accounts": 18,
+     "cpi": "sell_exact_in 9527de9bd37c981a"
+    }
+   },
+   "account_block": {
+    "note": "the 18 LaunchLab accounts verbatim in IDL order, no ALT (7/7)",
+    "pool_state": "ta[4]",
+    "base_mint": "ta[9]",
+    "quote_mint": "ta[10]",
+    "launchlab_program": "ta[14]"
+   },
+   "size": "NOT in the instruction - the router reads the on-chain balance and sells balance - keep",
+   "evidence": {
+    "sig": "322UNCbszbsUQe8UtMrVJgSiHbtA82ZhtYivLopkjEUimkExpKaxpCa3hEyPVVqT2mHvATAgRHahScJSd4C9zGuQ",
+    "data": "0c0000000000000000",
+    "inner_amount_in": 20666460040364
+   }
+  },
+  "J7pourVwqP1VtRNBiFNqbdGxwkx7ta2LHAURURRRJqmd": {
+   "name": "not_established",
+   "share_pct": 0.4,
+   "n": 15,
+   "buys": 15,
+   "sells": 0,
+   "instructions": {
+    "3e71a40cd95b16e7": {
+     "name": "not_established",
+     "data_len": 28,
+     "accounts": 18
+    }
+   },
+   "account_block": {
+    "note": "the 18 LaunchLab accounts verbatim (16/16)",
+    "pool_state": "ta[4]",
+    "base_mint": "ta[9]",
+    "quote_mint": "ta[10]"
+   },
+   "size": "not available; u64 @8 is min_out",
+   "evidence": {
+    "sig": "4Y1K5KsRatucBkuRxXn775A6vvREpSczy2eGR5eazpJSyqHrho94hHsbfadhBSd5xRPaWoPyuNWuyFEEkUV8Gko1",
+    "data": "3e71a40cd95b16e70100000000000000000000000000000000000000"
+   }
+  },
+  "_embedded_cpi_routers": {
+   "programs": [
+    "DDDDUigGhUBq9LGJFEsbNckwuQiYJY6y5kFXF5tbpL9Z",
+    "DJtncJgdXjcbbYHgN2fXN6DzEFzrW7Zf5Qi7SDgv1wbW",
+    "b1oomGGqPKGD6errbyfbVMBuzSC8WtAAYo8MwNafWW1",
+    "3CSRQSomjeEdimgg2jZxWLaq53drtzVnu25PTBpL2rhi"
+   ],
+   "n": 33,
+   "share_pct": 0.87,
+   "description": "these carry the LaunchLab instruction bytes (discriminator + args) inside their own payload, preceded by an account-index map; a length-prefixed mini-VM whose full grammar was not established",
+   "consequence": "the only routers where a BUY size is readable pre-execution",
+   "evidence": {
+    "sig": "48tQa9bqb91UHkiAZDMuwxvXKhn5KwkxSfwiTrt9U1fijprNKNXLpCFbYcUwmLQfy3uuEbcu3VPzCorrWAkr2oSF",
+    "embedded": "... 20 00 9527de9bd37c981a 3234f8b5b0000000 ...",
+    "offset_of_amount": 32,
+    "amount": 758967186482
+   }
+  },
+  "G7MVcM9YzGxrmLtmobUgyt8A6WhQ2dgQX3aSJcPejdEp": {
+   "name": "not established - a GMGN clone",
+   "added": "2026-09-11",
+   "identity_rule": "(ta[q+7], ta[q+10], ta[q+11]) - identical to GMGN",
+   "verified": "4/4 window-R legs, 7/7 verifier legs",
+   "discriminator": "f8c69e91e17587c8 (the generic sha256('global:swap'))",
+   "side_rule": "not established",
+   "size_rule": "not established"
+  },
+  "BBRouter1cVunVXvkcqeKkZQcBK7ruan37PPm3xzWaXD": {
+   "name": "not established",
+   "added": "2026-09-11",
+   "identity_rule": "(ta[q+5], ta[q+10], ta[q+11])",
+   "verified": "3/3 window-R legs, 1/1 verifier leg",
+   "side_rule": "not established",
+   "size_rule": "not established"
+  },
+  "_embedded_cpi_routers_CORRECTED_2026_09_11": {
+   "routers": [
+    "DDDDUigGhUBq9LGJFEsbNckwuQiYJY6y5kFXF5tbpL9Z",
+    "DJtncJgd...",
+    "b1oomGGqPKGD6errbyfbVMBuzSC8WtAAYo8MwNafWW1",
+    "3CSRQSom..."
+   ],
+   "was": "size AVAILABLE - the inner amount_in is literally in the payload (evidenced on a SELL, 9527de9bd37c981a amount 758967186482, and generalised to buys with no buy example)",
+   "now": "the payload carries the LaunchLab data block but amount_in MAY BE A 0 SENTINEL patched at runtime. A decoded size of 0 on ANY route is 'unavailable', never zero.",
+   "buy_counterexample": {
+    "signature": "47iykd9i1DH8naomTgZuL72XoBF6tzTQAMHexJ5mmZtUzxitpijjkpdWohFcE9XiWfpWPNsEUN7TQ3Z6dPGdUQeL",
+    "slot": 446088475,
+    "payload_len": 300,
+    "embedded_offset": 252,
+    "embedded_bytes": "faea0d7bd59c13ec 0000000000000000 0100000000000000 0000000000000000",
+    "embedded_amount_in": 0,
+    "true_inner_amount_in": 90248,
+    "exhaustive_scan": "u64 and u32 scan of all 300 payload bytes finds 90248 at NO offset"
+   },
+   "status": "no router in this class has a verified buy-size rule"
+  },
+  "_universal_fallback_2026_09_11": {
+   "anchor": "WLHv2UAZm6z4KyaaELi5pjdbJh6RESMva1Rnn8pJVVh - the LaunchLab vault authority, account index 1, PDA(['vault_auth_seed']) bump 250 re-derived locally",
+   "present_in_top_level_account_array": "902/902 window-R legs across 20 distinct top-level programs",
+   "rule": [
+    "a = lowest index of the vault authority",
+    "pool = ta[a+3]  (879/902 = 97.45%; fails Padre term9 (pool at a-9), Maestro, T1TAN)",
+    "if ta[a+8] and ta[a+9] are BOTH token programs: base,quote = ta[a+6],ta[a+7]",
+    "elif ta[a+10] and ta[a+11] are BOTH token programs: base,quote = ta[a+8],ta[a+9]",
+    "else REFUSE"
+   ],
+   "measured_alone": {
+    "correct": 792,
+    "pct": 87.8,
+    "silently_wrong": 1,
+    "refused": 109
+   },
+   "measured_as_fallback_behind_the_route_table": {
+    "correct": 875,
+    "pct": 97.01,
+    "silently_wrong": 1,
+    "refused": 26
+   },
+   "REFUTED_alternative": {
+    "rule": "contiguous 18-key block with index+1 == vault authority AND index+13 == event authority 2DPAtwB8...",
+    "claimed": "866/866 across all 18 routers",
+    "measured_window_R": "700/902 = 77.6%",
+    "why": "GMGN, DFlow, proVF4p and Padre dedupe keys and do not pass a verbatim block. Event authority relative to the vault authority: a+12 Axiom/Jupiter, a+10 DFlow/GMGN, a+13 proVF4p, a+1 Padre."
+   }
+  }
+ },
+ "preconfirmation_contract": {
+  "question": "given only raw transaction bytes before execution, can we determine pool, base mint, quote mint, side, size",
+  "field_sources": {
+   "top_level_program_ids": "message.instructions[i].programIdIndex -> static account key (free)",
+   "account_indices": "message.instructions[i].accounts (free)",
+   "account_keys": "static keys, or an address-lookup-table entry -> ALT RESOLUTION REQUIRED",
+   "instruction_data": "message.instructions[i].data (free)",
+   "pool reserves / decimals / fees": "account read of PoolState (429 B, disc f7ede3f5d7c3de46 = sha256('account:PoolState')[..8]), GlobalConfig and PlatformConfig - MUST BE CACHED"
+  },
+  "alt_dependency": {
+   "txs_using_at_least_one_alt": 3341,
+   "of": 3792,
+   "pct": 88.1,
+   "launchlab_program_id_is_alt_loaded": {
+    "Axiom": "1782/1782",
+    "DFlow": "303/303",
+    "GMGN": "195/195",
+    "Padre": "113/113",
+    "proVF4p": "99/99",
+    "Jupiter": "473/579",
+    "GsaJ3": "0/7"
+   },
+   "consequence": "the q rule that locates the account block is 'find the slot whose key is LanMV9s', so without a resolved ALT cache a v0 message yields only the router's data bytes"
+  },
+  "identity_provenance": {
+   "FLASHX8DrLbgeR8FcfNV1F5krxYcYMUdBkrP1EPBtxB9": {
+    "n": 1782,
+    "pool": "static 1782",
+    "base_mint": "static 1782",
+    "quote_mint": "ALT 1782"
+   },
+   "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4": {
+    "n": 579,
+    "pool": "static 578 / ALT 1",
+    "base_mint": "static 578 / ALT 1",
+    "quote_mint": "ALT 505 / static 74"
+   },
+   "TOPLEVEL": {
+    "n": 420,
+    "pool": "static 420",
+    "base_mint": "static 420",
+    "quote_mint": "ALT 171 / static 249"
+   },
+   "DF1ow4tspfHX9JwWJsAb9epbkA8hmpSEAtxXy1V27QBH": {
+    "n": 303,
+    "pool": "static 303",
+    "base_mint": "static 303",
+    "quote_mint": "ALT 299 / static 4"
+   },
+   "GMGNreQcJFufBiCTLDBgKhYEfEe9B454UjpDr5CaSLA1": {
+    "n": 195,
+    "pool": "static 195",
+    "base_mint": "static 195",
+    "quote_mint": "ALT 146 / static 49"
+   },
+   "term9YPb9mzAsABaqN71A4xdbxHmpBNZavpBiQKZzN3": {
+    "n": 113,
+    "pool": "static 113",
+    "base_mint": "static 113",
+    "quote_mint": "ALT 112 / static 1"
+   },
+   "proVF4pMXVaYqmy4NjniPh4pqKNfMmsihgd4wdkCX3u": {
+    "n": 99,
+    "pool": "ALT 96 / static 3",
+    "base_mint": "ALT 96 / static 3",
+    "quote_mint": "ALT 98 / static 1"
+   },
+   "GsaJ3CwKWKHFkN8cSzrzEQ48B4CumHNhjTgGnKVju3eU": {
+    "n": 7,
+    "pool": "static 7",
+    "base_mint": "static 7",
+    "quote_mint": "static 7"
+   },
+   "summary": "pool and base mint are static keys almost everywhere; the quote mint is usually ALT-loaded; the anchoring program id is essentially always ALT-loaded"
+  },
+  "per_route": [
+   {
+    "route": "top-level LaunchLab",
+    "n": 590,
+    "pool": "accounts[4]",
+    "base_mint": "accounts[9]",
+    "quote_mint": "accounts[10]",
+    "side": "data[0..8] discriminator",
+    "size": "u64 @8 (exact for *_exact_in; BASE tokens for buy_exact_out)",
+    "size_available": true
+   },
+   {
+    "route": "Axiom 0x00",
+    "n": 1782,
+    "pool": "ta[q+5]",
+    "base_mint": "ta[q+10]",
+    "quote_mint": "ta[q+11]",
+    "side": "data[17] (1=sell), 1782/1782",
+    "size_sell": "u64 @1 (839/851 exact, rest clamped down)",
+    "size_buy": "NOT AVAILABLE - @1 is the SOL budget"
+   },
+   {
+    "route": "Jupiter route_v2 bb64facc31c4af14",
+    "n": 490,
+    "pool": "ta[q+5]",
+    "base_mint": "ta[q+10]",
+    "quote_mint": "ta[q+11]",
+    "side": "ta[4]==base_mint => buy (490/490)",
+    "size_sell": "u64 @8 (201/202)",
+    "size_buy": "NOT AVAILABLE"
+   },
+   {
+    "route": "Jupiter route e517cb977ae3ad2a",
+    "n": 89,
+    "pool": "ta[q+5]",
+    "base_mint": "ta[q+10]",
+    "quote_mint": "ta[q+11]",
+    "side": "not_established",
+    "size_sell": "in_amount after Vec<RoutePlanStep>; parse required (obs 24/28/30/33)",
+    "size_buy": "NOT AVAILABLE"
+   },
+   {
+    "route": "DFlow swap / swap2",
+    "n": 303,
+    "pool": "ta[q+5]",
+    "base_mint": "ta[q+10]",
+    "quote_mint": "ta[q+11]",
+    "side": "not_established (ATA slot swap at q+6/q+7 needs ATA identities)",
+    "size": "NOT AVAILABLE at a fixed offset"
+   },
+   {
+    "route": "GMGN swap",
+    "n": 195,
+    "pool": "ta[q+7]",
+    "base_mint": "ta[q+10]",
+    "quote_mint": "ta[q+11]",
+    "side": "ta[3]==base => buy; ta[1]==base => sell (150/150)",
+    "size_sell": "u64 @8 (92/92)",
+    "size_buy": "NOT AVAILABLE"
+   },
+   {
+    "route": "Padre route",
+    "n": 113,
+    "pool": "ta[q+1] (abs 7)",
+    "base_mint": "ta[q+8] (abs 14)",
+    "quote_mint": "ta[q+9] (abs 15)",
+    "side": "buys only observed; bytes 17..19 = 06 0e 00 constant",
+    "size": "NOT in this ix; SOL budget is in the sibling RouteOpen 49f2ace29e1c9a3f; u64 @20 is a base-out floor"
+   },
+   {
+    "route": "proVF4p",
+    "n": 99,
+    "pool": "ta[q+7]",
+    "base_mint": "ta[q+10]",
+    "quote_mint": "ta[q+11]",
+    "side": "ta[4]==base => buy; ta[3]==base => sell (88/88)",
+    "size_sell": "u64 @16 (40/40)",
+    "size_buy": "NOT AVAILABLE"
+   },
+   {
+    "route": "GsaJ3 0x0c",
+    "n": 7,
+    "pool": "ta[4]",
+    "base_mint": "ta[9]",
+    "quote_mint": "ta[10]",
+    "side": "always sell",
+    "size": "NOT AVAILABLE - u64 @1 is tokens_to_keep; the size is cached_balance - keep"
+   },
+   {
+    "route": "J7pour 3e71a40cd95b16e7",
+    "n": 15,
+    "pool": "ta[4]",
+    "base_mint": "ta[9]",
+    "quote_mint": "ta[10]",
+    "side": "buys only observed",
+    "size": "NOT AVAILABLE; u64 @8 is min_out"
+   },
+   {
+    "route": "embedded-CPI routers",
+    "n": 33,
+    "pool": "from the embedded account map",
+    "base_mint": "idem",
+    "quote_mint": "idem",
+    "side": "discriminator inside the payload",
+    "size": "AVAILABLE - the inner amount_in is literally in the payload"
+   }
+  ],
+  "aggregate": {
+   "pool_base_quote_recoverable": {
+    "n": 3685,
+    "of": 3792,
+    "pct": 97.2
+   },
+   "side_recoverable": {
+    "n": 3400,
+    "of": 3792,
+    "pct": 89.7,
+    "missing": "DFlow 303 + Jupiter route 89"
+   },
+   "sell_size_at_a_fixed_offset": {
+    "n": 1497,
+    "of": 1747,
+    "pct": 85.7
+   },
+   "buy_quote_size_recoverable": {
+    "n": 307,
+    "of": 2045,
+    "pct": 15.0,
+    "reason": "on every multi-hop router the LaunchLab quote-in is the OUTPUT of the preceding SOL->quote hop; only a SOL budget plus a min_tokens_out floor are in the bytes"
+   },
+   "structural_law": "on a SELL the LaunchLab hop is always FIRST; on a BUY it is always LAST"
+  },
+  "quote_asset_surface": {
+   "distinct_pools": 303,
+   "distinct_base_mints": 303,
+   "distinct_quote_mints": "40+",
+   "platform_config": {
+    "6BwHHDg3u1854jC8PDLXvR4spTcLNaoBxLJNGC4nTESt": 3338,
+    "4E876qZTE9FJMrBzgVtBrSrzz2TLivB5Y5QXPjB4gZL7": 287,
+    "others": 6
+   },
+   "top_quotes": [
+    {
+     "mint": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+     "symbol": "STONK",
+     "decimals": 9,
+     "token_program": "Tokenkeg",
+     "legs": 1106
+    },
+    {
+     "mint": "XspzcW1PRtgf6Wj92HCiZdjzKCyFekVD8P5Ueh3dRMX",
+     "symbol": "MSFTx",
+     "decimals": 8,
+     "token_program": "Token-2022",
+     "legs": 610
+    },
+    {
+     "mint": "Ce2gx9KGXJ6C9Mp5b5x1sn9Mg87JwEbrQby4Zqo3pump",
+     "symbol": "neet",
+     "decimals": 6,
+     "token_program": "Tokenkeg",
+     "legs": 349
+    },
+    {
+     "mint": "3ZLekZYq2qkZiSpnSvabjit34tUkjSwD1JFuW9as9wBG",
+     "symbol": "NEAR",
+     "decimals": 9,
+     "token_program": "Tokenkeg",
+     "legs": 275
+    },
+    {
+     "mint": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
+     "symbol": "WBTC",
+     "decimals": 8,
+     "token_program": "Tokenkeg",
+     "legs": 188
+    },
+    {
+     "mint": "Xsv9hRk1z5ystj9MhnA7Lq4vjSsLwzL2nxrwmwtD3re",
+     "symbol": "GLDx",
+     "decimals": 8,
+     "token_program": "Token-2022",
+     "legs": 101
+    },
+    {
+     "mint": "8RVBk8vxLiUHueLUW1f4izFVqN3nWippLhkohKg6EGkS",
+     "symbol": "KNOTS",
+     "decimals": 6,
+     "token_program": "Token-2022",
+     "legs": 76
+    },
+    {
+     "mint": "XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN",
+     "symbol": "GOOGLx",
+     "decimals": 8,
+     "token_program": "Token-2022",
+     "legs": 57
+    },
+    {
+     "mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+     "symbol": "SPYx",
+     "decimals": 8,
+     "token_program": "Token-2022",
+     "legs": 34
+    },
+    {
+     "mint": "DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R",
+     "symbol": "DOGE",
+     "decimals": 8,
+     "token_program": "Tokenkeg",
+     "legs": 31
+    },
+    {
+     "mint": "So11111111111111111111111111111111111111112",
+     "symbol": "wSOL",
+     "decimals": 9,
+     "token_program": "Tokenkeg",
+     "legs": 27
+    },
+    {
+     "mint": "Pren1FvFX6J3E4kXhJuCiAD5aDmGEb7qJRncwA8Lkhw",
+     "symbol": "ANTHROPIC",
+     "decimals": 9,
+     "token_program": "Token-2022",
+     "legs": 26
+    },
+    {
+     "mint": "taoC6xyv2v8tDLcev4uaGUgV4vdQsWJrGft2kcBRrBY",
+     "symbol": "TAO",
+     "decimals": 9,
+     "token_program": "Tokenkeg",
+     "legs": 20
+    },
+    {
+     "mint": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+     "symbol": "PUMP",
+     "decimals": 6,
+     "token_program": "Token-2022",
+     "legs": 23
+    },
+    {
+     "mint": "63LfDmNb3MQ8mw9MtZ2To9bEA2M71kZUUGq5tiJxcqj9",
+     "symbol": "GIGA",
+     "decimals": 5,
+     "token_program": "Tokenkeg",
+     "legs": 33
+    }
+   ],
+   "wsol_share_of_quote_legs_pct": 0.7,
+   "poolstate_offsets": {
+    "discriminator": 0,
+    "epoch": 8,
+    "auth_bump": 16,
+    "status": 17,
+    "base_decimals": 18,
+    "quote_decimals": 19,
+    "migrate_type": 20,
+    "supply": 21,
+    "total_base_sell": 29,
+    "virtual_base": 37,
+    "virtual_quote": 45,
+    "real_base": 53,
+    "real_quote": 61,
+    "global_config": 141,
+    "platform_config": 173,
+    "base_mint": 205,
+    "quote_mint": 237,
+    "base_vault": 269,
+    "quote_vault": 301,
+    "creator": 333,
+    "len": 429
+   }
+  },
+  "revision_2_2026_09_11": {
+   "three_buckets_not_two": "every field is scored correct / unavailable / SILENTLY WRONG. Only the third bucket can lose money.",
+   "window_R_bytes_only_measurement": {
+    "legs": 902,
+    "identity": {
+     "correct": 875,
+     "pct": 97.01,
+     "unavailable": 26,
+     "silently_wrong": 1
+    },
+    "side": {
+     "correct": 753,
+     "pct": 83.5,
+     "unavailable": 149,
+     "silently_wrong": 0,
+     "note": "0 in this window, but the inversion class is proven on 3VD4t3MT... and is 0 once the ta[3]!=ta[4] guard is in"
+    },
+    "size": {
+     "exact": 463,
+     "pct": 51.3,
+     "unavailable": 436,
+     "silently_wrong": 3,
+     "note": "all 3 are Axiom sell clamps, all fixed by min(declared, cached balance)"
+    }
+   },
+   "buy_size_recoverability_WITHDRAWN": "the previously published '307 of 2045 = 15.0%' is withdrawn: it added 20 unproven embedded-CPI buys to 287 top-level buys and used a pooled top-level rate from a target-selected burst window. The true figure is the top-level share of the buy tape and nothing else - 5% to 37% depending on the window, 37.4% in window R.",
+   "sell_addressability_RESTATED": "98-100%, limited by tail-router coverage rather than by the venue. The previous '1747 of 1747 = 100%' was a property of the census sample.",
+   "required_counters": [
+    "alt_unknown_table",
+    "alt_stale",
+    "alt_index_out_of_range",
+    "not_launchlab",
+    "decode_refused{reason,route}",
+    "size_bracketed vs size_exact",
+    "side_unknown"
+   ],
+   "alt_dependency_remeasured": {
+    "window_R_trade_txs": 897,
+    "with_alt": 823,
+    "pct": 91.8,
+    "distinct_tables": 336,
+    "references": 1827,
+    "program_id_alt_only": {
+     "random_250_census": "192/250 = 76.8%",
+     "live_frames": "207/244 = 84.8%"
+    }
+   },
+   "live_accountInclude_proof": {
+    "frames": 244,
+    "duration_s": 45,
+    "alt_only": 207,
+    "pct": 84.8,
+    "carrying_a_trade_instruction": "244/244",
+    "bytes": 4253007,
+    "mb_per_hour": 340,
+    "notifications_per_s": 5.4,
+    "conclusion": "Helius matches ALT-resolved keys - accountInclude=[LanMV9s] is sufficient to see the routed flow"
+   }
+  }
+ },
+ "pump_custom_pairs": {
+  "question": "with a non-SOL quote, what in the buy and sell instructions tells us the quote mint and the size before execution, and what our current decoder gets wrong",
+  "instructions": {
+   "buy_exact_quote_in_v2": {
+    "discriminator": "c2ab1c46684d5b2f",
+    "data_len": 24,
+    "accounts": 27,
+    "args": [
+     {
+      "name": "spendable_quote_in",
+      "offset": 8,
+      "type": "u64_le",
+      "units": "quote"
+     },
+     {
+      "name": "min_tokens_out",
+      "offset": 16,
+      "type": "u64_le",
+      "units": "base"
+     }
+    ],
+    "account_indices": {
+     "global": 0,
+     "base_mint": 1,
+     "quote_mint": 2,
+     "base_token_program": 3,
+     "quote_token_program": 4,
+     "bonding_curve": 10,
+     "user": 13,
+     "associated_base_user": 14,
+     "associated_quote_user": 15
+    },
+    "evidence_sig": "4EjbtBQA6vYCubP3h2uB5mSUuajYpGsg2TFJ15RtRfBeRcYZFP8BaDC7G6nR1JdjEGidvHnSe6ujjUyJzM8n3Dnd",
+    "evidence_data": "c2ab1c46684d5b2f8d70500300000000fdebad5f4b370000",
+    "evidence": {
+     "slot": 445778235,
+     "route": "TOP LEVEL",
+     "base_mint": "CWMy6qBC8P5kAKES7wMD8ttMuvHJxVJgnRasBpvxpump (static)",
+     "quote_mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W SPYx (static)",
+     "bonding_curve": "9cmdPgHeFk9gDnnqrYvKhUVyfPFzB8pgzFLuKmxiMPkV",
+     "spendable_quote_in": 55603341,
+     "min_tokens_out": 60796867308541
+    }
+   },
+   "buy_v2": {
+    "discriminator": "b817ee6167c5d33d",
+    "data_len": 24,
+    "accounts": 27,
+    "args": [
+     {
+      "name": "amount",
+      "offset": 8,
+      "type": "u64_le",
+      "units": "BASE tokens out - this is an EXACT-OUT call"
+     },
+     {
+      "name": "max_sol_cost",
+      "offset": 16,
+      "type": "u64_le",
+      "units": "QUOTE units, a cap (~2% above the delivered amount)"
+     }
+    ],
+    "account_indices": {
+     "global": 0,
+     "base_mint": 1,
+     "quote_mint": 2,
+     "bonding_curve": 10,
+     "user": 13
+    },
+    "evidence_sig": "Rmnygv7AU5zWH62rybhNNJAUt6rv8cdxB2doaWLDhPmqzL5UU8H9PghvNmsDr4jUWbTBgLBh4gVizSeNqYPhSmC",
+    "evidence": {
+     "slot": 445909920,
+     "route": "router 3hGfV opcode 0x1e",
+     "router_data": "1ea00b941a00000000e10068010000000059178255be190000",
+     "router_layout": "1e | u64 deadline_slot @1 | u64 quote_in @9 | u64 min_tokens_out @17 (25 B, 28 accounts)",
+     "router_quote_in": 23593185,
+     "cpi_data": "b817ee6167c5d33d7841ddce291d000018346f0100000000",
+     "cpi_amount_base_out": 32065401471352,
+     "cpi_max_sol_cost_quote": 24065048,
+     "note": "the router converts a quote-in figure into an exact-out buy_v2 on chain"
+    }
+   },
+   "sell_v2": {
+    "discriminator": "5df6823ce7e940b2",
+    "data_len": 24,
+    "accounts": 26,
+    "args": [
+     {
+      "name": "amount",
+      "offset": 8,
+      "type": "u64_le",
+      "units": "base tokens in"
+     },
+     {
+      "name": "min_sol_output",
+      "offset": 16,
+      "type": "u64_le",
+      "units": "QUOTE units despite the name"
+     }
+    ],
+    "account_indices": {
+     "global": 0,
+     "base_mint": 1,
+     "quote_mint": 2,
+     "bonding_curve": 10,
+     "user": 13
+    },
+    "evidence_sig": "5rzrre42XAYAbEtPHwJ9nAtG61nixCzNR4BSCyoatvaSSzzrki5KMtL6nS6uMqnhQsnBA8CSXfM9i4FXSNNiTGiY",
+    "evidence": {
+     "slot": 446063596,
+     "route": "Jupiter route_v2",
+     "jupiter_data_prefix": "bb64facc31c4af14066378e9ac00000005d3bb0100000000",
+     "jupiter_in_amount_offset": 8,
+     "jupiter_in_amount": 742651355910,
+     "cpi_data": "5df6823ce7e940b2066378e9ac0000000000000000000000",
+     "cpi_amount": 742651355910,
+     "identical": true,
+     "base_mint": "8t856g1Do7TNehssfDaFfp4K8Tpooed474T1Hzatpump (static)",
+     "quote_mint": "XsoCS1Tf... SPYx (ALT-LOADED)",
+     "bonding_curve": "QzRzByG7SKoCjZUrz2wNR8hJM3mmMc98W25GcFncV85"
+    }
+   }
+  },
+  "preconfirmation_answer": "Unlike LaunchLab, the quote mint is a first-class account at a FIXED index ([2]) of the venue instruction, and the size is a fixed u64 @8/@16. Everything needed is in the bytes, provided the ALT is resolved: over a 678-instruction census the v2 quote mint was ALT-loaded 233 times and static 62 times.",
+  "census_of_pump_curve_trades": {
+   "method": "703 transactions touching the pump Global PDA 4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf, 2026-09-11",
+   "instructions": {
+    "sell": 186,
+    "buy": 145,
+    "sell_v2": 113,
+    "buy_exact_quote_in_v2": 104,
+    "buy_v2": 78,
+    "buy_exact_sol_in": 52
+   },
+   "total": 678,
+   "v2_family_share_pct": 43.51,
+   "v2_quote_mints": {
+    "So11111111111111111111111111111111111111112": 176,
+    "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn (PUMP, 6 dec)": 110,
+    "DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R": 3,
+    "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g": 3,
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v (USDC)": 2,
+    "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh": 1
+   },
+   "non_sol_quoted_share_of_all_curve_trades": {
+    "n": 119,
+    "of": 678,
+    "pct": 17.6
+   },
+   "routers_on_v2": {
+    "FLASHX8D (Axiom)": 80,
+    "6Vo3245eszAb5wuqEMw8mGdbfRUdKbHhDHP5LcaGuTAB (pump mobile)": 74,
+    "TOPLEVEL": 68,
+    "JUP6Lkb (Jupiter)": 28,
+    "term9Y (Padre)": 23,
+    "GMGN": 13,
+    "DF1ow (DFlow)": 3,
+    "proVF4p": 3,
+    "BBRouter1c": 2
+   },
+   "routers_on_v1": {
+    "MAyhSmzXzV1pTf7LsNkrNwkWKTo4ougAJ1PPg47MD4e (Mayhem)": 115,
+    "FLASHX8D (Axiom)": 115,
+    "TOPLEVEL": 107,
+    "DF1ow": 18,
+    "GMgnVFR8Jb39LoXsEVzb3DvBy3ywCmdmJquHUy1Lrkqb": 9,
+    "H9JwZmZq (BullX)": 6,
+    "4DvQwk6W2knHEhTJhUUdLG2M4ckKL1jy65mtY2mP8Z6a": 5,
+    "AKbotMAG (Trojan)": 3
+   }
+  },
+  "what_our_decoder_gets_wrong": [
+   {
+    "id": 1,
+    "severity": "blocking",
+    "claim": "pump_scorer is not a pre-confirmation decoder at all",
+    "detail": "decode.rs parses the Anchor self-CPI e445a52e51cb9a1d TradeEvent/CreateEvent/CompleteEvent, which only exists AFTER execution; ws.rs subscribes transactionSubscribe accountInclude=[PUMP_PROGRAM] failed:false commitment:processed encoding:base64. Decoding raw instruction bytes is a code path that does not exist."
+   },
+   {
+    "id": 2,
+    "severity": "blocking",
+    "claim": "it drops every non-SOL quote",
+    "detail": "engine.rs:824 increments skipped_quote when decode.rs:170-177 is_sol_quote() is false (true only for absent / zero key / wSOL). That is 17.6% of pump curve trades and 99.3% of LaunchLab legs."
+   },
+   {
+    "id": 3,
+    "severity": "high",
+    "claim": "buy_v2 is an exact-OUT instruction",
+    "detail": "a raw decoder copying the v1 convention reads u64 @8 (a BASE token count) as a quote spend and ignores max_sol_cost @16, the only quote-side figure, which is a cap ~2% above the delivered amount (Rmnygv7...: cap 24,065,048 vs 23,593,185 delivered)."
+   },
+   {
+    "id": 4,
+    "severity": "high",
+    "claim": "max_sol_cost / min_sol_output are not lamports on a custom pair",
+    "detail": "they are in the quote mint's units and decimals: SPYx/MSFTx 8, PUMP/neet 6, GIGA 5. Dividing by 1e9 is wrong by 10x-10,000x before any price conversion."
+   },
+   {
+    "id": 5,
+    "severity": "high",
+    "claim": "quote_mint must come from accounts[2], not the event tail",
+    "detail": "for a pre-execution decode accounts[2] of buy_v2 / sell_v2 / buy_exact_quote_in_v2 is the quote mint, and it is ALT-loaded most of the time, so the same ALT cache as LaunchLab is required."
+   },
+   {
+    "id": 6,
+    "severity": "medium",
+    "claim": "SOL-quoted v2 trades must not be skipped",
+    "detail": "176 of 295 v2 instructions carry quote_mint == wSOL; is_sol_quote() handles those correctly today, but a naive 'v2 implies non-SOL' shortcut in a new decoder would drop 26% of all curve trades."
+   },
+   {
+    "id": 7,
+    "severity": "high",
+    "claim": "a non-SOL quote amount is not a size",
+    "detail": "spendable_quote_in = 55,603,341 SPYx units is only a size once multiplied by a SPYx/SOL price that appears nowhere in the transaction; the scorer's sol_amount axis needs an external per-quote-asset price feed before these rows are comparable to SOL rows."
+   }
+  ]
+ },
+ "landing": {
+  "population_window_A": {
+   "note": "median over successful LaunchLab trades; tip = a top-level System::transfer whose destination is not a route token account",
+   "rows": [
+    {
+     "router": "FLASHX8D (Axiom)",
+     "n": 1209,
+     "fee_med": 56173,
+     "cu_price_med": 87212,
+     "cu_limit_med": 700000,
+     "cu_used_med": 193376,
+     "alt_keys_med": 46
+    },
+    {
+     "router": "JUP6Lkb (Jupiter)",
+     "n": 472,
+     "fee_med": 11874,
+     "cu_price_med": 6343,
+     "cu_limit_med": 254872,
+     "cu_used_med": 144075,
+     "alt_keys_med": 16
+    },
+    {
+     "router": "DF1ow (DFlow)",
+     "n": 270,
+     "fee_med": 410000,
+     "cu_price_med": 1000000,
+     "cu_limit_med": 330674,
+     "cu_used_med": 241116,
+     "alt_keys_med": 24
+    },
+    {
+     "router": "GMGN",
+     "n": 150,
+     "fee_med": 197500,
+     "cu_price_med": 428455,
+     "cu_limit_med": 500047,
+     "cu_used_med": 189682,
+     "alt_keys_med": 22
+    },
+    {
+     "router": "term9Y (Padre)",
+     "n": 68,
+     "fee_med": 2005000,
+     "cu_price_med": 4166666,
+     "cu_limit_med": 480000,
+     "cu_used_med": 194869,
+     "alt_keys_med": 25
+    },
+    {
+     "router": "proVF4p",
+     "n": 95,
+     "fee_med": 90614,
+     "cu_price_med": 141354,
+     "cu_limit_med": 455665,
+     "cu_used_med": 339514,
+     "alt_keys_med": 43
+    },
+    {
+     "router": "TOPLEVEL",
+     "n": 238,
+     "fee_med": 1005000,
+     "cu_price_med": 2083333,
+     "cu_limit_med": 250000,
+     "cu_used_med": 73966,
+     "alt_keys_med": 5
+    },
+    {
+     "router": "GsaJ3 (target)",
+     "n": 7,
+     "fee_med": 5000,
+     "cu_price_med": null,
+     "cu_limit_med": 150000,
+     "cu_used_med": 55086,
+     "alt_keys_med": 0
+    }
+   ],
+   "durable_nonce_use": {
+    "TOPLEVEL": 35,
+    "Maestro": 13,
+    "DDDDUig": 10,
+    "Axiom": 7,
+    "G7MVcM9": 4,
+    "Jupiter": 1
+   }
+  },
+  "target": {
+   "wallet": "2CQgjcdNEo7WtbQLpJTAVcC3Ga61pNvRDTgP5grzctFG",
+   "window": {
+    "slots": [
+     446056428,
+     446063639
+    ],
+    "utc": "2026-09-11 ~03:40-04:10Z"
+   },
+   "launchlab_txs": 100,
+   "landed": 27,
+   "failed": 73,
+   "shape": {
+    "GsaJ3 0x0c sells": 90,
+    "top-level buy_exact_in": 9,
+    "top-level sell_exact_in": 1
+   },
+   "quote_mints": {
+    "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh (WBTC)": 89,
+    "DoGEV7LAS... (DOGE)": 7,
+    "Pren1FvFX... (ANTHROPIC)": 3,
+    "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ": 1
+   },
+   "buy_template": {
+    "sig": "5hVNb5j3G9jibusVd2oDQx9qNmSp1hpduPrtDBY55PzzGgqRX7YfQNvivyJizUAJ51VyQXArWgdUjbLdHjeg5R5P",
+    "ixs": [
+     "System AdvanceNonceAccount (04000000), nonce 59YRdATerESghxAzt1sj13mwkknrkC9X6UQUfWCZqyoC",
+     "ComputeBudget SetComputeUnitPrice 11,235,955 uLam (037372ab0000000000)",
+     "ComputeBudget SetComputeUnitLimit 89,000 + 5 tail bytes (02a85b01002923000001)",
+     "System CreateAccountWithSeed (6-hex seed, Token-2022 rent)",
+     "Token-2022 InitializeAccount3",
+     "LanMV9s buy_exact_in, 18 accounts",
+     "System transfer 1,100,000 lamports -> relay"
+    ]
+   },
+   "sell_template": {
+    "sig": "322UNCbszbsUQe8UtMrVJgSiHbtA82ZhtYivLopkjEUimkExpKaxpCa3hEyPVVqT2mHvATAgRHahScJSd4C9zGuQ",
+    "ixs": [
+     "ComputeBudget SetComputeUnitLimit 150,000 + tail (02f0490200f32a000002)",
+     "GsaJ3 0x0c (0c | u64 tokens_to_keep), 18 accounts, no ALT",
+     "Token-2022 CloseAccount (optional)",
+     "System transfer 1,000,000 lamports -> relay"
+    ],
+    "note": "NO SetComputeUnitPrice on sells - base fee 5,000 lamports, zero priority fee; the whole landing bid is the flat 0.001 SOL tip"
+   },
+   "priority_fee_on_buys": "11.2M-17.2M uLam x 58k-89k CU = ~0.00065-0.001 SOL, on top of a 0.0011 SOL tip",
+   "relays": [
+    {
+     "address": "node1CVxtFas2Pw5Vcf86Pq89Hqx4jveo1ntY7ARFMK",
+     "tip": [
+      1000000,
+      1100000
+     ],
+     "label": "node1"
+    },
+    {
+     "address": "node1VwH169UqyJHr5MYCH3EBuwrdvn5KHXAkhEEfav",
+     "tip": [
+      1000000
+     ],
+     "label": "node1"
+    },
+    {
+     "address": "node1L7Xat2tSkRNNi6TSuUScMYfj64ovhr2aceJm9g",
+     "tip": [
+      1000000
+     ],
+     "label": "node1"
+    },
+    {
+     "address": "node1EoLojAvoUmyDytcvgdXs6GPtY3zpQXPCRVncEA",
+     "tip": [
+      1000000
+     ],
+     "label": "node1"
+    },
+    {
+     "address": "noz3jAjPiHuBPqiSPkkugaJDkJscPuRhYnSpbi8UvC4",
+     "tip": [
+      1100000
+     ],
+     "label": "Temporal"
+    },
+    {
+     "address": "3AVi9Tg9Uo68tJfuvoKvqKNWKkC5wPdSSdeBnizKZ6jT",
+     "tip": [
+      100000
+     ],
+     "label": "a Jito tip account"
+    },
+    {
+     "address": "DiTmWENJsHQdawVUUKnUXkconcpW4Jv52TnMWhkncF6t",
+     "tip": [
+      1100000
+     ],
+     "label": "not_established"
+    }
+   ],
+   "relay_policy": "sells pinned to node1; buys rotate across node1 endpoints, Temporal, and occasionally a Jito tip account at a tenth of the size",
+   "failure_mode": "InstructionError[5, Custom(6004)] - LaunchLab rejecting the client-side minimum_amount_out on the buy; 73 of 100 attempts"
+  },
+  "block_position_vs_trigger": [
+   {
+    "slot": 446061284,
+    "block_txs": 1496,
+    "pool": "C4FexcGpPCrWdrEYUfSyZbdTTwuVv8qPuSWNkyiuzar6",
+    "rows": [
+     {
+      "pos": 190,
+      "signer": "DVMkhiQe1D8yen...",
+      "route": "Padre",
+      "side": "BUY",
+      "amount_in": 129133
+     },
+     {
+      "pos": 217,
+      "signer": "FczAVrSD8WPAym...",
+      "route": "Padre",
+      "side": "BUY",
+      "amount_in": 129131
+     },
+     {
+      "pos": 378,
+      "signer": "2CQgjcdNEo7Wtb (TARGET)",
+      "route": "top-level",
+      "side": "BUY",
+      "amount_in": 645927
+     },
+     {
+      "pos": 425,
+      "signer": "T6gA5NMehW5Go6...",
+      "route": "top-level",
+      "side": "BUY",
+      "amount_in": 1051313,
+      "failed": true
+     }
+    ],
+    "lag_positions_behind_first_trigger": 188
+   },
+   {
+    "slot": 446060608,
+    "block_txs": 1441,
+    "pool": "2oN2aLbTJDEDv2ckEQWoQc2wZEK6c5wzSGDaZHakiT1v",
+    "rows": [
+     {
+      "pos": 411,
+      "signer": "4k92XBen2ofaTY...",
+      "route": "Axiom",
+      "side": "BUY",
+      "amount_in": 147328
+     },
+     {
+      "pos": 412,
+      "signer": "VJSDW6S74YXR4rRR9P4xwhMvLZJQMhrUb8XMFirUsy1",
+      "route": "Axiom",
+      "side": "BUY",
+      "amount_in": 136355,
+      "note": "this is account [18] of the target router's trigger-guarded LaunchLab opcode 0x0b - i.e. the trigger wallet"
+     },
+     {
+      "pos": 446,
+      "signer": "3VwmH9qYgqSSun...",
+      "route": "Axiom",
+      "side": "BUY",
+      "amount_in": 163986
+     },
+     {
+      "pos": 830,
+      "signer": "2CQgjcdNEo7Wtb (TARGET)",
+      "route": "top-level",
+      "side": "BUY",
+      "amount_in": 387750
+     },
+     {
+      "pos": 1427,
+      "signer": "AaAhDvxPVgDHtY...",
+      "route": "top-level",
+      "side": "BUY",
+      "amount_in": 446708
+     }
+    ],
+    "lag_positions_behind_trigger": 418
+   },
+   {
+    "slot": 446061244,
+    "block_txs": 2158,
+    "pool": "7rqkLZiHsrFpmHXSfSsatSW3crKtgmrr3aVHErnYAUVR",
+    "rows": [
+     {
+      "pos": 34,
+      "signer": "29zpxaxkb7FyF8...",
+      "route": "top-level",
+      "side": "BUY",
+      "amount_in": 284059885,
+      "min_out": 1
+     },
+     {
+      "pos": 251,
+      "signer": "2CQgjcdNEo7Wtb (TARGET)",
+      "route": "top-level",
+      "side": "BUY",
+      "amount_in": 292850438
+     },
+     {
+      "pos": 287,
+      "signer": "7ioEZjdGdciB2j...",
+      "route": "top-level",
+      "side": "BUY",
+      "amount_in": 49402912,
+      "min_out": 1
+     }
+    ],
+    "lag_positions_behind_first": 217
+   }
+  ],
+  "landing_conclusion": "the target lands in the SAME SLOT as its trigger, ~190-420 transaction positions later in the block's execution order, never a slot behind and never ahead; its size is 2.8x-5x the trigger's. Sub-slot reaction on a durable nonce with a 0.0011 SOL tip, already at the edge of its own minimum_amount_out (73% Custom(6004))."
+ },
+ "scorer_consequences": [
+  "accountInclude=[LanMV9s] is necessary and sufficient to SEE the flow (all 3,792 trades carry the program id), but 84.4% of it is an inner instruction, so the subscription must be paired with an instruction-level decoder, not a top-level-program filter.",
+  "An ALT cache is a hard prerequisite: 88.1% of trades use an ALT and the program id that anchors the account block is ALT-loaded on every router but GsaJ3.",
+  "The q rule generalises. Five constant offset triples cover 95% of flow: (+5,+10,+11) Axiom/Jupiter/DFlow; (+7,+10,+11) GMGN/proVF4p; (+1,+8,+9) Padre; (4,9,10) top-level and GsaJ3.",
+  "Sell flow is fully observable pre-execution; buy flow is not. Plan the signal around exact sell sizes, buy SOL budgets + min_tokens_out floors, and the fact that a routed buy's quote-in is only known at execution.",
+  "The quote asset breaks everything downstream: 40+ quote mints, decimals 5-9, two token programs, wSOL at 0.7%. PoolState.quote_decimals @19 gives the scale; the price is off-chain.",
+  "buy_exact_out (18d3742869039938) must be handled - 4.6% of trades, and its u64 @8 is base tokens, not quote.",
+  "Drop the arb spam: in a burst >80% of signatures naming LaunchLab are EZjW2mg3.../3pKoJt... atomic-arb attempts that never reach a CPI. Filter on a trade discriminator actually being present."
+ ]
+}

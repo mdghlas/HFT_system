@@ -1,0 +1,450 @@
+{
+ "definition": "W0-W3, the wallet-list confirmations (PRE_REGISTRATION.md section 3.1; DAY5_EXECUTION_PLAN.md section C).\n\nRows: lane W, pump_curve SOL, holder-reward out, five-day window, age >= 1 (age-0 rows out of every excess,\ncounted for W3), q >= 0.5 SOL. Edge = the 1 SOL flip at fill position 1 (sim[\"1\"][\"1\"].flip).\nExcess = the trigger's flip minus the mean flip of every OTHER wallet's trigger in the same cell\n(activity pre_uniq_5 0 / 1-2 / 3-5 / 6+ x size 0.5-1 / 1-2 / 2-3 / 3-5 / 5+ SOL x age 1 / 2 / 3-5 / 6-20 /\n21-300 / >300 / unknown); the baseline is built from the second-half rows themselves (DECISIONS 22), the\nall-window baseline is the sensitivity. A wallet's figure = the mean of its per-mint means.\nUniverse = every wallet with first_registered_slot < the in-scope median (registry and archive, dropped and\ndemoted included), judged on its triggers after the median only, >= 5 second-half mints (trap 1 is lane C's;\nhere mints are distinct coins by construction). SE: mint-cluster bootstrap (400 draws) on the wallet-level\nmeans; two-way CR1 on the trigger-level excess as a check.\n  W0 universe mean second-half excess > 0            (look: +0.065 +/- 0.002, n 1,744)\n  W1 busy share >= 0.75 minus < 0.25 ~ 0             (look: +0.060 vs +0.063); passes if 2 SE contain 0\n  W2 first-half own entry <= 0 vs > 0 (>= 3 mints)   (look: +0.019 vs +0.038); predicted negative\n  W3 any age-0 trigger in the first half vs none     (look: +0.036 vs +0.069); predicted negative\nA W2/W3 confirmation passes when the sign is negative and the look's difference lies inside 2 SE.",
+ "median_slot": 447073190,
+ "follow_list_snapshot": {
+  "generated_at": "2026-09-16T17:52:15Z",
+  "slot": 447583931,
+  "wallets": 291
+ },
+ "universe": {
+  "wallets_with_first_registered_slot": 3402,
+  "registered_before_median": 2466
+ },
+ "slices": {
+  "primary: second half, second-half baseline": {
+   "label": "primary",
+   "n_wallets": 1508,
+   "n_triggers": 259535,
+   "n_mints": 11155,
+   "groups": {
+    "W0 all registered before the median": {
+     "n": 1508,
+     "mean": 0.05495241093797158,
+     "se_mint_bootstrap": 0.00123368986481295,
+     "median": 0.03216377200926127,
+     "share_positive": 0.7645888594164456
+    },
+    "W0 still on the stop's follow list": {
+     "n": 221,
+     "mean": 0.10077402338508223,
+     "se_mint_bootstrap": 0.0019327816154809713,
+     "median": 0.06630055967727001,
+     "share_positive": 0.9819004524886877
+    },
+    "W0 not on the list": {
+     "n": 1287,
+     "mean": 0.04708405324503339,
+     "se_mint_bootstrap": 0.0013320823614073724,
+     "median": 0.025216851887890447,
+     "share_positive": 0.7272727272727273
+    },
+    "W1 busy share < 0.25": {
+     "n": 121,
+     "mean": 0.05694599337492523,
+     "se_mint_bootstrap": 0.002716020602756628,
+     "median": 0.030563198527857407,
+     "share_positive": 0.7933884297520661
+    },
+    "W1 busy share 0.25-0.5": {
+     "n": 260,
+     "mean": 0.05484114817019266,
+     "se_mint_bootstrap": 0.0019173888872116053,
+     "median": 0.027060634521589,
+     "share_positive": 0.7961538461538461
+    },
+    "W1 busy share 0.5-0.75": {
+     "n": 449,
+     "mean": 0.06303369788120537,
+     "se_mint_bootstrap": 0.001791932825425769,
+     "median": 0.03837338086421674,
+     "share_positive": 0.8151447661469933
+    },
+    "W1 busy share >= 0.75": {
+     "n": 678,
+     "mean": 0.04928752451797034,
+     "se_mint_bootstrap": 0.0019325493038928815,
+     "median": 0.02986099637190289,
+     "share_positive": 0.7138643067846607
+    },
+    "W2 own entries in profit before the median": {
+     "n": 1037,
+     "mean": 0.06810304820684308,
+     "se_mint_bootstrap": 0.001528025977670142,
+     "median": 0.04030229320993983,
+     "share_positive": 0.8129218900675024
+    },
+    "W2 own entries under water before the median": {
+     "n": 320,
+     "mean": 0.017357114972317785,
+     "se_mint_bootstrap": 0.0017064914807033021,
+     "median": 0.010691351880176857,
+     "share_positive": 0.61875
+    },
+    "W2 no first-half own rows": {
+     "n": 151,
+     "mean": 0.044311906707438245,
+     "se_mint_bootstrap": 0.003782834284058423,
+     "median": 0.031204743175287243,
+     "share_positive": 0.7417218543046358
+    },
+    "W3 had age-0 triggers in the first half": {
+     "n": 144,
+     "mean": 0.018279156981054458,
+     "se_mint_bootstrap": 0.0021268300061914624,
+     "median": 0.00882389107771085,
+     "share_positive": 0.5486111111111112
+    },
+    "W3 never age-0 in the first half": {
+     "n": 1364,
+     "mean": 0.05882407411230887,
+     "se_mint_bootstrap": 0.001322166723907885,
+     "median": 0.03448518681603492,
+     "share_positive": 0.7873900293255132
+    }
+   },
+   "W1_diff_busy_ge075_minus_lt025": {
+    "diff": -0.007658468856954891,
+    "se": 0.003302945497906614,
+    "n_a": 678,
+    "n_b": 121
+   },
+   "W2_diff_underwater_minus_profit": {
+    "diff": -0.050745933234525295,
+    "se": 0.0021133263666922907,
+    "n_a": 320,
+    "n_b": 1037
+   },
+   "W3_diff_age0_minus_never": {
+    "diff": -0.04054491713125441,
+    "se": 0.002386921843746496,
+    "n_a": 144,
+    "n_b": 1364
+   },
+   "trigger_level_excess_2way": {
+    "mean": -0.00012315353454090503,
+    "se": 0.0008708704700925045,
+    "n": 259535,
+    "clusters": [
+     41763,
+     11155
+    ]
+   },
+   "verdict": {
+    "W0": {
+     "mean": 0.05495241093797158,
+     "se": 0.00123368986481295,
+     "passes": true,
+     "look": "+0.065 \u00b1 0.002"
+    },
+    "W1": {
+     "diff": -0.007658468856954891,
+     "se": 0.003302945497906614,
+     "passes": false,
+     "look": "+0.060 vs +0.063 (\u22480)"
+    },
+    "W2": {
+     "diff": -0.050745933234525295,
+     "se": 0.0021133263666922907,
+     "passes": false,
+     "look": "+0.019 vs +0.038 (\u22120.019)"
+    },
+    "W3": {
+     "diff": -0.04054491713125441,
+     "se": 0.002386921843746496,
+     "passes": false,
+     "look": "+0.036 vs +0.069 (\u22120.033)"
+    }
+   }
+  },
+  "sensitivity: second half, all-window baseline": {
+   "label": "allbase",
+   "n_wallets": 1508,
+   "n_triggers": 259538,
+   "n_mints": 11155,
+   "groups": {
+    "W0 all registered before the median": {
+     "n": 1508,
+     "mean": 0.059616685416793165,
+     "se_mint_bootstrap": 0.0012328030940989046,
+     "median": 0.037035286202113216,
+     "share_positive": 0.8103448275862069
+    },
+    "W0 still on the stop's follow list": {
+     "n": 221,
+     "mean": 0.10546854849162374,
+     "se_mint_bootstrap": 0.0019338418574465328,
+     "median": 0.07017126846829547,
+     "share_positive": 0.9909502262443439
+    },
+    "W0 not on the list": {
+     "n": 1287,
+     "mean": 0.05174313317162023,
+     "se_mint_bootstrap": 0.0013292865650111694,
+     "median": 0.02928915781984094,
+     "share_positive": 0.7793317793317793
+    },
+    "W1 busy share < 0.25": {
+     "n": 121,
+     "mean": 0.06082014342590808,
+     "se_mint_bootstrap": 0.002706641494543264,
+     "median": 0.03419018125742322,
+     "share_positive": 0.8099173553719008
+    },
+    "W1 busy share 0.25-0.5": {
+     "n": 260,
+     "mean": 0.059214985556401895,
+     "se_mint_bootstrap": 0.001917273274578032,
+     "median": 0.03190565943524849,
+     "share_positive": 0.8307692307692308
+    },
+    "W1 busy share 0.5-0.75": {
+     "n": 449,
+     "mean": 0.0673729753759612,
+     "se_mint_bootstrap": 0.0017877068282494413,
+     "median": 0.04304804846522494,
+     "share_positive": 0.8685968819599109
+    },
+    "W1 busy share >= 0.75": {
+     "n": 678,
+     "mean": 0.05441941307598546,
+     "se_mint_bootstrap": 0.001931483337549141,
+     "median": 0.033890285076876976,
+     "share_positive": 0.7640117994100295
+    },
+    "W2 own entries in profit before the median": {
+     "n": 1037,
+     "mean": 0.07262709003728073,
+     "se_mint_bootstrap": 0.0015273126571028822,
+     "median": 0.04544260961514627,
+     "share_positive": 0.8582449373191899
+    },
+    "W2 own entries under water before the median": {
+     "n": 320,
+     "mean": 0.022468372644218176,
+     "se_mint_bootstrap": 0.0017102437686616126,
+     "median": 0.0147465365203739,
+     "share_positive": 0.678125
+    },
+    "W2 no first-half own rows": {
+     "n": 151,
+     "mean": 0.048991986713338806,
+     "se_mint_bootstrap": 0.0037235917337524803,
+     "median": 0.03521079048036829,
+     "share_positive": 0.7615894039735099
+    },
+    "W3 had age-0 triggers in the first half": {
+     "n": 144,
+     "mean": 0.022716448963828732,
+     "se_mint_bootstrap": 0.002085592427632069,
+     "median": 0.013098486094322391,
+     "share_positive": 0.5902777777777778
+    },
+    "W3 never age-0 in the first half": {
+     "n": 1364,
+     "mean": 0.06351231155258999,
+     "se_mint_bootstrap": 0.0013231281654066487,
+     "median": 0.03874693609942595,
+     "share_positive": 0.8335777126099707
+    }
+   },
+   "W1_diff_busy_ge075_minus_lt025": {
+    "diff": -0.006400730349922619,
+    "se": 0.003297732104269959,
+    "n_a": 678,
+    "n_b": 121
+   },
+   "W2_diff_underwater_minus_profit": {
+    "diff": -0.050158717393062546,
+    "se": 0.002108851332129705,
+    "n_a": 320,
+    "n_b": 1037
+   },
+   "W3_diff_age0_minus_never": {
+    "diff": -0.04079586258876126,
+    "se": 0.0023574045683180285,
+    "n_a": 144,
+    "n_b": 1364
+   },
+   "trigger_level_excess_2way": {
+    "mean": 0.004121040366470435,
+    "se": 0.0008797305419350835,
+    "n": 259538,
+    "clusters": [
+     41764,
+     11155
+    ]
+   },
+   "verdict": {
+    "W0": {
+     "mean": 0.059616685416793165,
+     "se": 0.0012328030940989046,
+     "passes": true,
+     "look": "+0.065 \u00b1 0.002"
+    },
+    "W1": {
+     "diff": -0.006400730349922619,
+     "se": 0.003297732104269959,
+     "passes": true,
+     "look": "+0.060 vs +0.063 (\u22480)"
+    },
+    "W2": {
+     "diff": -0.050158717393062546,
+     "se": 0.002108851332129705,
+     "passes": false,
+     "look": "+0.019 vs +0.038 (\u22120.019)"
+    },
+    "W3": {
+     "diff": -0.04079586258876126,
+     "se": 0.0023574045683180285,
+     "passes": false,
+     "look": "+0.036 vs +0.069 (\u22120.033)"
+    }
+   }
+  },
+  "sensitivity: second half before the v1 blind window (baseline second half)": {
+   "label": "pre_v1",
+   "n_wallets": 267,
+   "n_triggers": 30857,
+   "n_mints": 1761,
+   "groups": {
+    "W0 all registered before the median": {
+     "n": 267,
+     "mean": 0.027574551542583658,
+     "se_mint_bootstrap": 0.0026309717564498188,
+     "median": 0.013732737837893106,
+     "share_positive": 0.6591760299625468
+    },
+    "W0 still on the stop's follow list": {
+     "n": 48,
+     "mean": 0.08424880647905897,
+     "se_mint_bootstrap": 0.005436898507331388,
+     "median": 0.05219382929966558,
+     "share_positive": 0.9375
+    },
+    "W0 not on the list": {
+     "n": 219,
+     "mean": 0.015152797035958933,
+     "se_mint_bootstrap": 0.0025722003865408837,
+     "median": 0.007662450583705019,
+     "share_positive": 0.5981735159817352
+    },
+    "W1 busy share < 0.25": {
+     "n": 24,
+     "mean": 0.033709846559246893,
+     "se_mint_bootstrap": 0.005283299784337214,
+     "median": 0.02215073141804108,
+     "share_positive": 0.6666666666666666
+    },
+    "W1 busy share 0.25-0.5": {
+     "n": 36,
+     "mean": 0.02138759361259005,
+     "se_mint_bootstrap": 0.005393649374276869,
+     "median": 0.010704381493561904,
+     "share_positive": 0.6666666666666666
+    },
+    "W1 busy share 0.5-0.75": {
+     "n": 72,
+     "mean": 0.03420132897323844,
+     "se_mint_bootstrap": 0.004752300008789299,
+     "median": 0.027404261266437833,
+     "share_positive": 0.7638888888888888
+    },
+    "W1 busy share >= 0.75": {
+     "n": 135,
+     "mean": 0.02459940658015928,
+     "se_mint_bootstrap": 0.003918685344705085,
+     "median": 0.010945211559875335,
+     "share_positive": 0.6
+    },
+    "W2 own entries in profit before the median": {
+     "n": 189,
+     "mean": 0.04083818229797537,
+     "se_mint_bootstrap": 0.0033810169341207024,
+     "median": 0.02215073141804108,
+     "share_positive": 0.7407407407407407
+    },
+    "W2 own entries under water before the median": {
+     "n": 76,
+     "mean": -0.006263472876761101,
+     "se_mint_bootstrap": 0.0037287124934289955,
+     "median": -0.004476118142182064,
+     "share_positive": 0.4473684210526316
+    },
+    "W2 no first-half own rows": {
+     "n": 2,
+     "mean": 0.06000637309316791,
+     "se_mint_bootstrap": 0.01900770256160864,
+     "median": 0.06970645529909998,
+     "share_positive": 1.0
+    },
+    "W3 had age-0 triggers in the first half": {
+     "n": 47,
+     "mean": 0.0038202990783435683,
+     "se_mint_bootstrap": 0.004930901430848164,
+     "median": -0.0014765781778656945,
+     "share_positive": 0.48936170212765956
+    },
+    "W3 never age-0 in the first half": {
+     "n": 220,
+     "mean": 0.032649323659944045,
+     "se_mint_bootstrap": 0.002992635062966447,
+     "median": 0.016478535066075523,
+     "share_positive": 0.6954545454545454
+    }
+   },
+   "W1_diff_busy_ge075_minus_lt025": {
+    "diff": -0.009110439979087614,
+    "se": 0.006408211823647516,
+    "n_a": 135,
+    "n_b": 24
+   },
+   "W2_diff_underwater_minus_profit": {
+    "diff": -0.04710165517473647,
+    "se": 0.005033918862417708,
+    "n_a": 76,
+    "n_b": 189
+   },
+   "W3_diff_age0_minus_never": {
+    "diff": -0.028829024581600478,
+    "se": 0.005722521810921651,
+    "n_a": 47,
+    "n_b": 220
+   },
+   "trigger_level_excess_2way": {
+    "mean": -0.006258083559408194,
+    "se": 0.0014052180700870462,
+    "n": 30857,
+    "clusters": [
+     9364,
+     1761
+    ]
+   },
+   "verdict": {
+    "W0": {
+     "mean": 0.027574551542583658,
+     "se": 0.0026309717564498188,
+     "passes": true,
+     "look": "+0.065 \u00b1 0.002"
+    },
+    "W1": {
+     "diff": -0.009110439979087614,
+     "se": 0.006408211823647516,
+     "passes": true,
+     "look": "+0.060 vs +0.063 (\u22480)"
+    },
+    "W2": {
+     "diff": -0.04710165517473647,
+     "se": 0.005033918862417708,
+     "passes": false,
+     "look": "+0.019 vs +0.038 (\u22120.019)"
+    },
+    "W3": {
+     "diff": -0.028829024581600478,
+     "se": 0.005722521810921651,
+     "passes": true,
+     "look": "+0.036 vs +0.069 (\u22120.033)"
+    }
+   }
+  }
+ }
+}

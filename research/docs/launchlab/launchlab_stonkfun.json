@@ -1,0 +1,2374 @@
+{
+ "document": "LAUNCHLAB_STONKFUN",
+ "generated_utc": "2026-09-11T09:30:00Z",
+ "scope": "Raydium LaunchLab + StonkFun: decoding, routing, pricing, life cycle, trading, and the pump_scorer v4 change plan",
+ "deliverables": {
+  "spec_md": "/home/mdghlas/hft_system_decoded/docs/launchlab/LAUNCHLAB_STONKFUN.md",
+  "plan_md": "/home/mdghlas/hft_system_decoded/docs/launchlab/SCORER_V4_PLAN.md",
+  "json": "/home/mdghlas/hft_system_decoded/docs/launchlab/launchlab_stonkfun.json",
+  "readme_row_added_to": "/home/mdghlas/hft_system_decoded/README.md"
+ },
+ "evidence_documents": {
+  "program": [
+   "/home/mdghlas/hft_system_decoded/docs/launchlab/LAUNCHLAB_PROGRAM.md",
+   "/home/mdghlas/hft_system_decoded/docs/launchlab/launchlab_program.json"
+  ],
+  "platform": [
+   "/home/mdghlas/hft_system_decoded/docs/launchlab/STONKFUN.md",
+   "/home/mdghlas/hft_system_decoded/docs/launchlab/stonkfun.json"
+  ],
+  "routing": [
+   "/home/mdghlas/hft_system_decoded/docs/launchlab/ROUTING.md",
+   "/home/mdghlas/hft_system_decoded/docs/launchlab/routing.json"
+  ],
+  "pricing": [
+   "/home/mdghlas/hft_system_decoded/docs/launchlab/PRICING.md",
+   "/home/mdghlas/hft_system_decoded/docs/launchlab/pricing.json"
+  ],
+  "lifecycle": [
+   "/home/mdghlas/hft_system_decoded/docs/launchlab/LIFECYCLE.md",
+   "/home/mdghlas/hft_system_decoded/docs/launchlab/lifecycle.json"
+  ],
+  "scorer_impact": [
+   "/home/mdghlas/hft_system_decoded/docs/launchlab/SCORER_IMPACT.md",
+   "/home/mdghlas/hft_system_decoded/docs/launchlab/scorer_impact.json"
+  ],
+  "custom_pairs": [
+   "/home/mdghlas/hft_system_decoded/docs/custom_pairs/CUSTOM_PAIRS.md",
+   "/home/mdghlas/hft_system_decoded/docs/custom_pairs/TARGET_CUSTOM_PAIRS.md",
+   "/home/mdghlas/hft_system_decoded/docs/custom_pairs/D3_ROUTER_LAUNCHLAB_INVENTORY.md"
+  ]
+ },
+ "mission_reverifications": {
+  "launchlab_buy_exact_in": {
+   "discriminator": "faea0d7bd59c13ec",
+   "matches_sha256_global_buy_exact_in": true,
+   "args": [
+    "8:amount_in:u64",
+    "16:minimum_amount_out:u64",
+    "24:share_fee_rate:u64"
+   ],
+   "verdict": "CONFIRMED - the prior decoding is correct",
+   "proof_signature": "2WoZdTwhysYt9NTfwfD9cMR1fJhL6Vv3rTJAwYU9PafbNWNfUfvvkarQHAD7tA4wRDbJrKGWHErqPjTG3eZshixo"
+  },
+  "correction_56XVR": "56XVRVAsgWv6ADaxzoNnbL38LMoWKM5WiSAhrAWUbd2p is NOT the fee recipient. It is find_program_address(['platform_fee_vault_auth_seed'], LanMV9s) bump 255, the program-global fee-vault AUTHORITY shared by all 2216 LaunchLab platforms. The 1.202867 SPYx landed in F68CZpdXTVnQUMaRyuRFpfAddeVZgmtF3ickD7fBwW57 = PDA([4E876qZ..., SPYx]) bump 255, StonkFun's per-quote fee vault, which 56XVR owns. StonkFun sweeps it with claim_platform_fee_from_vault 75f1c6a8f8da501d signed by 5CEbueQnq1Ym2uSSx2xXds3jQAqT1BDnkA59RZobSPAG.",
+  "correction_one_percent": "The 1.0% is the PLATFORM fee (PlatformConfig.fee_rate = 10000 over a 1e6 denominator), not a share fee. share_fee_rate was 0 on the reference trade and GlobalConfig.max_share_fee_rate is 0 for SPYx. The protocol takes a further 0.25% (GlobalConfig.trade_fee_rate = 2500), which is NOT transferred - it stays in the quote vault."
+ },
+ "answers": {
+  "top_level_execution": {
+   "question": "Does LaunchLab execute at the top level, as pump.fun mostly does?",
+   "answer": "No - the large majority are inner instructions under a router. But the SHARE is not a constant: four independently drawn windows give 7.74% / 9.18% / 17.63% / 29.33% top-level, and within one 316 s window the per-100-slot share moves 4.6%-30.7% (mean 18.6%, sd 7.4 pp, design effect 4.2 against binomial). The previously quoted pooled 15.56% is WITHDRAWN - it averaged a quiet window with a burst window that was selected because it contains the target's own trade. What reproduces in every draw is the structural fact: the decoder must be instruction-level, not top-level-program-level.",
+   "census": {
+    "trade_txs": 3792,
+    "windows": [
+     "A 446060801-446061726 quiet",
+     "B 445984819-445985156 burst, contains the target's trade"
+    ],
+    "top_level_n": 590,
+    "inner_n": 3202
+   },
+   "regime_dependence": {
+    "window_A_top_level_pct": 9.18,
+    "window_B_top_level_pct": 29.33,
+    "why": "the burst is snipers and copy-bots firing raw buy_exact_in / buy_exact_out at a hot pool",
+    "verdict_2026_09_11": "NOT supported. Legs per slot were A 2.80, B 3.56, V 2.40, R 1.14 - not monotone in the top-level share. Treat the share as a random variable, and plan for the LOW end."
+   },
+   "router_breakdown_pct": {
+    "Axiom FLASHX8DrLbgeR8FcfNV1F5krxYcYMUdBkrP1EPBtxB9": 46.99,
+    "TOP_LEVEL": 15.56,
+    "Jupiter v6 JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4": 15.27,
+    "DFlow DF1ow4tspfHX9JwWJsAb9epbkA8hmpSEAtxXy1V27QBH": 7.99,
+    "GMGN GMGNreQcJFufBiCTLDBgKhYEfEe9B454UjpDr5CaSLA1": 5.14,
+    "Padre term9YPb9mzAsABaqN71A4xdbxHmpBNZavpBiQKZzN3": 2.98,
+    "proVF4pMXVaYqmy4NjniPh4pqKNfMmsihgd4wdkCX3u": 2.66,
+    "tail_8_to_24": 3.41
+   },
+   "nesting": "2359 of 2360 inner trade instructions in window A are at stackHeight 2 (direct CPI from the top-level router); one at 3",
+   "absent_routers": [
+    "6m2CDdhRgxpH4WjvdzxAYbGxwdGUz5MziiL5jek2kBma OKX",
+    "okxDEXFcjcuFKFNgtcH1Cs9tA6EyTMQ5yYVPMGSFmTV OKX",
+    "6Vo3245eszAb5wuqEMw8mGdbfRUdKbHhDHP5LcaGuTAB pump mobile",
+    "3hGfVcg87NiS7W1za5fFY35EgB1WfCLoikJki57UjxTA target's pump router",
+    "MAyhSmzXzV1pTf7LsNkrNwkWKTo4ougAJ1PPg47MD4e Mayhem",
+    "BSfD6SHZigAfDWSjzD5Q41jw8LmKwtmjskPH9XW1mrRW Photon",
+    "AKbotMAGJmYPwV8z55Lqiqgijt2KcjLeFGue5sw1noHM Trojan",
+    "H9JwZmZqD7kbv931FLcJCWmdqvKeUasjggGKPtK7TYHR BullX"
+   ],
+   "meaning_for_pre_confirmation": [
+    "accountInclude=[LanMV9s] is necessary and sufficient to SEE the flow - MEASURED, not asserted: own 45 s transactionSubscribe on atlas-mainnet, 244 frames, 207 (84.8%) carried the program id ONLY in meta.loadedAddresses, 244/244 carried a real trade instruction. Helius matches ALT-resolved keys.",
+    "a top-level-program filter would see between one trade in three and one in thirteen - the decoder must be instruction-level",
+    "an ALT cache is a hard prerequisite: 823 of 897 (91.8%) window-R trade txs use one; the program id is absent from message.accountKeys in 76.8% of a random 250 census txs and 84.8% of live frames. An unresolved ALT is byte-for-byte indistinguishable from 'not a LaunchLab tx' and MUST have its own counter.",
+    "sells: identity 98-100% addressable (limited by tail-router coverage, not by the venue); size is an UPPER BOUND on every router, exact only on top-level LaunchLab and GsaJ3Cw. min(declared, cached signer base balance) collapses it - 4/4 on every clamped case found.",
+    "buys: the quote-in amount is recoverable ONLY for top-level buys - 5% to 37% depending on the window. The previously quoted 'is also recoverable for the 20 embedded-CPI buys' is withdrawn: the DDDDUigG payload amount_in is a 0 sentinel.",
+    "three buckets, never two: correct / unavailable / SILENTLY WRONG. Window R bytes-only measurement: identity 875/902 correct, 26 unavailable, 1 wrong; side 753/902 correct, 149 unavailable, 0 wrong; size 463/902 exact, 436 unavailable, 3 wrong.",
+    "filter on 'a LaunchLab trade discriminator is actually present', not 'the program id is in the account list': in a burst >80% of signatures mentioning the program are EZjW2mg3/3pKoJt no-profit arb aborts"
+   ],
+   "four_windows_top_level_pct": {
+    "A_quiet_doc": 9.18,
+    "B_burst_doc_target_selected": 29.33,
+    "V_verifier_independent": 7.74,
+    "R_this_pass_independent": 17.63
+   },
+   "within_window_R_variance": {
+    "buckets_100_slots_pct": [
+     4.6,
+     12.7,
+     15.5,
+     19.1,
+     19.3,
+     23.1,
+     23.6,
+     30.7
+    ],
+    "mean_pct": 18.6,
+    "sd_pp": 7.4,
+    "binomial_sd_pp": 3.6,
+    "design_effect": 4.2,
+    "n_for_pm3pp_at_95": 2700
+   },
+   "router_breakdown_pct_window_R": {
+    "Axiom FLASHX8DrLbgeR8FcfNV1F5krxYcYMUdBkrP1EPBtxB9": 42.35,
+    "TOP_LEVEL": 17.63,
+    "Jupiter v6 JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4": 14.19,
+    "DFlow DF1ow4tspfHX9JwWJsAb9epbkA8hmpSEAtxXy1V27QBH": 7.54,
+    "GMGN GMGNreQcJFufBiCTLDBgKhYEfEe9B454UjpDr5CaSLA1": 7.43,
+    "proVF4pMXVaYqmy4NjniPh4pqKNfMmsihgd4wdkCX3u": 2.0,
+    "J7pourVwqP1VtRNBiFNqbdGxwkx7ta2LHAURURRRJqmd": 1.88,
+    "Padre term9YPb9mzAsABaqN71A4xdbxHmpBNZavpBiQKZzN3": 1.66,
+    "tail_13_programs": 5.32
+   }
+  },
+  "pricing": {
+   "question": "Must the user feed live prices, or can we derive them?",
+   "answer": "Neither a feed nor derivation. No live on-chain oracle exists on Solana for ANY tokenized equity, nor for ZEC, TAO, DOGE, HYPE, PUMP or the PreStocks - Pyth's pull receiver has no account for Equity.US.SPY/USD and Chainlink's 59-account store holds no equity. WBTC is the only quote asset in the set with an oracle. The price is the pool and we read the pool ourselves.",
+   "can_we_derive_from_our_stream": "No. In a 72s window only 34% of quote-asset LaunchLab transactions carried an extractable SOL<->quote leg (14% under a strict rule; SPYx 0 of 51). The naive estimator is wrong by 2x (WBTC median 383.93 SOL against the true 773.6). And the target's own last 150 transactions had 78 quote-asset trades but exactly 1 aggregator touch and 1 AMM touch - it recycles inventory and never prints a rate.",
+   "does_it_block_a_sol_denominated_edge": "No. For a same-quote round trip the price CANCELS: edge = (out_q - in_q)/in_q. It is needed only for sizing, the SOL tip conversion, cross-asset comparison and mark-to-market.",
+   "recommended_design": {
+    "name": "Design B - poll",
+    "call": "one getMultipleAccounts over 34 pool accounts at 1 Hz",
+    "credits_per_month": 2590000,
+    "usd_per_month_at_overage": 12.96,
+    "free_inside": "Helius Business 100M/month",
+    "rtt_ms_from_this_host": {
+     "median": 229,
+     "min": 215,
+     "p90": 244
+    },
+    "staleness_ms": 730,
+    "decisive_advantage": "one call = one context slot, so the asset pool and the SOL/USDC cross can never come from different slots"
+   },
+   "rejected_designs": {
+    "A_accountSubscribe": "1.7x-2.4x the credits (4.85M/month uncoalesced, 2.17M coalesced), a second socket, no dataSlice; keep only as an overlay on the 4 hot accounts (zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX, 6truu3rZuiB9rKQg4VYC3Dt3QwV7DgwGqXrYUcrvnDDE, Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE, 3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv)",
+    "C_infer_from_aggregator_legs": "keep as a FREE AUDIT LINE on the recorder row, never as the feed"
+   },
+   "error": {
+    "same_slot_disagreement_bp_deepest_two": {
+     "SPYx": 7.7,
+     "NVDAx": 9.0,
+     "TSLAx": 8.9,
+     "ZEC": 10.4,
+     "WBTC": 12.7,
+     "QQQx": 28.8,
+     "SPCXx": 58.0,
+     "STONK": 29.8
+    },
+    "pool_vs_oracle_bp": {
+     "SOL/USDC vs Pyth median_abs": 1.1,
+     "p90": 3.9,
+     "SOL/USDC vs Chainlink median_abs": 2.8,
+     "Orca WBTC/SOL vs Chainlink median_abs": 5.2
+    },
+    "cost_against_smallest_actionable_edge_200bp": {
+     "same_quote_round_trip": "0%",
+     "cross_asset": "<=15%"
+    },
+    "route_selection_cost": "picking SPCXx's only SOL pool over its USDC pool costs 58 bp; QQQx 28.8 bp"
+   },
+   "the_risk_pricing_does_not_cover": {
+    "sol_denominated_fx_on_SPYx": {
+     "per_hour_bp": 35,
+     "overnight_bp": 146,
+     "weekend_median_bp": 226,
+     "weekend_p90_bp": 797
+    },
+    "equity_market_open_hours_per_week": 32.5,
+    "note": "the chain price does not stop when the equity market shuts, because SOL/USD never stops. An overnight hold spends 73% of the 200 bp marginal edge on currency risk unrelated to the signal."
+   },
+   "scaled_ui_trap": {
+    "extension": "Token-2022 ScaledUiAmountConfig type 25",
+    "SPYx": 1.005714560286254,
+    "NVDAx": 1.001701196801074,
+    "QQQx": 1.0027250296551051,
+    "AAPLx": 1.0032690125398187,
+    "TSLAx_MSTRx_HOODx_SPCXx": 1.0,
+    "rule": "it is a display transform the scorer must NEVER apply; record it on the row and nowhere else; it ratchets on a schedule"
+   }
+  },
+  "what_changes_in_the_scorer": {
+   "one_line": "Program-gate the event dispatcher, parse the instruction account list, add a second subscription for LaunchLab, make the unit of account the quote mint's own raw integers with an exact rational SOL price carried on every row, and re-express every SOL threshold as a fraction of the curve.",
+   "highest_severity": "pump.fun and LaunchLab share sha256('event:TradeEvent')[..8] = bddb7fd34ee661ee AND the Anchor event-CPI tag e445a52e51cb9a1d. decode.rs:711-745 dispatches on the discriminator alone. Only the 139-byte body vs TRADE_PREFIX_LEN=250 (decode.rs:50) prevents corruption today - an accident of two struct sizes, not an identity check.",
+   "ingestion": {
+    "chosen": "OPT2 - two subscriptions on one connection",
+    "added_credits_per_hour": {
+     "central": 15000,
+     "ceiling": 30000
+    },
+    "total_credits_per_30d": {
+     "central": 30600000,
+     "ceiling": 41800000
+    },
+    "plan_fit": "Business 100M/mo = 31-42% utilisation; Developer 10M/mo impossible (pump alone is 19.8M)",
+    "must_also": "raise --credit-budget (config.rs:241): at 42,500/h the 8,500,000 default is hit in 159h instead of 245h",
+    "keep_unchanged": [
+     "processed",
+     "base64",
+     "transactionDetails: full",
+     "failed:false",
+     "vote:false"
+    ],
+    "why_full_is_mandatory": "the LaunchLab TradeEvent carries no mint and no buyer, so the instruction account list must arrive with it",
+    "flag_available": "OPT4a - accountInclude=[4E876qZTE9FJMrBzgVtBrSrzz2TLivB5Y5QXPjB4gZL7] is +500 credits/h (+1.8%), about 20x cheaper, but sees only one StonkFun config"
+   },
+   "decoders": [
+    "D1 program-gated event dispatch",
+    "D2 build the key list before decode_events",
+    "D3 parse the compiled instruction list in tx_prefix",
+    "D4-D16 LaunchLab constants, event, length branch, accounts, direction, reserves, fill rounding, four fee fields, PoolCreateEvent, graduation, (venue,pool) keying, Token-2022, timestamp",
+    "D17-D24 pump Custom Pairs hygiene and gating the books"
+   ],
+   "unit_model": {
+    "chosen": "Model C - one book per (role,address); dimensionless accumulators stay single; unit-bearing gates move onto a curve fraction x/(virtual_quote+real_quote); venue and quote ride on the row as two bytes",
+    "rejected_A": "per venue x asset: ~0.2 outcomes/bucket, nothing ever confirmed; ~39kB/entry = 11.7GB at cap",
+    "rejected_B": "one normalised SOL book: pretends two populations are one, and a normalised row cannot be un-normalised",
+    "memory_cost": "+10 B/row after padding = +30 MB of the documented 568 MB; offset by cutting MAX_WALLET_OUTCOMES_TOTAL to 1,900,000 and MAX_CREATOR_OUTCOMES_TOTAL to 950,000",
+    "free_substitution": "StonkFun sizes virtual_quote at 27.4-33.3 SOL-equivalent for 15 of 16 quote assets, so a converted SOL threshold lands within ~10% - but the exact test is the fraction, and the fraction is free"
+   },
+   "the_two_unavoidable_prices": [
+    "curve.rs:1420-1422 Position::pnl - quote proceeds plus SOL relay tips",
+    "registry.rs:780-805 size_hint_sol - the size to send is our capital, a SOL decision"
+   ],
+   "fee_constant": {
+    "today": "curve.rs:84 FEE = 0.0125",
+    "reality": "(trade_fee_rate + platform_fee_rate + creator_fee_rate + share_fee_rate)/1e6, per pool; realised exactly 1.250000% on the reference trade, i.e. accidentally equal",
+    "denominator": 1000000
+   }
+  },
+  "how_we_would_trade_it": {
+   "model": "the target's: standing quote-asset inventory, recycled, never converted at trade time",
+   "target_evidence": {
+    "inventory_slot": 445996685,
+    "holdings": {
+     "SOL": 90.709,
+     "WSOL": 63.871,
+     "USDC": 9945.04,
+     "SPYx_raw": 644515813,
+     "NVDAx_raw": 1161724603,
+     "QQQx_raw": 210820637,
+     "TSLAx_raw": 283658019,
+     "MSTRx_raw": 766513978,
+     "HOODx_raw": 881102873,
+     "WBTC_raw": 2811241,
+     "DOGE_raw": 1261748075452,
+     "ANTHROPIC_raw": 3004366276,
+     "OPENAI_raw": 1616054554,
+     "HYPE_raw": 2578010
+    },
+    "acquisition": "one treasury operation on 2026-09-09: 150.6065 SOL staged in 3m30s into 9BhkaAybG824w5Hk2A1Np22ZwYN74f6kisJtLEK9C6Ns, 140.0405 SOL converted in 11 swaps of 10-20 SOL over 53m37s on public aggregators, all inventory delivered by 20:50:20 - 1h19m after pump shipped Custom Pairs",
+    "since": "ZERO second conversion through 2026-09-10T18:19:57Z; inventory has drifted only through P&L"
+   },
+   "our_allocation_at_15_SOL": {
+    "inventory_SOL": 12.0,
+    "live_SOL": 3.0,
+    "assets": [
+     {
+      "symbol": "NVDAx",
+      "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+      "decimals": 8,
+      "token_program": "Token-2022",
+      "launches_48h": 577,
+      "pools": 1350,
+      "bond_rate_pct": 1.78,
+      "median_5pct_exit_sol": 1.13,
+      "allocation_sol": 4.0
+     },
+     {
+      "symbol": "SPYx",
+      "mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+      "decimals": 8,
+      "token_program": "Token-2022",
+      "launches_48h": 343,
+      "pools": 1176,
+      "bond_rate_pct": 1.79,
+      "median_5pct_exit_sol": 1.04,
+      "allocation_sol": 4.0
+     },
+     {
+      "symbol": "ANTHROPIC",
+      "mint": "Pren1FvFX6J3E4kXhJuCiAD5aDmGEb7qJRncwA8Lkhw",
+      "decimals": 9,
+      "token_program": "Token-2022",
+      "launches_48h": 211,
+      "pools": 435,
+      "bond_rate_pct": 4.83,
+      "median_5pct_exit_sol": 1.47,
+      "allocation_sol": 2.0
+     },
+     {
+      "symbol": "OPENAI",
+      "mint": "PreweJYECqtQwBtpxHL171nL2K6umo692gTm7Q3rpgF",
+      "decimals": 9,
+      "token_program": "Token-2022",
+      "launches_48h": 254,
+      "pools": 900,
+      "bond_rate_pct": 3.56,
+      "median_5pct_exit_sol": 1.09,
+      "allocation_sol": 2.0
+     }
+    ],
+    "excluded": {
+     "STONK": "deepest quote market in the set (589 launches/48h) but 73.2 bp of cross-route disagreement, the worst measured, and no equity hedge story",
+     "ZEC_WBTC": "one more currency each; WBTC is the only asset in the set with an on-chain oracle and would be the right fifth addition"
+    },
+    "supports": "two concurrent 1.5 SOL positions per asset, which is the most a 1-2 SOL honest size can use"
+   },
+   "conversion_cadence": {
+    "recommendation": "hold inventory while trading; flatten to SOL at the end of each session and always over the weekend; re-convert at session start in one batch per asset from a separate funding wallet",
+    "why_not_the_targets_one_shot": "146 bp overnight and 226 bp (p90 797 bp) weekend FX on 12 SOL = +-0.18 SOL a night and +-0.27 (p90 +-0.96) SOL a weekend of pure noise, against 0.03 SOL of edge per 1.5 SOL trade at 2% net",
+    "flatten_cost_bp": "20-30 (Jupiter absorbs 500 SPYx units = 3834 SOL within 2% impact; our 4 SOL is 100x smaller)",
+    "intra_session_rule": "never put a SOL->quote hop in the same transaction as a curve trade"
+   },
+   "honest_size": {
+    "working": "1-2 SOL",
+    "edge_of_the_tape": "4-5 SOL on the deepest quote assets",
+    "above_that": "you are not exiting, you are donating",
+    "why": "median bonded stock-quoted pool absorbs 1.13 SOL at 5% slippage across 41 (asset,venue) cells; median unbonded coin takes 1.600 quote units of gross inflow over its entire life"
+   },
+   "cost_per_round_trip": {
+    "quote_leg_fee_each_way_bps": 125,
+    "token2022_base_transfer_fee_round_trip_bps": {
+     "0bps_mints_pct": 17.3,
+     "100bps_mints_pct": 63.7,
+     "300bps_mints_pct": 19.0,
+     "round_trip": [
+      0,
+      200,
+      600
+     ]
+    },
+    "buy_priority_fee_sol": 0.001,
+    "buy_tip_sol": 0.0011,
+    "sell_priority_fee_sol": 0.0,
+    "sell_tip_sol": 0.001,
+    "base_fee_sol": 5e-06,
+    "failed_buy_cost_sol": 0.001005,
+    "target_buy_failure_rate": 0.73,
+    "landing_cost_per_landed_round_trip_sol": 0.0058,
+    "landing_cost_bp_on_1_5_sol": 39,
+    "total_to_beat_bp": {
+     "0bps_mint": 289,
+     "100bps_mint": 489,
+     "300bps_mint": 889
+    },
+    "against": "MATH_ENGINE_V3 lane-W edge at 1-2 SOL is +0.020 SOL/SOL = 200 bp. Only the 0-bps branch has headroom, and even it is thin."
+   },
+   "failure_modes_ranked": [
+    "Custom(6004) - the client's own minimum_amount_out rejecting; 73 of 100 of the target's buys",
+    "buying a 300 bps transfer-fee mint (6% round trip before any price move); TransferFeeConfig is a pre-trade HARD GATE and 82.7% of the tape fails it",
+    "entering a pool about to bond: median frozen window 1 slot, tail 5,628 slots (~38 min) with no venue - PoolState.status != 0 must veto",
+    "routed triggers whose buy size we cannot read (85% of buys) - treat as a bracket, do not invent a number",
+    "arb-spam pollution: >80% of burst signatures mentioning LaunchLab are EZjW2mg3/3pKoJt no-profit aborts",
+    "FX drift on inventory - flatten out of session",
+    "the price pool going stale - the design-C aggregator audit line is the alarm",
+    "program upgrade: the upgrade authority is live (FytDrVzDybM1TwFQPGb8qaxZR7dBCzNeqT3vtQsceZQK) and the binary was redeployed 2026-09-02; decoders must length-branch and reject, never best-effort"
+   ],
+   "equity_exposure_decision": {
+    "statement": "Holding 12 SOL of xStock/PreStock inventory IS a directional position in US equities priced in SOL. There is no version of trading this lane that avoids it: the pools are quoted in the stock, fills are paid in the stock, and converting per trade destroys the latency advantage that is the whole point of inventory.",
+    "exposure": "holding SPYx measured in SOL is long SPY/USD and short SOL/USD; 35 bp/hour, 146 bp overnight, 226 bp median (p90 797 bp) weekend; it does not stop when the equity market closes (open 19% of the week)",
+    "character": "zero-drift NOISE, not a cost - but it triples the Sharpe denominator if carried around the clock",
+    "options": {
+     "A_carry_it": "the target's choice; maximum readiness; needs ~6 profitable round trips a session just to match one night's FX standard deviation",
+     "B_flatten_out_of_session": "RECOMMENDED; 20-30 bp per flatten against 146 bp overnight and 226 bp weekend; keeps the intra-session latency advantage",
+     "C_hedge": "no SOL-settled equity future exists here; the only instruments are the same xStocks, so this reduces to B with extra steps. Not recommended."
+    },
+    "requirement_either_way": "every row must carry quote_mint, the exact rational price and the slot it was read at, or the FX term can never be separated from the signal term"
+   }
+  }
+ },
+ "decoding_reference": {
+  "program_id": "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj",
+  "loader": "BPFLoaderUpgradeab1e11111111111111111111111",
+  "programdata": "D2QX47Tv2uhNNwFcnLCyJtLMZ4WGmc7eXxvyEmD6zNUh",
+  "last_deploy_slot": 443733445,
+  "last_deploy_utc": "2026-09-02T15:40:40Z",
+  "upgrade_authority": "FytDrVzDybM1TwFQPGb8qaxZR7dBCzNeqT3vtQsceZQK",
+  "immutable": false,
+  "onchain_idl": {
+   "address": "E6wT2uNeoWUvDrwdch1R8ETsyewR1ZM4WAwsa5hLJK5Z",
+   "name": "raydium_launchpad",
+   "version": "0.2.0",
+   "counts": "27 instructions, 6 accounts, 4 events",
+   "github_copy_is_stale": true
+  },
+  "pdas": {
+   "vault_authority": {
+    "seeds": [
+     "vault_auth_seed"
+    ],
+    "address": "WLHv2UAZm6z4KyaaELi5pjdbJh6RESMva1Rnn8pJVVh",
+    "bump": 250
+   },
+   "event_authority": {
+    "seeds": [
+     "__event_authority"
+    ],
+    "address": "2DPAtwB8L12vrMRExbLuyGnC7n2J5LNoZQSejeQGpwkr",
+    "bump": 255
+   },
+   "creator_fee_vault_authority": {
+    "seeds": [
+     "creator_fee_vault_auth_seed"
+    ],
+    "address": "9sHpTfmVpCfP2zexRNK6j38NBchMv1RWpdXPK5NEcZan",
+    "bump": 253
+   },
+   "platform_fee_vault_authority": {
+    "seeds": [
+     "platform_fee_vault_auth_seed"
+    ],
+    "address": "56XVRVAsgWv6ADaxzoNnbL38LMoWKM5WiSAhrAWUbd2p",
+    "bump": 255
+   },
+   "global_config": {
+    "seeds": [
+     "global_config",
+     "quote_mint",
+     "curve_type:u8",
+     "index:u16LE"
+    ],
+    "verified": "B7ctMMdGvy46Am56myTtzfkNzt9kWZVTNGM2BWrJ9adg for (SPYx,0,0) bump 247"
+   },
+   "platform_config": {
+    "seeds": [
+     "platform_config",
+     "platform_admin"
+    ],
+    "note": "StonkFun's platform_admin not established"
+   },
+   "pool_state": {
+    "seeds": [
+     "pool",
+     "base_mint",
+     "quote_mint"
+    ],
+    "verified": "N6NY6G59y8P3Ltv2ZHwwiLLoaWtPwAUwZSga2pMcczT bump 249; NOTE PoolState.auth_bump=250 is the vault-authority bump, not this one"
+   },
+   "pool_vault": {
+    "seeds": [
+     "pool_vault",
+     "pool_state",
+     "mint"
+    ],
+    "verified": "base 9stDPuZ3Zu8sYESv6xuq1jt1dVhaLaJFB38MRwZ2Mq8K / quote GTTJMxhLaWsWVToMCckahSzMF9zCaBaKC8DJvw6VBY4G, both bump 255"
+   },
+   "platform_fee_vault": {
+    "seeds": [
+     "platform_config",
+     "quote_mint"
+    ],
+    "note": "NO constant prefix seed",
+    "verified": "F68CZpdXTVnQUMaRyuRFpfAddeVZgmtF3ickD7fBwW57 received the 1.202867 SPYx fee on the reference trade"
+   },
+   "creator_fee_vault": {
+    "seeds": [
+     "pool_state.creator",
+     "quote_mint"
+    ],
+    "note": "NO constant prefix seed",
+    "verified": "DmhPYgLY3HnAkMsmyK6gbe5En8dcCtc6WuBoRHbMxCc5"
+   },
+   "vesting_record": {
+    "seeds": [
+     "pool_vesting",
+     "pool_state",
+     "beneficiary"
+    ],
+    "verified": "12SYdPQhKakJXXpkppAccYJGxhk2r17paQjcHAcku2KZ bump 255"
+   },
+   "platform_allow_config": {
+    "seeds": [
+     "platform_allow_config",
+     "platform_config",
+     "global_config"
+    ],
+    "verified": "2Dr3ZM58AgP4GtvmtE9CuZjcu5eRPDZ6A4TR3Rk46MYy bump 253"
+   },
+   "platform_curve_rule": {
+    "seeds": [
+     "platform_curve_rule",
+     "platform_config",
+     "global_config"
+    ],
+    "verified": "4Yv3zV8jKZQArLq6EthxGU3RfkNYVoLrLfs9g4gTvj9t bump 253"
+   }
+  },
+  "instructions": [
+   {
+    "name": "buy_exact_in",
+    "disc": "faea0d7bd59c13ec",
+    "anchor_match": true,
+    "args": [
+     "8:amount_in:u64",
+     "16:minimum_amount_out:u64",
+     "24:share_fee_rate:u64"
+    ],
+    "data_len": 32,
+    "idl_accts": 15,
+    "onchain_accts": 18,
+    "census_n": 1882,
+    "sig": "5apKyvYFrjub6AfZvFVWn6qaZHg2sPGeVtpXjPc8XxRfukYn1myXVK4mwQxS4GtT1mkABCodS5C4t8Bw6DyA7asP"
+   },
+   {
+    "name": "sell_exact_in",
+    "disc": "9527de9bd37c981a",
+    "anchor_match": true,
+    "args": [
+     "8:amount_in:u64",
+     "16:minimum_amount_out:u64",
+     "24:share_fee_rate:u64"
+    ],
+    "data_len": 32,
+    "idl_accts": 15,
+    "onchain_accts": 18,
+    "census_n": 1747,
+    "sig": "3K68Sy4mojSABHy1ScJqVJBJ4tG864tEiUTYcmDmtv6GtVWEXXcB8SmjyMu9dNdngnEqX6viAvBawMHKECA96bhF"
+   },
+   {
+    "name": "buy_exact_out",
+    "disc": "18d3742869039938",
+    "anchor_match": true,
+    "args": [
+     "8:amount_out:u64 BASE TOKENS",
+     "16:maximum_amount_in:u64",
+     "24:share_fee_rate:u64"
+    ],
+    "data_len": 32,
+    "idl_accts": 15,
+    "onchain_accts": 18,
+    "census_n": 174,
+    "sig": "211SWR2LrCPgNB9rcGgzZCp4Y8qERxvwRjPYyeowWFZQ6qu77oVe5JGM4FajtCZanPSbfii4aWL4q96jFWNh4i9Y",
+    "trap": "u64 @8 is BASE tokens received, not quote spent - 6 of 6 samples matched the user's base delta exactly"
+   },
+   {
+    "name": "sell_exact_out",
+    "disc": "5fc8472208090ba6",
+    "anchor_match": true,
+    "args": [
+     "8:amount_out:u64",
+     "16:maximum_amount_in:u64",
+     "24:share_fee_rate:u64"
+    ],
+    "idl_accts": 15,
+    "onchain_accts": null,
+    "census_n": 0,
+    "sig": null,
+    "note": "NOT ESTABLISHED on chain - no occurrence in ~7000 scanned transactions"
+   },
+   {
+    "name": "initialize",
+    "disc": "afaf6d1f0d989bed",
+    "anchor_match": true,
+    "args": [
+     "8:base_mint_param:MintParams",
+     "var:curve_param:CurveParams",
+     "var:vesting_param:VestingParams"
+    ],
+    "idl_accts": 18,
+    "onchain_accts": 18,
+    "sig": "3wpKiQCkLiX2cdYXd2Wd6Mk3ZkcLQf9YGGFobCFzY3Xbd3vLLcNmGbs3AKb9b4q4thYhYUThAWRukvnxRdpLKFWU"
+   },
+   {
+    "name": "initialize_v2",
+    "disc": "4399af27da102620",
+    "anchor_match": true,
+    "args": [
+     "8:base_mint_param:MintParams",
+     "var:curve_param",
+     "var:vesting_param",
+     "var:amm_fee_on:AmmCreatorFeeOn"
+    ],
+    "idl_accts": 18,
+    "onchain_accts": 18,
+    "sig": "2pyLkGcyJF9LnDa9F8v8nhWPLjjz5bbCw5EYzNwpe4riLx13RDzhgFcpTXNDmYgiz27rXx1dBev6ATjYC4ziqbFZ"
+   },
+   {
+    "name": "initialize_with_token_2022",
+    "disc": "25be7ede2c9aab11",
+    "anchor_match": true,
+    "args": [
+     "8:base_mint_param:MintParams",
+     "var:curve_param",
+     "var:vesting_param",
+     "var:amm_fee_on",
+     "var:transfer_fee_extension_param:Option<TransferFeeExtensionParams>"
+    ],
+    "idl_accts": 15,
+    "onchain_accts": 16,
+    "census_n": 30,
+    "sig": "xhjEYKJRKXXkE1LFWQhxDz39U3kU6yrgEe4seVzGsfcWKUmzeiqJ49AHK3SvAQaPhZXUmC1Jst2jVM4eqBwLT2J"
+   },
+   {
+    "name": "migrate_to_cpswap",
+    "disc": "885cc8671cda908c",
+    "anchor_match": true,
+    "args": [],
+    "idl_accts": 28,
+    "onchain_accts": 38,
+    "sig": "6rR2r2vpG11JP7TnCBixnNDLzEPRtUBM69kGJEMGpQxAxX3QBKqGDm9efiUHZga7DT88tdnfpvn71TY9DjajNYg"
+   },
+   {
+    "name": "migrate_to_amm",
+    "disc": "cf52c091fecf91df",
+    "anchor_match": true,
+    "args": [
+     "8:base_lot_size:u64",
+     "16:quote_lot_size:u64",
+     "24:market_vault_signer_nonce:u8"
+    ],
+    "idl_accts": 32,
+    "onchain_accts": 32,
+    "sig": "29PSrVSuai1xMsw4VofWasCaHaLBpjpLVwcKko3TVxC8AV8grCm3rFDvsjC4vhFcghiPe6RJu16tqwPSBVUQ2k3K"
+   },
+   {
+    "name": "claim_creator_fee",
+    "disc": "1a618acb84ab8dfc",
+    "anchor_match": true,
+    "args": [],
+    "idl_accts": 8,
+    "onchain_accts": 8,
+    "sig": "44K1jVvJvo1BWFrGyjjjwrk9bepXAybPRtUe784rPWruuMVQTdmkyV6GXHRemapkMjBGu8vXNg96K9L4eAMQB1N1"
+   },
+   {
+    "name": "claim_platform_fee",
+    "disc": "9c27d0874ced3d48",
+    "anchor_match": true,
+    "args": [],
+    "idl_accts": 10,
+    "onchain_accts": 10,
+    "sig": "2z59VSzfTiLd65G9hMAy2rKdB8vxsYPmSMbMaoLtPDDBDbK4rJKtudqCWQzcyGGApnnaS945BtfqE9Ag2pRgdSrW"
+   },
+   {
+    "name": "claim_platform_fee_from_vault",
+    "disc": "75f1c6a8f8da501d",
+    "anchor_match": true,
+    "args": [],
+    "idl_accts": 9,
+    "onchain_accts": 9,
+    "census_n": 5,
+    "sig": "5zcE7d4o6zoRsy9nsLrpVQCesR1XkDTskAB33cpaYAMfCKa3vmfp81izos1acc5ZkUEYCpo61CUNoBEVBHqr4z35"
+   },
+   {
+    "name": "claim_vested_token",
+    "disc": "3121681ebd9d4f23",
+    "anchor_match": true,
+    "args": [],
+    "idl_accts": 10,
+    "onchain_accts": 10,
+    "sig": "4Bc6qt3HWaT4a8W3RpeJt4yXvsoFqXMPnePhoxtrRQkk3Ex2t6FZFPeyZhYqbnW2U3yQmYMJqJnB1YWqwcpicwda"
+   },
+   {
+    "name": "collect_fee",
+    "disc": "3cadf767045d8230",
+    "anchor_match": true,
+    "args": [],
+    "idl_accts": 8,
+    "onchain_accts": 8,
+    "sig": "3wGWkWdJXafXpncnCssmN41N9rxRZZSgc7uuk4FJoM4CWCpfNsq3TfrT1XX87WKe1YMrffd49niDF3YH775x66AM"
+   },
+   {
+    "name": "collect_migrate_fee",
+    "disc": "ffba96dfeb76c9ba",
+    "anchor_match": true,
+    "args": [],
+    "idl_accts": 8,
+    "onchain_accts": null,
+    "sig": null
+   },
+   {
+    "name": "create_config",
+    "disc": "c9cff3724b6f2fbd",
+    "anchor_match": true,
+    "args": [
+     "8:curve_type:u8",
+     "9:index:u16",
+     "11:migrate_fee:u64",
+     "19:trade_fee_rate:u64"
+    ],
+    "idl_accts": 8,
+    "onchain_accts": 8,
+    "sig": "4hqJuEciwS5vSgp7sBvaKxzX2D72B81zCJbcZF8HLvBNxy8G2fRTjrh7J4B7rszzBpW4h9AeBfXCuqWoPhhV9bFR"
+   },
+   {
+    "name": "update_config",
+    "disc": "1d9efcbf0a53db63",
+    "anchor_match": true,
+    "args": [
+     "8:param:u8",
+     "9:value:u64"
+    ],
+    "idl_accts": 2,
+    "onchain_accts": 2,
+    "sig": "4hqJuEciwS5vSgp7sBvaKxzX2D72B81zCJbcZF8HLvBNxy8G2fRTjrh7J4B7rszzBpW4h9AeBfXCuqWoPhhV9bFR"
+   },
+   {
+    "name": "create_platform_config",
+    "disc": "b05ac4affd71dc14",
+    "anchor_match": true,
+    "args": [
+     "8:platform_params:PlatformParams"
+    ],
+    "idl_accts": 8,
+    "onchain_accts": 8,
+    "sig": "67d2CG8kir4y9z2RCaSWzZMUKVCu6g5YD1rraGn3XzbJ7GmMGwVv7JUSCJd4CW8zZKXstHAR5hoQNW5FhsMPzQ7f"
+   },
+   {
+    "name": "update_platform_config",
+    "disc": "c33c4c81922d438f",
+    "anchor_match": true,
+    "args": [
+     "8:param:PlatformConfigParam"
+    ],
+    "idl_accts": 2,
+    "onchain_accts": 2,
+    "sig": "3wLqSjDSUdXV3qiSXE6f5V76wVemSXfmKNMQUh51QnmUP5NeJVXdFDhwRwP85fKw87VvxjNvQv3qtACZ6RfRnvpe"
+   },
+   {
+    "name": "create_platform_allow_config",
+    "disc": "4547a807d6fa6b66",
+    "anchor_match": true,
+    "args": [],
+    "idl_accts": 5,
+    "onchain_accts": 5,
+    "sig": "x2eHYk2P6rvBuBazNCJ2pUw3JnVqifnKiK6rThJYWwpE92uyFEh5nkMGPdiCbscEVM9RppQfHfB9K8nroXEJyXh"
+   },
+   {
+    "name": "close_platform_allow_config",
+    "disc": "52cd24d81006f0d7",
+    "anchor_match": true,
+    "args": [],
+    "idl_accts": 4,
+    "onchain_accts": null,
+    "sig": null
+   },
+   {
+    "name": "create_platform_curve_rule",
+    "disc": "9447b4887a903b15",
+    "anchor_match": true,
+    "args": [],
+    "idl_accts": 5,
+    "onchain_accts": 5,
+    "sig": "2MCfhwyM97cBzcKbyMhXdSxEQe67rADLZQghNP7rRsek8yx7cimjAP7XUWEmEnkRvLqEmKhUmhfC2yLzNrL5stn1"
+   },
+   {
+    "name": "update_platform_curve_rule",
+    "disc": "5a64cec43675788b",
+    "anchor_match": true,
+    "args": [
+     "8:group_id:u16",
+     "10:constraints:Vec<ParamConstraint>"
+    ],
+    "idl_accts": 5,
+    "onchain_accts": 5,
+    "sig": "2MCfhwyM97cBzcKbyMhXdSxEQe67rADLZQghNP7rRsek8yx7cimjAP7XUWEmEnkRvLqEmKhUmhfC2yLzNrL5stn1"
+   },
+   {
+    "name": "remove_platform_curve_rule",
+    "disc": "ec4d9a8a20917fdb",
+    "anchor_match": true,
+    "args": [
+     "8:group_id:u16"
+    ],
+    "idl_accts": 5,
+    "onchain_accts": null,
+    "sig": null
+   },
+   {
+    "name": "close_platform_curve_rule",
+    "disc": "c272522d8858a99f",
+    "anchor_match": true,
+    "args": [],
+    "idl_accts": 4,
+    "onchain_accts": null,
+    "sig": null
+   },
+   {
+    "name": "create_vesting_account",
+    "disc": "81b2020dd9ace6da",
+    "anchor_match": true,
+    "args": [
+     "8:share_amount:u64"
+    ],
+    "idl_accts": 5,
+    "onchain_accts": 5,
+    "sig": "37vSqC97goGKGRVFTUgW65H4yMFdfKPx14unMFHXxj8RYWGfbTZmCSsqAcNWVuvNB9e8ZRtvgFa62kpMeJWyA3Nx"
+   },
+   {
+    "name": "create_platform_vesting_account",
+    "disc": "9247ad4562130f6a",
+    "anchor_match": true,
+    "args": [],
+    "idl_accts": 6,
+    "onchain_accts": 6,
+    "sig": "4Bc6qt3HWaT4a8W3RpeJt4yXvsoFqXMPnePhoxtrRQkk3Ex2t6FZFPeyZhYqbnW2U3yQmYMJqJnB1YWqwcpicwda"
+   }
+  ],
+  "trade_account_order_18": [
+   "0 payer S W (the trader)",
+   "1 authority = PDA['vault_auth_seed'] WLHv2UAZm6z4KyaaELi5pjdbJh6RESMva1Rnn8pJVVh",
+   "2 global_config",
+   "3 platform_config (THE PLATFORM MARKER)",
+   "4 pool_state W",
+   "5 user_base_token W",
+   "6 user_quote_token W",
+   "7 base_vault W",
+   "8 quote_vault W",
+   "9 base_token_mint",
+   "10 quote_token_mint",
+   "11 base_token_program",
+   "12 quote_token_program",
+   "13 event_authority 2DPAtwB8L12vrMRExbLuyGnC7n2J5LNoZQSejeQGpwkr",
+   "14 program",
+   "15 system_program [NOT IN IDL]",
+   "16 platform_fee_vault W [NOT IN IDL]",
+   "17 creator_fee_vault W [NOT IN IDL]"
+  ],
+  "account_layouts": {
+   "PoolState": {
+    "disc": "f7ede3f5d7c3de46",
+    "anchor_match": true,
+    "size": 429,
+    "fields": {
+     "8": "epoch:u64",
+     "16": "auth_bump:u8",
+     "17": "status:u8 (0 Fund/1 Migrate/2 Trade)",
+     "18": "base_decimals:u8",
+     "19": "quote_decimals:u8",
+     "20": "migrate_type:u8",
+     "21": "supply:u64",
+     "29": "total_base_sell:u64",
+     "37": "virtual_base:u64",
+     "45": "virtual_quote:u64",
+     "53": "real_base:u64",
+     "61": "real_quote:u64",
+     "69": "total_quote_fund_raising:u64",
+     "77": "quote_protocol_fee:u64",
+     "85": "platform_fee:u64",
+     "93": "migrate_fee:u64",
+     "101": "vesting_schedule:40B",
+     "141": "global_config:pk",
+     "173": "platform_config:pk",
+     "205": "base_mint:pk",
+     "237": "quote_mint:pk",
+     "269": "base_vault:pk",
+     "301": "quote_vault:pk",
+     "333": "creator:pk",
+     "365": "token_program_flag:u8",
+     "366": "amm_creator_fee_on:u8",
+     "367": "platform_vesting_share:u64",
+     "375": "padding:[u8;54]"
+    }
+   },
+   "GlobalConfig": {
+    "disc": "95089ccaa0fcb0d9",
+    "anchor_match": true,
+    "size": 371,
+    "fields": {
+     "8": "epoch:u64",
+     "16": "curve_type:u8",
+     "17": "index:u16",
+     "19": "migrate_fee:u64",
+     "27": "trade_fee_rate:u64",
+     "35": "max_share_fee_rate:u64",
+     "43": "min_base_supply:u64",
+     "51": "max_lock_rate:u64",
+     "59": "min_base_sell_rate:u64",
+     "67": "min_base_migrate_rate:u64",
+     "75": "min_quote_fund_raising:u64",
+     "83": "quote_mint:pk",
+     "115": "protocol_fee_owner:pk",
+     "147": "migrate_fee_owner:pk",
+     "179": "migrate_to_amm_wallet:pk",
+     "211": "migrate_to_cpswap_wallet:pk",
+     "243": "padding_alignment:[u8;8]",
+     "251": "padding:[u64;15]"
+    },
+    "population": "509 accounts on mainnet; ALL curve_type=0, trade_fee_rate=2500, migrate_fee=0; 506/509 max_share_fee_rate=0"
+   },
+   "PlatformConfig": {
+    "disc": "a04e8000f853e6a0",
+    "anchor_match": true,
+    "size": 944,
+    "fields": {
+     "8": "epoch:u64",
+     "16": "platform_fee_wallet:pk",
+     "48": "platform_nft_wallet:pk",
+     "80": "platform_scale:u64",
+     "88": "creator_scale:u64",
+     "96": "burn_scale:u64",
+     "104": "fee_rate:u64",
+     "112": "name:[u8;64]",
+     "176": "web:[u8;256]",
+     "432": "img:[u8;256]",
+     "688": "cpswap_config:pk",
+     "720": "creator_fee_rate:u64",
+     "728": "transfer_fee_extension_auth:pk",
+     "760": "platform_vesting_wallet:pk",
+     "792": "platform_vesting_scale:u64",
+     "800": "platform_cp_creator:pk",
+     "832": "restrict_global_config:u8",
+     "833": "restrict_curve_param:u8",
+     "834": "curve_rule_manager:pk",
+     "866": "padding:[u8;78]"
+    }
+   },
+   "PlatformCurveRule": {
+    "disc": "0c147aa9f79b68ea",
+    "anchor_match": true,
+    "size": "variable",
+    "fields": {
+     "8": "bump:u8",
+     "9": "version:u8",
+     "10": "platform_config:pk",
+     "42": "global_config:pk",
+     "74": "epoch:u64",
+     "82": "padding:[u64;8]",
+     "var": "groups:Vec<CurveRuleGroup>"
+    }
+   },
+   "PlatformAllowConfig": {
+    "disc": "f839228adeeeba4b",
+    "anchor_match": true,
+    "size": 137,
+    "fields": {
+     "8": "bump:u8",
+     "9": "platform_config:pk",
+     "41": "global_config:pk",
+     "73": "padding:[u64;8]"
+    }
+   },
+   "VestingRecord": {
+    "disc": "6af3ddcde67e5553",
+    "anchor_match": true,
+    "size": 160,
+    "fields": {
+     "8": "epoch:u64",
+     "16": "pool:pk",
+     "48": "beneficiary:pk",
+     "80": "claimed_amount:u64",
+     "88": "token_share_amount:u64",
+     "96": "padding:[u64;8]"
+    }
+   }
+  },
+  "events": {
+   "cpi_tag": "e445a52e51cb9a1d",
+   "cpi_tag_derivation": "sha256('anchor:event')[..8] = 1d9acb512ea545e4, byte-reversed (Anchor's EVENT_IX_TAG little-endian)",
+   "emission": "each event is emitted TWICE: an Anchor self-CPI inner instruction (1 account = event_authority, data = cpi_tag || disc || body) and a sol_log_data 'Program data:' line (data = disc || body, no cpi tag)",
+   "COLLISION_WARNING": "sha256('event:TradeEvent')[..8] = bddb7fd34ee661ee for BOTH LaunchLab and pump.fun, and both use the same CPI tag. Dispatch on (emitting program, event discriminator), NEVER on the discriminator alone.",
+   "table": {
+    "TradeEvent": {
+     "disc": "bddb7fd34ee661ee",
+     "anchor_match": true,
+     "log_size": 147,
+     "cpi_size": 155
+    },
+    "PoolCreateEvent": {
+     "disc": "97d7e20976a173ae",
+     "anchor_match": true,
+     "log_size": "variable"
+    },
+    "ClaimVestedEvent": {
+     "disc": "15c2725778d3e220",
+     "anchor_match": true,
+     "log_size": 80
+    },
+    "CreateVestingEvent": {
+     "disc": "96980bb334d2bf7d",
+     "anchor_match": true,
+     "log_size": 80
+    }
+   },
+   "TradeEvent_layout_log_offsets": {
+    "8": "pool_state:pk",
+    "40": "total_base_sell:u64",
+    "48": "virtual_base:u64",
+    "56": "virtual_quote:u64",
+    "64": "real_base_before:u64",
+    "72": "real_quote_before:u64",
+    "80": "real_base_after:u64",
+    "88": "real_quote_after:u64",
+    "96": "amount_in:u64",
+    "104": "amount_out:u64",
+    "112": "protocol_fee:u64",
+    "120": "platform_fee:u64",
+    "128": "creator_fee:u64",
+    "136": "share_fee:u64",
+    "144": "trade_direction:u8 (0=quote in/base out=BUY)",
+    "145": "pool_status:u8",
+    "146": "exact_in:bool",
+    "note": "add 8 to every offset for the self-CPI form; subtract 8 for the D5 body-relative form used in the crate plan"
+   },
+   "legacy_branch": {
+    "log_size": 138,
+    "cpi_body": 130,
+    "observed_on": "t3GGVf6LMFkuX4ZAjZmLfVghq5tvLvc41yLrxZenrmvRTCAXZ1NhUbMbYSAarvUJMeifEAZznEek1UPKPZt8Gd4 slot 359600900 2025-08-12",
+    "difference": "12 u64 instead of 13 - no creator_fee, no exact_in; emitted by self-CPI ONLY, no Program data: log",
+    "rule": "branch on payload length and REJECT anything else with a counter; never best-effort"
+   },
+   "PoolCreateEvent_layout": {
+    "8": "pool_state:pk",
+    "40": "creator:pk",
+    "72": "config:pk",
+    "104": "MintParams.decimals:u8 then borsh strings name/symbol/uri - NO FIXED OFFSETS PAST 104",
+    "var": "CurveParams, VestingParams, AmmCreatorFeeOn",
+    "missing": "no base mint, no virtual reserves"
+   }
+  },
+  "fee_model": {
+   "denominator": 1000000,
+   "protocol_fee": {
+    "source": "GlobalConfig.trade_fee_rate @27",
+    "stonkfun_value": 2500,
+    "bps": 25,
+    "destination": "NOT transferred - stays in quote_vault, accounted in PoolState.quote_protocol_fee @77; swept by collect_fee signed by rayvTLcCMDs7P5tgpuoNA6ZYeLERegeCphdqLSgdKms"
+   },
+   "platform_fee": {
+    "source": "PlatformConfig.fee_rate @104",
+    "stonkfun_value": 10000,
+    "bps": 100,
+    "destination": "transferred out of quote_vault to PDA[platform_config, quote_mint]"
+   },
+   "creator_fee": {
+    "source": "PlatformConfig.creator_fee_rate @720",
+    "stonkfun_value": 0,
+    "bps": 0,
+    "destination": "PDA[pool_state.creator, quote_mint]"
+   },
+   "share_fee": {
+    "source": "the THIRD u64 ARGUMENT of the instruction",
+    "cap": "GlobalConfig.max_share_fee_rate @35",
+    "observed": 0
+   },
+   "migrate_fee": {
+    "source": "GlobalConfig.migrate_fee @19",
+    "value": 0
+   },
+   "order": [
+    "total_fee_rate = trade + platform + creator + share (<= 1e6)",
+    "total_fee = ceil(amount * total_fee_rate / 1e6) where amount is the QUOTE-side amount",
+    "platform/share/creator = floor(total_fee * rate / total_fee_rate)",
+    "protocol_fee = total_fee - the other three (absorbs all rounding dust)"
+   ],
+   "token2022_rule": "curve amounts are AFTER any transfer fee on the way in and BEFORE it on the way out; ALWAYS take curve inputs from the TradeEvent, never from the instruction arguments (proof: 3K68Sy4... arg 319726978670 vs event 316529708883, exactly 1% less)"
+  },
+  "curve": {
+   "type": "0 = Constant (constant product with virtual reserves) on all 509 GlobalConfigs",
+   "reserves": {
+    "base_reserve": "virtual_base - real_base_before (to reproduce THIS trade); use real_base_after as the state the NEXT trade prices against",
+    "quote_reserve": "virtual_quote + real_quote_before (idem)"
+   },
+   "buy_exact_in": "total_fee=ceil(event.amount_in*r/1e6); net_in=event.amount_in-total_fee; amount_out=floor(net_in*base_reserve/(quote_reserve+net_in)); THEN the terminal clamp - see buy_exact_in_terminal_clamp",
+   "sell_exact_in": "gross_out=floor(event.amount_in*quote_reserve/(base_reserve+event.amount_in)); total_fee=ceil(gross_out*r/1e6); amount_out=gross_out-total_fee",
+   "buy_exact_out": "net_in=ceil(quote_reserve*event.amount_out/(base_reserve-event.amount_out)); amount_in=ceil(net_in*1e6/(1e6-r)); NOTE event.amount_out is the VAULT-SIDE GROSS and for a transfer-fee base mint exceeds the instruction's amount_out argument by exactly the mint's fee - feeding the argument on 211SWR2Lr... gives amount_in 2815 against the chain's 2902, 3.0% low",
+   "sell_exact_out": "gross_out=ceil(amount_out*1e6/(1e6-r)); amount_in=ceil(base_reserve*gross_out/(quote_reserve-gross_out)) - UNPROVEN on chain",
+   "spot_price": "(virtual_quote + real_quote) / (virtual_base - real_base), quote raw per base raw; multiply by 10**(base_decimals-quote_decimals) for human units",
+   "rounding_trap": "out = base_reserve - floor(k/(quote_reserve+net_in)) with k=base_reserve*quote_reserve gives ONE UNIT TOO HIGH on the reference trade. The program uses out = floor(net_in*base_reserve/(quote_reserve+net_in)).",
+   "numeric_proof": {
+    "signature": "2WoZdTwhysYt9NTfwfD9cMR1fJhL6Vv3rTJAwYU9PafbNWNfUfvvkarQHAD7tA4wRDbJrKGWHErqPjTG3eZshixo",
+    "slot": 445985156,
+    "utc": "2026-09-10T21:22:05Z",
+    "pool": "N6NY6G59y8P3Ltv2ZHwwiLLoaWtPwAUwZSga2pMcczT",
+    "base_mint": "33YWY5A6cHd6tyS6NrjhAAZfVKYNtS9qgYXg4Gmxeptx",
+    "quote_mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+    "args": {
+     "amount_in": 120286675,
+     "minimum_amount_out": 128258386015722,
+     "share_fee_rate": 0
+    },
+    "rates": {
+     "trade": 2500,
+     "platform": 10000,
+     "creator": 0,
+     "share": 0,
+     "total": 12500
+    },
+    "computed": {
+     "amount_out": 164394373385755,
+     "protocol_fee": 300717,
+     "platform_fee": 1202867,
+     "real_base_after": 386626848602453,
+     "real_quote_after": 221499919
+    },
+    "observed": {
+     "amount_out": 164394373385755,
+     "protocol_fee": 300717,
+     "platform_fee": 1202867,
+     "creator_fee": 0,
+     "share_fee": 0,
+     "real_base_after": 386626848602453,
+     "real_quote_after": 221499919
+    },
+    "verdict": "EXACT to the unit",
+    "round_trip": {
+     "exit_signature": "468vgBXj9zocoFjywQf1Xe1Z3wrfK6RSwn2hsT6UxRqPRgH5P4Lw6ftnDTL6iLmWoMNKoWWXy3WKGoAcWCm1n9rD",
+     "slots_later": 6,
+     "paid_spyx": 1.20286675,
+     "received_spyx": 1.28613121,
+     "gross_pct": 6.92,
+     "note": "the exit is an INNER instruction under the target's router GsaJ3Cw opcode 0x0c - any decoder must walk innerInstructions"
+    }
+   },
+   "variables": "EVERY amount_in / amount_out below is event.amount_in / event.amount_out - the TradeEvent field, NOT the instruction argument. 510 of 902 window-R legs (56.5%) have arg != event, the gap being the mint Token-2022 transfer fee.",
+   "buy_exact_in_terminal_clamp": {
+    "condition": "amount_out > total_base_sell - real_base_before",
+    "then": [
+     "amount_out = total_base_sell - real_base_before",
+     "net_in    = ceil(quote_reserve * amount_out / (base_reserve - amount_out))",
+     "amount_in = ceil(net_in * 1e6 / (1e6 - total_fee_rate))",
+     "total_fee = amount_in - net_in",
+     "PoolState.status := 1 (Migrate) - this is also the graduation detector"
+    ],
+    "status": "PROVEN EXACT ON CHAIN 2026-09-11 (was 'described from the SDK only')",
+    "proof_signature": "7EeVJHfCCggzWnHAAkJSvrPYWGfxchMLfCNVXVfuuqjpynMcSVAweAgyhdtYsyGKvbSd3MbE4bdu73sBfC3V2za",
+    "unclamped_error_on_that_trade": "amount_out 793100001182018 against the chain's 793100000000000 - 1182018 units too high"
+   },
+   "total_fee_rate_is_not_universal": "12500 is StonkFun's stack. platform_config FpKUW9vDSRPTByNu4MerR2SU4YPkJU9pLWQTnChGAW3h carries creator_fee_rate 5000 giving 17500, and the graduating trade runs on it. Window R saw three platform configs. r is per-pool state; it is also recoverable from the event itself as protocol+platform+creator+share.",
+   "population_check_window_R": "902 of 902 legs reproduce EXACTLY (428 buy_exact_in, 472 sell_exact_in, 2 buy_exact_out) with r solved from the event; 0 legs took the clamp branch"
+  }
+ },
+ "stonkfun": {
+  "is_a_program": false,
+  "what_it_is": "two PlatformConfig PDAs inside Raydium LaunchLab + 768 PlatformCurveRule PDAs + four wallets + a front end",
+  "platform_configs": {
+   "6BwHHDg3u1854jC8PDLXvR4spTcLNaoBxLJNGC4nTESt": {
+    "pools": 23104,
+    "tier": "Token-2022 transfer fee 100 or 300 bps REQUIRED"
+   },
+   "4E876qZTE9FJMrBzgVtBrSrzz2TLivB5Y5QXPjB4gZL7": {
+    "pools": 6232,
+    "tier": "no transfer fee"
+   }
+  },
+  "decoded_config": {
+   "platform_fee_wallet": "5CEbueQnq1Ym2uSSx2xXds3jQAqT1BDnkA59RZobSPAG",
+   "fee_rate": 10000,
+   "creator_fee_rate": 0,
+   "name": "StonkFun",
+   "web": "https://www.stonkfun.xyz",
+   "cpswap_config": "CRRS5ieQmBrZjWhcj99JuGrT5tyuWDaGAXLXLFjbAtjQ",
+   "transfer_fee_extension_auth": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+   "restrict_curve_param": 1,
+   "curve_rule_manager": "2pMi1Sr8vnAR2GPKMHJsmgFY8Hc4cUVbmG5ARxLsRrvp"
+  },
+  "only_onchain_marker": "account index 3 of every trade and every initialize*; PoolState.platform_config at byte 173",
+  "dominance": {
+   "census_blocks": 150,
+   "window": "2026-09-09T04:18:34Z to 2026-09-11T04:18:34Z",
+   "launchlab_trade_ix": 264,
+   "stonkfun": 262,
+   "pct": 99.2,
+   "ci95": [
+    97.3,
+    99.8
+   ],
+   "launches_400_consecutive_blocks": "7 of 7 StonkFun",
+   "letsbonk_lifetime_pools": 1036158,
+   "letsbonk_census_trades": 0,
+   "sol_quoted_volume_share_pct": 91.8
+  },
+  "launches_48h": {
+   "total": 9072,
+   "per_hour": 189,
+   "distinct_quote_assets": 182,
+   "sol_quoted": 1028,
+   "non_sol": 8044,
+   "non_sol_pct": 88.7,
+   "non_sol_per_hour": 168,
+   "method": "exact walk of all 768 PlatformCurveRule PDAs, not a sample"
+  },
+  "volume_vs_pump_custom_pairs_same_blocks": {
+   "pump_trades_per_hour": 123614,
+   "stonkfun_trades_per_hour": 20021,
+   "pump_non_sol_pct": 10.7,
+   "stonkfun_non_sol_pct": 97.3,
+   "pump_non_sol_per_hour": 13271,
+   "stonkfun_non_sol_per_hour": 19338,
+   "headline": "pump's curve is 6.2x bigger overall, but on non-SOL-quoted flow StonkFun carries ~1.5x what pump Custom Pairs does. The scorer sees neither."
+  },
+  "launch_template": {
+   "decimals": 6,
+   "curve": "Constant",
+   "supply": 1000000000000000,
+   "total_base_sell": 793100000000000,
+   "virtual_base_typical": 1073025605669476,
+   "migrate_type": 1,
+   "vesting": [
+    0,
+    0,
+    0
+   ],
+   "amm_fee_on": "QuoteToken",
+   "unsold_base_to_LP": 206900000,
+   "sol_target_lamports": 85000000000,
+   "median_usd_target": 8728,
+   "note": "total_base_sell 793.1e12 is the letsbonk-era LaunchLab default, not a StonkFun invention; only account index 3 identifies the platform"
+  },
+  "creator_cost": {
+   "non_sol_launch_total_sol_debit_median": 0.015366,
+   "p10": 0.01149,
+   "p90": 0.054484,
+   "sol_quoted_median": 1.738481,
+   "protocol_charge_sol": 0
+  }
+ },
+ "lifecycle": {
+  "bond_rates": {
+   "stonkfun_stock_quoted": {
+    "pools": 10590,
+    "bonded": 228,
+    "pct": 2.15
+   },
+   "stonkfun_sol_quoted_control": {
+    "pools": 2911,
+    "bonded": 17,
+    "pct": 0.58
+   },
+   "pump_custom_pairs": {
+    "pools": 6484,
+    "bonded": 99,
+    "pct": 1.53
+   },
+   "headline": "a stock-quoted StonkFun launch bonds 3.7x more often than a SOL-quoted one on the same launchpad, at a near-identical USD target"
+  },
+  "bonding_multiple": {
+   "formula": "(virtual_base/(virtual_base-total_base_sell))**2",
+   "template_value": 14.693827,
+   "warning": "NOT universal - 5 distinct (supply,total_base_sell) templates exist; multiples 14.694x (10572 pools), 1.083x (10), 11.667x (4), 7.464x (2), 9.0x (1), 4.372x (1); 7 of the 228 bonded pools are 1.083x. Compute per pool, never hard-code."
+  },
+  "migration": {
+   "instruction": "migrate_to_cpswap 885cc8671cda908c",
+   "accounts": 38,
+   "signer": "RAYpQbFNq9i3mu6cKpTKKRwwHFDeK5AuZz8xvxUrCgw",
+   "destination": "Raydium CPMM CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C",
+   "amm_config": "CRRS5ieQmBrZjWhcj99JuGrT5tyuWDaGAXLXLFjbAtjQ on 147/148",
+   "lp": "LOCKED, not burned - lock_cp_liquidity d89d1d4e26331f1a into LockrWmn6K5twhz3y9w1dQERbmgSaRkfnTeTKbpofwE; lock NFT to 5CEbueQnq1Ym2uSSx2xXds3jQAqT1BDnkA59RZobSPAG on 147/148",
+   "creator_gets": "nothing - no LP, no NFT, no SOL",
+   "raydium_pool_creation_fee_lamports": 150000,
+   "quote_protocol_fee_retained_pct": 0.94,
+   "cpmm_opens_at": "exactly 1/(1-transfer_fee) x the curve final price: 1.0101010x on 100bps mints, 1.0309278x on 300bps mints",
+   "frozen_window_slots": {
+    "p50": 1,
+    "p90": 2,
+    "p99": 1897,
+    "max": 5628,
+    "within_2_slots_pct": 95.1
+   },
+   "status_1_population_now": 0,
+   "example": "5cUGLGfTs5MeEG1iwhUB3PAMRb8T8HjADnDLuqGW7GqKmMiQge4LycnxRhY4AsyiLqhp52JjGygWXhpQu97ioTyw"
+  },
+  "time_to_bond": {
+   "n": 224,
+   "slots_p50": 1142,
+   "seconds_p50": 396,
+   "within_60s_pct": 21.4,
+   "within_10min_pct": 57.6,
+   "within_1h_pct": 79.9,
+   "curve_tx_after_migration_p50": 0
+  },
+  "survival_unbonded": {
+   "peak_multiple_p50": 1.38,
+   "reached_2x_pct": 8.3,
+   "drawdown_from_peak_p50_pct": 25.7,
+   "ended_at_or_below_1_05x_pct": 92.2,
+   "dead_within_1h_pct": 98.2,
+   "gross_quote_through_curve_p50": 1.6,
+   "p90": 7.041
+  },
+  "progress_distribution_all_29336_pools": {
+   "p10": "0.021%",
+   "p25": "0.077%",
+   "p50": "0.20%",
+   "p75": "0.44%",
+   "p90": "1.28%",
+   "p95": "3.90%",
+   "bonded_pct": 2.6,
+   "shape": "bimodal, almost nothing in the middle"
+  },
+  "token2022_transfer_fee": {
+   "stock_unbonded_sample_n": 300,
+   "bps_0": 52,
+   "bps_100": 191,
+   "bps_300": 57,
+   "share_taxed": 0.827,
+   "bonded_all_n": 228,
+   "bonded_share_taxed": 0.89,
+   "pump_custom_pairs_share_taxed": 0.0,
+   "withdraw_withheld_authority": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD",
+   "incidence_proof": "buyer receives exactly 99.0000% and 97.0000% of what leaves the pool vault",
+   "rule": "read TransferFeeConfig before sizing: at 300 bps the coin is untradeable for us, at 100 bps marginal, at 0 bps normal. Only 17.3% take the good branch."
+  },
+  "creator_behaviour": {
+   "stonkfun_stock_sells_within_30_slots_pct": 45.8,
+   "sol_control_pct": 37.6,
+   "pump_custom_pairs_pct": 17.4,
+   "first_sell_slots_p50": {
+    "stonkfun_stock": 20,
+    "sol_control": 38,
+    "pump_custom_pairs": 162
+   },
+   "co_slot_wallet_pct": {
+    "stonkfun_stock": 63.3,
+    "sol_control": 65.6,
+    "pump_custom_pairs": 15.1
+   },
+   "verdict": "the split is by VENUE not by quote asset - the creator-pending-sell exit and the affiliated-run detector port to LaunchLab unchanged and do NOT port to pump Custom Pairs"
+  },
+  "exit_depth": {
+   "method": "for a constant-product pool the slippage fraction IS dq/Q exactly; vault balances read directly; quote->SOL via Jupiter ExactIn for the size in question",
+   "all_41_cells": {
+    "median_pool_sol": 22.62,
+    "median_5pct_exit_sol": 1.13,
+    "median_10pct_exit_sol": 2.26,
+    "best_cell_5pct_sol": 8.2
+   },
+   "launchlab_cpmm_median_5pct_sol": 1.24,
+   "pumpswap_median_5pct_sol": 0.41,
+   "top_cells": [
+    {
+     "asset": "KOx",
+     "venue": "LL->CPMM",
+     "pools": 1,
+     "median_pool_sol": 163.99,
+     "exit5_sol": 8.2
+    },
+    {
+     "asset": "QQQx",
+     "venue": "pump->PumpSwap",
+     "pools": 2,
+     "median_pool_sol": 85.48,
+     "exit5_sol": 4.27
+    },
+    {
+     "asset": "POLYMARKET",
+     "venue": "LL->CPMM",
+     "pools": 5,
+     "median_pool_sol": 73.35,
+     "exit5_sol": 3.67
+    },
+    {
+     "asset": "TSLAx",
+     "venue": "LL->CPMM",
+     "pools": 2,
+     "median_pool_sol": 58.94,
+     "exit5_sol": 2.95
+    },
+    {
+     "asset": "AAPLx",
+     "venue": "LL->CPMM",
+     "pools": 8,
+     "median_pool_sol": 53.45,
+     "exit5_sol": 2.67
+    },
+    {
+     "asset": "GLDx",
+     "venue": "LL->CPMM",
+     "pools": 9,
+     "median_pool_sol": 49.63,
+     "exit5_sol": 2.48
+    },
+    {
+     "asset": "ANTHROPIC",
+     "venue": "LL->CPMM",
+     "pools": 18,
+     "median_pool_sol": 29.45,
+     "exit5_sol": 1.47
+    },
+    {
+     "asset": "NVDAx",
+     "venue": "LL->CPMM",
+     "pools": 14,
+     "median_pool_sol": 22.62,
+     "exit5_sol": 1.13
+    },
+    {
+     "asset": "OPENAI",
+     "venue": "LL->CPMM",
+     "pools": 23,
+     "median_pool_sol": 21.88,
+     "exit5_sol": 1.09
+    },
+    {
+     "asset": "SPYx",
+     "venue": "LL->CPMM",
+     "pools": 8,
+     "median_pool_sol": 20.75,
+     "exit5_sol": 1.04
+    }
+   ],
+   "second_leg": "NOT the constraint - every xStock absorbs hundreds to thousands of SOL within 2% impact (SPYx 3834 SOL, NVDAx 1098, TSLAx 1821, AAPLx 1636); the binding constraint is the coin pool every time",
+   "caveat": "pure constant-product slippage; the CPMM's own trade fee on CRRS5ieQ was NOT read, so every figure is an upper bound by that fee"
+  },
+  "sizing_verdict": "1-2 SOL is the honest size, 4-5 SOL is the edge of the tape on the deepest quote assets, above that you are not exiting you are donating"
+ },
+ "plan": {
+  "first_shippable": {
+   "id": "P0",
+   "name": "Program-gated event dispatch (D1, D2, D3)",
+   "why_first": "pump.fun and LaunchLab share the TradeEvent discriminator AND the Anchor event-CPI tag; today only a coincidence of struct sizes (139-byte body vs TRADE_PREFIX_LEN=250) prevents corruption. It is the highest-severity item and it carries zero risk: no new subscription, no schema change, no book change.",
+   "files": [
+    "decode.rs:453-458 InnerIx",
+    "decode.rs:498-499",
+    "decode.rs:635-678 tx_prefix",
+    "decode.rs:679-709 attach_accounts",
+    "decode.rs:711-745 decode_events"
+   ],
+   "acceptance": "replay a captured LaunchLab tx (2WoZ...) and a pump tx in one batch: the LaunchLab self-CPI counted under (LanMV9s, bddb7fd3) and NOT reaching decode_trade; the pump one decoding unchanged; the 50 unexplained decode_failures per 8h33m resolved into named per-(program,discriminator) counters",
+   "risk_to_live_process": "none"
+  },
+  "day_one_bundle_that_starts_the_study_week": [
+   "P0",
+   "P1",
+   "P2",
+   "P3"
+  ],
+  "steps": [
+   {
+    "id": "P0",
+    "ships": "D1-D3 program-gated event dispatch, key list before decode_events, compiled-instruction parser",
+    "files": [
+     "decode.rs:453-458",
+     "decode.rs:498-499",
+     "decode.rs:635-678",
+     "decode.rs:679-709",
+     "decode.rs:711-745"
+    ],
+    "checkpoint": "v8 unchanged",
+    "books": "unchanged",
+    "acceptance": "replay test + 30 min shadow showing byte-identical pump decoding and named unmatched counters",
+    "risk": "none"
+   },
+   {
+    "id": "P1",
+    "ships": "the quote-price feed as a SIDECAR - design B, getMultipleAccounts over 34 pool accounts at 1 Hz appending to prices.jsonl",
+    "files": [
+     "a new standalone binary/script; NOTHING in ~/pump_scorer/src; writes outside out/ and logs/"
+    ],
+    "checkpoint": "unchanged",
+    "books": "unchanged",
+    "acceptance": "24h of rows with no gap > 5s; the two deepest routes per asset agreeing within the measured 3-30 bp; WBTC agreeing with Chainlink WBTC/USD / SOL/USD within the measured 5.2 bp median abs",
+    "risk": "none to the scorer - separate process, separate credit line",
+    "cost": "2.59M credits/month, ~$13 at overage, free inside Business"
+   },
+   {
+    "id": "P2",
+    "ships": "rows_v3 schema v4 + checkpoint v9",
+    "files": [
+     "recorder.rs:707-710",
+     "recorder.rs:820-833",
+     "recorder.rs:955-962",
+     "score.rs:365-374",
+     "score.rs:620-660",
+     "score.rs:705-720",
+     "score.rs:870-905",
+     "config.rs:59-68",
+     "config.rs:155",
+     "route.rs",
+     "docs/study_v3/SPEC.md",
+     "docs/study_v3/study_v3.py"
+    ],
+    "checkpoint": "v8 -> v9, back-compatible (append after the existing 33 positional elements)",
+    "books": "unchanged in value",
+    "acceptance": "checkpoint round-trip preserving wallet/creator counts, follow_list and sampled sharpe/edge_reach, with venue==pump_curve on 100% of rows; study_v3.py --tables-only reproducing every MATH_ENGINE_V3 table bit-for-bit from the v3 subset of a mixed file; a v4 pump SOL row whose *_q_* integers are byte-identical to its *_lam_* ones",
+    "risk": "medium - the only step that rewrites the checkpoint. Snapshot out/state.json, out/registry.json and the latest creators_*.json first; keep the v8 binary.",
+    "IRREVERSIBLE_IF_MISSED": true
+   },
+   {
+    "id": "P3",
+    "ships": "LaunchLab ingestion (OPT2) + D4-D16, ROWS-ONLY: rows written with venue=launchlab, record_wallet/record_creator valved to venue==pump_curve",
+    "files": [
+     "ws.rs:50-53",
+     "ws.rs:180-205",
+     "ws.rs:300-320",
+     "ws.rs:415-425",
+     "decode.rs new LaunchLab module",
+     "engine.rs:313-315",
+     "engine.rs:763-789",
+     "engine.rs:820-826",
+     "engine.rs:847-855",
+     "config.rs:21",
+     "config.rs:241",
+     "curve.rs:177-179",
+     "curve.rs:234-241"
+    ],
+    "checkpoint": "v9 unchanged by the flag",
+    "books": "unchanged while valved",
+    "acceptance": "replay harness reproducing 2WoZ to the unit; one hour live showing rows_v4 lines with venue=launchlab, non-null quote_price_num/den, fee_rate_bps=12500, and ZERO new evaluated_wallet/evaluated_dev entries; credits_used growth inside the 15,000-30,000/h band",
+    "risk": "medium - the new subscription shares the connection, so a LaunchLab-side problem could trip MAX_REJECTIONS_AFTER_SUBSCRIBED=20 (ws.rs:180-205) and kill the process. Make that counter per-subscription in the same change and turn the flag on only after a clean hour at v9 with it off.",
+    "THIS_IS_THE_DAY_THE_WEEK_STARTS": true
+   },
+   {
+    "id": "P4",
+    "ships": "D17-D21 pump Custom Pairs hygiene",
+    "files": [
+     "decode.rs:44-48",
+     "decode.rs:172-178",
+     "decode.rs:210-216",
+     "decode.rs:859-890",
+     "decode.rs:892-923",
+     "decode.rs:925-932"
+    ],
+    "checkpoint": "unchanged",
+    "books": "unchanged",
+    "acceptance": "bytes_unread == 0 on every current pump create/trade/complete; an Unknown quote classified as not-SOL",
+    "risk": "low"
+   },
+   {
+    "id": "P5",
+    "ships": "D22-D24 gate the books",
+    "files": [
+     "engine.rs:763-765",
+     "engine.rs:818-821",
+     "engine.rs:824-826",
+     "engine.rs:919-929",
+     "engine.rs:1103-1104",
+     "recorder.rs:289-293"
+    ],
+    "checkpoint": "unchanged",
+    "books": "CHANGE - stops a live leak: 546,822 book entries against 184,148 rows",
+    "acceptance": "evaluated_wallet + evaluated_dev tracking recorder_rows within the known admissibility delta; the follow_list diff explainable entry by entry",
+    "risk": "high to the numbers, none to the process. Snapshot first and record the change in the report's definitions."
+   },
+   {
+    "id": "P6",
+    "ships": "the unit re-derivation - curve fractions for every [F] constant, per-venue class tables, Position::pnl and size_hint_sol reading the row's rational price",
+    "files": [
+     "curve.rs:84",
+     "curve.rs:112",
+     "curve.rs:115",
+     "curve.rs:124",
+     "curve.rs:135",
+     "curve.rs:1420-1422",
+     "engine.rs:909",
+     "engine.rs:1293",
+     "score.rs:1246-1268",
+     "score.rs:2256",
+     "score.rs:3285-3293",
+     "score.rs:3436-3443",
+     "registry.rs:780-805"
+    ],
+    "checkpoint": "v9",
+    "books": "CHANGE",
+    "acceptance": "SHADOW FIRST - run both the lamport gate and the fraction gate on the same row and report the disagreement rate before either is load-bearing",
+    "risk": "high - it moves every gate. Behind a flag, last."
+   },
+   {
+    "id": "P7",
+    "ships": "re-fitted per-venue WalletClass/CreatorClass cut points, then removing P3's book valve",
+    "prerequisite": "a week of venue=launchlab rows and the P6 shadow comparison",
+    "books": "CHANGE",
+    "risk": "high to the numbers; same snapshot discipline as P5"
+   }
+  ],
+  "rows_schema_v4_additions": [
+   {
+    "n": 1,
+    "field": "venue",
+    "type": "enum {pump_curve, pump_curve_custom_quote, launchlab}",
+    "irreversible": true
+   },
+   {
+    "n": 2,
+    "field": "pool",
+    "type": "base58",
+    "irreversible": false,
+    "note": "everything else depends on it; m (base mint) stops being unique once a mint can carry several pools"
+   },
+   {
+    "n": 3,
+    "field": "quote_mint / quote_decimals / quote_is_sol",
+    "type": "base58|null / u8 / bool",
+    "irreversible": false,
+    "note": "back-fillable only if pool exists"
+   },
+   {
+    "n": 4,
+    "field": "quote_price_num / quote_price_den / quote_price_pool / quote_price_slot / quote_price_conf_bp",
+    "type": "u128 / u128 / base58 / u64 / u16",
+    "irreversible": true,
+    "note": "the single most important addition - a point-in-time observation of a moving pool; SPYx/SOL moves 35 bp/hour"
+   },
+   {
+    "n": 5,
+    "field": "fee_rate_bps",
+    "type": "u32",
+    "irreversible": true,
+    "note": "study_v3.py:33 FEE=0.0125 is a module constant; the LaunchLab rate is two accounts plus an argument, all movable by update_config/update_platform_config"
+   },
+   {
+    "n": 6,
+    "field": "curve_quote_total",
+    "type": "u64",
+    "irreversible": false,
+    "note": "virtual_quote+real_quote at the trigger - one u64 that retires four hard-coded SOL constants"
+   },
+   {
+    "n": 7,
+    "field": "buys_q_k, sells_q_k, net_q_k, lead_sell_q_k, creator_sell_q_k, G_q, F5_q, side_sol_q",
+    "type": "integer arrays / u64",
+    "irreversible": false,
+    "note": "identical integers on a SOL row; keep both names"
+   },
+   {
+    "n": 8,
+    "field": "ts + ts_source",
+    "type": "i64 + enum {chain_event, slot_estimate}",
+    "irreversible": true,
+    "note": "LaunchLab has no event timestamp and the notification has no blockTime"
+   },
+   {
+    "n": 9,
+    "field": "base_token_program, quote_token_program, base_transfer_fee_bps, quote_transfer_fee_bps",
+    "type": "base58 x2, u16 x2",
+    "irreversible": true,
+    "note": "TransferFeeConfig is mutable and newer_epoch rolls; without them the row's own sim cannot be reproduced"
+   },
+   {
+    "n": 10,
+    "field": "scaled_ui_multiplier, scaled_ui_effective_ts",
+    "type": "f64, i64",
+    "irreversible": true,
+    "note": "it ratchets on a schedule; only knowable at the time"
+   }
+  ],
+  "ordering_constraints": [
+   "P2 MUST precede P3: there is no after-the-fact way to tell a LaunchLab outcome from a pump one inside an accumulator (the ring holds WalletOutcomes and mint is already a 64-bit truncation)",
+   "P1 MUST precede P3: there is no cheap archival query that recovers the price that applied at a given slot, and the quote asset moves 35 bp/hour"
+  ],
+  "week_long_study": {
+   "section": "SCORER_V4_PLAN.md section 9",
+   "decision_it_settles": "do we route real capital to LaunchLab / StonkFun, and if so on which quote assets and at what size - or do we keep pump_scorer on pump and treat LaunchLab as observation only?",
+   "must_be_recording_before_the_week_starts": {
+    "irreversible_row_fields": [
+     {
+      "id": "W1",
+      "field": "venue on every row + (venue,pool) as the engine key",
+      "why_irreversible": "a row on disk carries no provenance; back-filling means assuming pump_curve. WalletOutcome already truncates mint to 64 bits (decode.rs:87-91), so a LaunchLab outcome inside an accumulator is indistinguishable from a pump one FOR EVER. P2 must precede P3."
+     },
+     {
+      "id": "W2",
+      "field": "quote_price_num/den/pool/slot/conf_bp",
+      "why_irreversible": "a point-in-time observation of a moving pool. SPYx/SOL moves 35 bp/hour and 146 bp overnight; no archival query returns the price that applied at a slot. Without it: no P&L, no cross-venue comparison. P1 must precede P3."
+     },
+     {
+      "id": "W3",
+      "field": "fee_rate_bps at the trigger",
+      "why_irreversible": "per-pool mutable state, movable by update_config/update_platform_config, and already NOT universal - the graduating pool runs at 17500, not 12500. Reading it later reads today's value."
+     },
+     {
+      "id": "W4",
+      "field": "base/quote_transfer_fee_bps + both token programs",
+      "why_irreversible": "a Token-2022 TransferFeeConfig is mutable with an epoch roll. 56.5% of window-R legs already have arg != event because of it. Without the bps the row's own sim cannot be reproduced."
+     },
+     {
+      "id": "W5",
+      "field": "scaled_ui_multiplier / scaled_ui_effective_ts",
+      "why_irreversible": "a staged multiplier replaces the live one at a wall-clock instant; afterwards there is no record of which applied."
+     },
+     {
+      "id": "W6",
+      "field": "ts + ts_source",
+      "why_irreversible": "LaunchLab's event has no timestamp and the notification has no blockTime. A slot->time estimate made later uses a different anchor pair."
+     }
+    ],
+    "irreversible_counters": [
+     {
+      "id": "W7",
+      "counter": "alt_unknown_table / alt_stale / alt_index_out_of_range, each separate from not_launchlab",
+      "why": "a cold ALT cache produces no pool, no mints, no side - byte-for-byte the same observable as 'not a LaunchLab transaction'. Folded together, a silenced feed looks like a quiet venue. 336 distinct tables in 316 s."
+     },
+     {
+      "id": "W8",
+      "counter": "decode_refused{reason,route}",
+      "why": "26 of 902 window-R legs must refuse. Uncounted, a new router looks like a drop in volume."
+     },
+     {
+      "id": "W9",
+      "counter": "size_bracketed vs size_exact, and side_unknown",
+      "why": "a router-declared sell size is an upper bound. Rows that record brackets as points cannot be re-analysed into brackets afterwards."
+     },
+     {
+      "id": "W10",
+      "counter": "trigger_route + trigger_stack_height on every row",
+      "why": "without the route there is no way to ask afterwards whether fully-decoded triggers score differently from bracketed ones."
+     }
+    ],
+    "not_blockers": "base decimals, pool creator, platform config identity, curve params, mint metadata, the CPMM pool a graduated pool migrated into - all static and back-fillable from chain"
+   },
+   "what_the_week_can_answer_that_we_cannot_now": {
+    "per_venue": [
+     "the per-size edge in curve fractions rather than SOL",
+     "whether the wallet/creator class cut points transfer (the behaviour does; the cut points almost certainly do not)",
+     "whether LaunchLab's 2.15% bond rate vs the SOL control's 0.58% survives the 250 bp fee stack",
+     "whether lane C can fire at all, given PoolCreateEvent carries no virtual reserves (no position-0 fill state)",
+     "whether the decodable top-level lane is separable and better than the bracketed routed lane",
+     "our realised fill rate (the target's is 27%)",
+     "whether pool_status != 0 as a hard veto costs anything"
+    ],
+    "per_quote_asset": [
+     "the FX term separated from the coin term - the difference between a trading edge and an accidental long position in tokenised equities",
+     "whether an xStock-quoted curve behaves like a memecoin-quoted one (window R: 57 quote mints over 138 pools in 316 s; xStocks 54.7% of legs, wSOL 2.3%)",
+     "which quote assets are exitable at our size (section 6.5's figures are upper bounds - the CPMM fee is not established)",
+     "whether the 0/100/300 bps token-tax fork is a tradeable pre-trade feature",
+     "whether fee_rate_bps is stable inside seven days"
+    ]
+   },
+   "minimum_sample_per_cell": {
+    "derivation": "window R split into 100-slot buckets of >=20 legs gives a top-level share of 4.6/12.7/15.5/19.1/19.3/23.1/23.6/30.7 % - mean 18.6%, population sd 7.4 pp against a binomial sd of 3.6 pp at the mean bucket size (113 legs). DESIGN EFFECT = (7.4/3.6)^2 = 4.2. Every textbook sample size must be multiplied by it.",
+    "design_effect": 4.2,
+    "thresholds": {
+     "share_near_20pct_pm3pp_95": 2700,
+     "share_near_20pct_pm5pp_95": 980,
+     "rare_rate_near_2pct_pm1pp_95": 3400,
+     "rare_rate_near_2pct_pm0_5pp_95": 13600,
+     "fifty_fifty_fork_pm5pp_95": 1600,
+     "two_prop_bond_2_15_vs_0_58_80pct_power": 3600,
+     "two_prop_creator_sell_45_8_vs_37_6_80pct_power": 2400,
+     "two_prop_fill_27_vs_40_80pct_power": 870,
+     "mean_diff_0_25sd_80pct_power_per_arm": 530,
+     "mean_diff_0_5sd_80pct_power_per_arm": 130
+    },
+    "rule": "a cell reports a number only if it holds >=530 rows for an edge/mean comparison, >=2700 legs for a share, >=3400 launches for a rare-event rate, >=870 attempts for a fill-rate comparison. Below that it reports 'insufficient (n=...)' - never a point estimate, never a cut point.",
+    "is_a_week_enough": {
+     "launchlab_leg_rate": "2.86 legs/s = 247,000/day = 1.73 M/week (window R)",
+     "share_questions": "clear in under 20 minutes venue-wide, and per quote asset for any asset holding >=0.16% of flow",
+     "row_level_edge_questions": "depend on the ADMISSION rate, not the leg rate - unknown until P3 runs. Instrument on day one; below ~80 admitted rows/day per (venue x quote-asset x size-bucket) cell the analysis must collapse to 2-way with quote asset as a covariate.",
+     "launch_level_questions": "the binding ones. Below ~490 new StonkFun pools/day the bond-rate comparison does NOT resolve in one week and must be stated as such rather than reported at n=800. Count deployments from day one."
+    }
+   },
+   "gate_L": {
+    "statement": "Promote LaunchLab from observation to capital iff all five clauses hold, each computed on cells meeting the minimum sample, each on venue=launchlab rows compared against the CONCURRENT venue=pump_curve rows of the same week (never against the historical pump study).",
+    "L1_decode_integrity": "over the week: side_silently_wrong = 0 on the replay of the nine-signature acceptance suite; identity_correct >= 97%; decode_refused + alt_unresolved <= 5% of legs; every refusal and bracket counted (W7-W9). Fails fastest and cheapest.",
+    "L2_edge_exists_in_quote_units": "median realised edge on launchlab rows, in curve fractions, > 0 with a 95% CI excluding 0, in at least one (quote-asset x size-bucket) cell holding >=530 rows per arm - AFTER the 250 bp round-trip fee load, the measured transfer-fee bps, and the realised landing cost per LANDED round trip at our measured fill rate.",
+    "L3_the_edge_is_the_coin_not_the_FX": "decomposing each return into coin-move and quote-asset-move terms with the W2 price block, the COIN TERM ALONE satisfies L2. If the edge is the FX term we have discovered a long position in tokenised equities, not a strategy - a different decision, taken by a human.",
+    "L4_beats_the_alternative_use_of_capital": "the launchlab cell's edge exceeds the same week's pump_curve cell edge by >= 0.25 sd with 80% power (>=530 rows per arm). Equal is not enough: LaunchLab costs a second stream, an ALT cache, a price sidecar and a per-quote-asset unit model.",
+    "L5_exitable_at_our_size": "REALISED exits recorded in the week show the target size clears at <= the slippage assumed in L2's cost stack, on the specific quote assets named in L2, not on the venue in aggregate.",
+    "on_failure": "LaunchLab stays at --venue launchlab rows-only with the books valved shut (P3's state); the week's rows become the baseline for the next attempt. State which clause failed and at what n. The null result is a cheap, complete outcome - one stream for one week - and it retires a question that currently blocks the whole roadmap.",
+    "deliberately_not_tested": [
+     "pump Custom Pairs, which needs its own identical gate on its own rows",
+     "copying the target specifically, which depends on the bracketed-size problem and needs the W10 trigger_route cut before it can even be posed"
+    ]
+   }
+  }
+ },
+ "math_engine_gaps": {
+  "cannot_say_yet": [
+   "Nothing in MATH_ENGINE_V3 has been measured on LaunchLab. Every threshold is in SOL and every class cut point was fitted on pump SOL curves. Zero LaunchLab rows exist.",
+   "The per-size edge: the 1/2/3 SOL sweep cannot be ported - depth, fee stack and the trader population all differ, and the pool runs out first (median 5% exit 1.13 SOL).",
+   "Whether the wallet and creator class CUT POINTS transfer. The behaviour does (45.8% of creators sell inside 30 slots vs 37.6% on the SOL control); the cut points almost certainly do not, because the launch cost fell 0.29 -> 0.03 SOL on 2026-09-05/06.",
+   "Our realised fill rate. The target's is 27% (73 of 100 Custom(6004)).",
+   "The CPMM trade fee on cpswap_config CRRS5ieQmBrZjWhcj99JuGrT5tyuWDaGAXLXLFjbAtjQ - so every exit figure is an upper bound.",
+   "Whether a LaunchLab launch can have a position-0 fill state at all: PoolCreateEvent carries no virtual reserves and their derivation from CurveParams is not established.",
+   "The FX term: the engine has never separated 'the coin moved' from 'the quote asset moved against SOL', because until now the quote WAS SOL.",
+   "Whether the buy signal survives: between 5% and 37% of LaunchLab buys expose their quote-in amount pre-execution (the top-level share of the buy tape, which varies 7.7%-29.3% across four independent windows). The previously quoted single 15.0% is WITHDRAWN - it pooled a target-selected burst window with a quiet one and counted 20 embedded-CPI buys whose payload amount_in is a 0 sentinel. On the majority of routed buys the trigger-size test degrades to a bracket and nothing in the engine knows how to score a bracket."
+  ],
+  "week_of_rows_should_settle": [
+   "the per-venue edge in curve fractions at each size bucket, and whether the 2.15% bond rate shows up as higher t1_reach or is eaten by the 250 bp fee stack",
+   "the token-tax fork (0/100/300 bps) as a pre-trade feature - whether only the 0-bps branch (17.3% of mints) is tradeable",
+   "per-venue class cut points for WalletClass and CreatorClass, with the affiliated-run detector's transfer confirmed or refuted on rows",
+   "whether the top-level lane (15.6% overall, 29.3% in a burst) is separable and better - trigger_route already exists on the row",
+   "the lamport-gate vs curve-fraction-gate disagreement rate on pump SOL rows (P6 shadow), which licenses moving every [F] constant",
+   "whether PoolState.status != 0 as a hard veto costs anything",
+   "the realised fee_rate_bps distribution - whether 12500 is universal or update_platform_config moves it inside a week",
+   "whether lane C fires on LaunchLab and almost never on pump Custom Pairs, as the creator-behaviour split predicts - a cheap falsifiable prediction"
+  ]
+ },
+ "open_questions": [
+  {
+   "id": "OQ1",
+   "question": "sell_exact_out (5fc8472208090ba6) has no mainnet occurrence in ~7,000 scanned transactions; its argument order, account list and formula come from the IDL and SDK only.",
+   "how_to_close": "keep scanning; or accept the IDL and mark any decoded instance as unverified"
+  },
+  {
+   "id": "OQ2",
+   "question": "Whether today's build appends the three fee-vault accounts to buy_exact_out / sell_exact_out as it does to the *_exact_in pair. The one buy_exact_out example is from 2025-08-12 with 15 accounts.",
+   "how_to_close": "catch a recent buy_exact_out (they are 4.6% of trades) and count its accounts"
+  },
+  {
+   "id": "OQ3",
+   "question": "StonkFun's platform_admin. PlatformConfig is PDA(['platform_config', platform_admin]) and the seed cannot be inverted.",
+   "how_to_close": "page both configs' signature histories back to their create_platform_config - expensive, both carry millions of signatures"
+  },
+  {
+   "id": "OQ4",
+   "question": "Where the share-fee recipient account sits in the remaining-account list when share_fee_rate > 0.",
+   "how_to_close": "find a trade on the wSOL GlobalConfig 6s1xP3hpbAfFoNtUNF8mfHsjr2Bd97JxFJRWLbL6aHuX, the only one with max_share_fee_rate=10000"
+  },
+  {
+   "id": "OQ5",
+   "question": "The derivation of virtual_base / virtual_quote from PoolCreateEvent's CurveParams. Consequence: a LaunchLab launch has no position-0 fill state before its first real trade.",
+   "how_to_close": "read the initialize* instruction's accounts and args on a launch, then diff against the resulting PoolState; or disassemble"
+  },
+  {
+   "id": "OQ6",
+   "question": "The CPMM trade fee on cpswap_config CRRS5ieQmBrZjWhcj99JuGrT5tyuWDaGAXLXLFjbAtjQ. Every exit figure in the depth table is an upper bound by it.",
+   "how_to_close": "read the AmmConfig account of the CPMM program"
+  },
+  {
+   "id": "OQ7",
+   "question": "Whether Helius bills a second transactionSubscribe on the same connection separately from the first. Every measurement used a single subscription per connection.",
+   "how_to_close": "measure credits_used for an hour after P3 ships"
+  },
+  {
+   "id": "OQ8",
+   "question": "Side rules for DFlow and Jupiter route from raw bytes - 392 of 3,792 trades (10.3%) lack a verified pre-confirmation side rule.",
+   "how_to_close": "decode DFlow's route-plan payload and Jupiter's Vec<RoutePlanStep>"
+  },
+  {
+   "id": "OQ9",
+   "question": "Whether J7pourVwqP1VtRNBiFNqbdGxwkx7ta2LHAURURRRJqmd's opcode 3e71a40cd95b16e7 is a buy_exact_in wrapper. Its account list matches exactly and it appears on 116 of 500 StonkFun launches, but the inner CPI was not byte-confirmed. Note CUSTOM_PAIRS.md describes J7pour as pump's first-party wrapper; it is used on LaunchLab launches too.",
+   "how_to_close": "fetch one and read its innerInstructions"
+  },
+  {
+   "id": "OQ10",
+   "question": "Why 17.3% of StonkFun stock-quoted mints carry no transfer fee, and whether the deployer exposes the 0/100/300 bps choice to the launcher. The split is measured; its cause is not.",
+   "how_to_close": "front-end inspection, or a diff of the two platform configs' PlatformCurveRule constraints"
+  },
+  {
+   "id": "OQ11",
+   "question": "Whether the ~$8,800 raise target is read from an oracle or written by StonkFun's own pricing service.",
+   "how_to_close": "watch total_quote_fund_raising across a price move on one quote asset"
+  },
+  {
+   "id": "OQ12",
+   "question": "Who 5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD is beyond 'the wallet that can withdraw the withheld transfer fees on essentially every taxed StonkFun mint'. Its relationship to 5CEbue... was not traced.",
+   "how_to_close": "trace its funding and its withdrawals"
+  },
+  {
+   "id": "OQ13",
+   "question": "Whether a pump-program transaction and a LaunchLab transaction ever coincide. Measured 0 of 8,242, 0 of 3,599 and 0 of 318 - evidence of rarity, not impossibility.",
+   "how_to_close": "the per-(program,discriminator) counters of D1 will answer it in production"
+  },
+  {
+   "id": "OQ14",
+   "question": "The Fixed (curve_type 1) and Linear (curve_type 2) formulas. 509/509 mainnet GlobalConfigs are type 0, so nothing about them was verified on chain.",
+   "how_to_close": "nothing to do until such a config appears; the decoder should reject curve_type != 0 with a counter"
+  },
+  {
+   "id": "OQ15",
+   "question": "The buy-side curve clamp - the rounding of the branch that completes the bonding curve. Described from the SDK; no graduating trade was captured.",
+   "how_to_close": "capture the last buy before a migrate_to_cpswap and reproduce it"
+  }
+ ],
+ "revision_2_verification": {
+  "revision": 2,
+  "applied_utc": "2026-09-11",
+  "method": "adversarial verification pass, then independent re-derivation from mainnet by the pass that applied the fixes. Every corrected claim below was re-fetched, not taken on report.",
+  "independent_census_window_R": {
+   "how_drawn": "getSignaturesForAddress(LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj, limit 1000), no reference to the target wallet",
+   "slots": [
+    446093827,
+    446094616
+   ],
+   "duration_s_approx": 316,
+   "signatures": 1000,
+   "err_null": 906,
+   "trade_txs": 897,
+   "trade_legs": 902,
+   "top_level_legs": 159,
+   "top_level_pct": 17.63,
+   "distinct_top_level_programs": 20,
+   "distinct_pools": 138,
+   "distinct_quote_mints": 57,
+   "wsol_legs": 21,
+   "xstock_legs": 493,
+   "instruction_mix": {
+    "sell_exact_in": 472,
+    "buy_exact_in": 428,
+    "buy_exact_out": 2,
+    "sell_exact_out": 0
+   },
+   "stack_heights": {
+    "1": 159,
+    "2": 741,
+    "3": 2
+   },
+   "alt_use_txs": 823,
+   "distinct_alt_tables": 336,
+   "alt_references": 1827,
+   "curve_reproduction": "902 of 902 legs reproduce EXACTLY under the unclamped formulas with the fee rate solved from the event itself; 0 legs took the terminal clamp branch (pool_status 0 on all)"
+  },
+  "live_subscription_check": {
+   "endpoint": "atlas-mainnet.helius-rpc.com transactionSubscribe",
+   "params": {
+    "accountInclude": [
+     "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj"
+    ],
+    "commitment": "processed",
+    "encoding": "base64",
+    "transactionDetails": "full",
+    "failed": false,
+    "vote": false
+   },
+   "duration_s": 45,
+   "frames": 244,
+   "frames_with_program_id_ALT_only": 207,
+   "pct_ALT_only": 84.8,
+   "frames_carrying_a_trade_instruction": 244,
+   "bytes": 4253007,
+   "derived_mb_per_hour": 340,
+   "derived_credits_per_hour_at_20_per_mb": 6800,
+   "conclusion": "Helius DOES match ALT-resolved keys; accountInclude=[LanMV9s] sees the routed flow. Section 3.2 claim 1 is now evidenced, not asserted."
+  },
+  "findings_applied": [
+   {
+    "id": "B1",
+    "severity": "blocker",
+    "section": "4.2 / 4.3",
+    "was": "route_v2 side rule stated as universal and verified: ta[4]==base_mint => buy (288/288), else sell (202/202)",
+    "now": "the rule is a TERMINAL-HOP test, not a side test. Guarded: require ta[3]!=ta[4] AND ta[4]==base_mint for buy; ta[3]!=ta[4] AND ta[3]==base_mint for sell; otherwise side=UNKNOWN with the size suppressed. The size rule never fires on an inferred side.",
+    "my_evidence": {
+     "signature": "3VD4t3MTukAwM7vbioGja5BNiEonA5rKZ94tMSuCYLREmPEiFNbu1BLmPmeNBnXaFVYGovBD19rYWi5iHmZAAy6B",
+     "slot": 446088287,
+     "refetched": true,
+     "top_level_program": "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
+     "top_level_accounts": 68,
+     "data_prefix": "bb64facc31c4af14 ec5bce0700000000 ec5bce0700000000",
+     "ta_3": "So11111111111111111111111111111111111111112",
+     "ta_4": "So11111111111111111111111111111111111111112",
+     "launchlab_occurrences": [
+      30,
+      45
+     ],
+     "inner_leg": {
+      "disc": "faea0d7bd59c13ec",
+      "name": "buy_exact_in",
+      "stack_height": 2,
+      "pool": "GwJ4CZ1R4CiMfBvFRhrjjebi1ev7bus8k5kCc3LtTq3t",
+      "base": "14fTCYSkeg1sPXA7vkDw5i8V4X7H7aAoppsprk45JKFm",
+      "quote": "SiLVFMgD3eD2rgK628NbTBq9MnuJF5FW2CRaVyTB35L",
+      "amount_in": 796571
+     },
+     "old_rule_output": {
+      "side": "sell",
+      "size": 130964460,
+      "size_ratio_vs_true": 164.4
+     },
+     "guard_cost_measured": "window R: 95 of 95 route_v2 legs have ta[3]!=ta[4]; 0 of 40 buys and 0 of 55 sells would have been inverted. The guard is free."
+    }
+   },
+   {
+    "id": "B2",
+    "severity": "blocker",
+    "section": "4.2 / 4.3",
+    "was": "embedded-CPI routers: size AVAILABLE - the inner amount_in is literally in the payload; 20 embedded-CPI buys counted toward '307 of 2045 = 15.0%'",
+    "now": "the payload carries the LaunchLab data block but amount_in may be a 0 sentinel patched at runtime. A decoded size of 0 on ANY route is 'unavailable', never zero. The 20 embedded-CPI buys are removed from the recoverable count; the 15.0% figure is withdrawn entirely.",
+    "my_evidence": {
+     "signature": "47iykd9i1DH8naomTgZuL72XoBF6tzTQAMHexJ5mmZtUzxitpijjkpdWohFcE9XiWfpWPNsEUN7TQ3Z6dPGdUQeL",
+     "slot": 446088475,
+     "refetched": true,
+     "top_level_program": "DDDDUigGhUBq9LGJFEsbNckwuQiYJY6y5kFXF5tbpL9Z",
+     "accounts": 33,
+     "payload_len": 300,
+     "embedded_block_offset": 252,
+     "embedded_bytes": "faea0d7bd59c13ec 0000000000000000 0100000000000000 0000000000000000",
+     "embedded_args": {
+      "amount_in": 0,
+      "minimum_amount_out": 1,
+      "share_fee_rate": 0
+     },
+     "true_inner": {
+      "amount_in": 90248,
+      "pool": "5Bb4axHqvpowW995Ah7K39nLRzczbkkoJvB3Be8Wp5rC",
+      "base": "8TpGJjeShbeXetUozyoPNPTauynj34RDPqbtQbCceBVT",
+      "quote": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh"
+     },
+     "exhaustive_scan": "u64 and u32 scan of all 300 payload bytes finds 90248 at NO offset"
+    }
+   },
+   {
+    "id": "M1",
+    "severity": "major",
+    "section": "2.6 / 2.8 / 8",
+    "was": "2.6 had no terminal branch; the clamp was listed in section 8 as 'described from the SDK; no graduating trade was captured to prove it'",
+    "now": "the clamp is in 2.6 verbatim with its on-chain proof, and it is also the graduation detector (pool_status 0->1). Removed from section 8.",
+    "my_evidence": {
+     "signature": "7EeVJHfCCggzWnHAAkJSvrPYWGfxchMLfCNVXVfuuqjpynMcSVAweAgyhdtYsyGKvbSd3MbE4bdu73sBfC3V2za",
+     "slot": 446088161,
+     "refetched": true,
+     "pool": "DZ5U98trJiEVeKBqDr3GFYVr8JGBkxwZtiMQuWRihZd3",
+     "quote": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "base": "82D6jv4NeRbeNXt6joxFTCUSdHFvwZrTJB3bGGmgy7ZM",
+     "platform_config": "FpKUW9vDSRPTByNu4MerR2SU4YPkJU9pLWQTnChGAW3h",
+     "global_config": "8gj14w8vkNZjJTPak6e96Uf1sY438WKheH4s5dHyxiRw",
+     "rates": {
+      "trade_fee_rate": 2500,
+      "platform_fee_rate": 10000,
+      "creator_fee_rate": 5000,
+      "total": 17500
+     },
+     "event": {
+      "total_base_sell": 793100000000000,
+      "virtual_base": 1073025609049470,
+      "virtual_quote": 35295121,
+      "real_base_before": 0,
+      "real_quote_before": 0,
+      "amount_in": 101781170,
+      "amount_out": 793100000000000,
+      "protocol_fee": 254453,
+      "platform_fee": 1017812,
+      "creator_fee": 508906,
+      "share_fee": 0,
+      "real_base_after": 793100000000000,
+      "real_quote_after": 99999999,
+      "trade_direction": 0,
+      "pool_status": 1,
+      "exact_in": true
+     },
+     "unclamped_amount_out": 793100001182018,
+     "unclamped_error_units": 1182018,
+     "clamped": {
+      "remainder": 793100000000000,
+      "net_in": 99999999,
+      "amount_in": 101781170,
+      "total_fee": 1781171,
+      "verdict": "EXACT on every field including the fee split"
+     },
+     "pool_state_crosscheck": {
+      "len": 429,
+      "disc": "f7ede3f5d7c3de46",
+      "status_at_17_now": 2,
+      "total_base_sell_at_29": 793100000000000,
+      "real_base_at_53": 793100000000000,
+      "real_quote_at_61": 99999999,
+      "total_quote_fund_raising_at_69": 100000000,
+      "quote_protocol_fee_at_77": 254453,
+      "note": "the raise target was missed by ONE unit and the curve graduated anyway - completion is tested on the base side"
+     }
+    }
+   },
+   {
+    "id": "M2",
+    "severity": "major",
+    "section": "4.2 / 4.3",
+    "was": "'1497 of 1747 = 85.7% have the size at a fixed offset' counted as recovered",
+    "now": "a router-declared sell size is an UPPER BOUND, never an equality, except on top-level LaunchLab and GsaJ3Cw. Section 4.3 splits into correct / unavailable / silently wrong.",
+    "my_evidence": {
+     "axiom_sells_window_R": {
+      "n": 211,
+      "exact": 208,
+      "clamped_silently_wrong": 3
+     },
+     "clamped_cases": [
+      {
+       "sig": "3pFBoUp5gN7NeXbPnVQURDznSb4CW2xXv22vBEmxWofabcs8gjwFxAJWrMW1oWxY5hAGyi9PZvdqJQ3ni753cSGD",
+       "declared_u64_at_1": 9329427632870,
+       "true_amount_in": 6997070724653,
+       "error_pct": 33.3
+      },
+      {
+       "sig": "3Uzwc5P2vnZ3VK9QPZKr92bbx9vUF3vsVbC7g6HnoztSTUZMGv9GRmoKYT35uNpY7LGbR2uWaULwWuraGdXfByqU",
+       "declared_u64_at_1": 17289278075880,
+       "true_amount_in": 12966958556910,
+       "error_pct": 33.3
+      },
+      {
+       "sig": "2iPG93PVgk7Y1dSVNWNfgdnys5wPo4M9ABGysqtJWP1NQPwuzkmyAkis9CQNx4DLxKTwqPZicZZS6LSkqgUKyzxG",
+       "declared_u64_at_1": 23347401919143,
+       "true_amount_in": 17510551439358,
+       "error_pct": 33.3
+      },
+      {
+       "sig": "512j9F9PNqUHCmP5PYdxXFy8LraYsQHWR7ktE7Yd8d1C1Fgp5aUqgVTp7H9kPULD3sUQsU5fZsxdRwwAErcPV7pm",
+       "slot": 446088408,
+       "pool": "2uZdUBtb2FB6kaFwiA1TSDqevzUQqHU5Y2kYg2mEKm6R",
+       "declared_u64_at_1": 21549636686049,
+       "true_amount_in": 7183212228684,
+       "error_pct": 200.0
+      }
+     ],
+     "validator": "size = min(declared_u64, signer's cached pre-trade base-token balance) is CORRECT on 4 of 4 clamped cases, including the +200% one",
+     "per_route_offsets_confirmed_window_R": {
+      "axiom_sell_u64_at_1": "208/211 exact",
+      "jupiter_route_v2_sell_u64_at_8": "55/55",
+      "gmgn_sell_u64_at_8": "30/30",
+      "provf4p_sell_u64_at_16": "11/11",
+      "top_level_u64_at_8": "159/159"
+     }
+    }
+   },
+   {
+    "id": "M3",
+    "severity": "major",
+    "section": "3 / 3.1 / 3.2 / 4.3",
+    "was": "'only 15.6% of LaunchLab trades are top-level', quoted as a fact and reused in every derived percentage",
+    "now": "quoted as a range across four independently drawn windows, with the sampling method stated inline and the within-window variance measured. The pooled 15.56% is withdrawn.",
+    "my_evidence": {
+     "four_windows_top_level_pct": {
+      "A_quiet_doc": 9.18,
+      "B_burst_doc_target_selected": 29.33,
+      "V_verifier": 7.74,
+      "R_this_pass": 17.63
+     },
+     "within_window_R_buckets_100_slots": [
+      4.6,
+      12.7,
+      15.5,
+      19.1,
+      19.3,
+      23.1,
+      23.6,
+      30.7
+     ],
+     "bucket_mean_pct": 18.6,
+     "bucket_sd_pp": 7.4,
+     "binomial_sd_pp_at_n113": 3.6,
+     "design_effect": 4.2,
+     "legs_per_slot": {
+      "A": 2.8,
+      "B": 3.56,
+      "V": 2.4,
+      "R": 1.14
+     },
+     "regime_hypothesis_verdict": "NOT supported - the top-level share is not monotone in tape density across the four windows",
+     "required_sample_for_pm3pp_at_95": 2700
+    }
+   },
+   {
+    "id": "M4",
+    "severity": "major",
+    "section": "4.2 / 4.3",
+    "was": "'Sells: 1747 of 1747 addressable' (100%); the route table had no row for several routers that carry LaunchLab legs",
+    "now": "98-100%, limited by tail-router coverage rather than by the venue. G7MVcM9Y and BBRouter added to the table; a vault-authority-anchored fallback added that REFUSES rather than guesses.",
+    "my_evidence": {
+     "G7MVcM9YzGxrmLtmobUgyt8A6WhQ2dgQX3aSJcPejdEp": "matches the GMGN constants (q+7, q+10, q+11) on 4/4 window-R legs; uses the same generic disc f8c69e91e17587c8",
+     "BBRouter1cVunVXvkcqeKkZQcBK7ruan37PPm3xzWaXD": "matches (q+5, q+10, q+11) on 3/3 window-R legs",
+     "b1oomGGqPKGD6errbyfbVMBuzSC8WtAAYo8MwNafWW1": "matches (q+6, q+9, q+10) on only 1 of 5 window-R legs - NOT a stable rule, left as refuse",
+     "verifier_proposed_fallback_REFUTED": {
+      "rule": "scan for a contiguous 18-key block whose index-1 is WLHv2UAZ and index-13 is 2DPAtwB8",
+      "claimed": "866/866",
+      "measured_window_R": "700/902 = 77.6%",
+      "why": "GMGN, DFlow, proVF4p and Padre dedupe keys and do not pass a verbatim block; the event authority sits at a+12 (Axiom, Jupiter), a+10 (DFlow, GMGN), a+13 (proVF4p), a+1 (Padre)"
+     },
+     "fallback_adopted_instead": {
+      "anchor": "WLHv2UAZm6z4KyaaELi5pjdbJh6RESMva1Rnn8pJVVh (LaunchLab account index 1, vault authority, PDA['vault_auth_seed'] bump 250 re-derived locally)",
+      "present_in_top_level_array": "902/902 legs across 20 distinct top-level programs",
+      "pool_rule": "ta[a+3] correct on 879/902 = 97.45% (fails Padre 15, Maestro 7, T1TAN 1)",
+      "base_quote_rule": "(a+6,a+7) if ta[a+8] and ta[a+9] are both token programs; (a+8,a+9) if ta[a+10] and ta[a+11] are; otherwise REFUSE",
+      "alone": {
+       "correct": 792,
+       "pct": 87.8,
+       "silently_wrong": 1,
+       "refused": 109
+      },
+      "as_fallback_behind_the_table": {
+       "correct": 875,
+       "pct": 97.01,
+       "silently_wrong": 1,
+       "refused": 26,
+       "refused_by_router": {
+        "DDDDUigG": 7,
+        "MaestroAA": 7,
+        "Aveaiu": 6,
+        "b1oomGGq": 5,
+        "B3111yJ": 1
+       }
+      }
+     }
+    }
+   },
+   {
+    "id": "M5",
+    "severity": "major",
+    "section": "2.6 / 2.8",
+    "was": "2.6 wrote the formulas in terms of amount_in / amount_out without saying which; 2.8 step 4 sent the implementer to the instruction args",
+    "now": "variables renamed event.amount_in / event.amount_out; the exact-out block states that event.amount_out is the vault-side gross; 2.8 step 4 carries the warning.",
+    "my_evidence": {
+     "signature": "211SWR2LrCPgNB9rcGgzZCp4Y8qERxvwRjPYyeowWFZQ6qu77oVe5JGM4FajtCZanPSbfii4aWL4q96jFWNh4i9Y",
+     "slot": 445985151,
+     "refetched": true,
+     "args": {
+      "amount_out": 1485715179,
+      "maximum_amount_in": 3192,
+      "share_fee_rate": 0
+     },
+     "event": {
+      "amount_out": 1531665133,
+      "amount_in": 2902,
+      "base_reserve": 657229678054311,
+      "quote_reserve": 1228930141,
+      "protocol_fee": 8,
+      "platform_fee": 29
+     },
+     "base_mint": "EwP9Eq6sbcBg366udgF1w6JoHw3yiBt38pKxdoQLJ2dQ",
+     "transfer_fee_config": {
+      "ext_type": 1,
+      "older_bps": 300,
+      "newer_bps": 300,
+      "max": 1000000000000000,
+      "withdraw_authority": "5KXDF6QnqhBj72hDtJNkkpFaQVUfbFXNybMsp3DiK6tD"
+     },
+     "fed_event_amount_out": {
+      "net_in": 2865,
+      "amount_in": 2902,
+      "platform_fee": 29,
+      "protocol_fee": 8,
+      "real_base_after": 415797459342997,
+      "real_quote_after": 476216189,
+      "verdict": "EXACT"
+     },
+     "fed_instruction_argument": {
+      "net_in": 2779,
+      "amount_in": 2815,
+      "error_pct": -3.0
+     },
+     "arithmetic_identity": "1531665133 - ceil(1531665133*300/10000) = 1485715179 exactly",
+     "population_measure": "510 of 902 window-R legs (56.5%) have arg != event: 403 at 101 bps, 99 at 309 bps, 5 at 50 bps, 2 at 300 bps (exact-out side), 1 at 20 bps"
+    }
+   },
+   {
+    "id": "m1",
+    "severity": "minor",
+    "section": "4.2",
+    "was": "q defined as 'the index whose resolved key is LanMV9s' - a definite article over a set of two",
+    "now": "q = the LOWEST such index; the second occurrence at q+15 is a sanity check; n hops produce 2n occurrences paired in ascending index order.",
+    "my_evidence": {
+     "axiom": "382/382 window-R legs have exactly two occurrences, gap 15: (5,20)x211 (36,51)x100 (38,53)x18 (31,46)x13 (67,82)x11",
+     "jupiter": "128/128, gap 15: (11,26)x48 (9,24)x30 (10,25)x9 (38,53)x9 (30,45)x5",
+     "others": "DFlow, GMGN, proVF4p, Padre, J7pour, DDDDUigG, Maestro, Aveaiu all show exactly ONE occurrence"
+    }
+   },
+   {
+    "id": "m2",
+    "severity": "minor",
+    "section": "4.2",
+    "was": "DFlow row keyed on two discriminators (swap f8c69e91e17587c8, swap2 414b3f4ceb5b5b88)",
+    "now": "DFlow must be keyed on the PROGRAM ID, not the discriminator. Five discriminators observed. f8c69e91e17587c8 = sha256('global:swap')[..8] is shared with GMGN and G7MVcM9Y at DIFFERENT offsets.",
+    "my_evidence": {
+     "window_R_dflow_discriminators": {
+      "f8c69e91e17587c8": 53,
+      "414b3f4ceb5b5b88": 6,
+      "5f7bd5f67a0156e7": 5,
+      "a8ac184dc59c8765": 2,
+      "cd4d7f6cf120c4c3": 2
+     },
+     "note": "cd4d7f6cf120c4c3 was not in the verifier's list either - it is a fifth. A two-discriminator gate drops 15 of 68 = 22% of DFlow legs.",
+     "offsets_unaffected": "(q+5, q+10, q+11) held on 68/68 DFlow legs regardless of discriminator",
+     "anchor_recheck": "sha256('global:swap')[..8] = f8c69e91e17587c8, sha256('global:swap2')[..8] = 414b3f4ceb5b5b88, sha256('global:route')[..8] = e517cb977ae3ad2a - all recomputed locally"
+    }
+   },
+   {
+    "id": "m3",
+    "severity": "minor",
+    "section": "3.2 / 4.4",
+    "was": "the ALT cache called a hard prerequisite with no cold-miss accounting, and accountInclude sufficiency asserted",
+    "now": "alt_unknown_table / alt_stale / alt_index_out_of_range are required separate counters, never folded into not_launchlab; the accountInclude claim is measured.",
+    "my_evidence": {
+     "window_R_alt": {
+      "trade_txs": 897,
+      "with_alt": 823,
+      "pct": 91.8,
+      "distinct_tables": 336,
+      "references": 1827,
+      "busiest_table": "74kACmzivEKeAZMNKrWUvcHMy9Mh2h2fzp2ffEThWedo (382 refs, Axiom's)"
+     },
+     "program_id_alt_only": {
+      "random_250_census_txs": "192/250 = 76.8%",
+      "live_frames": "207/244 = 84.8%",
+      "doc_original": "88.1%"
+     },
+     "live_subscription": "244 frames in 45 s, 244/244 carried a trade instruction, 4.25 MB -> 340 MB/h, 5.4 notifications/s"
+    }
+   },
+   {
+    "id": "m4",
+    "severity": "minor",
+    "section": "4.5",
+    "was": "'SetComputeUnitLimit 89,000 (+5 tail bytes)'; 'System transfer 1,000,000 lamports'; 'the whole landing bid on a sell is the flat 0.001 SOL tip'",
+    "now": "the CU-limit tail is 0, 5 or 7 bytes and is a fingerprint, not part of the limit; the sell tip is destination-conditional.",
+    "my_evidence": {
+     "cu_limit_bytes": {
+      "5hVNb5j3...": "02 a85b0100 | 29230000010009 = limit 89000, 12 B total, 7 trailing",
+      "2WoZdTwhy...": "02 a85b0100 | a0360000000109 = limit 89000, 12 B total, 7 trailing",
+      "468vgBXj...": "02 f0490200 | a036000002 = limit 150000, 10 B total, 5 trailing",
+      "322UNCbsz...": "02 f0490200 | f32a000002 = limit 150000, 10 B total, 5 trailing"
+     },
+     "tail_length_distribution_over_last_118_successful_target_txs": {
+      "5_bytes": 88,
+      "7_bytes": 25,
+      "0_bytes": 5
+     },
+     "cu_price": {
+      "5hVNb5j3...": 11235955,
+      "2WoZdTwhy...": 11236066,
+      "note": "perturbed per transaction, not constant"
+     },
+     "sell_tips_over_28_GsaJ3Cw_sells": {
+      "node1_relay_1000000_lamports": 27,
+      "Cw8CFyM9FkoMi7K7Crf6HNQqf4uEMzpKw6QNghXLvLkY_110000_lamports": 1,
+      "node1_endpoints_seen": {
+       "node1EoLojAvoUmyDytcvgdXs6GPtY3zpQXPCRVncEA": 9,
+       "node1CVxtFas2Pw5Vcf86Pq89Hqx4jveo1ntY7ARFMK": 7,
+       "node1VwH169UqyJHr5MYCH3EBuwrdvn5KHXAkhEEfav": 7,
+       "node1L7Xat2tSkRNNi6TSuUScMYfj64ovhr2aceJm9g": 4
+      }
+     },
+     "mission_cited_exit_468vgBXj": {
+      "tip_lamports": 110000,
+      "destination": "DfXygSm4jCyNCybVYYK6DwvWqjKee8pbDmJGcLWNDXjh",
+      "note": "NOT 1,000,000 and NOT node1 - the doc's blanket statement is withdrawn"
+     },
+     "buy_tips": {
+      "1100000": 3,
+      "1000000": 2,
+      "destinations": [
+       "noz3jAjPiHuBPqiSPkkugaJDkJscPuRhYnSpbi8UvC4",
+       "node1CVxtFas2Pw5Vcf86Pq89Hqx4jveo1ntY7ARFMK",
+       "4ACfpUFoaSD9bfPdeu6DBt89gB6ENTeHBXCAi87NhDEE",
+       "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL"
+      ]
+     },
+     "rule": "node1 -> 1,000,000 lamports; Jito -> 110,000 lamports (1/9.1)"
+    }
+   }
+  ],
+  "anchor_discriminators_rechecked_locally": {
+   "global:buy_exact_in": "faea0d7bd59c13ec",
+   "global:sell_exact_in": "9527de9bd37c981a",
+   "global:buy_exact_out": "18d3742869039938",
+   "global:sell_exact_out": "5fc8472208090ba6",
+   "global:swap": "f8c69e91e17587c8",
+   "global:swap2": "414b3f4ceb5b5b88",
+   "global:route": "e517cb977ae3ad2a",
+   "account:PoolState": "f7ede3f5d7c3de46",
+   "account:GlobalConfig": "95089ccaa0fcb0d9",
+   "account:PlatformConfig": "a04e8000f853e6a0",
+   "event:TradeEvent": "bddb7fd34ee661ee",
+   "anchor:event": "sha256 = 1d9acb512ea545e4; the on-wire CPI tag e445a52e51cb9a1d is the same eight bytes serialized little-endian"
+  },
+  "pdas_rederived_locally": {
+   "vault_authority": {
+    "seeds": [
+     "vault_auth_seed"
+    ],
+    "address": "WLHv2UAZm6z4KyaaELi5pjdbJh6RESMva1Rnn8pJVVh",
+    "bump": 250
+   },
+   "event_authority": {
+    "seeds": [
+     "__event_authority"
+    ],
+    "address": "2DPAtwB8L12vrMRExbLuyGnC7n2J5LNoZQSejeQGpwkr",
+    "bump": 255
+   }
+  }
+ }
+}

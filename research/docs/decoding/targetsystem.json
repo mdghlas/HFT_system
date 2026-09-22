@@ -1,0 +1,122 @@
+{
+"program_ids": {
+"custom_program": "3hGfVcg87NiS7W1za5ffY35EgB1WfCLoikJki57UjxTA",
+"pump_fun_program": "6EF8rrecthR5Dkzon8Nwu78hRvfX9PNcEuFjmSPwziDP",
+"pump_amm_program": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+"usdc_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+},
+"anchor_discriminators": {
+"pump_fun_buy_exact_sol_in": [56, 252, 116, 8, 158, 223, 205, 95],
+"pump_amm_buy_exact_quote_in": [198, 46, 21, 82, 180, 217, 232, 112]
+},
+"custom_program_routes": [
+{
+"action": "GuardedBuySol",
+"opcode_hex": "0x0e",
+"opcode_byte": 14,
+"min_data_length": 25,
+"pool_type": "BondingCurve",
+"quote_asset": "Sol",
+"layout": [
+{"field": "opcode", "offset": 0, "length": 1, "type": "u8"},
+{"field": "sol_input_lamports", "offset": 1, "length": 8, "type": "u64_le"},
+{"field": "min_tokens_out", "offset": 9, "length": 8, "type": "u64_le"}
+],
+"account_mappings": {
+"target_mint": {"account_index": 2},
+"ephemeral_ata": {"account_index": 5}
+}
+},
+{
+"action": "GuardedSellSol",
+"opcode_hex": "0x07",
+"opcode_byte": 7,
+"min_data_length": 17,
+"pool_type": "BondingCurve",
+"quote_asset": "Sol",
+"layout": [
+{"field": "opcode", "offset": 0, "length": 1, "type": "u8"},
+{"field": "raw_token_amount", "offset": 1, "length": 8, "type": "u64_le", "is_full_dump_if_zero": true},
+{"field": "min_sol_out", "offset": 9, "length": 8, "type": "u64_le"}
+],
+"account_mappings": {
+"target_mint": {"account_index": 2}
+}
+},
+{
+"action": "GuardedSellAmm",
+"opcode_hex": "0x09",
+"opcode_byte": 9,
+"min_data_length": 9,
+"pool_type": "PumpSwapAmm",
+"quote_asset_detection": {
+"type": "account_keys_check",
+"usdc_mint_key": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+"true": "Usdc",
+"false": "Wsol"
+},
+"layout": [
+{"field": "opcode", "offset": 0, "length": 1, "type": "u8"},
+{"field": "raw_token_amount", "offset": 1, "length": 8, "type": "u64_le", "is_full_dump_if_zero": true}
+],
+"account_mappings": {
+"target_mint": {"account_index": 2}
+}
+},
+{
+"action": "GuardedSellUsdc",
+"opcode_hex": "0x1f",
+"opcode_byte": 31,
+"min_data_length": 17,
+"pool_type": "BondingCurve",
+"quote_asset": "Usdc",
+"layout": [
+{"field": "opcode", "offset": 0, "length": 1, "type": "u8"},
+{"field": "raw_token_amount", "offset": 1, "length": 8, "type": "u64_le", "is_full_dump_if_zero": true},
+{"field": "min_usdc_out", "offset": 9, "length": 8, "type": "u64_le"}
+],
+"account_mappings": {
+"target_mint": {"account_index": 2}
+}
+}
+],
+"direct_speed_mode_routes": [
+{
+"action": "DirectSpeedBuyPumpFun",
+"program_id": "6EF8rrecthR5Dkzon8Nwu78hRvfX9PNcEuFjmSPwziDP",
+"discriminator": [56, 252, 116, 8, 158, 223, 205, 95],
+"min_data_length": 24,
+"pool_type": "BondingCurve",
+"quote_asset": "Sol",
+"layout": [
+{"field": "discriminator", "offset": 0, "length": 8, "type": "bytes"},
+{"field": "input_amount_raw", "offset": 8, "length": 8, "type": "u64_le"},
+{"field": "min_tokens_out", "offset": 16, "length": 8, "type": "u64_le"}
+],
+"account_mappings": {
+"target_mint": {"account_index": 2}
+}
+},
+{
+"action": "DirectSpeedBuyPumpAmm",
+"program_id": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+"discriminator": [198, 46, 21, 82, 180, 217, 232, 112],
+"min_data_length": 24,
+"pool_type": "PumpSwapAmm",
+"quote_asset_detection": {
+"type": "account_keys_check",
+"usdc_mint_key": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+"true": "Usdc",
+"false": "Wsol"
+},
+"layout": [
+{"field": "discriminator", "offset": 0, "length": 8, "type": "bytes"},
+{"field": "input_amount_raw", "offset": 8, "length": 8, "type": "u64_le"},
+{"field": "min_tokens_out", "offset": 16, "length": 8, "type": "u64_le"}
+],
+"account_mappings": {
+"target_mint": {"account_index": 3}
+}
+}
+]
+}

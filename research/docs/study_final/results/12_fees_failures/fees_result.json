@@ -1,0 +1,361 @@
+{
+ "definition": "B.8: what his failed copies cost him per landed position, by lane and route, from positions.jsonl (his\ncomplete positions with the failed transactions of the same coin inside the position's window) and from\ndecoded3.jsonl for the intent-level failure shares (an intent = signal id + coin + route + slot bucket).",
+ "n_positions": 2147,
+ "by_lane": {
+  "snipe (lane 1)": {
+   "n": 1095,
+   "size_p50": 1.8,
+   "landed_fees_per_sol": {
+    "mean": 0.015406320771689498,
+    "se": 0.0006258035920023951
+   },
+   "landed_tips_per_sol": {
+    "mean": 0.013621871150148583,
+    "se": 0.0007211197220807623
+   },
+   "failed_buy_fees_per_sol": {
+    "mean": 0.000221353428506197,
+    "se": 7.869010565993648e-05
+   },
+   "failed_sell_fees_per_sol": {
+    "mean": 2.2386388345292458e-06,
+    "se": 2.1010893203884968e-07
+   },
+   "total_cost_per_sol": {
+    "mean": 0.029251783989178805,
+    "se": 0.0007504651003218878
+   },
+   "failed_buys_per_position": 0.4045662100456621,
+   "failed_sells_per_position": 0.7707762557077625,
+   "chunks_per_position": 1.828310502283105,
+   "sol_per_day_all_costs": null
+  },
+  "copy (lane 16)": {
+   "n": 905,
+   "size_p50": 3.0,
+   "landed_fees_per_sol": {
+    "mean": 0.054762786678032783,
+    "se": 0.027052422045929374
+   },
+   "landed_tips_per_sol": {
+    "mean": 0.049730786906441754,
+    "se": 0.020703784718062564
+   },
+   "failed_buy_fees_per_sol": {
+    "mean": 0.00031742165354468123,
+    "se": 7.230215941160857e-05
+   },
+   "failed_sell_fees_per_sol": {
+    "mean": 0.0001818765912890295,
+    "se": 0.00014892739858408566
+   },
+   "total_cost_per_sol": {
+    "mean": 0.10499287182930825,
+    "se": 0.045236765592193334
+   },
+   "failed_buys_per_position": 1.050828729281768,
+   "failed_sells_per_position": 5.896132596685083,
+   "chunks_per_position": 5.316022099447514,
+   "sol_per_day_all_costs": null
+  },
+  "snipe (lane 0)": {
+   "n": 147,
+   "size_p50": 1.7,
+   "landed_fees_per_sol": {
+    "mean": 0.022676538317335446,
+    "se": 0.004346135799872101
+   },
+   "landed_tips_per_sol": {
+    "mean": 0.01764149681875391,
+    "se": 0.005149022389442796
+   },
+   "failed_buy_fees_per_sol": {
+    "mean": 3.555274788963204e-05,
+    "se": 3.072658204928188e-05
+   },
+   "failed_sell_fees_per_sol": {
+    "mean": 8.750183303134919e-07,
+    "se": 2.090874801112628e-07
+   },
+   "total_cost_per_sol": {
+    "mean": 0.040354462902309304,
+    "se": 0.006337559169686152
+   },
+   "failed_buys_per_position": 0.46258503401360546,
+   "failed_sells_per_position": 0.8503401360544217,
+   "chunks_per_position": 1.9727891156462585,
+   "sol_per_day_all_costs": null
+  }
+ },
+ "by_route": {
+  "router_0x0e_buy_curve_sol": {
+   "n": 661,
+   "size_p50": 1.8,
+   "landed_fees_per_sol": {
+    "mean": 0.012918060804071207,
+    "se": 0.001132966554470092
+   },
+   "landed_tips_per_sol": {
+    "mean": 0.025146990198316555,
+    "se": 0.0015274822040228916
+   },
+   "failed_buy_fees_per_sol": {
+    "mean": 0.00022121585575006605,
+    "se": 0.00011793466794166499
+   },
+   "failed_sell_fees_per_sol": {
+    "mean": 2.3579974602044553e-06,
+    "se": 3.134976756221238e-07
+   },
+   "total_cost_per_sol": {
+    "mean": 0.03828862485559803,
+    "se": 0.0016352572611890012
+   },
+   "failed_buys_per_position": 0.03328290468986384,
+   "failed_sells_per_position": 0.8562783661119516,
+   "chunks_per_position": 1.8638426626323752,
+   "sol_per_day_all_costs": null
+  },
+  "direct_pump_buy_exact_sol_in": {
+   "n": 1350,
+   "size_p50": 3.0,
+   "landed_fees_per_sol": {
+    "mean": 0.014855511091616683,
+    "se": 0.0006290070918259068
+   },
+   "landed_tips_per_sol": {
+    "mean": 0.008004352869746907,
+    "se": 0.000611682662980102
+   },
+   "failed_buy_fees_per_sol": {
+    "mean": 0.00025822736825168585,
+    "se": 5.379112875738498e-05
+   },
+   "failed_sell_fees_per_sol": {
+    "mean": 7.819626688250355e-06,
+    "se": 1.845367140435262e-06
+   },
+   "total_cost_per_sol": {
+    "mean": 0.02312591095630353,
+    "se": 0.0008345573766803299
+   },
+   "failed_buys_per_position": 0.8451851851851852,
+   "failed_sells_per_position": 3.5362962962962965,
+   "chunks_per_position": 3.68962962962963,
+   "sol_per_day_all_costs": null
+  },
+  "direct_amm_buy_exact_quote_in": {
+   "n": 124,
+   "size_p50": 4.0,
+   "landed_fees_per_sol": {
+    "mean": 0.33200787282656763,
+    "se": 0.19681822274533042
+   },
+   "landed_tips_per_sol": {
+    "mean": 0.2828521550053489,
+    "se": 0.1503580822373285
+   },
+   "failed_buy_fees_per_sol": {
+    "mean": 0.00016808354944316436,
+    "se": 0.00013053704252523546
+   },
+   "failed_sell_fees_per_sol": {
+    "mean": 0.0012499299870750208,
+    "se": 0.0010875677478022437
+   },
+   "total_cost_per_sol": {
+    "mean": 0.6162780413684348,
+    "se": 0.32867042199457497
+   },
+   "failed_buys_per_position": 0.27419354838709675,
+   "failed_sells_per_position": 7.298387096774194,
+   "chunks_per_position": 6.693548387096774,
+   "sol_per_day_all_costs": null
+  },
+  "router_0x1c_buy_after_trigger": {
+   "n": 12,
+   "size_p50": 4.25,
+   "landed_fees_per_sol": {
+    "mean": 7.832713333333334e-05,
+    "se": 2.191485462020475e-05
+   },
+   "landed_tips_per_sol": {
+    "mean": 0.0011589146825396826,
+    "se": 0.00010057233972920822
+   },
+   "failed_buy_fees_per_sol": {
+    "mean": 0.0016001555575396826,
+    "se": 0.0008406500552151359
+   },
+   "failed_sell_fees_per_sol": {
+    "mean": 5.983465608465608e-06,
+    "se": 1.2021788153101837e-06
+   },
+   "total_cost_per_sol": {
+    "mean": 0.002843380839021164,
+    "se": 0.0008764839718194159
+   },
+   "failed_buys_per_position": 22.083333333333332,
+   "failed_sells_per_position": 5.0,
+   "chunks_per_position": 5.0,
+   "sol_per_day_all_costs": null
+  }
+ },
+ "by_venue": {
+  "pump_curve": {
+   "n": 2023,
+   "size_p50": 2.5,
+   "landed_fees_per_sol": {
+    "mean": 0.014134808744821351,
+    "se": 0.0005594201922578065
+   },
+   "landed_tips_per_sol": {
+    "mean": 0.013564974726364825,
+    "se": 0.0006630705054271795
+   },
+   "failed_buy_fees_per_sol": {
+    "mean": 0.0002540941643504922,
+    "se": 5.284296169245715e-05
+   },
+   "failed_sell_fees_per_sol": {
+    "mean": 6.024188797644444e-06,
+    "se": 1.2387201285447365e-06
+   },
+   "total_cost_per_sol": {
+    "mean": 0.02795990182433431,
+    "se": 0.0007824840162567688
+   },
+   "failed_buys_per_position": 0.7058823529411765,
+   "failed_sells_per_position": 2.6693030153237767,
+   "chunks_per_position": 3.100840336134454,
+   "sol_per_day_all_costs": null
+  },
+  "pump_amm": {
+   "n": 124,
+   "size_p50": 4.0,
+   "landed_fees_per_sol": {
+    "mean": 0.33200787282656763,
+    "se": 0.19681822274533042
+   },
+   "landed_tips_per_sol": {
+    "mean": 0.2828521550053489,
+    "se": 0.1503580822373285
+   },
+   "failed_buy_fees_per_sol": {
+    "mean": 0.00016808354944316436,
+    "se": 0.00013053704252523546
+   },
+   "failed_sell_fees_per_sol": {
+    "mean": 0.0012499299870750208,
+    "se": 0.0010875677478022437
+   },
+   "total_cost_per_sol": {
+    "mean": 0.6162780413684348,
+    "se": 0.32867042199457497
+   },
+   "failed_buys_per_position": 0.27419354838709675,
+   "failed_sells_per_position": 7.298387096774194,
+   "chunks_per_position": 6.693548387096774,
+   "sol_per_day_all_costs": null
+  }
+ },
+ "all": {
+  "n": 2147,
+  "size_p50": 2.5,
+  "landed_fees_per_sol": {
+   "mean": 0.03249356978168047,
+   "se": 0.011406947873347341
+  },
+  "landed_tips_per_sol": {
+   "mean": 0.029117657704750492,
+   "se": 0.00873765289645851
+  },
+  "failed_buy_fees_per_sol": {
+   "mean": 0.00024912662068560693,
+   "se": 5.037174022116853e-05
+  },
+  "failed_sell_fees_per_sol": {
+   "mean": 7.78659768676932e-05,
+   "se": 6.275624900778184e-05
+  },
+  "total_cost_per_sol": {
+   "mean": 0.061938220083984266,
+   "se": 0.01906843274864103
+  },
+  "failed_buys_per_position": 0.6809501630181649,
+  "failed_sells_per_position": 2.936655798789008,
+  "chunks_per_position": 3.3083372147182115,
+  "sol_per_day_all_costs": null
+ },
+ "intents_by_route": {
+  "direct_pump_buy_exact_quote_in_v2": {
+   "intents": 1240,
+   "copies": 1333,
+   "landed_intents": 589,
+   "failed_fee_lam": 3387666895.0,
+   "copies_per_intent": 1.075,
+   "landed_share": 0.475,
+   "failed_fee_sol_per_landed_intent": 0.005751556697792869
+  },
+  "direct_pump_buy_exact_sol_in": {
+   "intents": 3898,
+   "copies": 4456,
+   "landed_intents": 1378,
+   "failed_fee_lam": 58227588269.0,
+   "copies_per_intent": 1.1431503335043611,
+   "landed_share": 0.35351462288353,
+   "failed_fee_sol_per_landed_intent": 0.04225514388171263
+  },
+  "router_0x1c_buy_after_trigger": {
+   "intents": 146,
+   "copies": 2012,
+   "landed_intents": 12,
+   "failed_fee_lam": 249062820.0,
+   "copies_per_intent": 13.780821917808218,
+   "landed_share": 0.0821917808219178,
+   "failed_fee_sol_per_landed_intent": 0.020755235
+  },
+  "router_0x0e_buy_curve_sol": {
+   "intents": 701,
+   "copies": 701,
+   "landed_intents": 698,
+   "failed_fee_lam": 15000.0,
+   "copies_per_intent": 1.0,
+   "landed_share": 0.9957203994293866,
+   "failed_fee_sol_per_landed_intent": 2.1489971346704872e-08
+  },
+  "direct_amm_buy_exact_quote_in": {
+   "intents": 231,
+   "copies": 233,
+   "landed_intents": 124,
+   "failed_fee_lam": 14850950591.0,
+   "copies_per_intent": 1.0086580086580086,
+   "landed_share": 0.5367965367965368,
+   "failed_fee_sol_per_landed_intent": 0.11976573057258065
+  },
+  "router_0x1e_buy_curve_quoted": {
+   "intents": 67,
+   "copies": 67,
+   "landed_intents": 65,
+   "failed_fee_lam": 10000.0,
+   "copies_per_intent": 1.0,
+   "landed_share": 0.9701492537313433,
+   "failed_fee_sol_per_landed_intent": 1.5384615384615387e-07
+  },
+  "router_0x22_buy_amm_after_trigger": {
+   "intents": 3,
+   "copies": 53,
+   "landed_intents": 0,
+   "failed_fee_lam": 7495412.0,
+   "copies_per_intent": 17.666666666666668,
+   "landed_share": 0.0,
+   "failed_fee_sol_per_landed_intent": 0.007495412
+  }
+ },
+ "per_24h_from_decode": {
+  "hours": 75.20305555555555,
+  "fees_landed_sol": 53.284591781190926,
+  "tips_landed_sol": 46.47554629290329,
+  "fees_failed_sol": 25.93829161219366
+ }
+}

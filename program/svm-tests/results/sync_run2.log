@@ -1,0 +1,23 @@
+sync: BUY 40 at slot 448415895 (deadline 448415894), executor GCkWCknJ46pyPNHC9DPjTxedvjLHYJUVioxe7X5o6xa4, accounts_at_slot rpc 3 synth 1
+sync: forced guard abort = (index 3, Custom 211) → classifier IntentDead { reissue_once: false }
+
+thread 'sync_bot_intents' (817091) panicked at tests/sync.rs:301:5:
+the second copy must fail BlockhashNotFound, got AlreadyProcessed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    sync_bot_intents
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+error: test failed, to rerun pass `--test sync`
+Command exited with non-zero status 101
+	User time (seconds): 1.08
+	System time (seconds): 1.21
+	Percent of CPU this job got: 95%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:02.41
+	Maximum resident set size (kbytes): 249784
+	Exit status: 101

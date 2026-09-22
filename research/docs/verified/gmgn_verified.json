@@ -1,0 +1,288 @@
+{
+  "terminal": "gmgn",
+  "router_program": "GMgnVFR8Jb39LoXsEVzb3DvBy3ywCmdmJquHUy1Lrkqb",
+  "router_program_name": "gmgn-pump-fun (crate name read from its own AnchorError log line: \"AnchorError thrown in programs/gmgn-pump-fun/src/instructions/buy.rs:229\")",
+  "second_program": "GMGNreQcJFufBiCTLDBgKhYEfEe9B454UjpDr5CaSLA1",
+  "second_program_name": "gmgn-solana-dex-swap (crate name read from \"AnchorError thrown in programs/gmgn-solana-dex-swap/src/instructions/swap.rs:263\") - GMGN's general multi-venue DEX aggregator, a different product from the pump.fun program",
+  "verified_on": "2026-09-19",
+  "method": "Three independent samples, all read-only. (1) ARCHIVE: the newest 20 hourly trigger files of study_archive/rows (219,101 lane-W trigger rows, 6,389 of them trigger_route=\"gmgn\", slots 447361348-447583884) were streamed; 320 gmgn rows were drawn at random (seed 7) and each resolved to its signature by getBlock(slot, transactionDetails=signatures)[lead_txi]. (2)+(3) PROGRAM: getSignaturesForAddress on each of the two GMGN program ids, 1,000 signatures each (GMgnVFR8 slots 448287608-448292587, GMGNreQc slots 448290356-448292633), with bodies fetched for the newest 450 of each. All bodies fetched with getTransaction(encoding=json, maxSupportedTransactionVersion=1, commitment=confirmed), <=5 requests in flight. Top-level bytes were lined up against the inner pump / PumpSwap CPI args (Borsh, driven by research/docs/idls/pumpfunbondingcurve_idl and pumpfunammprogram_idl), against the anchor self-CPI events (TradeEvent / BuyEvent / SellEvent), and against pre/post SOL and token balances. Scripts and raw samples: research/docs/verified/gmgn_decode/.",
+  "headline": "The scorer's one \"gmgn\" label covers two unrelated programs. On the pump.fun bonding curve the follow list's traffic is GMgnVFR8 (272 of the 290 sampled pump-curve gmgn triggers, 93.8%), and GMgnVFR8 is the easiest terminal in the set to decode from a raw pre-confirmation frame: it is a thin pass-through whose top-level instruction reuses pump.fun's own buy/sell discriminators and whose first 16 (buy) / 14 (sell) accounts are pump.fun's own account list in IDL order, with zero address-lookup-table accounts on 721 of 722 instructions. GMGNreQc is a general aggregator: most of its traffic is not pump.fun at all, its data is a route blob, and its accounts live in lookup tables.",
+
+  "which_program_the_follow_list_uses": {
+    "archive_window": "study_archive/rows triggers_20260915T221718Z .. triggers_20260916T172114Z (20 hourly files, 219,101 lane-W trigger rows)",
+    "gmgn_share_of_all_lane_W_triggers": {"gmgn_rows": 6389, "all_rows": 219101, "share": 0.0292,
+      "rank": "5th route by volume, behind direct (80,113), axiom (79,121), pump-mobile (13,144), padre (12,899)"},
+    "gmgn_rows_by_lane": {"W": 6389, "C": 0,
+      "note": "trigger_route is only written on lane-W rows (scorer/src/recorder.rs insert_lane_w); lane C rows carry no route field."},
+    "resolved_sample": 320,
+    "by_venue_and_program": {
+      "pump_curve / GMgnVFR8Jb39": 272,
+      "pump_curve / GMGNreQcJFuf": 18,
+      "pump_curve_custom_quote / GMGNreQcJFuf": 10,
+      "launchlab / GMGNreQcJFuf": 20
+    },
+    "verdict": {
+      "pump.fun SOL bonding curve": "GMgnVFR8 on 272/290 = 93.8%; GMGNreQc on 18/290 = 6.2% (always via pump.buy_exact_sol_in).",
+      "pump.fun non-SOL-quoted curve": "GMGNreQc on 10/10 (pump.buy_exact_quote_in_v2). GMgnVFR8 was never seen on a non-SOL quote.",
+      "LaunchLab": "GMGNreQc on 20/20. GMgnVFR8 was never seen off the pump.fun bonding curve.",
+      "all gmgn triggers": "GMgnVFR8 272/320 = 85.0%, GMGNreQc 48/320 = 15.0%.",
+      "for the bot": "Decoding GMgnVFR8's two instructions covers 93.8% of the gmgn-routed pump.fun-curve triggers and is exact. GMGNreQc's remaining 6.2% is a route blob and should be left to the LaserStream trade event."
+    }
+  },
+
+  "sample_counts": {
+    "archive_gmgn_rows_scanned": 6389,
+    "archive_gmgn_rows_resolved_and_fetched": 320,
+    "archive_fetch_errors": 0,
+    "GMgnVFR8_signatures_scanned": 1000,
+    "GMgnVFR8_bodies_decoded": 450,
+    "GMGNreQc_signatures_scanned": 1000,
+    "GMGNreQc_bodies_decoded": 450,
+    "GMgnVFR8_top_level_instructions_analysed": 722,
+    "GMgnVFR8_buy_66063d__successful": 513,
+    "GMgnVFR8_sell_33e685__successful": 194,
+    "GMGNreQc_swap_f8c69e__analysed": 498,
+    "GMgnVFR8_distinct_discriminators_seen": 2,
+    "GMGNreQc_distinct_discriminators_seen": 1,
+    "top_level_pump_or_pumpswap_instructions_in_any_GMGN_tx": "0 of 450 (GMgnVFR8) and 0 of 450 (GMGNreQc). Unlike Padre, neither GMGN program ever places a pump.fun or PumpSwap instruction top-level; every trade is a CPI from the GMGN program."
+  },
+
+  "target_program_discriminators": {
+    "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P": {
+      "buy": "66063d1201daebea",
+      "sell": "33e685a4017f83ad",
+      "buy_exact_sol_in": "38fc74089edfcd5f",
+      "buy_exact_quote_in_v2": "c2ab1c46684d5b2f",
+      "sell_v2": "5df6823ce7e940b2"
+    },
+    "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA": {
+      "buy_exact_quote_in": "c62e1552b4d9e870",
+      "sell": "33e685a4017f83ad"
+    },
+    "warning": "GMgnVFR8's OWN top-level discriminators are byte-identical to pump.fun's `buy` (66063d1201daebea) and `sell` (33e685a4017f83ad). Routing must be by program id first and by discriminator only inside the router: the argument MEANING differs (see instructions.buy.trap)."
+  },
+
+  "instructions": {
+    "GMgnVFR8Jb39LoXsEVzb3DvBy3ywCmdmJquHUy1Lrkqb": {
+      "buy": {
+        "discriminator": "66063d1201daebea",
+        "data_len": {"24": "526 of 526 instructions with this discriminator"},
+        "n_accounts": {"18": "526 of 526"},
+        "layout": [
+          {"bytes": "0..8", "field": "discriminator", "value": "66063d1201daebea"},
+          {"bytes": "8..16", "field": "sol_in", "type": "u64 LE",
+           "meaning": "SOL lamports the user delivers to pump.fun, fee-inclusive (curve amount + 95bp protocol fee + creator fee). THIS IS THE TRADE SIZE and it is readable from the raw frame with no logs."},
+          {"bytes": "16..24", "field": "min_tokens_out", "type": "u64 LE",
+           "meaning": "slippage floor in raw token units; 0 means no floor (12 of 513)."}
+        ],
+        "trap": "pump.fun's own `buy` with the same discriminator is (amount: u64 = TOKENS out, max_sol_cost: u64). GMGN's is (sol_in, min_tokens_out) - the opposite semantics in the same byte positions. A decoder that keys on the discriminator without checking the program id will read 0.9 SOL as 900,000,000 tokens.",
+        "inner_cpi": {"program": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P", "name": "buy", "disc": "66063d1201daebea",
+                      "count": "513 of 513 successful; never any other pump instruction, never PumpSwap"},
+        "inner_arg_relations": {
+          "buy.max_sol_cost == sol_in + 1": "513/513",
+          "buy.amount (tokens) is computed on chain by GMGN from the curve state; == TradeEvent.token_amount": "513/513",
+          "min_tokens_out <= buy.amount": "513/513",
+          "min_tokens_out <= TradeEvent.token_amount": "513/513",
+          "sol_in >= TradeEvent.sol_amount": "513/513",
+          "sol_in == TradeEvent.sol_amount + TradeEvent.fee + TradeEvent.creator_fee": "368/513 exactly; 512/513 within 0..2 lamports (integer fee rounding). sol_in / TradeEvent.sol_amount == 1.0125 to 6 dp, i.e. the 125bp pump fee_rate_ppm 12500.",
+          "payer token delta == TradeEvent.token_amount": "513/513"
+        },
+        "sol_flow_inside_the_instruction": {
+          "bonding_curve receives": "0.98765 x sol_in (512/513)",
+          "creator_vault receives": "0.00296 x sol_in (511/513)",
+          "pump fee_recipient (account 1) receives": "0.00469 x sol_in (480/513) or 0.00938 (32/513)",
+          "instruction account 17 receives": "0.00469 x sol_in (480/513) - the second half of the 95bp protocol fee",
+          "sum": "1.0 x sol_in, i.e. sol_in is exactly the SOL leaving the wallet into pump.fun"
+        },
+        "gmgn_service_fee": "A separate TOP-LEVEL system transfer of exactly 0.01 x sol_in (1% of the trade), 531 occurrences. A second top-level system transfer of a variable amount is the relay tip. Shapes: `cb cb atok GMGN sys sys` 252/450 and `cb cb GMGN sys` 195/450.",
+        "account_map": {
+          "0": "global (pump)", "1": "fee_recipient (pump)", "2": "mint", "3": "bonding_curve",
+          "4": "associated_bonding_curve", "5": "associated_user (the user's token account)",
+          "6": "user (== fee payer)", "7": "system_program", "8": "token_program",
+          "9": "creator_vault", "10": "event_authority", "11": "program (pump)",
+          "12": "global_volume_accumulator", "13": "user_volume_accumulator",
+          "14": "fee_config", "15": "fee_program",
+          "16": "varies per transaction; receives no lamports; several of its values do not exist on chain. NOT ESTABLISHED.",
+          "17": "a pump.fun fee-program account (owner pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ, 208 bytes) that receives half the protocol fee; 5YxQFdt3Tr9zJLvkFccqXVUwhdTWJQc1fFg2YPbxvxeD on 492/513, a handful of alternates otherwise."
+        },
+        "account_map_verification": "Indices 0..15 equal pump.buy's IDL account list in order on 513/513. accounts[2] == TradeEvent.mint on 707/707 (buys and sells), accounts[6] == TradeEvent.user == fee payer on 707/707.",
+        "samples": ["3QqSUazir5VkRGJ4w7p43XudMACpLvMXKKnaeoPhhRjnN3uq5erbtaEHTBcDy4g3EjkSWTBkYSyt9h4pmZrh6u4Z",
+                    "4dA4AYbZgMUhpp75dAMgokWpY2zpSxTzd1UWRqnZSi7P82sYtY6ezFEmLzSGTsEMLNdsdDSYA1AjASgEjqNDeLWh",
+                    "2pMMfXQWGHxrqDiKtjhNQDqmTpjUd6TYsfDhiegMGqaHN8j6geiJi5PTG3PMWwmjJUsYjcuUhsjmxe1eLRyFPq32"],
+        "worked_example": "3QqSUaz…: data 66063d1201daebea | 00e9a43500000000 | 97d823ad41040000 -> sol_in = 900,000,000 lamports, min_tokens_out = 4,680,124,192,919. Inner pump.buy(amount = 7,191,909,060,206, max_sol_cost = 900,000,001). TradeEvent sol_amount 888,888,887, token_amount 7,191,909,060,206, fee_basis_points 95. 900,000,000 / 888,888,887 = 1.0125."
+      },
+      "sell": {
+        "discriminator": "33e685a4017f83ad",
+        "data_len": {"24": "196 of 196"},
+        "n_accounts": {"18": "196 of 196"},
+        "layout": [
+          {"bytes": "0..8", "field": "discriminator", "value": "33e685a4017f83ad"},
+          {"bytes": "8..16", "field": "tokens_in", "type": "u64 LE",
+           "meaning": "raw token amount to sell. EXACT, not a bracket: == inner sell.amount and == TradeEvent.token_amount on 194/194."},
+          {"bytes": "16..24", "field": "min_sol_out", "type": "u64 LE",
+           "meaning": "slippage floor in lamports, forwarded verbatim: == inner sell.min_sol_output on 194/194; 0 on 1/194."}
+        ],
+        "note": "Here the argument meaning DOES coincide with pump.fun's own `sell(amount, min_sol_output)`. Only the buy diverges.",
+        "inner_cpi": {"program": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P", "name": "sell", "disc": "33e685a4017f83ad",
+                      "count": "194 of 194 successful"},
+        "inner_arg_relations": {
+          "sell.amount == tokens_in": "194/194 (no clamping to the wallet balance observed)",
+          "sell.min_sol_output == min_sol_out": "194/194 (unlike Axiom and Padre, GMGN forwards the floor rather than passing 0)",
+          "tokens_in == TradeEvent.token_amount": "194/194",
+          "min_sol_out <= TradeEvent.sol_amount": "194/194"
+        },
+        "clamping": "Not observed on any landed sell. An over-balance sell is not clamped: it fails. One of the two failed sells in the 450-body sample is pump's own TooLittleSolReceived (6003), i.e. the floor at bytes 16..24 is enforced by pump, and 6023 (pump) on the other.",
+        "account_map": {
+          "0": "global (pump)", "1": "fee_recipient", "2": "mint", "3": "bonding_curve",
+          "4": "associated_bonding_curve", "5": "associated_user", "6": "user (== fee payer)",
+          "7": "system_program", "8": "creator_vault", "9": "token_program",
+          "10": "event_authority", "11": "program (pump)", "12": "fee_config", "13": "fee_program",
+          "14": "the relay tip recipient (the same addresses that receive the top-level tip transfer: DymeoWc5…, DXfkEGoo…, 3t9EKmRi…, 7sHXjs1j…); varies per transaction",
+          "15": "system_program",
+          "16": "varies per transaction; receives no lamports. NOT ESTABLISHED (same family of addresses as the buy's account 16).",
+          "17": "5YxQFdt3Tr9zJLvkFccqXVUwhdTWJQc1fFg2YPbxvxeD on 194/194 - the pump fee-program account"
+        },
+        "account_map_verification": "Indices 0..13 equal pump.sell's IDL account list in order on 194/194. mint at 2 and user at 6 are the same indices as on the buy.",
+        "samples": ["4NNT4Zc1tKwBsULrdoPNaBxMMHbt3xCQB5FLFaSAcbPBZ3y38cdU4NdRBPe5WwsCenBup62rPqjo4bPUsVBzTMnZ",
+                    "5nBjnASMjHaDr3cznqGVPL9V5QPEtx1F1RcsJ74GjUSV5hetbZDcNVW2w8M13Dup256HKYS32uWZjeBcigseR8eU",
+                    "5h8eNME3hCZfTEqYzyXT9VEF5ZCvV5TGcGVuK3qUsKaz56CTVmtPUL3jiUdt5Y6gVLpVy2ZMspmdXvbgDcwbuGYj"]
+      },
+      "no_other_instruction": "Across 722 top-level GMgnVFR8 instructions only these two discriminators appear. No PumpSwap AMM CPI was ever seen from this program (0/722): after a coin graduates, GMGN users leave this program.",
+      "address_lookup_tables": "721 of 722 GMgnVFR8 instructions resolve every one of their 18 accounts from the STATIC account keys (0 loadedAddresses); one buy used 9. The program id itself is never in a lookup table. A pre-confirmation decoder therefore needs no table resolution for this router."
+    },
+
+    "GMGNreQcJFufBiCTLDBgKhYEfEe9B454UjpDr5CaSLA1": {
+      "swap": {
+        "discriminator": "f8c69e91e17587c8",
+        "discriminator_note": "This is the generic sha256(\"global:swap\")[..8] that DFlow, GMGN and the GMGN clone all use with different layouts. It identifies nothing by itself.",
+        "data_len": {"72": "387 of 468 successful", "82": "81 of 468"},
+        "n_accounts": "variable, 30 to 68 (34 distinct counts observed) - it is an aggregator and the account block grows with the route",
+        "layout_established": [
+          {"bytes": "0..8", "field": "discriminator"},
+          {"bytes": "8..16", "field": "amount_in", "type": "u64 LE",
+           "meaning": "the route's input amount in the raw units of the INPUT token, not necessarily SOL"},
+          {"bytes": "16..24", "field": "expected_out", "type": "u64 LE", "meaning": "quoted output of the whole route (partially established)"},
+          {"bytes": "24..32", "field": "min_out", "type": "u64 LE",
+           "meaning": "slippage floor of the whole route; min_out <= expected_out on 161/161 rows carrying a pump/PumpSwap leg"},
+          {"bytes": "32..36", "field": "u32", "value": "1 in every sample"},
+          {"bytes": "36..44", "field": "amount_in repeated", "verification": "u64@8 == u64@36 on 468/468"},
+          {"bytes": "44..", "field": "route legs (u32 counters, a dex id, a u8 weight of 100). NOT ESTABLISHED."}
+        ],
+        "size_rule": {
+          "single-leg sells (one pump/PumpSwap CPI and nothing else)": "amount_in == the sold base amount on 34/54; amount_in >= it on 54/54. It is an UPPER BOUND, collapsed by the wallet balance.",
+          "single-leg buys": "amount_in == the pump leg's input on 33/100 and >= it on 59/100. It is NOT even an upper bound on buys, because the route's input token is often not the leg's quote token (non-SOL-quoted curves).",
+          "multi-leg": "amount_in is the FIRST leg's input, which is frequently a non-pump venue: over all rows carrying a pump/PumpSwap leg, amount_in == that leg's input on only 74/161."
+        },
+        "venues_reached": {
+          "_basis": "468 successful GMGNreQc instructions (450-body program sample plus the 48 archive-sampled ones), counting CPI legs",
+          "no pump.fun or PumpSwap CPI at all": "307 of 468 (65.6%) - Raydium CLMM/LaunchLab, Meteora and others",
+          "pAMMBay6.buy_exact_quote_in": 58, "pAMMBay6.sell": 27,
+          "6EF8rr.sell_v2": 28, "6EF8rr.buy_exact_quote_in_v2": 35, "6EF8rr.buy_exact_sol_in": 19,
+          "6EF8rr.sell": 1,
+          "6EF8rr.buy (the plain SOL curve buy that GMgnVFR8 always uses)": 0
+        },
+        "account_map": "Not fixed. accounts[0] is the user on 28/28 rows carrying a pump leg in the archive sample; accounts[3] was the traded base mint on those same rows. The scorer's preconf table reads (pool, base, quote) at (q+7, q+10, q+11); that was measured on LaunchLab and is not re-verified here.",
+        "address_lookup_tables": "Only 11 of 450 GMGNreQc instructions resolve all accounts from static keys; the median instruction pulls 12-26 accounts out of lookup tables. Mint and pool are therefore NOT readable from a raw pre-confirmation frame without resolving the tables.",
+        "samples": ["31mmq6KVj21g5JN7gnnqjGeLwGqXVoMuK8ex9AriMJt4V15jbyF2EK4LbKi5mcCZs7DeBmS9ja8NrxfVyhY88tgT",
+                    "3pSP1LM2nyC2ctpDqjXBamfqNbciQfRpWafwwWDKQMMo8qBQ5Dw2SSCiYFMmFYKmzpuMQgXSbaDCdm9hTBDg5fCe",
+                    "4HVe4Kk9XJGTrjh9vfeQahBy5KMecRzPa34HYT9jKF8huDRyZ1JUgtsxAUbvjEq8x18DfrWVw4wit6gM91qEVrz9"]
+      }
+    }
+  },
+
+  "failure_census": {
+    "GMgnVFR8Jb39LoXsEVzb3DvBy3ywCmdmJquHUy1Lrkqb": {
+      "signatures_scanned": 1000,
+      "slot_range": [448287608, 448292587],
+      "failed_signatures": 20,
+      "failed_share": 0.020,
+      "bodies_decoded": 450,
+      "failed_bodies": 15,
+      "transaction_versions": {"legacy": 447, "v0": 1, "v1": 2},
+      "reasons": {
+        "Custom 6002 MinAmountOutNotReached (GMGN's own check, programs/gmgn-pump-fun/src/instructions/buy.rs:229)": 10,
+        "Custom 6021 NotEnoughTokensToBuy (pump, lib.rs:514)": 2,
+        "Custom 6003 TooLittleSolReceived (pump, lib.rs:905 - the sell floor)": 1,
+        "Custom 6023 (pump, on a sell)": 1,
+        "Custom 1 (insufficient lamports on a system transfer)": 1
+      },
+      "interpretation": "GMGN pre-checks slippage itself on buys and reverts at its own error 6002 after the pump CPI has run; the rest are pump's own guards. At 2.0% this is by far the cleanest terminal measured (Padre ~19% of unique intents, the target wallet 57.6%)."
+    },
+    "GMGNreQcJFufBiCTLDBgKhYEfEe9B454UjpDr5CaSLA1": {
+      "signatures_scanned": 1000,
+      "slot_range": [448290356, 448292633],
+      "failed_signatures": 42,
+      "failed_share": 0.042,
+      "bodies_decoded": 450,
+      "failed_bodies": 30,
+      "transaction_versions": {"v0": 439, "legacy": 5, "v1": 6},
+      "reasons": {
+        "Custom 6009 MinAmountOutNotReached (programs/gmgn-solana-dex-swap/src/instructions/swap.rs:263)": 23,
+        "Custom 1 on the GMGN instruction": 4,
+        "Custom 1 on a system transfer (insufficient lamports)": 3
+      }
+    },
+    "multicast": "Neither program multicasts. Over 450 bodies each: at most 2 transactions share a (slot, fee payer) - 5 such pairs for GMgnVFR8 and 1 for GMGNreQc - and only 9 / 4 pairs of identical (fee payer, instruction bytes). Padre's ~2.6x duplicate-copy problem does NOT apply to GMGN; a pre-confirmation listener needs no dedup key for it."
+  },
+
+  "transaction_versions": {
+    "GMgnVFR8": "447 legacy, 1 v0, 2 v1 of 450. The v1 instructions are byte-identical in shape (24-byte data, 18 accounts), so only the envelope parser changes.",
+    "GMGNreQc": "439 v0, 5 legacy, 6 v1 of 450.",
+    "consequence": "Both programs already emit transaction version 1 on mainnet. Every subscription and fetch must ask for maxSupportedTransactionVersion 1 (research/docs/study_final/TX_VERSION_1_BLINDNESS.md); a version-0 subscriber receives these as empty frames."
+  },
+
+  "decoding_procedure": [
+    "1. Route by PROGRAM ID first. GMgnVFR8Jb39LoXsEVzb3DvBy3ywCmdmJquHUy1Lrkqb and GMGNreQcJFufBiCTLDBgKhYEfEe9B454UjpDr5CaSLA1 are different products and share nothing but a vanity prefix. Never route on the discriminator alone: GMgnVFR8 reuses pump.fun's own buy/sell discriminators and GMGNreQc uses the generic sha256(\"global:swap\").",
+    "2. GMgnVFR8, side: data[0..8] == 66063d1201daebea is a BUY, == 33e685a4017f83ad is a SELL. Both are exactly 24 bytes with exactly 18 accounts (526/526 and 196/196). Anything else from this program is unknown - alarm and fall back.",
+    "3. GMgnVFR8, size: BUY -> u64_le(data[8..16]) is SOL lamports into pump.fun, fee-inclusive (curve + 95bp + creator fee), == 1.0125 x the curve amount; u64_le(data[16..24]) is the token floor. SELL -> u64_le(data[8..16]) is the exact raw token amount (194/194), u64_le(data[16..24]) the lamport floor.",
+    "4. GMgnVFR8, identity: mint = accounts[2], bonding_curve = accounts[3], user's token account = accounts[5], user = accounts[6] == the fee payer. The same indices on both sides; verified 707/707. No lookup-table resolution is needed (721/722 instructions use none).",
+    "5. This is enough to read side, size, mint and wallet from a raw pre-confirmation frame with no logs, no inner instructions and no events - GMgnVFR8 is the only terminal decoded so far for which the size is the SOL amount itself rather than a token amount or a bracket.",
+    "6. Deduct GMGN's own fee before treating the trade as the wallet's conviction: a separate top-level system transfer of exactly 1.00% of sol_in leaves the same transaction. The relay tip is a second, variable top-level system transfer.",
+    "7. GMGNreQc: read u64_le(data[8..16]) only as the route's input amount in the input token's units - an upper bound on a single-leg sell (54/54) and not reliable on buys (33/100 exact). Its accounts come out of lookup tables. Treat a GMGNreQc trigger as side-and-mint-unknown from the frame and confirm it on the LaserStream trade event in the next slot.",
+    "8. Neither program needs a dedup key: GMGN does not multicast."
+  ],
+
+  "discrepancies_vs_the_deployed_scorer": [
+    {"severity": "high",
+     "rule": "scorer/src/route.rs ROUTE_TABLE maps both GMgnVFR8 and GMGNreQc to bucket 8, label \"gmgn\"",
+     "finding": "They are two different programs with different products: gmgn-pump-fun (a thin pump.fun bonding-curve proxy, 93.8% of the pump-curve gmgn triggers) and gmgn-solana-dex-swap (a multi-venue aggregator, 65.6% of whose traffic never touches pump.fun). Merging them makes every per-route statistic a mixture and hides that one of the two is trivially decodable.",
+     "fix": "split the label into gmgn-pump and gmgn-dex; keep one bucket only if the study's route statistics are never used to set a decoder rule."},
+    {"severity": "high",
+     "rule": "scorer/src/preconf.rs ROUTERS: the row named \"gmgn\" is GMGNreQc, layout Router::Compact, side SideRule::GmgnMints, size SizeRule::DeclaredSellAt(8)",
+     "finding": "GMgnVFR8 is absent from the router table entirely, and it is the program that carries the follow list's pump.fun gmgn flow. Its side and size are exact and layout-free. Separately, DeclaredSellAt(8) on GMGNreQc is confirmed as an upper bound for single-leg sells (54/54, exact on 34/54) but is NOT an upper bound on buys (59/100) and is the first leg's input on multi-leg routes.",
+     "fix": "add a GMgnVFR8 row with an exact side rule (the two discriminators) and an exact size rule (u64 @8, SOL on buys, tokens on sells); keep GMGNreQc's size marked sell-only."},
+    {"severity": "medium",
+     "rule": "research/docs/verified/pump_invoker_census.json labels GMGNreQc \"unverified - vanity prefix GMGN, likely a second GMGN program\"",
+     "finding": "Confirmed GMGN, and named: its own AnchorError log gives the crate path programs/gmgn-solana-dex-swap/src/instructions/swap.rs. GMgnVFR8's crate is programs/gmgn-pump-fun.",
+     "fix": "replace the guess with the crate names."},
+    {"severity": "medium",
+     "rule": "the census's GMgnVFR8 row (54 txs) shows PUMP.buy 29 / PUMP.sell 21 and a 7.4% failure share",
+     "finding": "Reproduced at scale and tightened: only those two instructions exist (722/722), and the failure share over 1,000 signatures is 2.0%.",
+     "fix": "none; the census was right, just thin."},
+    {"severity": "info",
+     "rule": "Padre's pattern - a router that places pump/PumpSwap instructions top-level and multicasts each intent",
+     "finding": "Neither GMGN program does either: 0/900 top-level pump or PumpSwap instructions, and no multicast.",
+     "fix": "none"}
+  ],
+
+  "not_established": [
+    "What instruction account 16 is on both GMgnVFR8 instructions. It varies per transaction, receives no lamports, and several of its values (vdEkuekXaMLBuL8U6LEcAYiJceduuofoxKF6EQBQziw, 2XUGuGHxSHihXMACgtqTnPtCV5viYsax2dn8QSLHJCFE) return no account from getAccountInfo. Most likely a referral or volume PDA; the seeds were not derived.",
+    "The tail of GMGNreQc's swap payload from byte 44 (route legs: u32 counters, a one-byte dex id, a one-byte weight of 100). The header through byte 44 is established; the leg encoding is not.",
+    "Whether GMGNreQc's u64@16 is the route's expected output. It matched the last event's output amount on only 1/161 rows; the field is monotone with the trade but its exact definition was not pinned.",
+    "GMgnVFR8's behaviour on a graduated coin. It emitted no PumpSwap CPI in 722 instructions, so either it refuses or GMGN routes graduated coins through GMGNreQc; which of the two was not tested.",
+    "Whether GMgnVFR8 clamps an over-balance sell. No landed sell was clamped (194/194 exact) and the sample held only two failed sells, so the failure mode was not characterised.",
+    "GMGN's own error code table beyond 6002 (GMgnVFR8 MinAmountOutNotReached) and 6009 (GMGNreQc MinAmountOutNotReached); no published IDL was read.",
+    "Whether the 1.00% GMGN service fee is charged on sells as well. Sells carry one top-level system transfer and one inner one; those were not separated into fee and tip."
+  ],
+
+  "working_files": {
+    "directory": "research/docs/verified/gmgn_decode/",
+    "scan_rows.py": "streams the archive's newest 20 trigger files, collects the 6,389 gmgn rows and the route histogram",
+    "rpc.py": "read-only Helius JSON-RPC helper (key read from pump_scorer/.env, never printed)",
+    "idl.py": "IDL-driven Borsh decode for pump.fun and PumpSwap instructions and anchor self-CPI events",
+    "fetch_from_rows.py": "resolves archive rows to signatures via getBlock[lead_txi] and fetches bodies",
+    "fetch_program.py": "getSignaturesForAddress + bodies for one GMGN program",
+    "analyze.py / relations.py / g1_layout.py / g2_layout.py / extras.py / fee_and_ids.py / census.py / final_checks.py": "the measurements quoted above",
+    "bodies_rows.jsonl.gz / bodies_g1.jsonl.gz / bodies_g2.jsonl.gz": "the raw getTransaction bodies every count was taken from"
+  }
+}

@@ -1,0 +1,3491 @@
+[
+  {
+    "accounts": [
+      [
+        "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+        true,
+        true
+      ],
+      [
+        "5HfMz6ximSg3FSPxQGVZ1co2HzCGjw3vWJgf9yUSi9d3",
+        true,
+        false
+      ],
+      [
+        "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+        true,
+        false
+      ],
+      [
+        "6wSywnN5SvsiTvmqm7c1QSueuiEPu2xD887qKcvWw5dW",
+        true,
+        false
+      ],
+      [
+        "7XVACuNd7z3KdFHiYtkfqpDhHFQ6b2FHxmMGYPAwQuMQ",
+        true,
+        false
+      ],
+      [
+        "9Ca9aBSE3C4D5G62Dpptaqr2MGrLnhwEoDN8gAWWxhdg",
+        true,
+        false
+      ],
+      [
+        "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+        true,
+        false
+      ],
+      [
+        "9r9p59jFP8dH6LtYgXdT18UCPQMLg2e3DYUgFXJ9mhYa",
+        true,
+        false
+      ],
+      [
+        "Fcwz7V8xLFRu1YcBHeTXF8ABrFgVx95UaQaRZvkMauSp",
+        true,
+        false
+      ],
+      [
+        "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+        true,
+        false
+      ],
+      [
+        "11111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+        false,
+        false
+      ],
+      [
+        "ComputeBudget111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "SysvarRecentB1ockHashes11111111111111111111",
+        false,
+        false
+      ],
+      [
+        "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+        false,
+        false
+      ],
+      [
+        "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+        false,
+        false
+      ],
+      [
+        "3EKkiwNLWqoUbzFkPrmKbtUB4EweE6f4STzevYUmezeL",
+        false,
+        false
+      ],
+      [
+        "3JF3sEqM796hk5WFqA6EtmEwJQ9quALszsfJyvXNQKy3",
+        false,
+        false
+      ],
+      [
+        "4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf",
+        false,
+        false
+      ],
+      [
+        "8Wf5TiAheLUqBrKXeYg2JtAFFMWtKdG2BSFgqUcPVwTt",
+        false,
+        false
+      ],
+      [
+        "Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1",
+        false,
+        false
+      ],
+      [
+        "DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump",
+        false,
+        false
+      ],
+      [
+        "FpybBrpJ6wknUW84hVKCtQHimB8fGPEqxBfCqWSG4Wq4",
+        false,
+        false
+      ],
+      [
+        "GCkWCknJ46pyPNHC9DPjTxedvjLHYJUVioxe7X5o6xa4",
+        false,
+        false
+      ],
+      [
+        "Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y",
+        false,
+        false
+      ]
+    ],
+    "data_by_role": [
+      [
+        "AdvanceNonce",
+        "04000000"
+      ],
+      [
+        "CuLimit",
+        "02289a0100"
+      ],
+      [
+        "CuPrice",
+        "030000000000000000"
+      ],
+      [
+        "Guard",
+        "017871b11a000000000100000000000000"
+      ],
+      [
+        "CreateSeed",
+        "03000000b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30c000000000000003030303030303030303030319007180000000000b60000000000000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc"
+      ],
+      [
+        "Init3",
+        "12b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c3"
+      ],
+      [
+        "Buy",
+        "38fc74089edfcd5f0065cd1d00000000366a32cb0e020000"
+      ],
+      [
+        "Tip",
+        "02000000e0c8100000000000"
+      ]
+    ],
+    "envelope": "legacy",
+    "executed": {
+      "checks_failed": [],
+      "cu": 78343,
+      "err": null,
+      "ok": true
+    },
+    "expected": {
+      "fill_tokens": 2262561876534
+    },
+    "fixture_file": "curve_DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump.json",
+    "hot": "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+    "index_map": [
+      [
+        "AdvanceNonce",
+        0
+      ],
+      [
+        "CuLimit",
+        1
+      ],
+      [
+        "CuPrice",
+        2
+      ],
+      [
+        "Guard",
+        3
+      ],
+      [
+        "CreateSeed",
+        4
+      ],
+      [
+        "Init3",
+        5
+      ],
+      [
+        "Buy",
+        6
+      ],
+      [
+        "Tip",
+        7
+      ]
+    ],
+    "inputs": {
+      "amount": null,
+      "buyback_fee_recipient": "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+      "creator_fee_bps": 30,
+      "cu_limit": 105000,
+      "cu_price": 0,
+      "deadline_slot": 447836536,
+      "fee_recipient": "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+      "keep": null,
+      "loaded_accounts_data_size_limit": null,
+      "min_quote_out": null,
+      "min_sol_out": null,
+      "min_tokens_out": 2262561876534,
+      "mint": "DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump",
+      "nonce_account": "Fcwz7V8xLFRu1YcBHeTXF8ABrFgVx95UaQaRZvkMauSp",
+      "nonce_value_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "priority_fee_lamports": 0,
+      "protocol_fee_bps": 95,
+      "recent_blockhash_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "rent_lamports": 1574800,
+      "seed": "000000000001",
+      "seeded": "7XVACuNd7z3KdFHiYtkfqpDhHFQ6b2FHxmMGYPAwQuMQ",
+      "sol_in": 500000000,
+      "space": 182,
+      "tip_account": "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+      "tip_lamports": 1100000,
+      "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+      "tracked_balance": 1000000,
+      "tracked_min": 1,
+      "tracked_token_account": "3JF3sEqM796hk5WFqA6EtmEwJQ9quALszsfJyvXNQKy3",
+      "tracked_wallet": "3EKkiwNLWqoUbzFkPrmKbtUB4EweE6f4STzevYUmezeL",
+      "user_volume_accumulator": "9Ca9aBSE3C4D5G62Dpptaqr2MGrLnhwEoDN8gAWWxhdg",
+      "virtual_sol_reserves": 83573467413,
+      "virtual_token_reserves": 385170099858500
+    },
+    "lane": "nonce",
+    "name": "buy_legacy_guard_accounts_t22",
+    "signed_tx_hex": "011510b7371b9737ee3f5f5380b76034c264bcd73727c5c7e9b6596e5748d9099ea641f5152a2d26ef60d2fd4ca5ee79468101a44c62d0d917813e89c1782e6f0d01000f19b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c33fb36a9e59185b03743be925e4197e89416b58ed380ac245bbd25c3bcd94ba22449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d73583d2d10e556757a3240629891002a33f5026bcda38473c1286d4b9685a0edf560f5628e734ec1ba5ba7be3ed3eeea0a8e7df04e66e65097dd31f44cf2953b8779d45d591ead737ffb33838cace58c3a86f379fc245ac4c69bc365b0f15c2d377a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8374eb18474639acad3dfdd8640526bc25de33652daebbc5aaf885451d05fb47d9391dde10cc99f864e2a92fea959b3893605d3c77d20d0f70869471676518b1e004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b00306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a4000000006a7d517192c568ee08a845f73d29788cf035c3145b21ab344d8062ea940000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc0c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c70212121212121212121212121212121212121212121212121212121212121212122222222222222222222222222222222222222222222222222222222222222223a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940facf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64b98e06041439d5a6d0cb85b602316242c82c70a75d27821907b0aa95c1ac0affdc4de69fa480f1c5a3f76f31689c915035077beeaa742a6c5bc7dbaef5c34b3fe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1fa0911a54863412d631f4e078703296c035f0d1333a0d9c8838d73b710fe6e2d1111111111111111111111111111111111111111111111111111111111111111080a03080d0004040000000c000502289a01000c0009030000000000000000170315101111017871b11a0000000001000000000000000a0200046803000000b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30c000000000000003030303030303030303030319007180000000000b60000000000000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc0e0204152112b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30b12120915030704000a0e01140b1805130f16021838fc74089edfcd5f0065cd1d00000000366a32cb0e0200000a0200060c02000000e0c8100000000000",
+    "slot": 447836528,
+    "template": "BUY",
+    "unsigned_message_hex": "01000f19b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c33fb36a9e59185b03743be925e4197e89416b58ed380ac245bbd25c3bcd94ba22449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d73583d2d10e556757a3240629891002a33f5026bcda38473c1286d4b9685a0edf560f5628e734ec1ba5ba7be3ed3eeea0a8e7df04e66e65097dd31f44cf2953b8779d45d591ead737ffb33838cace58c3a86f379fc245ac4c69bc365b0f15c2d377a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8374eb18474639acad3dfdd8640526bc25de33652daebbc5aaf885451d05fb47d9391dde10cc99f864e2a92fea959b3893605d3c77d20d0f70869471676518b1e004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b00306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a4000000006a7d517192c568ee08a845f73d29788cf035c3145b21ab344d8062ea940000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc0c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c70212121212121212121212121212121212121212121212121212121212121212122222222222222222222222222222222222222222222222222222222222222223a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940facf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64b98e06041439d5a6d0cb85b602316242c82c70a75d27821907b0aa95c1ac0affdc4de69fa480f1c5a3f76f31689c915035077beeaa742a6c5bc7dbaef5c34b3fe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1fa0911a54863412d631f4e078703296c035f0d1333a0d9c8838d73b710fe6e2d1111111111111111111111111111111111111111111111111111111111111111080a03080d0004040000000c000502289a01000c0009030000000000000000170315101111017871b11a0000000001000000000000000a0200046803000000b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30c000000000000003030303030303030303030319007180000000000b60000000000000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc0e0204152112b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30b12120915030704000a0e01140b1805130f16021838fc74089edfcd5f0065cd1d00000000366a32cb0e0200000a0200060c02000000e0c8100000000000",
+    "wire_bytes": 1164
+  },
+  {
+    "accounts": [
+      [
+        "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+        true,
+        true
+      ],
+      [
+        "5HfMz6ximSg3FSPxQGVZ1co2HzCGjw3vWJgf9yUSi9d3",
+        true,
+        false
+      ],
+      [
+        "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+        true,
+        false
+      ],
+      [
+        "6wSywnN5SvsiTvmqm7c1QSueuiEPu2xD887qKcvWw5dW",
+        true,
+        false
+      ],
+      [
+        "7XVACuNd7z3KdFHiYtkfqpDhHFQ6b2FHxmMGYPAwQuMQ",
+        true,
+        false
+      ],
+      [
+        "9Ca9aBSE3C4D5G62Dpptaqr2MGrLnhwEoDN8gAWWxhdg",
+        true,
+        false
+      ],
+      [
+        "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+        true,
+        false
+      ],
+      [
+        "9r9p59jFP8dH6LtYgXdT18UCPQMLg2e3DYUgFXJ9mhYa",
+        true,
+        false
+      ],
+      [
+        "Fcwz7V8xLFRu1YcBHeTXF8ABrFgVx95UaQaRZvkMauSp",
+        true,
+        false
+      ],
+      [
+        "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+        true,
+        false
+      ],
+      [
+        "11111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+        false,
+        false
+      ],
+      [
+        "ComputeBudget111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "SysvarRecentB1ockHashes11111111111111111111",
+        false,
+        false
+      ],
+      [
+        "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+        false,
+        false
+      ],
+      [
+        "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+        false,
+        false
+      ],
+      [
+        "4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf",
+        false,
+        false
+      ],
+      [
+        "8Wf5TiAheLUqBrKXeYg2JtAFFMWtKdG2BSFgqUcPVwTt",
+        false,
+        false
+      ],
+      [
+        "Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1",
+        false,
+        false
+      ],
+      [
+        "DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump",
+        false,
+        false
+      ],
+      [
+        "FpybBrpJ6wknUW84hVKCtQHimB8fGPEqxBfCqWSG4Wq4",
+        false,
+        false
+      ],
+      [
+        "GCkWCknJ46pyPNHC9DPjTxedvjLHYJUVioxe7X5o6xa4",
+        false,
+        false
+      ],
+      [
+        "Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y",
+        false,
+        false
+      ]
+    ],
+    "data_by_role": [
+      [
+        "AdvanceNonce",
+        "04000000"
+      ],
+      [
+        "CuLimit",
+        "02289a0100"
+      ],
+      [
+        "CuPrice",
+        "030000000000000000"
+      ],
+      [
+        "Guard",
+        "017871b11a000000000000000000000000"
+      ],
+      [
+        "CreateSeed",
+        "03000000b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30c000000000000003030303030303030303030319007180000000000b60000000000000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc"
+      ],
+      [
+        "Init3",
+        "12b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c3"
+      ],
+      [
+        "Buy",
+        "38fc74089edfcd5f0065cd1d00000000366a32cb0e020000"
+      ],
+      [
+        "Tip",
+        "02000000e0c8100000000000"
+      ]
+    ],
+    "envelope": "legacy",
+    "executed": {
+      "checks_failed": [],
+      "cu": 78206,
+      "err": null,
+      "ok": true
+    },
+    "expected": {
+      "fill_tokens": 2262561876534
+    },
+    "fixture_file": "curve_DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump.json",
+    "hot": "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+    "index_map": [
+      [
+        "AdvanceNonce",
+        0
+      ],
+      [
+        "CuLimit",
+        1
+      ],
+      [
+        "CuPrice",
+        2
+      ],
+      [
+        "Guard",
+        3
+      ],
+      [
+        "CreateSeed",
+        4
+      ],
+      [
+        "Init3",
+        5
+      ],
+      [
+        "Buy",
+        6
+      ],
+      [
+        "Tip",
+        7
+      ]
+    ],
+    "inputs": {
+      "amount": null,
+      "buyback_fee_recipient": "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+      "creator_fee_bps": 30,
+      "cu_limit": 105000,
+      "cu_price": 0,
+      "deadline_slot": 447836536,
+      "fee_recipient": "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+      "keep": null,
+      "loaded_accounts_data_size_limit": null,
+      "min_quote_out": null,
+      "min_sol_out": null,
+      "min_tokens_out": 2262561876534,
+      "mint": "DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump",
+      "nonce_account": "Fcwz7V8xLFRu1YcBHeTXF8ABrFgVx95UaQaRZvkMauSp",
+      "nonce_value_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "priority_fee_lamports": 0,
+      "protocol_fee_bps": 95,
+      "recent_blockhash_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "rent_lamports": 1574800,
+      "seed": "000000000001",
+      "seeded": "7XVACuNd7z3KdFHiYtkfqpDhHFQ6b2FHxmMGYPAwQuMQ",
+      "sol_in": 500000000,
+      "space": 182,
+      "tip_account": "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+      "tip_lamports": 1100000,
+      "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+      "tracked_balance": null,
+      "tracked_min": 0,
+      "tracked_token_account": null,
+      "tracked_wallet": null,
+      "user_volume_accumulator": "9Ca9aBSE3C4D5G62Dpptaqr2MGrLnhwEoDN8gAWWxhdg",
+      "virtual_sol_reserves": 83573467413,
+      "virtual_token_reserves": 385170099858500
+    },
+    "lane": "nonce",
+    "name": "buy_legacy_guard_noaccounts_t22",
+    "signed_tx_hex": "01eedbbecbd80ac5068282ce87e607fd1f891b288c5d5c0692525dea28403ada471cca2802e9736e5a3d856b46d54bbb60f9205a921eb53dcc352526667d74f60401000d17b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c33fb36a9e59185b03743be925e4197e89416b58ed380ac245bbd25c3bcd94ba22449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d73583d2d10e556757a3240629891002a33f5026bcda38473c1286d4b9685a0edf560f5628e734ec1ba5ba7be3ed3eeea0a8e7df04e66e65097dd31f44cf2953b8779d45d591ead737ffb33838cace58c3a86f379fc245ac4c69bc365b0f15c2d377a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8374eb18474639acad3dfdd8640526bc25de33652daebbc5aaf885451d05fb47d9391dde10cc99f864e2a92fea959b3893605d3c77d20d0f70869471676518b1e004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b00306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a4000000006a7d517192c568ee08a845f73d29788cf035c3145b21ab344d8062ea940000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc0c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c703a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940facf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64b98e06041439d5a6d0cb85b602316242c82c70a75d27821907b0aa95c1ac0affdc4de69fa480f1c5a3f76f31689c915035077beeaa742a6c5bc7dbaef5c34b3fe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1fa0911a54863412d631f4e078703296c035f0d1333a0d9c8838d73b710fe6e2d1111111111111111111111111111111111111111111111111111111111111111080a03080d0004040000000c000502289a01000c0009030000000000000000150011017871b11a0000000000000000000000000a0200046803000000b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30c000000000000003030303030303030303030319007180000000000b60000000000000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc0e0204132112b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30b12100913030704000a0e01120b1605110f14021838fc74089edfcd5f0065cd1d00000000366a32cb0e0200000a0200060c02000000e0c8100000000000",
+    "slot": 447836528,
+    "template": "BUY",
+    "unsigned_message_hex": "01000d17b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c33fb36a9e59185b03743be925e4197e89416b58ed380ac245bbd25c3bcd94ba22449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d73583d2d10e556757a3240629891002a33f5026bcda38473c1286d4b9685a0edf560f5628e734ec1ba5ba7be3ed3eeea0a8e7df04e66e65097dd31f44cf2953b8779d45d591ead737ffb33838cace58c3a86f379fc245ac4c69bc365b0f15c2d377a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8374eb18474639acad3dfdd8640526bc25de33652daebbc5aaf885451d05fb47d9391dde10cc99f864e2a92fea959b3893605d3c77d20d0f70869471676518b1e004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b00306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a4000000006a7d517192c568ee08a845f73d29788cf035c3145b21ab344d8062ea940000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc0c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c703a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940facf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64b98e06041439d5a6d0cb85b602316242c82c70a75d27821907b0aa95c1ac0affdc4de69fa480f1c5a3f76f31689c915035077beeaa742a6c5bc7dbaef5c34b3fe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1fa0911a54863412d631f4e078703296c035f0d1333a0d9c8838d73b710fe6e2d1111111111111111111111111111111111111111111111111111111111111111080a03080d0004040000000c000502289a01000c0009030000000000000000150011017871b11a0000000000000000000000000a0200046803000000b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30c000000000000003030303030303030303030319007180000000000b60000000000000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc0e0204132112b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30b12100913030704000a0e01120b1605110f14021838fc74089edfcd5f0065cd1d00000000366a32cb0e0200000a0200060c02000000e0c8100000000000",
+    "wire_bytes": 1097
+  },
+  {
+    "accounts": [
+      [
+        "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+        true,
+        true
+      ],
+      [
+        "5HfMz6ximSg3FSPxQGVZ1co2HzCGjw3vWJgf9yUSi9d3",
+        true,
+        false
+      ],
+      [
+        "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+        true,
+        false
+      ],
+      [
+        "6wSywnN5SvsiTvmqm7c1QSueuiEPu2xD887qKcvWw5dW",
+        true,
+        false
+      ],
+      [
+        "7XVACuNd7z3KdFHiYtkfqpDhHFQ6b2FHxmMGYPAwQuMQ",
+        true,
+        false
+      ],
+      [
+        "9Ca9aBSE3C4D5G62Dpptaqr2MGrLnhwEoDN8gAWWxhdg",
+        true,
+        false
+      ],
+      [
+        "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+        true,
+        false
+      ],
+      [
+        "9r9p59jFP8dH6LtYgXdT18UCPQMLg2e3DYUgFXJ9mhYa",
+        true,
+        false
+      ],
+      [
+        "Fcwz7V8xLFRu1YcBHeTXF8ABrFgVx95UaQaRZvkMauSp",
+        true,
+        false
+      ],
+      [
+        "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+        true,
+        false
+      ],
+      [
+        "11111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+        false,
+        false
+      ],
+      [
+        "SysvarRecentB1ockHashes11111111111111111111",
+        false,
+        false
+      ],
+      [
+        "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+        false,
+        false
+      ],
+      [
+        "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+        false,
+        false
+      ],
+      [
+        "4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf",
+        false,
+        false
+      ],
+      [
+        "8Wf5TiAheLUqBrKXeYg2JtAFFMWtKdG2BSFgqUcPVwTt",
+        false,
+        false
+      ],
+      [
+        "Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1",
+        false,
+        false
+      ],
+      [
+        "DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump",
+        false,
+        false
+      ],
+      [
+        "FpybBrpJ6wknUW84hVKCtQHimB8fGPEqxBfCqWSG4Wq4",
+        false,
+        false
+      ],
+      [
+        "GCkWCknJ46pyPNHC9DPjTxedvjLHYJUVioxe7X5o6xa4",
+        false,
+        false
+      ],
+      [
+        "Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y",
+        false,
+        false
+      ]
+    ],
+    "data_by_role": [
+      [
+        "AdvanceNonce",
+        "04000000"
+      ],
+      [
+        "Guard",
+        "017871b11a000000000000000000000000"
+      ],
+      [
+        "CreateSeed",
+        "03000000b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30c000000000000003030303030303030303030319007180000000000b60000000000000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc"
+      ],
+      [
+        "Init3",
+        "12b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c3"
+      ],
+      [
+        "Buy",
+        "38fc74089edfcd5f0065cd1d00000000366a32cb0e020000"
+      ],
+      [
+        "Tip",
+        "02000000e0c8100000000000"
+      ]
+    ],
+    "envelope": "v1",
+    "executed": {
+      "checks_failed": [],
+      "cu": 77906,
+      "err": null,
+      "ok": true
+    },
+    "expected": {
+      "fill_tokens": 2262561876534
+    },
+    "fixture_file": "curve_DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump.json",
+    "hot": "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+    "index_map": [
+      [
+        "AdvanceNonce",
+        0
+      ],
+      [
+        "Guard",
+        1
+      ],
+      [
+        "CreateSeed",
+        2
+      ],
+      [
+        "Init3",
+        3
+      ],
+      [
+        "Buy",
+        4
+      ],
+      [
+        "Tip",
+        5
+      ]
+    ],
+    "inputs": {
+      "amount": null,
+      "buyback_fee_recipient": "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+      "creator_fee_bps": 30,
+      "cu_limit": 105000,
+      "cu_price": 0,
+      "deadline_slot": 447836536,
+      "fee_recipient": "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+      "keep": null,
+      "loaded_accounts_data_size_limit": 67108864,
+      "min_quote_out": null,
+      "min_sol_out": null,
+      "min_tokens_out": 2262561876534,
+      "mint": "DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump",
+      "nonce_account": "Fcwz7V8xLFRu1YcBHeTXF8ABrFgVx95UaQaRZvkMauSp",
+      "nonce_value_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "priority_fee_lamports": 0,
+      "protocol_fee_bps": 95,
+      "recent_blockhash_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "rent_lamports": 1574800,
+      "seed": "000000000001",
+      "seeded": "7XVACuNd7z3KdFHiYtkfqpDhHFQ6b2FHxmMGYPAwQuMQ",
+      "sol_in": 500000000,
+      "space": 182,
+      "tip_account": "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+      "tip_lamports": 1100000,
+      "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+      "tracked_balance": null,
+      "tracked_min": 0,
+      "tracked_token_account": null,
+      "tracked_wallet": null,
+      "user_volume_accumulator": "9Ca9aBSE3C4D5G62Dpptaqr2MGrLnhwEoDN8gAWWxhdg",
+      "virtual_sol_reserves": 83573467413,
+      "virtual_token_reserves": 385170099858500
+    },
+    "lane": "nonce",
+    "name": "buy_v1_t22",
+    "signed_tx_hex": "0197b6ffab8cfdc2c774b4001ff15c96a69d96ad5ef9fa4d1c7b3c5edd75b729ff3b3359492235eb0d196c796f41ffcea279dc148b9770ef912fe63250fce9b40c8101000c0f00000011111111111111111111111111111111111111111111111111111111111111110616b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c33fb36a9e59185b03743be925e4197e89416b58ed380ac245bbd25c3bcd94ba22449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d73583d2d10e556757a3240629891002a33f5026bcda38473c1286d4b9685a0edf560f5628e734ec1ba5ba7be3ed3eeea0a8e7df04e66e65097dd31f44cf2953b8779d45d591ead737ffb33838cace58c3a86f379fc245ac4c69bc365b0f15c2d377a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8374eb18474639acad3dfdd8640526bc25de33652daebbc5aaf885451d05fb47d9391dde10cc99f864e2a92fea959b3893605d3c77d20d0f70869471676518b1e004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b006a7d517192c568ee08a845f73d29788cf035c3145b21ab344d8062ea940000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc0c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c703a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940facf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64b98e06041439d5a6d0cb85b602316242c82c70a75d27821907b0aa95c1ac0affdc4de69fa480f1c5a3f76f31689c915035077beeaa742a6c5bc7dbaef5c34b3fe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1fa0911a54863412d631f4e078703296c035f0d1333a0d9c8838d73b710fe6e2d0000000000000000289a0100000000040a030400140011000a0268000d0221000b1218000a020c00080c0004000000017871b11a000000000000000000000000000403000000b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30c000000000000003030303030303030303030319007180000000000b60000000000000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc041212b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30f0912030704000a0d01110b1505100e130238fc74089edfcd5f0065cd1d00000000366a32cb0e020000000602000000e0c8100000000000",
+    "slot": 447836528,
+    "template": "BUY",
+    "unsigned_message_hex": "8101000c0f00000011111111111111111111111111111111111111111111111111111111111111110616b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c33fb36a9e59185b03743be925e4197e89416b58ed380ac245bbd25c3bcd94ba22449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d73583d2d10e556757a3240629891002a33f5026bcda38473c1286d4b9685a0edf560f5628e734ec1ba5ba7be3ed3eeea0a8e7df04e66e65097dd31f44cf2953b8779d45d591ead737ffb33838cace58c3a86f379fc245ac4c69bc365b0f15c2d377a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8374eb18474639acad3dfdd8640526bc25de33652daebbc5aaf885451d05fb47d9391dde10cc99f864e2a92fea959b3893605d3c77d20d0f70869471676518b1e004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b006a7d517192c568ee08a845f73d29788cf035c3145b21ab344d8062ea940000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc0c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c703a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940facf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64b98e06041439d5a6d0cb85b602316242c82c70a75d27821907b0aa95c1ac0affdc4de69fa480f1c5a3f76f31689c915035077beeaa742a6c5bc7dbaef5c34b3fe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1fa0911a54863412d631f4e078703296c035f0d1333a0d9c8838d73b710fe6e2d0000000000000000289a0100000000040a030400140011000a0268000d0221000b1218000a020c00080c0004000000017871b11a000000000000000000000000000403000000b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30c000000000000003030303030303030303030319007180000000000b60000000000000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc041212b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30f0912030704000a0d01110b1505100e130238fc74089edfcd5f0065cd1d00000000366a32cb0e020000000602000000e0c8100000000000",
+    "wire_bytes": 1072
+  },
+  {
+    "accounts": [
+      [
+        "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+        true,
+        true
+      ],
+      [
+        "2MEaVY3N16fLHdiTF6QSLnviof3AqTFACidTa5KVH1T5",
+        true,
+        false
+      ],
+      [
+        "3UrgHYenUTbcZ3fyzucmaJcrun8p9ofMpewCviJrk1uE",
+        true,
+        false
+      ],
+      [
+        "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+        true,
+        false
+      ],
+      [
+        "67ymG5JFUoY4km1CEyhnXev41XNrtp1cFm9PKTHu4spp",
+        true,
+        false
+      ],
+      [
+        "9Ca9aBSE3C4D5G62Dpptaqr2MGrLnhwEoDN8gAWWxhdg",
+        true,
+        false
+      ],
+      [
+        "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+        true,
+        false
+      ],
+      [
+        "AgRBdLMmFH4tFPQdGz5kpcUr6PSKQuv5Fi8W4wALqHUD",
+        true,
+        false
+      ],
+      [
+        "Fcwz7V8xLFRu1YcBHeTXF8ABrFgVx95UaQaRZvkMauSp",
+        true,
+        false
+      ],
+      [
+        "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+        true,
+        false
+      ],
+      [
+        "11111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+        false,
+        false
+      ],
+      [
+        "ComputeBudget111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "Sch7vtpGvBqMNeu5ojnQV98NMqWttkNjjZKnCuhg648",
+        false,
+        false
+      ],
+      [
+        "SysvarRecentB1ockHashes11111111111111111111",
+        false,
+        false
+      ],
+      [
+        "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        false,
+        false
+      ],
+      [
+        "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+        false,
+        false
+      ],
+      [
+        "26qm8f8znEwnr4ShayDj4JrXnT4H4BngwedJAWNdmYXJ",
+        false,
+        false
+      ],
+      [
+        "3EKkiwNLWqoUbzFkPrmKbtUB4EweE6f4STzevYUmezeL",
+        false,
+        false
+      ],
+      [
+        "3JF3sEqM796hk5WFqA6EtmEwJQ9quALszsfJyvXNQKy3",
+        false,
+        false
+      ],
+      [
+        "4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf",
+        false,
+        false
+      ],
+      [
+        "8Wf5TiAheLUqBrKXeYg2JtAFFMWtKdG2BSFgqUcPVwTt",
+        false,
+        false
+      ],
+      [
+        "Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1",
+        false,
+        false
+      ],
+      [
+        "GCkWCknJ46pyPNHC9DPjTxedvjLHYJUVioxe7X5o6xa4",
+        false,
+        false
+      ],
+      [
+        "Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y",
+        false,
+        false
+      ]
+    ],
+    "data_by_role": [
+      [
+        "AdvanceNonce",
+        "04000000"
+      ],
+      [
+        "CuLimit",
+        "02289a0100"
+      ],
+      [
+        "CuPrice",
+        "030000000000000000"
+      ],
+      [
+        "Guard",
+        "017871b11a000000000100000000000000"
+      ],
+      [
+        "CreateSeed",
+        "03000000b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30c0000000000000030303030303030303030303138b6160000000000a50000000000000006ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a9"
+      ],
+      [
+        "Init3",
+        "12b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c3"
+      ],
+      [
+        "Buy",
+        "38fc74089edfcd5f0065cd1d000000007d7259cf36050000"
+      ],
+      [
+        "Tip",
+        "02000000e0c8100000000000"
+      ]
+    ],
+    "envelope": "legacy",
+    "executed": {
+      "checks_failed": [],
+      "cu": 72311,
+      "err": null,
+      "ok": true
+    },
+    "expected": {
+      "fill_tokens": 5732965118589
+    },
+    "fixture_file": "curve_26qm8f8znEwnr4ShayDj4JrXnT4H4BngwedJAWNdmYXJ.json",
+    "hot": "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+    "index_map": [
+      [
+        "AdvanceNonce",
+        0
+      ],
+      [
+        "CuLimit",
+        1
+      ],
+      [
+        "CuPrice",
+        2
+      ],
+      [
+        "Guard",
+        3
+      ],
+      [
+        "CreateSeed",
+        4
+      ],
+      [
+        "Init3",
+        5
+      ],
+      [
+        "Buy",
+        6
+      ],
+      [
+        "Tip",
+        7
+      ]
+    ],
+    "inputs": {
+      "amount": null,
+      "buyback_fee_recipient": "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+      "creator_fee_bps": 30,
+      "cu_limit": 105000,
+      "cu_price": 0,
+      "deadline_slot": 447836536,
+      "fee_recipient": "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+      "keep": null,
+      "loaded_accounts_data_size_limit": null,
+      "min_quote_out": null,
+      "min_sol_out": null,
+      "min_tokens_out": 5732965118589,
+      "mint": "26qm8f8znEwnr4ShayDj4JrXnT4H4BngwedJAWNdmYXJ",
+      "nonce_account": "Fcwz7V8xLFRu1YcBHeTXF8ABrFgVx95UaQaRZvkMauSp",
+      "nonce_value_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "priority_fee_lamports": 0,
+      "protocol_fee_bps": 95,
+      "recent_blockhash_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "rent_lamports": 1488440,
+      "seed": "000000000001",
+      "seeded": "AgRBdLMmFH4tFPQdGz5kpcUr6PSKQuv5Fi8W4wALqHUD",
+      "sol_in": 500000000,
+      "space": 165,
+      "tip_account": "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+      "tip_lamports": 1100000,
+      "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      "tracked_balance": 1000000,
+      "tracked_min": 1,
+      "tracked_token_account": "3JF3sEqM796hk5WFqA6EtmEwJQ9quALszsfJyvXNQKy3",
+      "tracked_wallet": "3EKkiwNLWqoUbzFkPrmKbtUB4EweE6f4STzevYUmezeL",
+      "user_volume_accumulator": "9Ca9aBSE3C4D5G62Dpptaqr2MGrLnhwEoDN8gAWWxhdg",
+      "virtual_sol_reserves": 52410933889,
+      "virtual_token_reserves": 614184831223386
+    },
+    "lane": "nonce",
+    "name": "buy_legacy_guard_accounts_legacytoken",
+    "signed_tx_hex": "01c1cb4347f0e2ef91b40b699e5b4a48e67001f2d4b4694499eb45eb140a8779ee26975bfea0098833d31ed376a6d3d2e5b2a682ab37146307d8ad28deb4120e0401000f19b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c3140aa7b9b2e0d4863e950756426b20121a77910da7752757311723651a923ce824da39dd855064ef8f8633376e9104c0f7b36063e1852e902942cf3e27fc5ffd449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d734c141a0af8b5575fa3e568c3fd6063e413267e504e00abc1a178d99e9007611579d45d591ead737ffb33838cace58c3a86f379fc245ac4c69bc365b0f15c2d377a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8fd22d8d68802707c8891b8c16e102018b9ddf4a88ee9b210c650abef14572bad9391dde10cc99f864e2a92fea959b3893605d3c77d20d0f70869471676518b1e004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b00306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a40000000068fe0819bb3f9dd37e26362aca2822fd35ad8abaa345a10cd0357f8461164c106a7d517192c568ee08a845f73d29788cf035c3145b21ab344d8062ea940000006ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a90c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c70105ab99fbe762a8de156e506dbc4e42d930c95dad0e4fd736bd6deb658603a39212121212121212121212121212121212121212121212121212121212121212122222222222222222222222222222222222222222222222222222222222222223a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940facf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1fa0911a54863412d631f4e078703296c035f0d1333a0d9c8838d73b710fe6e2d1111111111111111111111111111111111111111111111111111111111111111080a03080e0004040000000c000502289a01000c0009030000000000000000170311121311017871b11a0000000001000000000000000a0200076803000000b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30c0000000000000030303030303030303030303138b6160000000000a50000000000000006ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a90f0207112112b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30b12140911040107000a0f02160b180515100d031838fc74089edfcd5f0065cd1d000000007d7259cf360500000a0200060c02000000e0c8100000000000",
+    "slot": 447836528,
+    "template": "BUY",
+    "unsigned_message_hex": "01000f19b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c3140aa7b9b2e0d4863e950756426b20121a77910da7752757311723651a923ce824da39dd855064ef8f8633376e9104c0f7b36063e1852e902942cf3e27fc5ffd449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d734c141a0af8b5575fa3e568c3fd6063e413267e504e00abc1a178d99e9007611579d45d591ead737ffb33838cace58c3a86f379fc245ac4c69bc365b0f15c2d377a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8fd22d8d68802707c8891b8c16e102018b9ddf4a88ee9b210c650abef14572bad9391dde10cc99f864e2a92fea959b3893605d3c77d20d0f70869471676518b1e004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b00306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a40000000068fe0819bb3f9dd37e26362aca2822fd35ad8abaa345a10cd0357f8461164c106a7d517192c568ee08a845f73d29788cf035c3145b21ab344d8062ea940000006ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a90c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c70105ab99fbe762a8de156e506dbc4e42d930c95dad0e4fd736bd6deb658603a39212121212121212121212121212121212121212121212121212121212121212122222222222222222222222222222222222222222222222222222222222222223a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940facf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1fa0911a54863412d631f4e078703296c035f0d1333a0d9c8838d73b710fe6e2d1111111111111111111111111111111111111111111111111111111111111111080a03080e0004040000000c000502289a01000c0009030000000000000000170311121311017871b11a0000000001000000000000000a0200076803000000b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30c0000000000000030303030303030303030303138b6160000000000a50000000000000006ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a90f0207112112b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30b12140911040107000a0f02160b180515100d031838fc74089edfcd5f0065cd1d000000007d7259cf360500000a0200060c02000000e0c8100000000000",
+    "wire_bytes": 1164
+  },
+  {
+    "accounts": [
+      [
+        "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+        true,
+        true
+      ],
+      [
+        "2MEaVY3N16fLHdiTF6QSLnviof3AqTFACidTa5KVH1T5",
+        true,
+        false
+      ],
+      [
+        "3UrgHYenUTbcZ3fyzucmaJcrun8p9ofMpewCviJrk1uE",
+        true,
+        false
+      ],
+      [
+        "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+        true,
+        false
+      ],
+      [
+        "67ymG5JFUoY4km1CEyhnXev41XNrtp1cFm9PKTHu4spp",
+        true,
+        false
+      ],
+      [
+        "9Ca9aBSE3C4D5G62Dpptaqr2MGrLnhwEoDN8gAWWxhdg",
+        true,
+        false
+      ],
+      [
+        "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+        true,
+        false
+      ],
+      [
+        "AgRBdLMmFH4tFPQdGz5kpcUr6PSKQuv5Fi8W4wALqHUD",
+        true,
+        false
+      ],
+      [
+        "Fcwz7V8xLFRu1YcBHeTXF8ABrFgVx95UaQaRZvkMauSp",
+        true,
+        false
+      ],
+      [
+        "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+        true,
+        false
+      ],
+      [
+        "11111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+        false,
+        false
+      ],
+      [
+        "ComputeBudget111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "Sch7vtpGvBqMNeu5ojnQV98NMqWttkNjjZKnCuhg648",
+        false,
+        false
+      ],
+      [
+        "SysvarRecentB1ockHashes11111111111111111111",
+        false,
+        false
+      ],
+      [
+        "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        false,
+        false
+      ],
+      [
+        "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+        false,
+        false
+      ],
+      [
+        "26qm8f8znEwnr4ShayDj4JrXnT4H4BngwedJAWNdmYXJ",
+        false,
+        false
+      ],
+      [
+        "4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf",
+        false,
+        false
+      ],
+      [
+        "8Wf5TiAheLUqBrKXeYg2JtAFFMWtKdG2BSFgqUcPVwTt",
+        false,
+        false
+      ],
+      [
+        "Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1",
+        false,
+        false
+      ],
+      [
+        "GCkWCknJ46pyPNHC9DPjTxedvjLHYJUVioxe7X5o6xa4",
+        false,
+        false
+      ],
+      [
+        "Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y",
+        false,
+        false
+      ]
+    ],
+    "data_by_role": [
+      [
+        "AdvanceNonce",
+        "04000000"
+      ],
+      [
+        "CuLimit",
+        "02289a0100"
+      ],
+      [
+        "CuPrice",
+        "030000000000000000"
+      ],
+      [
+        "Guard",
+        "017871b11a000000000000000000000000"
+      ],
+      [
+        "CreateSeed",
+        "03000000b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30c0000000000000030303030303030303030303138b6160000000000a50000000000000006ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a9"
+      ],
+      [
+        "Init3",
+        "12b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c3"
+      ],
+      [
+        "Buy",
+        "38fc74089edfcd5f0065cd1d000000007d7259cf36050000"
+      ],
+      [
+        "Tip",
+        "02000000e0c8100000000000"
+      ]
+    ],
+    "envelope": "legacy",
+    "executed": {
+      "checks_failed": [],
+      "cu": 72179,
+      "err": null,
+      "ok": true
+    },
+    "expected": {
+      "fill_tokens": 5732965118589
+    },
+    "fixture_file": "curve_26qm8f8znEwnr4ShayDj4JrXnT4H4BngwedJAWNdmYXJ.json",
+    "hot": "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+    "index_map": [
+      [
+        "AdvanceNonce",
+        0
+      ],
+      [
+        "CuLimit",
+        1
+      ],
+      [
+        "CuPrice",
+        2
+      ],
+      [
+        "Guard",
+        3
+      ],
+      [
+        "CreateSeed",
+        4
+      ],
+      [
+        "Init3",
+        5
+      ],
+      [
+        "Buy",
+        6
+      ],
+      [
+        "Tip",
+        7
+      ]
+    ],
+    "inputs": {
+      "amount": null,
+      "buyback_fee_recipient": "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+      "creator_fee_bps": 30,
+      "cu_limit": 105000,
+      "cu_price": 0,
+      "deadline_slot": 447836536,
+      "fee_recipient": "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+      "keep": null,
+      "loaded_accounts_data_size_limit": null,
+      "min_quote_out": null,
+      "min_sol_out": null,
+      "min_tokens_out": 5732965118589,
+      "mint": "26qm8f8znEwnr4ShayDj4JrXnT4H4BngwedJAWNdmYXJ",
+      "nonce_account": "Fcwz7V8xLFRu1YcBHeTXF8ABrFgVx95UaQaRZvkMauSp",
+      "nonce_value_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "priority_fee_lamports": 0,
+      "protocol_fee_bps": 95,
+      "recent_blockhash_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "rent_lamports": 1488440,
+      "seed": "000000000001",
+      "seeded": "AgRBdLMmFH4tFPQdGz5kpcUr6PSKQuv5Fi8W4wALqHUD",
+      "sol_in": 500000000,
+      "space": 165,
+      "tip_account": "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+      "tip_lamports": 1100000,
+      "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      "tracked_balance": null,
+      "tracked_min": 0,
+      "tracked_token_account": null,
+      "tracked_wallet": null,
+      "user_volume_accumulator": "9Ca9aBSE3C4D5G62Dpptaqr2MGrLnhwEoDN8gAWWxhdg",
+      "virtual_sol_reserves": 52410933889,
+      "virtual_token_reserves": 614184831223386
+    },
+    "lane": "nonce",
+    "name": "buy_legacy_guard_noaccounts_legacytoken",
+    "signed_tx_hex": "01f5a5b1b15a749b96bba40f47ec2f2ef69274b28e6e45bf5f3b5423eb12479f16bedcac8762c42c848a872b98b81971cc8ac097fd1b46426dbbc097e5cb9a990501000d17b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c3140aa7b9b2e0d4863e950756426b20121a77910da7752757311723651a923ce824da39dd855064ef8f8633376e9104c0f7b36063e1852e902942cf3e27fc5ffd449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d734c141a0af8b5575fa3e568c3fd6063e413267e504e00abc1a178d99e9007611579d45d591ead737ffb33838cace58c3a86f379fc245ac4c69bc365b0f15c2d377a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8fd22d8d68802707c8891b8c16e102018b9ddf4a88ee9b210c650abef14572bad9391dde10cc99f864e2a92fea959b3893605d3c77d20d0f70869471676518b1e004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b00306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a40000000068fe0819bb3f9dd37e26362aca2822fd35ad8abaa345a10cd0357f8461164c106a7d517192c568ee08a845f73d29788cf035c3145b21ab344d8062ea940000006ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a90c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c70105ab99fbe762a8de156e506dbc4e42d930c95dad0e4fd736bd6deb658603a393a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940facf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1fa0911a54863412d631f4e078703296c035f0d1333a0d9c8838d73b710fe6e2d1111111111111111111111111111111111111111111111111111111111111111080a03080e0004040000000c000502289a01000c0009030000000000000000150011017871b11a0000000000000000000000000a0200076803000000b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30c0000000000000030303030303030303030303138b6160000000000a50000000000000006ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a90f0207112112b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30b12120911040107000a0f02140b160513100d031838fc74089edfcd5f0065cd1d000000007d7259cf360500000a0200060c02000000e0c8100000000000",
+    "slot": 447836528,
+    "template": "BUY",
+    "unsigned_message_hex": "01000d17b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c3140aa7b9b2e0d4863e950756426b20121a77910da7752757311723651a923ce824da39dd855064ef8f8633376e9104c0f7b36063e1852e902942cf3e27fc5ffd449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d734c141a0af8b5575fa3e568c3fd6063e413267e504e00abc1a178d99e9007611579d45d591ead737ffb33838cace58c3a86f379fc245ac4c69bc365b0f15c2d377a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8fd22d8d68802707c8891b8c16e102018b9ddf4a88ee9b210c650abef14572bad9391dde10cc99f864e2a92fea959b3893605d3c77d20d0f70869471676518b1e004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b00306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a40000000068fe0819bb3f9dd37e26362aca2822fd35ad8abaa345a10cd0357f8461164c106a7d517192c568ee08a845f73d29788cf035c3145b21ab344d8062ea940000006ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a90c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c70105ab99fbe762a8de156e506dbc4e42d930c95dad0e4fd736bd6deb658603a393a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940facf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1fa0911a54863412d631f4e078703296c035f0d1333a0d9c8838d73b710fe6e2d1111111111111111111111111111111111111111111111111111111111111111080a03080e0004040000000c000502289a01000c0009030000000000000000150011017871b11a0000000000000000000000000a0200076803000000b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30c0000000000000030303030303030303030303138b6160000000000a50000000000000006ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a90f0207112112b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30b12120911040107000a0f02140b160513100d031838fc74089edfcd5f0065cd1d000000007d7259cf360500000a0200060c02000000e0c8100000000000",
+    "wire_bytes": 1097
+  },
+  {
+    "accounts": [
+      [
+        "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+        true,
+        true
+      ],
+      [
+        "2MEaVY3N16fLHdiTF6QSLnviof3AqTFACidTa5KVH1T5",
+        true,
+        false
+      ],
+      [
+        "3UrgHYenUTbcZ3fyzucmaJcrun8p9ofMpewCviJrk1uE",
+        true,
+        false
+      ],
+      [
+        "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+        true,
+        false
+      ],
+      [
+        "67ymG5JFUoY4km1CEyhnXev41XNrtp1cFm9PKTHu4spp",
+        true,
+        false
+      ],
+      [
+        "9Ca9aBSE3C4D5G62Dpptaqr2MGrLnhwEoDN8gAWWxhdg",
+        true,
+        false
+      ],
+      [
+        "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+        true,
+        false
+      ],
+      [
+        "AgRBdLMmFH4tFPQdGz5kpcUr6PSKQuv5Fi8W4wALqHUD",
+        true,
+        false
+      ],
+      [
+        "Fcwz7V8xLFRu1YcBHeTXF8ABrFgVx95UaQaRZvkMauSp",
+        true,
+        false
+      ],
+      [
+        "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+        true,
+        false
+      ],
+      [
+        "11111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+        false,
+        false
+      ],
+      [
+        "Sch7vtpGvBqMNeu5ojnQV98NMqWttkNjjZKnCuhg648",
+        false,
+        false
+      ],
+      [
+        "SysvarRecentB1ockHashes11111111111111111111",
+        false,
+        false
+      ],
+      [
+        "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        false,
+        false
+      ],
+      [
+        "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+        false,
+        false
+      ],
+      [
+        "26qm8f8znEwnr4ShayDj4JrXnT4H4BngwedJAWNdmYXJ",
+        false,
+        false
+      ],
+      [
+        "4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf",
+        false,
+        false
+      ],
+      [
+        "8Wf5TiAheLUqBrKXeYg2JtAFFMWtKdG2BSFgqUcPVwTt",
+        false,
+        false
+      ],
+      [
+        "Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1",
+        false,
+        false
+      ],
+      [
+        "GCkWCknJ46pyPNHC9DPjTxedvjLHYJUVioxe7X5o6xa4",
+        false,
+        false
+      ],
+      [
+        "Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y",
+        false,
+        false
+      ]
+    ],
+    "data_by_role": [
+      [
+        "AdvanceNonce",
+        "04000000"
+      ],
+      [
+        "Guard",
+        "017871b11a000000000000000000000000"
+      ],
+      [
+        "CreateSeed",
+        "03000000b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30c0000000000000030303030303030303030303138b6160000000000a50000000000000006ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a9"
+      ],
+      [
+        "Init3",
+        "12b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c3"
+      ],
+      [
+        "Buy",
+        "38fc74089edfcd5f0065cd1d000000007d7259cf36050000"
+      ],
+      [
+        "Tip",
+        "02000000e0c8100000000000"
+      ]
+    ],
+    "envelope": "v1",
+    "executed": {
+      "checks_failed": [],
+      "cu": 71879,
+      "err": null,
+      "ok": true
+    },
+    "expected": {
+      "fill_tokens": 5732965118589
+    },
+    "fixture_file": "curve_26qm8f8znEwnr4ShayDj4JrXnT4H4BngwedJAWNdmYXJ.json",
+    "hot": "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+    "index_map": [
+      [
+        "AdvanceNonce",
+        0
+      ],
+      [
+        "Guard",
+        1
+      ],
+      [
+        "CreateSeed",
+        2
+      ],
+      [
+        "Init3",
+        3
+      ],
+      [
+        "Buy",
+        4
+      ],
+      [
+        "Tip",
+        5
+      ]
+    ],
+    "inputs": {
+      "amount": null,
+      "buyback_fee_recipient": "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+      "creator_fee_bps": 30,
+      "cu_limit": 105000,
+      "cu_price": 0,
+      "deadline_slot": 447836536,
+      "fee_recipient": "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+      "keep": null,
+      "loaded_accounts_data_size_limit": 67108864,
+      "min_quote_out": null,
+      "min_sol_out": null,
+      "min_tokens_out": 5732965118589,
+      "mint": "26qm8f8znEwnr4ShayDj4JrXnT4H4BngwedJAWNdmYXJ",
+      "nonce_account": "Fcwz7V8xLFRu1YcBHeTXF8ABrFgVx95UaQaRZvkMauSp",
+      "nonce_value_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "priority_fee_lamports": 0,
+      "protocol_fee_bps": 95,
+      "recent_blockhash_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "rent_lamports": 1488440,
+      "seed": "000000000001",
+      "seeded": "AgRBdLMmFH4tFPQdGz5kpcUr6PSKQuv5Fi8W4wALqHUD",
+      "sol_in": 500000000,
+      "space": 165,
+      "tip_account": "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+      "tip_lamports": 1100000,
+      "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      "tracked_balance": null,
+      "tracked_min": 0,
+      "tracked_token_account": null,
+      "tracked_wallet": null,
+      "user_volume_accumulator": "9Ca9aBSE3C4D5G62Dpptaqr2MGrLnhwEoDN8gAWWxhdg",
+      "virtual_sol_reserves": 52410933889,
+      "virtual_token_reserves": 614184831223386
+    },
+    "lane": "nonce",
+    "name": "buy_v1_legacytoken",
+    "signed_tx_hex": "0122df27322ba77fe833dffe531e712759a17d7c8620a0216669c507c13c1a889205f4ad994d0ea556f8c1394f220e76616f354f41eb31393a147b5aae917e98088101000c0f00000011111111111111111111111111111111111111111111111111111111111111110616b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c3140aa7b9b2e0d4863e950756426b20121a77910da7752757311723651a923ce824da39dd855064ef8f8633376e9104c0f7b36063e1852e902942cf3e27fc5ffd449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d734c141a0af8b5575fa3e568c3fd6063e413267e504e00abc1a178d99e9007611579d45d591ead737ffb33838cace58c3a86f379fc245ac4c69bc365b0f15c2d377a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8fd22d8d68802707c8891b8c16e102018b9ddf4a88ee9b210c650abef14572bad9391dde10cc99f864e2a92fea959b3893605d3c77d20d0f70869471676518b1e004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b0068fe0819bb3f9dd37e26362aca2822fd35ad8abaa345a10cd0357f8461164c106a7d517192c568ee08a845f73d29788cf035c3145b21ab344d8062ea940000006ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a90c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c70105ab99fbe762a8de156e506dbc4e42d930c95dad0e4fd736bd6deb658603a393a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940facf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1fa0911a54863412d631f4e078703296c035f0d1333a0d9c8838d73b710fe6e2d0000000000000000289a0100000000040a030400140011000a0268000e0221000b1218000a020c00080d0004000000017871b11a000000000000000000000000000703000000b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30c0000000000000030303030303030303030303138b6160000000000a50000000000000006ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a9071012b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c3110910040107000a0e02130b1505120f0c0338fc74089edfcd5f0065cd1d000000007d7259cf36050000000602000000e0c8100000000000",
+    "slot": 447836528,
+    "template": "BUY",
+    "unsigned_message_hex": "8101000c0f00000011111111111111111111111111111111111111111111111111111111111111110616b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c3140aa7b9b2e0d4863e950756426b20121a77910da7752757311723651a923ce824da39dd855064ef8f8633376e9104c0f7b36063e1852e902942cf3e27fc5ffd449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d734c141a0af8b5575fa3e568c3fd6063e413267e504e00abc1a178d99e9007611579d45d591ead737ffb33838cace58c3a86f379fc245ac4c69bc365b0f15c2d377a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8fd22d8d68802707c8891b8c16e102018b9ddf4a88ee9b210c650abef14572bad9391dde10cc99f864e2a92fea959b3893605d3c77d20d0f70869471676518b1e004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b0068fe0819bb3f9dd37e26362aca2822fd35ad8abaa345a10cd0357f8461164c106a7d517192c568ee08a845f73d29788cf035c3145b21ab344d8062ea940000006ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a90c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c70105ab99fbe762a8de156e506dbc4e42d930c95dad0e4fd736bd6deb658603a393a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940facf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1fa0911a54863412d631f4e078703296c035f0d1333a0d9c8838d73b710fe6e2d0000000000000000289a0100000000040a030400140011000a0268000e0221000b1218000a020c00080d0004000000017871b11a000000000000000000000000000703000000b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c30c0000000000000030303030303030303030303138b6160000000000a50000000000000006ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a9071012b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c3110910040107000a0e02130b1505120f0c0338fc74089edfcd5f0065cd1d000000007d7259cf36050000000602000000e0c8100000000000",
+    "wire_bytes": 1072
+  },
+  {
+    "accounts": [
+      [
+        "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+        true,
+        true
+      ],
+      [
+        "5HfMz6ximSg3FSPxQGVZ1co2HzCGjw3vWJgf9yUSi9d3",
+        true,
+        false
+      ],
+      [
+        "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+        true,
+        false
+      ],
+      [
+        "6wSywnN5SvsiTvmqm7c1QSueuiEPu2xD887qKcvWw5dW",
+        true,
+        false
+      ],
+      [
+        "7XVACuNd7z3KdFHiYtkfqpDhHFQ6b2FHxmMGYPAwQuMQ",
+        true,
+        false
+      ],
+      [
+        "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+        true,
+        false
+      ],
+      [
+        "9r9p59jFP8dH6LtYgXdT18UCPQMLg2e3DYUgFXJ9mhYa",
+        true,
+        false
+      ],
+      [
+        "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+        true,
+        false
+      ],
+      [
+        "11111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+        false,
+        false
+      ],
+      [
+        "ComputeBudget111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+        false,
+        false
+      ],
+      [
+        "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+        false,
+        false
+      ],
+      [
+        "4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf",
+        false,
+        false
+      ],
+      [
+        "8Wf5TiAheLUqBrKXeYg2JtAFFMWtKdG2BSFgqUcPVwTt",
+        false,
+        false
+      ],
+      [
+        "Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1",
+        false,
+        false
+      ],
+      [
+        "DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump",
+        false,
+        false
+      ],
+      [
+        "FpybBrpJ6wknUW84hVKCtQHimB8fGPEqxBfCqWSG4Wq4",
+        false,
+        false
+      ],
+      [
+        "GCkWCknJ46pyPNHC9DPjTxedvjLHYJUVioxe7X5o6xa4",
+        false,
+        false
+      ]
+    ],
+    "data_by_role": [
+      [
+        "CuLimit",
+        "02683c0100"
+      ],
+      [
+        "CuPrice",
+        "030000000000000000"
+      ],
+      [
+        "SellKeep",
+        "020000000000000000f9b2093f00000000"
+      ],
+      [
+        "Close",
+        "09"
+      ],
+      [
+        "Tip",
+        "0200000040420f0000000000"
+      ]
+    ],
+    "envelope": "legacy",
+    "executed": {
+      "checks_failed": [],
+      "cu": 60774,
+      "err": null,
+      "ok": true
+    },
+    "expected": {
+      "event_net": 1057600249,
+      "min_sol_out": 1057600249,
+      "payout_lamports": 1057600249
+    },
+    "fixture_file": "curve_DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump.json",
+    "hot": "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+    "index_map": [
+      [
+        "CuLimit",
+        0
+      ],
+      [
+        "CuPrice",
+        1
+      ],
+      [
+        "SellKeep",
+        2
+      ],
+      [
+        "Close",
+        3
+      ],
+      [
+        "Tip",
+        4
+      ]
+    ],
+    "inputs": {
+      "amount": null,
+      "balance": 5000000000000,
+      "buyback_fee_recipient": "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+      "cashback": false,
+      "close": true,
+      "creator_fee_bps": 30,
+      "cu_limit": 81000,
+      "cu_price": 0,
+      "deadline_slot": null,
+      "event_cashback": {
+        "bps": 0,
+        "lamports": 0
+      },
+      "event_creator_fee": 3212963,
+      "event_fee": 10174383,
+      "event_net": 1057600249,
+      "event_sol_amount": 1070987595,
+      "fee_recipient": "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+      "floor_probes": [
+        [
+          1057600249,
+          true
+        ],
+        [
+          1057600250,
+          false
+        ],
+        [
+          1057600249,
+          true
+        ],
+        [
+          1057600249,
+          true
+        ]
+      ],
+      "keep": 0,
+      "loaded_accounts_data_size_limit": null,
+      "min_quote_out": null,
+      "min_sol_out": 1057600249,
+      "min_tokens_out": null,
+      "mint": "DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump",
+      "nonce_account": null,
+      "nonce_value_hex": null,
+      "protocol_fee_bps": 95,
+      "recent_blockhash_hex": "aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e",
+      "rent_lamports": 1574800,
+      "seed": "000000000001",
+      "seeded": "7XVACuNd7z3KdFHiYtkfqpDhHFQ6b2FHxmMGYPAwQuMQ",
+      "sol_in": null,
+      "space": 182,
+      "tip_account": "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+      "tip_lamports": 1000000,
+      "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+      "tracked_min": null,
+      "tracked_token_account": null,
+      "tracked_wallet": null,
+      "user_volume_accumulator": null,
+      "virtual_sol_reserves": 83573467413,
+      "virtual_token_reserves": 385170099858500
+    },
+    "lane": "blockhash",
+    "name": "sell_keep0_close_t22",
+    "signed_tx_hex": "01d201197f7a74fa820baf211b04dd438931ebfeeb2c2db78533e6247565d9a96b5de03340a45517574d79cef6f7aa5e65111849b4bb1a74d6c9bc12648a95910c01000b13b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c33fb36a9e59185b03743be925e4197e89416b58ed380ac245bbd25c3bcd94ba22449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d73583d2d10e556757a3240629891002a33f5026bcda38473c1286d4b9685a0edf560f5628e734ec1ba5ba7be3ed3eeea0a8e7df04e66e65097dd31f44cf2953b877a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8374eb18474639acad3dfdd8640526bc25de33652daebbc5aaf885451d05fb47e004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b00306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a4000000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc0c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c703a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940facf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64b98e06041439d5a6d0cb85b602316242c82c70a75d27821907b0aa95c1ac0affdc4de69fa480f1c5a3f76f31689c915035077beeaa742a6c5bc7dbaef5c34b3fe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e050a000502683c01000a000903000000000000000012100d07100306040008010b0f090e0c110211020000000000000000f9b2093f000000000b030400000109080200050c0200000040420f0000000000",
+    "slot": 447836528,
+    "template": "SELL",
+    "unsigned_message_hex": "01000b13b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c33fb36a9e59185b03743be925e4197e89416b58ed380ac245bbd25c3bcd94ba22449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d73583d2d10e556757a3240629891002a33f5026bcda38473c1286d4b9685a0edf560f5628e734ec1ba5ba7be3ed3eeea0a8e7df04e66e65097dd31f44cf2953b877a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8374eb18474639acad3dfdd8640526bc25de33652daebbc5aaf885451d05fb47e004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b00306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a4000000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc0c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c703a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940facf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64b98e06041439d5a6d0cb85b602316242c82c70a75d27821907b0aa95c1ac0affdc4de69fa480f1c5a3f76f31689c915035077beeaa742a6c5bc7dbaef5c34b3fe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e050a000502683c01000a000903000000000000000012100d07100306040008010b0f090e0c110211020000000000000000f9b2093f000000000b030400000109080200050c0200000040420f0000000000",
+    "wire_bytes": 790
+  },
+  {
+    "accounts": [
+      [
+        "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+        true,
+        true
+      ],
+      [
+        "5HfMz6ximSg3FSPxQGVZ1co2HzCGjw3vWJgf9yUSi9d3",
+        true,
+        false
+      ],
+      [
+        "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+        true,
+        false
+      ],
+      [
+        "6wSywnN5SvsiTvmqm7c1QSueuiEPu2xD887qKcvWw5dW",
+        true,
+        false
+      ],
+      [
+        "7XVACuNd7z3KdFHiYtkfqpDhHFQ6b2FHxmMGYPAwQuMQ",
+        true,
+        false
+      ],
+      [
+        "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+        true,
+        false
+      ],
+      [
+        "9r9p59jFP8dH6LtYgXdT18UCPQMLg2e3DYUgFXJ9mhYa",
+        true,
+        false
+      ],
+      [
+        "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+        true,
+        false
+      ],
+      [
+        "11111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+        false,
+        false
+      ],
+      [
+        "ComputeBudget111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+        false,
+        false
+      ],
+      [
+        "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+        false,
+        false
+      ],
+      [
+        "4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf",
+        false,
+        false
+      ],
+      [
+        "8Wf5TiAheLUqBrKXeYg2JtAFFMWtKdG2BSFgqUcPVwTt",
+        false,
+        false
+      ],
+      [
+        "Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1",
+        false,
+        false
+      ],
+      [
+        "DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump",
+        false,
+        false
+      ],
+      [
+        "FpybBrpJ6wknUW84hVKCtQHimB8fGPEqxBfCqWSG4Wq4",
+        false,
+        false
+      ],
+      [
+        "GCkWCknJ46pyPNHC9DPjTxedvjLHYJUVioxe7X5o6xa4",
+        false,
+        false
+      ]
+    ],
+    "data_by_role": [
+      [
+        "CuLimit",
+        "02683c0100"
+      ],
+      [
+        "CuPrice",
+        "030000000000000000"
+      ],
+      [
+        "SellKeep",
+        "0240420f000000000028b2093f00000000"
+      ],
+      [
+        "Tip",
+        "0200000040420f0000000000"
+      ]
+    ],
+    "envelope": "legacy",
+    "executed": {
+      "checks_failed": [],
+      "cu": 59370,
+      "err": null,
+      "ok": true
+    },
+    "expected": {
+      "event_net": 1057600040,
+      "min_sol_out": 1057600040,
+      "payout_lamports": 1057600040
+    },
+    "fixture_file": "curve_DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump.json",
+    "hot": "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+    "index_map": [
+      [
+        "CuLimit",
+        0
+      ],
+      [
+        "CuPrice",
+        1
+      ],
+      [
+        "SellKeep",
+        2
+      ],
+      [
+        "Tip",
+        3
+      ]
+    ],
+    "inputs": {
+      "amount": null,
+      "balance": 5000000000000,
+      "buyback_fee_recipient": "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+      "cashback": false,
+      "close": false,
+      "creator_fee_bps": 30,
+      "cu_limit": 81000,
+      "cu_price": 0,
+      "deadline_slot": null,
+      "event_cashback": {
+        "bps": 0,
+        "lamports": 0
+      },
+      "event_creator_fee": 3212963,
+      "event_fee": 10174381,
+      "event_net": 1057600040,
+      "event_sol_amount": 1070987384,
+      "fee_recipient": "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+      "floor_probes": [
+        [
+          1057600040,
+          true
+        ],
+        [
+          1057600041,
+          false
+        ],
+        [
+          1057600040,
+          true
+        ],
+        [
+          1057600040,
+          true
+        ]
+      ],
+      "keep": 1000000,
+      "loaded_accounts_data_size_limit": null,
+      "min_quote_out": null,
+      "min_sol_out": 1057600040,
+      "min_tokens_out": null,
+      "mint": "DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump",
+      "nonce_account": null,
+      "nonce_value_hex": null,
+      "protocol_fee_bps": 95,
+      "recent_blockhash_hex": "aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e",
+      "rent_lamports": 1574800,
+      "seed": "000000000001",
+      "seeded": "7XVACuNd7z3KdFHiYtkfqpDhHFQ6b2FHxmMGYPAwQuMQ",
+      "sol_in": null,
+      "space": 182,
+      "tip_account": "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+      "tip_lamports": 1000000,
+      "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+      "tracked_min": null,
+      "tracked_token_account": null,
+      "tracked_wallet": null,
+      "user_volume_accumulator": null,
+      "virtual_sol_reserves": 83573467413,
+      "virtual_token_reserves": 385170099858500
+    },
+    "lane": "blockhash",
+    "name": "sell_keepk_t22",
+    "signed_tx_hex": "0149da2664305e3a2bf187888d26e498a64497dca3d91fdc36f85ce77506a010a91a586567683b54b93134c28bf8e4694ceaa378541c0376d67bc7305aeee9000101000b13b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c33fb36a9e59185b03743be925e4197e89416b58ed380ac245bbd25c3bcd94ba22449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d73583d2d10e556757a3240629891002a33f5026bcda38473c1286d4b9685a0edf560f5628e734ec1ba5ba7be3ed3eeea0a8e7df04e66e65097dd31f44cf2953b877a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8374eb18474639acad3dfdd8640526bc25de33652daebbc5aaf885451d05fb47e004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b00306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a4000000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc0c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c703a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940facf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64b98e06041439d5a6d0cb85b602316242c82c70a75d27821907b0aa95c1ac0affdc4de69fa480f1c5a3f76f31689c915035077beeaa742a6c5bc7dbaef5c34b3fe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e040a000502683c01000a000903000000000000000012100d07100306040008010b0f090e0c1102110240420f000000000028b2093f00000000080200050c0200000040420f0000000000",
+    "slot": 447836528,
+    "template": "SELL",
+    "unsigned_message_hex": "01000b13b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c33fb36a9e59185b03743be925e4197e89416b58ed380ac245bbd25c3bcd94ba22449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d73583d2d10e556757a3240629891002a33f5026bcda38473c1286d4b9685a0edf560f5628e734ec1ba5ba7be3ed3eeea0a8e7df04e66e65097dd31f44cf2953b877a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8374eb18474639acad3dfdd8640526bc25de33652daebbc5aaf885451d05fb47e004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b00306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a4000000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc0c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c703a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940facf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64b98e06041439d5a6d0cb85b602316242c82c70a75d27821907b0aa95c1ac0affdc4de69fa480f1c5a3f76f31689c915035077beeaa742a6c5bc7dbaef5c34b3fe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e040a000502683c01000a000903000000000000000012100d07100306040008010b0f090e0c1102110240420f000000000028b2093f00000000080200050c0200000040420f0000000000",
+    "wire_bytes": 783
+  },
+  {
+    "accounts": [
+      [
+        "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+        true,
+        true
+      ],
+      [
+        "2MEaVY3N16fLHdiTF6QSLnviof3AqTFACidTa5KVH1T5",
+        true,
+        false
+      ],
+      [
+        "3UrgHYenUTbcZ3fyzucmaJcrun8p9ofMpewCviJrk1uE",
+        true,
+        false
+      ],
+      [
+        "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+        true,
+        false
+      ],
+      [
+        "67ymG5JFUoY4km1CEyhnXev41XNrtp1cFm9PKTHu4spp",
+        true,
+        false
+      ],
+      [
+        "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+        true,
+        false
+      ],
+      [
+        "AgRBdLMmFH4tFPQdGz5kpcUr6PSKQuv5Fi8W4wALqHUD",
+        true,
+        false
+      ],
+      [
+        "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+        true,
+        false
+      ],
+      [
+        "11111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+        false,
+        false
+      ],
+      [
+        "ComputeBudget111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "Sch7vtpGvBqMNeu5ojnQV98NMqWttkNjjZKnCuhg648",
+        false,
+        false
+      ],
+      [
+        "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        false,
+        false
+      ],
+      [
+        "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+        false,
+        false
+      ],
+      [
+        "26qm8f8znEwnr4ShayDj4JrXnT4H4BngwedJAWNdmYXJ",
+        false,
+        false
+      ],
+      [
+        "4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf",
+        false,
+        false
+      ],
+      [
+        "8Wf5TiAheLUqBrKXeYg2JtAFFMWtKdG2BSFgqUcPVwTt",
+        false,
+        false
+      ],
+      [
+        "Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1",
+        false,
+        false
+      ],
+      [
+        "GCkWCknJ46pyPNHC9DPjTxedvjLHYJUVioxe7X5o6xa4",
+        false,
+        false
+      ]
+    ],
+    "data_by_role": [
+      [
+        "CuLimit",
+        "02683c0100"
+      ],
+      [
+        "CuPrice",
+        "030000000000000000"
+      ],
+      [
+        "SellKeep",
+        "0200000000000000006c2ee91800000000"
+      ],
+      [
+        "Close",
+        "09"
+      ],
+      [
+        "Tip",
+        "0200000040420f0000000000"
+      ]
+    ],
+    "envelope": "legacy",
+    "executed": {
+      "checks_failed": [],
+      "cu": 55372,
+      "err": null,
+      "ok": true
+    },
+    "expected": {
+      "event_net": 417934956,
+      "min_sol_out": 417934956,
+      "payout_lamports": 417934956
+    },
+    "fixture_file": "curve_26qm8f8znEwnr4ShayDj4JrXnT4H4BngwedJAWNdmYXJ.json",
+    "hot": "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+    "index_map": [
+      [
+        "CuLimit",
+        0
+      ],
+      [
+        "CuPrice",
+        1
+      ],
+      [
+        "SellKeep",
+        2
+      ],
+      [
+        "Close",
+        3
+      ],
+      [
+        "Tip",
+        4
+      ]
+    ],
+    "inputs": {
+      "amount": null,
+      "balance": 5000000000000,
+      "buyback_fee_recipient": "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+      "cashback": false,
+      "close": true,
+      "creator_fee_bps": 30,
+      "cu_limit": 81000,
+      "cu_price": 0,
+      "deadline_slot": null,
+      "event_cashback": {
+        "bps": 0,
+        "lamports": 0
+      },
+      "event_creator_fee": 1269676,
+      "event_fee": 4020641,
+      "event_net": 417934956,
+      "event_sol_amount": 423225273,
+      "fee_recipient": "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+      "floor_probes": [
+        [
+          417934956,
+          true
+        ],
+        [
+          417934957,
+          false
+        ],
+        [
+          417934956,
+          true
+        ],
+        [
+          417934956,
+          true
+        ]
+      ],
+      "keep": 0,
+      "loaded_accounts_data_size_limit": null,
+      "min_quote_out": null,
+      "min_sol_out": 417934956,
+      "min_tokens_out": null,
+      "mint": "26qm8f8znEwnr4ShayDj4JrXnT4H4BngwedJAWNdmYXJ",
+      "nonce_account": null,
+      "nonce_value_hex": null,
+      "protocol_fee_bps": 95,
+      "recent_blockhash_hex": "aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e",
+      "rent_lamports": 1488440,
+      "seed": "000000000001",
+      "seeded": "AgRBdLMmFH4tFPQdGz5kpcUr6PSKQuv5Fi8W4wALqHUD",
+      "sol_in": null,
+      "space": 165,
+      "tip_account": "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+      "tip_lamports": 1000000,
+      "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      "tracked_min": null,
+      "tracked_token_account": null,
+      "tracked_wallet": null,
+      "user_volume_accumulator": null,
+      "virtual_sol_reserves": 52410933889,
+      "virtual_token_reserves": 614184831223386
+    },
+    "lane": "blockhash",
+    "name": "sell_keep0_close_legacytoken",
+    "signed_tx_hex": "01807b69d0c86f3f7cc6d497f27700cd225cc9ad9f1aa8d901aa5eccf2445cebc5d5e09cf672df24be832b4bd8cf6f7baa0eda57642b032e13d522c342139f610001000b13b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c3140aa7b9b2e0d4863e950756426b20121a77910da7752757311723651a923ce824da39dd855064ef8f8633376e9104c0f7b36063e1852e902942cf3e27fc5ffd449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d734c141a0af8b5575fa3e568c3fd6063e413267e504e00abc1a178d99e900761157a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8fd22d8d68802707c8891b8c16e102018b9ddf4a88ee9b210c650abef14572bae004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b00306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a40000000068fe0819bb3f9dd37e26362aca2822fd35ad8abaa345a10cd0357f8461164c106ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a90c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c70105ab99fbe762a8de156e506dbc4e42d930c95dad0e4fd736bd6deb658603a393a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940facf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e050a000502683c01000a000903000000000000000012100f070e0401060008020c1109100d0b03110200000000000000006c2ee918000000000c030600000109080200050c0200000040420f0000000000",
+    "slot": 447836528,
+    "template": "SELL",
+    "unsigned_message_hex": "01000b13b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c3140aa7b9b2e0d4863e950756426b20121a77910da7752757311723651a923ce824da39dd855064ef8f8633376e9104c0f7b36063e1852e902942cf3e27fc5ffd449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d734c141a0af8b5575fa3e568c3fd6063e413267e504e00abc1a178d99e900761157a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8fd22d8d68802707c8891b8c16e102018b9ddf4a88ee9b210c650abef14572bae004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b00306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a40000000068fe0819bb3f9dd37e26362aca2822fd35ad8abaa345a10cd0357f8461164c106ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a90c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c70105ab99fbe762a8de156e506dbc4e42d930c95dad0e4fd736bd6deb658603a393a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940facf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e050a000502683c01000a000903000000000000000012100f070e0401060008020c1109100d0b03110200000000000000006c2ee918000000000c030600000109080200050c0200000040420f0000000000",
+    "wire_bytes": 790
+  },
+  {
+    "accounts": [
+      [
+        "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+        true,
+        true
+      ],
+      [
+        "2MEaVY3N16fLHdiTF6QSLnviof3AqTFACidTa5KVH1T5",
+        true,
+        false
+      ],
+      [
+        "3UrgHYenUTbcZ3fyzucmaJcrun8p9ofMpewCviJrk1uE",
+        true,
+        false
+      ],
+      [
+        "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+        true,
+        false
+      ],
+      [
+        "67ymG5JFUoY4km1CEyhnXev41XNrtp1cFm9PKTHu4spp",
+        true,
+        false
+      ],
+      [
+        "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+        true,
+        false
+      ],
+      [
+        "AgRBdLMmFH4tFPQdGz5kpcUr6PSKQuv5Fi8W4wALqHUD",
+        true,
+        false
+      ],
+      [
+        "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+        true,
+        false
+      ],
+      [
+        "11111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+        false,
+        false
+      ],
+      [
+        "ComputeBudget111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "Sch7vtpGvBqMNeu5ojnQV98NMqWttkNjjZKnCuhg648",
+        false,
+        false
+      ],
+      [
+        "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        false,
+        false
+      ],
+      [
+        "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+        false,
+        false
+      ],
+      [
+        "26qm8f8znEwnr4ShayDj4JrXnT4H4BngwedJAWNdmYXJ",
+        false,
+        false
+      ],
+      [
+        "4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf",
+        false,
+        false
+      ],
+      [
+        "8Wf5TiAheLUqBrKXeYg2JtAFFMWtKdG2BSFgqUcPVwTt",
+        false,
+        false
+      ],
+      [
+        "Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1",
+        false,
+        false
+      ],
+      [
+        "GCkWCknJ46pyPNHC9DPjTxedvjLHYJUVioxe7X5o6xa4",
+        false,
+        false
+      ]
+    ],
+    "data_by_role": [
+      [
+        "CuLimit",
+        "02683c0100"
+      ],
+      [
+        "CuPrice",
+        "030000000000000000"
+      ],
+      [
+        "SellKeep",
+        "0240420f0000000000192ee91800000000"
+      ],
+      [
+        "Tip",
+        "0200000040420f0000000000"
+      ]
+    ],
+    "envelope": "legacy",
+    "executed": {
+      "checks_failed": [],
+      "cu": 55252,
+      "err": null,
+      "ok": true
+    },
+    "expected": {
+      "event_net": 417934873,
+      "min_sol_out": 417934873,
+      "payout_lamports": 417934873
+    },
+    "fixture_file": "curve_26qm8f8znEwnr4ShayDj4JrXnT4H4BngwedJAWNdmYXJ.json",
+    "hot": "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+    "index_map": [
+      [
+        "CuLimit",
+        0
+      ],
+      [
+        "CuPrice",
+        1
+      ],
+      [
+        "SellKeep",
+        2
+      ],
+      [
+        "Tip",
+        3
+      ]
+    ],
+    "inputs": {
+      "amount": null,
+      "balance": 5000000000000,
+      "buyback_fee_recipient": "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+      "cashback": false,
+      "close": false,
+      "creator_fee_bps": 30,
+      "cu_limit": 81000,
+      "cu_price": 0,
+      "deadline_slot": null,
+      "event_cashback": {
+        "bps": 0,
+        "lamports": 0
+      },
+      "event_creator_fee": 1269676,
+      "event_fee": 4020640,
+      "event_net": 417934873,
+      "event_sol_amount": 423225189,
+      "fee_recipient": "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+      "floor_probes": [
+        [
+          417934873,
+          true
+        ],
+        [
+          417934874,
+          false
+        ],
+        [
+          417934873,
+          true
+        ],
+        [
+          417934873,
+          true
+        ]
+      ],
+      "keep": 1000000,
+      "loaded_accounts_data_size_limit": null,
+      "min_quote_out": null,
+      "min_sol_out": 417934873,
+      "min_tokens_out": null,
+      "mint": "26qm8f8znEwnr4ShayDj4JrXnT4H4BngwedJAWNdmYXJ",
+      "nonce_account": null,
+      "nonce_value_hex": null,
+      "protocol_fee_bps": 95,
+      "recent_blockhash_hex": "aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e",
+      "rent_lamports": 1488440,
+      "seed": "000000000001",
+      "seeded": "AgRBdLMmFH4tFPQdGz5kpcUr6PSKQuv5Fi8W4wALqHUD",
+      "sol_in": null,
+      "space": 165,
+      "tip_account": "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+      "tip_lamports": 1000000,
+      "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      "tracked_min": null,
+      "tracked_token_account": null,
+      "tracked_wallet": null,
+      "user_volume_accumulator": null,
+      "virtual_sol_reserves": 52410933889,
+      "virtual_token_reserves": 614184831223386
+    },
+    "lane": "blockhash",
+    "name": "sell_keepk_legacytoken",
+    "signed_tx_hex": "0151a2b3eeb9d7ca880303dfc5e907569ba119047accc5564176bdd54b95f1ec110bb7394cf5e4588e6bdc3aea77cfa78d79b8e09c0d1dc5d8a452121becf41a0b01000b13b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c3140aa7b9b2e0d4863e950756426b20121a77910da7752757311723651a923ce824da39dd855064ef8f8633376e9104c0f7b36063e1852e902942cf3e27fc5ffd449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d734c141a0af8b5575fa3e568c3fd6063e413267e504e00abc1a178d99e900761157a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8fd22d8d68802707c8891b8c16e102018b9ddf4a88ee9b210c650abef14572bae004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b00306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a40000000068fe0819bb3f9dd37e26362aca2822fd35ad8abaa345a10cd0357f8461164c106ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a90c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c70105ab99fbe762a8de156e506dbc4e42d930c95dad0e4fd736bd6deb658603a393a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940facf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e040a000502683c01000a000903000000000000000012100f070e0401060008020c1109100d0b03110240420f0000000000192ee91800000000080200050c0200000040420f0000000000",
+    "slot": 447836528,
+    "template": "SELL",
+    "unsigned_message_hex": "01000b13b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c3140aa7b9b2e0d4863e950756426b20121a77910da7752757311723651a923ce824da39dd855064ef8f8633376e9104c0f7b36063e1852e902942cf3e27fc5ffd449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d734c141a0af8b5575fa3e568c3fd6063e413267e504e00abc1a178d99e900761157a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8fd22d8d68802707c8891b8c16e102018b9ddf4a88ee9b210c650abef14572bae004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b00306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a40000000068fe0819bb3f9dd37e26362aca2822fd35ad8abaa345a10cd0357f8461164c106ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a90c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c70105ab99fbe762a8de156e506dbc4e42d930c95dad0e4fd736bd6deb658603a393a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940facf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e040a000502683c01000a000903000000000000000012100f070e0401060008020c1109100d0b03110240420f0000000000192ee91800000000080200050c0200000040420f0000000000",
+    "wire_bytes": 783
+  },
+  {
+    "accounts": [
+      [
+        "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+        true,
+        true
+      ],
+      [
+        "14huc5LeUgf4tK6cJ4zH51BodunXAe3dPBtqUi3wmsw",
+        true,
+        false
+      ],
+      [
+        "46Yayiox9buPFk51P2c1a5GQnDMsZDdV2fea9ajpSQ6Y",
+        true,
+        false
+      ],
+      [
+        "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+        true,
+        false
+      ],
+      [
+        "7XVACuNd7z3KdFHiYtkfqpDhHFQ6b2FHxmMGYPAwQuMQ",
+        true,
+        false
+      ],
+      [
+        "9Ca9aBSE3C4D5G62Dpptaqr2MGrLnhwEoDN8gAWWxhdg",
+        true,
+        false
+      ],
+      [
+        "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+        true,
+        false
+      ],
+      [
+        "BGKDQSrhNKhXRKv47YPtwWasyvPMaHMdoudwDdQ3HQWN",
+        true,
+        false
+      ],
+      [
+        "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+        true,
+        false
+      ],
+      [
+        "11111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+        false,
+        false
+      ],
+      [
+        "ComputeBudget111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+        false,
+        false
+      ],
+      [
+        "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+        false,
+        false
+      ],
+      [
+        "4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf",
+        false,
+        false
+      ],
+      [
+        "8Wf5TiAheLUqBrKXeYg2JtAFFMWtKdG2BSFgqUcPVwTt",
+        false,
+        false
+      ],
+      [
+        "8qgBNx1LF1RmX2P2T43BLMknmb2cyFabkRgmc6P7RLpa",
+        false,
+        false
+      ],
+      [
+        "Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1",
+        false,
+        false
+      ],
+      [
+        "EuorDTUinx8eWQjLbpFtqiGR7P83LFP86AR3TrYppump",
+        false,
+        false
+      ],
+      [
+        "GCkWCknJ46pyPNHC9DPjTxedvjLHYJUVioxe7X5o6xa4",
+        false,
+        false
+      ]
+    ],
+    "data_by_role": [
+      [
+        "CuLimit",
+        "02683c0100"
+      ],
+      [
+        "CuPrice",
+        "030000000000000000"
+      ],
+      [
+        "SellKeep",
+        "0200000000000000005a75a80100000000"
+      ],
+      [
+        "Close",
+        "09"
+      ],
+      [
+        "Tip",
+        "0200000040420f0000000000"
+      ]
+    ],
+    "envelope": "legacy",
+    "executed": {
+      "checks_failed": [],
+      "cu": 75922,
+      "err": null,
+      "ok": true
+    },
+    "expected": {
+      "event_net": 27901815,
+      "min_sol_out": 27817306,
+      "payout_lamports": 26471106
+    },
+    "fixture_file": "curve_cashback_EuorDTUinx8eWQjLbpFtqiGR7P83LFP86AR3TrYppump.json",
+    "hot": "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+    "index_map": [
+      [
+        "CuLimit",
+        0
+      ],
+      [
+        "CuPrice",
+        1
+      ],
+      [
+        "SellKeep",
+        2
+      ],
+      [
+        "Close",
+        3
+      ],
+      [
+        "Tip",
+        4
+      ]
+    ],
+    "inputs": {
+      "amount": null,
+      "balance": 1000000000000,
+      "buyback_fee_recipient": "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+      "cashback": true,
+      "close": true,
+      "creator_fee_bps": 0,
+      "cu_limit": 81000,
+      "cu_price": 0,
+      "deadline_slot": null,
+      "event_cashback": {
+        "bps": 30,
+        "lamports": 84509
+      },
+      "event_creator_fee": 0,
+      "event_fee": 267610,
+      "event_net": 27901815,
+      "event_sol_amount": 28169425,
+      "fee_recipient": "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+      "floor_probes": [
+        [
+          27901815,
+          false
+        ],
+        [
+          27817307,
+          false
+        ],
+        [
+          27817306,
+          true
+        ],
+        [
+          26471106,
+          true
+        ]
+      ],
+      "keep": 0,
+      "loaded_accounts_data_size_limit": null,
+      "min_quote_out": null,
+      "min_sol_out": 27817306,
+      "min_tokens_out": null,
+      "mint": "EuorDTUinx8eWQjLbpFtqiGR7P83LFP86AR3TrYppump",
+      "nonce_account": null,
+      "nonce_value_hex": null,
+      "protocol_fee_bps": 95,
+      "recent_blockhash_hex": "aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e",
+      "rent_lamports": 1574800,
+      "seed": "000000000001",
+      "seeded": "7XVACuNd7z3KdFHiYtkfqpDhHFQ6b2FHxmMGYPAwQuMQ",
+      "sol_in": null,
+      "space": 182,
+      "tip_account": "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+      "tip_lamports": 1000000,
+      "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+      "tracked_min": null,
+      "tracked_token_account": null,
+      "tracked_wallet": null,
+      "user_volume_accumulator": "9Ca9aBSE3C4D5G62Dpptaqr2MGrLnhwEoDN8gAWWxhdg",
+      "virtual_sol_reserves": 30126773370,
+      "virtual_token_reserves": 1068484820935874
+    },
+    "lane": "blockhash",
+    "name": "sell_keep0_close_cashback",
+    "signed_tx_hex": "016be778b0f548eec3420827cd4d4cd36fdc8a88f558596aae33bd3bfcb78ea16c7343ff62023fdf3abb1ad4e4674361fbf21baad1b827d2b5ae1c0bd8d9d9c80601000b14b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c300043088d437f1818ed2fb720404c4ba1f5b530cf851c8f1c0a8b8774c6912aa2dfeadd512accca87cd5089d5dd2456e96851e777c7a655ca509f3cff4e994d5449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d7360f5628e734ec1ba5ba7be3ed3eeea0a8e7df04e66e65097dd31f44cf2953b8779d45d591ead737ffb33838cace58c3a86f379fc245ac4c69bc365b0f15c2d377a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a98812d06b84d1ea61de6d43284c3a7cca80a91dfe73c953f9bd9805ac1643fe3e004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b00306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a4000000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc0c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c703a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940f7479fcb1b8a7a3090c76919cc42e6bef1bd2403695d6b858aa3c389f6614cb13acf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64ceaf1a9a4a0d815cd148fd79c63dd4daa58b5346e7dd1ac7e1a25f2b7531f85fe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e050b000502683c01000b000903000000000000000013110e08120107040009020c110a0f0d051003110200000000000000005a75a801000000000c030400000109090200060c0200000040420f0000000000",
+    "slot": 448306291,
+    "template": "SELL",
+    "unsigned_message_hex": "01000b14b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c300043088d437f1818ed2fb720404c4ba1f5b530cf851c8f1c0a8b8774c6912aa2dfeadd512accca87cd5089d5dd2456e96851e777c7a655ca509f3cff4e994d5449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d7360f5628e734ec1ba5ba7be3ed3eeea0a8e7df04e66e65097dd31f44cf2953b8779d45d591ead737ffb33838cace58c3a86f379fc245ac4c69bc365b0f15c2d377a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a98812d06b84d1ea61de6d43284c3a7cca80a91dfe73c953f9bd9805ac1643fe3e004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b00306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a4000000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc0c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c703a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940f7479fcb1b8a7a3090c76919cc42e6bef1bd2403695d6b858aa3c389f6614cb13acf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64ceaf1a9a4a0d815cd148fd79c63dd4daa58b5346e7dd1ac7e1a25f2b7531f85fe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e050b000502683c01000b000903000000000000000013110e08120107040009020c110a0f0d051003110200000000000000005a75a801000000000c030400000109090200060c0200000040420f0000000000",
+    "wire_bytes": 823
+  },
+  {
+    "accounts": [
+      [
+        "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+        true,
+        true
+      ],
+      [
+        "5HfMz6ximSg3FSPxQGVZ1co2HzCGjw3vWJgf9yUSi9d3",
+        true,
+        false
+      ],
+      [
+        "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+        true,
+        false
+      ],
+      [
+        "6wSywnN5SvsiTvmqm7c1QSueuiEPu2xD887qKcvWw5dW",
+        true,
+        false
+      ],
+      [
+        "7XVACuNd7z3KdFHiYtkfqpDhHFQ6b2FHxmMGYPAwQuMQ",
+        true,
+        false
+      ],
+      [
+        "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+        true,
+        false
+      ],
+      [
+        "9r9p59jFP8dH6LtYgXdT18UCPQMLg2e3DYUgFXJ9mhYa",
+        true,
+        false
+      ],
+      [
+        "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+        true,
+        false
+      ],
+      [
+        "11111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+        false,
+        false
+      ],
+      [
+        "ComputeBudget111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+        false,
+        false
+      ],
+      [
+        "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+        false,
+        false
+      ],
+      [
+        "4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf",
+        false,
+        false
+      ],
+      [
+        "8Wf5TiAheLUqBrKXeYg2JtAFFMWtKdG2BSFgqUcPVwTt",
+        false,
+        false
+      ],
+      [
+        "Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1",
+        false,
+        false
+      ],
+      [
+        "DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump",
+        false,
+        false
+      ],
+      [
+        "FpybBrpJ6wknUW84hVKCtQHimB8fGPEqxBfCqWSG4Wq4",
+        false,
+        false
+      ]
+    ],
+    "data_by_role": [
+      [
+        "CuLimit",
+        "02683c0100"
+      ],
+      [
+        "CuPrice",
+        "030000000000000000"
+      ],
+      [
+        "PumpSell",
+        "33e685a4017f83ad005039278c040000f9b2093f00000000"
+      ],
+      [
+        "Close",
+        "09"
+      ],
+      [
+        "Tip",
+        "0200000040420f0000000000"
+      ]
+    ],
+    "envelope": "legacy",
+    "executed": {
+      "checks_failed": [],
+      "cu": 57788,
+      "err": null,
+      "ok": true
+    },
+    "expected": {
+      "event_net": 1057600249,
+      "min_sol_out": 1057600249,
+      "payout_lamports": 1057600249
+    },
+    "fixture_file": "curve_DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump.json",
+    "hot": "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+    "index_map": [
+      [
+        "CuLimit",
+        0
+      ],
+      [
+        "CuPrice",
+        1
+      ],
+      [
+        "PumpSell",
+        2
+      ],
+      [
+        "Close",
+        3
+      ],
+      [
+        "Tip",
+        4
+      ]
+    ],
+    "inputs": {
+      "amount": 5000000000000,
+      "balance": 5000000000000,
+      "buyback_fee_recipient": "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6",
+      "cashback": false,
+      "close": true,
+      "creator_fee_bps": 30,
+      "cu_limit": 81000,
+      "cu_price": 0,
+      "deadline_slot": null,
+      "event_cashback": {
+        "bps": 0,
+        "lamports": 0
+      },
+      "event_creator_fee": 3212963,
+      "event_fee": 10174383,
+      "event_net": 1057600249,
+      "event_sol_amount": 1070987595,
+      "fee_recipient": "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+      "floor_probes": [
+        [
+          1057600249,
+          true
+        ],
+        [
+          1057600250,
+          false
+        ],
+        [
+          1057600249,
+          true
+        ],
+        [
+          1057600249,
+          true
+        ]
+      ],
+      "keep": null,
+      "loaded_accounts_data_size_limit": null,
+      "min_quote_out": null,
+      "min_sol_out": 1057600249,
+      "min_tokens_out": null,
+      "mint": "DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump",
+      "nonce_account": null,
+      "nonce_value_hex": null,
+      "protocol_fee_bps": 95,
+      "recent_blockhash_hex": "aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e",
+      "rent_lamports": 1574800,
+      "seed": "000000000001",
+      "seeded": "7XVACuNd7z3KdFHiYtkfqpDhHFQ6b2FHxmMGYPAwQuMQ",
+      "sol_in": null,
+      "space": 182,
+      "tip_account": "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+      "tip_lamports": 1000000,
+      "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+      "tracked_min": null,
+      "tracked_token_account": null,
+      "tracked_wallet": null,
+      "user_volume_accumulator": null,
+      "virtual_sol_reserves": 83573467413,
+      "virtual_token_reserves": 385170099858500
+    },
+    "lane": "blockhash",
+    "name": "fallback_pump_sell_t22",
+    "signed_tx_hex": "01ed98299a0b607fc67f74f774a633fa7f46b11544923c3b3fbbcfffa3ae8c8c5702009634419797d7270e350da9fb45f1eb1aa2c1e7906b1e7fc9333f505e570f01000a12b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c33fb36a9e59185b03743be925e4197e89416b58ed380ac245bbd25c3bcd94ba22449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d73583d2d10e556757a3240629891002a33f5026bcda38473c1286d4b9685a0edf560f5628e734ec1ba5ba7be3ed3eeea0a8e7df04e66e65097dd31f44cf2953b877a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8374eb18474639acad3dfdd8640526bc25de33652daebbc5aaf885451d05fb47e004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b00306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a4000000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc0c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c703a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940facf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64b98e06041439d5a6d0cb85b602316242c82c70a75d27821907b0aa95c1ac0affdc4de69fa480f1c5a3f76f31689c915035077beeaa742a6c5bc7dbaef5c34b3faeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e050a000502683c01000a000903000000000000000009100d07100306040008010b0f090e0c11021833e685a4017f83ad005039278c040000f9b2093f000000000b030400000109080200050c0200000040420f0000000000",
+    "slot": 447836528,
+    "template": "FALLBACK",
+    "unsigned_message_hex": "01000a12b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c33fb36a9e59185b03743be925e4197e89416b58ed380ac245bbd25c3bcd94ba22449641f84958dc73a76a85d8756f55c02cdaca89ba1932790c368ab157e92d73583d2d10e556757a3240629891002a33f5026bcda38473c1286d4b9685a0edf560f5628e734ec1ba5ba7be3ed3eeea0a8e7df04e66e65097dd31f44cf2953b877a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8374eb18474639acad3dfdd8640526bc25de33652daebbc5aaf885451d05fb47e004c87ceb98fa5ce47f803806fd2c7945d29524959aec00ded97814f38f784600000000000000000000000000000000000000000000000000000000000000000156e0f693665acf44db1568bf175baa5189cb97f5d2ff3b655d2bb6fd6d18b00306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a4000000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc0c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c703a865e69ee0f5480cabcf66357e4dc2f18d58d45c1ea7489fb3723d9793c72a66f9ab4a4f1958dc0a9c94c3fb72c07995843eda485e3a24f10c69399f819940facf136eb01fc1c4e883d23c8b5844ab59a37f66add57c5e9ac3b53e059d35c64b98e06041439d5a6d0cb85b602316242c82c70a75d27821907b0aa95c1ac0affdc4de69fa480f1c5a3f76f31689c915035077beeaa742a6c5bc7dbaef5c34b3faeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e050a000502683c01000a000903000000000000000009100d07100306040008010b0f090e0c11021833e685a4017f83ad005039278c040000f9b2093f000000000b030400000109080200050c0200000040420f0000000000",
+    "wire_bytes": 765
+  },
+  {
+    "accounts": [
+      [
+        "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+        true,
+        true
+      ],
+      [
+        "bytqx7k8xXrphMwMx59Wv84yY2pgVMpZpuYzV3aHh4C",
+        true,
+        false
+      ],
+      [
+        "2bcMq4KBa9vooHvXXxG8XkrLMEaYv6FG8JkSVphkioTP",
+        true,
+        false
+      ],
+      [
+        "6rVkF4HSgy1jrnC3HogfRgPHrq4CtLg5f11URpsC4i9D",
+        true,
+        false
+      ],
+      [
+        "7XVACuNd7z3KdFHiYtkfqpDhHFQ6b2FHxmMGYPAwQuMQ",
+        true,
+        false
+      ],
+      [
+        "8PLwf3wSu6uyxbZYxAA378MTGxSanMdCSjyLMFF4do6d",
+        true,
+        false
+      ],
+      [
+        "94qWNrtmfn42h3ZjUZwWvK1MEo9uVmmrBPd2hpNjYDjb",
+        true,
+        false
+      ],
+      [
+        "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+        true,
+        false
+      ],
+      [
+        "AKjsUzcXJgNoEqdAZAhKmCT7S7GwyWdL6miRkks22ecD",
+        true,
+        false
+      ],
+      [
+        "ChyBDCE8ZouFAPfdh3r9VLkmhZNj3XY3WncoWrUp4XVg",
+        true,
+        false
+      ],
+      [
+        "11111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "ComputeBudget111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "So11111111111111111111111111111111111111112",
+        false,
+        false
+      ],
+      [
+        "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        false,
+        false
+      ],
+      [
+        "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+        false,
+        false
+      ],
+      [
+        "hb7QGttC8sXSQVAymn7aRdtbN3kdDwbQyihtHiipump",
+        false,
+        false
+      ],
+      [
+        "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+        false,
+        false
+      ],
+      [
+        "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+        false,
+        false
+      ],
+      [
+        "3BpXnfJaUTiwXnJNe7Ej1rcbzqTTQUvLShZaWazebsVR",
+        false,
+        false
+      ],
+      [
+        "5PHirr8joyTMp9JMm6nW7hNDVyEYdkzDqazxPD7RaTjx",
+        false,
+        false
+      ],
+      [
+        "62qc2CNXwrYqQScmEdiZFFAnJR262PxWEuNQtxfafNgV",
+        false,
+        false
+      ],
+      [
+        "ADyA8hdefvWN2dbGGWFotbzWxrAvLW83WG6QCVXvJKqw",
+        false,
+        false
+      ],
+      [
+        "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+        false,
+        false
+      ],
+      [
+        "BpiU9W97VWLz7jTnaexga68fR9fwtG6iD5c1rXjb9XNp",
+        false,
+        false
+      ],
+      [
+        "EtE4ycFm4X25dULhLNANkgEYxeMrxLqx7qFDAhU88U32",
+        false,
+        false
+      ],
+      [
+        "GCkWCknJ46pyPNHC9DPjTxedvjLHYJUVioxe7X5o6xa4",
+        false,
+        false
+      ],
+      [
+        "GS4CU59F31iL7aR2Q8zVS8DRrcRnXX1yjQ66TqNVQnaR",
+        false,
+        false
+      ]
+    ],
+    "data_by_role": [
+      [
+        "CuLimit",
+        "0218f00100"
+      ],
+      [
+        "CuPrice",
+        "030000000000000000"
+      ],
+      [
+        "CreateAta",
+        "01"
+      ],
+      [
+        "SellKeepAmm",
+        "0300000000000000007a36e8c000000000"
+      ],
+      [
+        "CloseWsol",
+        "09"
+      ],
+      [
+        "Close",
+        "09"
+      ],
+      [
+        "Tip",
+        "0200000040420f0000000000"
+      ]
+    ],
+    "envelope": "legacy",
+    "executed": {
+      "checks_failed": [],
+      "cu": 95248,
+      "err": null,
+      "ok": true
+    },
+    "expected": {
+      "observed": {
+        "payout_lamports": 3236443770,
+        "pool_len_after": 301,
+        "pool_rent_paid": 0
+      },
+      "payout_lamports": 3236443770
+    },
+    "fixture_file": "amm_hb7QGttC8sXSQVAymn7aRdtbN3kdDwbQyihtHiipump.json",
+    "hot": "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+    "index_map": [
+      [
+        "CuLimit",
+        0
+      ],
+      [
+        "CuPrice",
+        1
+      ],
+      [
+        "CreateAta",
+        2
+      ],
+      [
+        "SellKeepAmm",
+        3
+      ],
+      [
+        "CloseWsol",
+        4
+      ],
+      [
+        "Close",
+        5
+      ],
+      [
+        "Tip",
+        6
+      ]
+    ],
+    "inputs": {
+      "amount": null,
+      "balance": 5000000000000,
+      "buyback_fee_recipient": "3BpXnfJaUTiwXnJNe7Ej1rcbzqTTQUvLShZaWazebsVR",
+      "buyback_fee_recipient_token_account": "6rVkF4HSgy1jrnC3HogfRgPHrq4CtLg5f11URpsC4i9D",
+      "coin_creator_default": false,
+      "cu_limit": 127000,
+      "cu_price": 0,
+      "deadline_slot": null,
+      "extend_account": false,
+      "fee_recipient": "62qc2CNXwrYqQScmEdiZFFAnJR262PxWEuNQtxfafNgV",
+      "fee_recipient_token_account": "94qWNrtmfn42h3ZjUZwWvK1MEo9uVmmrBPd2hpNjYDjb",
+      "keep": 0,
+      "loaded_accounts_data_size_limit": null,
+      "min_quote_out": 3236443770,
+      "min_sol_out": null,
+      "min_tokens_out": null,
+      "mint": "hb7QGttC8sXSQVAymn7aRdtbN3kdDwbQyihtHiipump",
+      "nonce_account": null,
+      "nonce_value_hex": null,
+      "pool": "8PLwf3wSu6uyxbZYxAA378MTGxSanMdCSjyLMFF4do6d",
+      "pool_base_reserve": 170545117929552,
+      "pool_data_len": 301,
+      "pool_quote_reserve": 97423976442,
+      "pool_v2_passed": true,
+      "quote_token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      "recent_blockhash_hex": "aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e",
+      "rent_lamports": 1574800,
+      "seed": "000000000001",
+      "seeded": "7XVACuNd7z3KdFHiYtkfqpDhHFQ6b2FHxmMGYPAwQuMQ",
+      "sell_keep_amm_accounts": 24,
+      "sol_in": null,
+      "space": 182,
+      "tip_account": "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+      "tip_lamports": 1000000,
+      "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+      "tracked_min": null,
+      "tracked_token_account": null,
+      "tracked_wallet": null,
+      "wsol_ata": "bytqx7k8xXrphMwMx59Wv84yY2pgVMpZpuYzV3aHh4C"
+    },
+    "lane": "blockhash",
+    "name": "amm_sell_keep0_hb7q",
+    "signed_tx_hex": "019369566cecfa5b67887e3b0b64c5181b6b4a89b890f9600b9730efc7c8ed98a5a89c1cd14284f386312a04d628f0168b547856f5dd839657653ab7984d56910a0100111bb533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c308f613ddc8a86fefe7ff4c4d34e02d8b05cc529c96f4e11a997ba114d480e3a917b96a44c3cddcef86c4ec7c64220a9048f97dafb29197d0ab617e22a245344a56f865a0a229120a8de318ae10422e87746b4d8ec677963cc22a6f6588e1c0c860f5628e734ec1ba5ba7be3ed3eeea0a8e7df04e66e65097dd31f44cf2953b876dbb229a407f0f36c7c78125694c9543d8bdc29c9193de6fc2076ac25cd90dce77d915955f8880731ceb4a75a0cc96c174fa4095c4e1d9967acfc42845ae67ae7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8a861c50a42b31986e7dec320f0ee5e921a426621a2b7aecdc5909b4bf6fa8e6adef4e97b0f5b7663f3dc124db696269de68390ceb17b307fa4ce58bef8f87bf00000000000000000000000000000000000000000000000000000000000000000306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a40000000069b8857feab8184fb687f634618c035dac439dc1aeb3b5598a0f0000000000106ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a906ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc0a65cd136e5ab8dfc142ceb3f4ba72cdc3340e8e34a6baf3fee8f0e6131f567f0c14defc825ec67694250818bb654065f4298d3156d571b4d4f8090c18e9a8630c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c70207cecda5bcc6cb1eaf0f16d68404566b18d56d2481acb317032656e90551c7841246ecc7d78fe81e41773a46965419937923a07644797df6f3eb514426010cb4ac2f8d0dd5cbc97e3289c197cb5062a54f3d956b9ce6e5115f96567aa5cb3e6890ba644fe1f55aa19f11cd2d2ec14d3233b6e0a4beaeef72b69858e21e170d68c97258f4e2489f1bb3d1029148e0d830b5a1399daff1084048e7bd8dbe9f859a0ce0e2bebe4816b7fbcdea5d6aafa957e05dff5cf3b23cd0325e42fdc5a54c9ce4753f5711fb80e3a3a7ea0d2d4cc020c8179a3807a18935bc0443910212e29e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e54a709528839f61c0b9b86079891c139216e47a71b62fb73bec72169458745eaeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e070b00050218f001000b000903000000000000000016060001000c0a0d010119180500150f0c0401080914060e0d0a161a1002181311171203110300000000000000007a36e8c0000000000d0301000001090e0304000001090a0200070c0200000040420f0000000000",
+    "slot": 447836530,
+    "template": "AMM_SELL",
+    "unsigned_message_hex": "0100111bb533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c308f613ddc8a86fefe7ff4c4d34e02d8b05cc529c96f4e11a997ba114d480e3a917b96a44c3cddcef86c4ec7c64220a9048f97dafb29197d0ab617e22a245344a56f865a0a229120a8de318ae10422e87746b4d8ec677963cc22a6f6588e1c0c860f5628e734ec1ba5ba7be3ed3eeea0a8e7df04e66e65097dd31f44cf2953b876dbb229a407f0f36c7c78125694c9543d8bdc29c9193de6fc2076ac25cd90dce77d915955f8880731ceb4a75a0cc96c174fa4095c4e1d9967acfc42845ae67ae7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a8a861c50a42b31986e7dec320f0ee5e921a426621a2b7aecdc5909b4bf6fa8e6adef4e97b0f5b7663f3dc124db696269de68390ceb17b307fa4ce58bef8f87bf00000000000000000000000000000000000000000000000000000000000000000306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a40000000069b8857feab8184fb687f634618c035dac439dc1aeb3b5598a0f0000000000106ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a906ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc0a65cd136e5ab8dfc142ceb3f4ba72cdc3340e8e34a6baf3fee8f0e6131f567f0c14defc825ec67694250818bb654065f4298d3156d571b4d4f8090c18e9a8630c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c70207cecda5bcc6cb1eaf0f16d68404566b18d56d2481acb317032656e90551c7841246ecc7d78fe81e41773a46965419937923a07644797df6f3eb514426010cb4ac2f8d0dd5cbc97e3289c197cb5062a54f3d956b9ce6e5115f96567aa5cb3e6890ba644fe1f55aa19f11cd2d2ec14d3233b6e0a4beaeef72b69858e21e170d68c97258f4e2489f1bb3d1029148e0d830b5a1399daff1084048e7bd8dbe9f859a0ce0e2bebe4816b7fbcdea5d6aafa957e05dff5cf3b23cd0325e42fdc5a54c9ce4753f5711fb80e3a3a7ea0d2d4cc020c8179a3807a18935bc0443910212e29e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e54a709528839f61c0b9b86079891c139216e47a71b62fb73bec72169458745eaeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e070b00050218f001000b000903000000000000000016060001000c0a0d010119180500150f0c0401080914060e0d0a161a1002181311171203110300000000000000007a36e8c0000000000d0301000001090e0304000001090a0200070c0200000040420f0000000000",
+    "wire_bytes": 1071
+  },
+  {
+    "accounts": [
+      [
+        "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+        true,
+        true
+      ],
+      [
+        "1sWPLSZ3DUgwTe2Q12Vf1V9WcCyomvxptbrRd8JP57V",
+        true,
+        false
+      ],
+      [
+        "bytqx7k8xXrphMwMx59Wv84yY2pgVMpZpuYzV3aHh4C",
+        true,
+        false
+      ],
+      [
+        "6rVkF4HSgy1jrnC3HogfRgPHrq4CtLg5f11URpsC4i9D",
+        true,
+        false
+      ],
+      [
+        "7XVACuNd7z3KdFHiYtkfqpDhHFQ6b2FHxmMGYPAwQuMQ",
+        true,
+        false
+      ],
+      [
+        "94qWNrtmfn42h3ZjUZwWvK1MEo9uVmmrBPd2hpNjYDjb",
+        true,
+        false
+      ],
+      [
+        "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+        true,
+        false
+      ],
+      [
+        "Ei6iux5MMYG8JxCTr58goADqFTtMroL9TXJityF3fAQc",
+        true,
+        false
+      ],
+      [
+        "EuhTHPKTbFzxoXLPa4qGsT8o1p1kuEjS2B82cC4opYE8",
+        true,
+        false
+      ],
+      [
+        "GcfaQw7pYUtKohU6N8duurXhayofA8NRFyn1XbGEUVE8",
+        true,
+        false
+      ],
+      [
+        "11111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "ComputeBudget111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "So11111111111111111111111111111111111111112",
+        false,
+        false
+      ],
+      [
+        "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        false,
+        false
+      ],
+      [
+        "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+        false,
+        false
+      ],
+      [
+        "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+        false,
+        false
+      ],
+      [
+        "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+        false,
+        false
+      ],
+      [
+        "3BpXnfJaUTiwXnJNe7Ej1rcbzqTTQUvLShZaWazebsVR",
+        false,
+        false
+      ],
+      [
+        "5PHirr8joyTMp9JMm6nW7hNDVyEYdkzDqazxPD7RaTjx",
+        false,
+        false
+      ],
+      [
+        "62qc2CNXwrYqQScmEdiZFFAnJR262PxWEuNQtxfafNgV",
+        false,
+        false
+      ],
+      [
+        "8N3GDaZ2iwN65oxVatKTLPNooAVUJTbfiVJ1ahyqwjSk",
+        false,
+        false
+      ],
+      [
+        "9DizMYYzhx3cemkbjSUaZEeBwBpcYzRVc53FVt8Pmoon",
+        false,
+        false
+      ],
+      [
+        "ADyA8hdefvWN2dbGGWFotbzWxrAvLW83WG6QCVXvJKqw",
+        false,
+        false
+      ],
+      [
+        "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+        false,
+        false
+      ],
+      [
+        "GCkWCknJ46pyPNHC9DPjTxedvjLHYJUVioxe7X5o6xa4",
+        false,
+        false
+      ],
+      [
+        "GS4CU59F31iL7aR2Q8zVS8DRrcRnXX1yjQ66TqNVQnaR",
+        false,
+        false
+      ]
+    ],
+    "data_by_role": [
+      [
+        "CuLimit",
+        "0218f00100"
+      ],
+      [
+        "CuPrice",
+        "030000000000000000"
+      ],
+      [
+        "ExtendAccount",
+        "ea66c2cb96483ee5"
+      ],
+      [
+        "CreateAta",
+        "01"
+      ],
+      [
+        "SellKeepAmm",
+        "0300000000000000000100000000000000"
+      ],
+      [
+        "CloseWsol",
+        "09"
+      ],
+      [
+        "Close",
+        "09"
+      ],
+      [
+        "Tip",
+        "0200000040420f0000000000"
+      ]
+    ],
+    "envelope": "legacy",
+    "executed": {
+      "checks_failed": [],
+      "cu": 96487,
+      "err": null,
+      "ok": true
+    },
+    "expected": {
+      "observed": {
+        "payout_lamports": 8587,
+        "pool_len_after": 301,
+        "pool_rent_paid": 284480
+      },
+      "payout_lamports": 8587
+    },
+    "fixture_file": "amm_short_1sWPLSZ3DUgwTe2Q12Vf1V9WcCyomvxptbrRd8JP57V.json",
+    "hot": "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+    "index_map": [
+      [
+        "CuLimit",
+        0
+      ],
+      [
+        "CuPrice",
+        1
+      ],
+      [
+        "ExtendAccount",
+        2
+      ],
+      [
+        "CreateAta",
+        3
+      ],
+      [
+        "SellKeepAmm",
+        4
+      ],
+      [
+        "CloseWsol",
+        5
+      ],
+      [
+        "Close",
+        6
+      ],
+      [
+        "Tip",
+        7
+      ]
+    ],
+    "inputs": {
+      "amount": null,
+      "balance": 100000,
+      "buyback_fee_recipient": "3BpXnfJaUTiwXnJNe7Ej1rcbzqTTQUvLShZaWazebsVR",
+      "buyback_fee_recipient_token_account": "6rVkF4HSgy1jrnC3HogfRgPHrq4CtLg5f11URpsC4i9D",
+      "coin_creator_default": true,
+      "cu_limit": 127000,
+      "cu_price": 0,
+      "deadline_slot": null,
+      "extend_account": true,
+      "fee_recipient": "62qc2CNXwrYqQScmEdiZFFAnJR262PxWEuNQtxfafNgV",
+      "fee_recipient_token_account": "94qWNrtmfn42h3ZjUZwWvK1MEo9uVmmrBPd2hpNjYDjb",
+      "keep": 0,
+      "loaded_accounts_data_size_limit": null,
+      "min_quote_out": 1,
+      "min_sol_out": null,
+      "min_tokens_out": null,
+      "mint": "9DizMYYzhx3cemkbjSUaZEeBwBpcYzRVc53FVt8Pmoon",
+      "nonce_account": null,
+      "nonce_value_hex": null,
+      "pool": "1sWPLSZ3DUgwTe2Q12Vf1V9WcCyomvxptbrRd8JP57V",
+      "pool_base_reserve": 474824,
+      "pool_data_len": 245,
+      "pool_quote_reserve": 49520,
+      "pool_v2_passed": false,
+      "quote_token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      "recent_blockhash_hex": "aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e",
+      "rent_lamports": 1574800,
+      "seed": "000000000001",
+      "seeded": "7XVACuNd7z3KdFHiYtkfqpDhHFQ6b2FHxmMGYPAwQuMQ",
+      "sell_keep_amm_accounts": 23,
+      "sol_in": null,
+      "space": 182,
+      "tip_account": "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+      "tip_lamports": 1000000,
+      "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+      "tracked_min": null,
+      "tracked_token_account": null,
+      "tracked_wallet": null,
+      "wsol_ata": "bytqx7k8xXrphMwMx59Wv84yY2pgVMpZpuYzV3aHh4C"
+    },
+    "lane": "blockhash",
+    "name": "amm_sell_keep0_extend_short",
+    "signed_tx_hex": "01014da000af759ff801a319aa0dd2e27503940a011127c2140e98860c848bf601c4954b86330f670c9698380539ce40aa8d9b338911dce41b5c8729a0e0dfbd010100101ab533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c300391ba876e77998f188861636a3bcf48544ac20be0f12c715193cd36c56a0e808f613ddc8a86fefe7ff4c4d34e02d8b05cc529c96f4e11a997ba114d480e3a956f865a0a229120a8de318ae10422e87746b4d8ec677963cc22a6f6588e1c0c860f5628e734ec1ba5ba7be3ed3eeea0a8e7df04e66e65097dd31f44cf2953b8777d915955f8880731ceb4a75a0cc96c174fa4095c4e1d9967acfc42845ae67ae7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7acbaf36bcf0ce98b1ec562be2cae493764c88592d7a85ff1317a207028a38c6edcea7df64e111e1983a7f1a583c8368113b8f9aeb482492fe96fe89b20805ccade802401556c0290464e1547894e54a61df780215e0205c895ce549e6309d34d100000000000000000000000000000000000000000000000000000000000000000306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a40000000069b8857feab8184fb687f634618c035dac439dc1aeb3b5598a0f0000000000106ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a906ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc0c14defc825ec67694250818bb654065f4298d3156d571b4d4f8090c18e9a8630c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c70207cecda5bcc6cb1eaf0f16d68404566b18d56d2481acb317032656e90551c7841246ecc7d78fe81e41773a46965419937923a07644797df6f3eb514426010cb4ac2f8d0dd5cbc97e3289c197cb5062a54f3d956b9ce6e5115f96567aa5cb3e66d659043baa52a181b5844239e8d542d1fdedcd681ce7e71d07529dac96e26ad7a1ff12c3fff25227f62f9ccb91264cf4ce5455d501f8db6405858d0c4b14b71890ba644fe1f55aa19f11cd2d2ec14d3233b6e0a4beaeef72b69858e21e170d68c97258f4e2489f1bb3d1029148e0d830b5a1399daff1084048e7bd8dbe9f859e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e54a709528839f61c0b9b86079891c139216e47a71b62fb73bec72169458745eaeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e080b00050218f001000b00090300000000000000000f0501000a190f08ea66c2cb96483ee517060002000c0a0d01011817010016150c0402080913050e0d0a17190f0714121011031103000000000000000001000000000000000d0302000001090e0304000001090a0200060c0200000040420f0000000000",
+    "slot": 448306303,
+    "template": "AMM_SELL",
+    "unsigned_message_hex": "0100101ab533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c300391ba876e77998f188861636a3bcf48544ac20be0f12c715193cd36c56a0e808f613ddc8a86fefe7ff4c4d34e02d8b05cc529c96f4e11a997ba114d480e3a956f865a0a229120a8de318ae10422e87746b4d8ec677963cc22a6f6588e1c0c860f5628e734ec1ba5ba7be3ed3eeea0a8e7df04e66e65097dd31f44cf2953b8777d915955f8880731ceb4a75a0cc96c174fa4095c4e1d9967acfc42845ae67ae7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7acbaf36bcf0ce98b1ec562be2cae493764c88592d7a85ff1317a207028a38c6edcea7df64e111e1983a7f1a583c8368113b8f9aeb482492fe96fe89b20805ccade802401556c0290464e1547894e54a61df780215e0205c895ce549e6309d34d100000000000000000000000000000000000000000000000000000000000000000306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a40000000069b8857feab8184fb687f634618c035dac439dc1aeb3b5598a0f0000000000106ddf6e1d765a193d9cbe146ceeb79ac1cb485ed5f5b37913a8cf5857eff00a906ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfc0c14defc825ec67694250818bb654065f4298d3156d571b4d4f8090c18e9a8630c35ffa9055a8e568da8f7bc075615274cf1c92ca41f40009c516aa414c27c70207cecda5bcc6cb1eaf0f16d68404566b18d56d2481acb317032656e90551c7841246ecc7d78fe81e41773a46965419937923a07644797df6f3eb514426010cb4ac2f8d0dd5cbc97e3289c197cb5062a54f3d956b9ce6e5115f96567aa5cb3e66d659043baa52a181b5844239e8d542d1fdedcd681ce7e71d07529dac96e26ad7a1ff12c3fff25227f62f9ccb91264cf4ce5455d501f8db6405858d0c4b14b71890ba644fe1f55aa19f11cd2d2ec14d3233b6e0a4beaeef72b69858e21e170d68c97258f4e2489f1bb3d1029148e0d830b5a1399daff1084048e7bd8dbe9f859e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e54a709528839f61c0b9b86079891c139216e47a71b62fb73bec72169458745eaeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e080b00050218f001000b00090300000000000000000f0501000a190f08ea66c2cb96483ee517060002000c0a0d01011817010016150c0402080913050e0d0a17190f0714121011031103000000000000000001000000000000000d0302000001090e0304000001090a0200060c0200000040420f0000000000",
+    "wire_bytes": 1054
+  },
+  {
+    "accounts": [
+      [
+        "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+        true,
+        true
+      ],
+      [
+        "Fcwz7V8xLFRu1YcBHeTXF8ABrFgVx95UaQaRZvkMauSp",
+        true,
+        false
+      ],
+      [
+        "11111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "SysvarRecentB1ockHashes11111111111111111111",
+        false,
+        false
+      ]
+    ],
+    "data_by_role": [
+      [
+        "AdvanceNonce",
+        "04000000"
+      ]
+    ],
+    "envelope": "legacy",
+    "executed": {
+      "checks_failed": [],
+      "cu": 150,
+      "err": null,
+      "ok": true
+    },
+    "expected": {
+      "code": null,
+      "note": "lands (err null); the nonce value changes; a second copy is BlockhashNotFound"
+    },
+    "fixture_file": "curve_DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump.json",
+    "hot": "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+    "index_map": [
+      [
+        "AdvanceNonce",
+        0
+      ]
+    ],
+    "inputs": {
+      "amount": null,
+      "buyback_fee_recipient": null,
+      "cu_limit": null,
+      "cu_price": null,
+      "deadline_slot": null,
+      "fee_recipient": null,
+      "keep": null,
+      "loaded_accounts_data_size_limit": null,
+      "min_quote_out": null,
+      "min_sol_out": null,
+      "min_tokens_out": null,
+      "mint": null,
+      "nonce_account": "Fcwz7V8xLFRu1YcBHeTXF8ABrFgVx95UaQaRZvkMauSp",
+      "nonce_value_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "recent_blockhash_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "rent_lamports": null,
+      "seed": null,
+      "seeded": null,
+      "sol_in": null,
+      "space": null,
+      "tip_account": null,
+      "tip_lamports": null,
+      "token_program": null,
+      "tracked_min": null,
+      "tracked_token_account": null,
+      "tracked_wallet": null
+    },
+    "lane": "nonce",
+    "name": "reclaim_advance_nonce",
+    "signed_tx_hex": "01898bd943ca8c6cd5d48f7592809171215d2dd9b8e76d4dce1f6795396b46c209f6f58114cb15cf16888c0abdad0acca92fe1116825d3ce3bf2d3e1731e9a560501000204b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c3d9391dde10cc99f864e2a92fea959b3893605d3c77d20d0f70869471676518b1000000000000000000000000000000000000000000000000000000000000000006a7d517192c568ee08a845f73d29788cf035c3145b21ab344d8062ea940000011111111111111111111111111111111111111111111111111111111111111110102030103000404000000",
+    "slot": 447836528,
+    "template": "RECLAIM",
+    "unsigned_message_hex": "01000204b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c3d9391dde10cc99f864e2a92fea959b3893605d3c77d20d0f70869471676518b1000000000000000000000000000000000000000000000000000000000000000006a7d517192c568ee08a845f73d29788cf035c3145b21ab344d8062ea940000011111111111111111111111111111111111111111111111111111111111111110102030103000404000000",
+    "wire_bytes": 240
+  },
+  {
+    "accounts": [
+      [
+        "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+        true,
+        true
+      ],
+      [
+        "7XVACuNd7z3KdFHiYtkfqpDhHFQ6b2FHxmMGYPAwQuMQ",
+        true,
+        false
+      ],
+      [
+        "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+        true,
+        false
+      ],
+      [
+        "11111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "ComputeBudget111111111111111111111111111111",
+        false,
+        false
+      ],
+      [
+        "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+        false,
+        false
+      ]
+    ],
+    "data_by_role": [
+      [
+        "CuLimit",
+        "0250c30000"
+      ],
+      [
+        "Close",
+        "09"
+      ],
+      [
+        "Tip",
+        "0200000040420f0000000000"
+      ]
+    ],
+    "envelope": "legacy",
+    "executed": {
+      "checks_failed": [],
+      "cu": 1704,
+      "err": null,
+      "ok": true
+    },
+    "expected": {
+      "code": null,
+      "note": "lands (err null); the seeded account is closed and its rent returns to hot"
+    },
+    "fixture_file": "curve_DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump.json",
+    "hot": "DCLeVsUWC6b68dUoPgewFCEHD3quwRCgPBp8V4XLDCjc",
+    "index_map": [
+      [
+        "CuLimit",
+        0
+      ],
+      [
+        "Close",
+        1
+      ],
+      [
+        "Tip",
+        2
+      ]
+    ],
+    "inputs": {
+      "amount": null,
+      "buyback_fee_recipient": null,
+      "cu_limit": 50000,
+      "cu_price": null,
+      "deadline_slot": null,
+      "fee_recipient": null,
+      "keep": null,
+      "loaded_accounts_data_size_limit": null,
+      "min_quote_out": null,
+      "min_sol_out": null,
+      "min_tokens_out": null,
+      "mint": "DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump",
+      "nonce_account": null,
+      "nonce_value_hex": null,
+      "recent_blockhash_hex": "aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e",
+      "rent_lamports": 1574800,
+      "seed": "000000000001",
+      "seeded": "7XVACuNd7z3KdFHiYtkfqpDhHFQ6b2FHxmMGYPAwQuMQ",
+      "sol_in": null,
+      "space": 182,
+      "tip_account": "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+      "tip_lamports": 1000000,
+      "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+      "tracked_min": null,
+      "tracked_token_account": null,
+      "tracked_wallet": null
+    },
+    "lane": "blockhash",
+    "name": "sweep_close_empty_t22",
+    "signed_tx_hex": "011aa54dc56e3b74dff24e29374c42e3faa490419025c88c6c904a87120274bf4f82cf87742b65819615a83f3fa59081cdb77153057680b4ab27d6d5ab296f400001000306b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c360f5628e734ec1ba5ba7be3ed3eeea0a8e7df04e66e65097dd31f44cf2953b877a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a00000000000000000000000000000000000000000000000000000000000000000306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a4000000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfcaeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e030400050250c3000005030100000109030200020c0200000040420f0000000000",
+    "slot": 447836528,
+    "template": "SWEEP",
+    "unsigned_message_hex": "01000306b533d8ad9fcfbdde0b481c1b334ddc3c53412fd614564e7e5afd020368d382c360f5628e734ec1ba5ba7be3ed3eeea0a8e7df04e66e65097dd31f44cf2953b877a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a00000000000000000000000000000000000000000000000000000000000000000306466fe5211732ffecadba72c39be7bc8ce5bbc5f7126b2c439b3a4000000006ddf6e1ee758fde18425dbce46ccddab61afc4d83b90d27febdf928d8a18bfcaeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e030400050250c3000005030100000109030200020c0200000040420f0000000000",
+    "wire_bytes": 326
+  }
+]

@@ -1,0 +1,1197 @@
+{
+ "definition": "The consistency gate (DAY5_EXECUTION_PLAN.md C2 criterion 2), derived on the first half and confirmed on\nthe second. Entity = the trigger wallet (lane W, age >= 1, q >= 0.5 SOL) or the creator (lane C). Edge = the\n1 SOL flip at fill position 1, per-coin means first. T = the in-scope median slot. Pre-T rows of an entity,\nin slot order, are cut at their count midpoint; the entity is CONSISTENT when the per-coin-mean edge is > 0 in\nboth halves. Depth floor: >= 5 pre-T coins (>= 10 as sensitivity). Forward edge = mean over its post-T\nper-coin means (>= 1 post-T coin; >= 5 as sensitivity). Separation = mean forward edge of consistent minus\nnot-consistent entities, SE by delete-one-block jackknife over 20 coin blocks and by a coin-cluster\nbootstrap. Lane C counts distinct coins (trap 1) and its member count is asserted non-zero. Provisional when\n< 30 entities or < 30 post-T coin clusters in either arm. Thresholds declared before looking (STUDY_PLAN.md).\nCriterion 2: on lane W (>= 5 coins) the separation must be >= 2 clustered SEs in the held-out half.",
+ "median_slot": 447073190,
+ "runs": {
+  "five-day window | lane W | >= 5 pre coins | >= 1 post coins | held-out: s > median": {
+   "n_entities": 4757,
+   "n_consistent": 1443,
+   "n_not": 3314,
+   "n_post_mints": 7222,
+   "consistent": {
+    "mean_fwd": 0.06700020602589878,
+    "se_jackknife": 0.0022491406593995837,
+    "n": 1443,
+    "post_mint_clusters": 4873,
+    "provisional": false,
+    "share_fwd_positive": 0.8371448371448371
+   },
+   "not_consistent": {
+    "mean_fwd": -0.009524294175773572,
+    "se_jackknife": 0.0009047828330231039,
+    "n": 3314,
+    "post_mint_clusters": 6437,
+    "provisional": false,
+    "share_fwd_positive": 0.25165962582981294
+   },
+   "all": {
+    "mean_fwd": 0.013688834643022557,
+    "se_jackknife": 0.0012967289194047826,
+    "n": 4757,
+    "post_mint_clusters": 7222,
+    "provisional": false,
+    "share_fwd_positive": 0.4292621400042043
+   },
+   "separation": {
+    "diff": 0.07652450020167234,
+    "se_jackknife": 0.0021783484130650146,
+    "se_bootstrap": 0.0017336540391018214,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "five-day window | lane W | >= 5 pre coins | >= 1 post coins | held-out pre-v1": {
+   "n_entities": 2492,
+   "n_consistent": 833,
+   "n_not": 1659,
+   "n_post_mints": 1140,
+   "consistent": {
+    "mean_fwd": 0.05728870040347863,
+    "se_jackknife": 0.005158129625920866,
+    "n": 833,
+    "post_mint_clusters": 721,
+    "provisional": false,
+    "share_fwd_positive": 0.737094837935174
+   },
+   "not_consistent": {
+    "mean_fwd": -0.009699079442576936,
+    "se_jackknife": 0.0020294319583184944,
+    "n": 1659,
+    "post_mint_clusters": 1021,
+    "provisional": false,
+    "share_fwd_positive": 0.25557564798071125
+   },
+   "all": {
+    "mean_fwd": 0.012692903146413546,
+    "se_jackknife": 0.002826218705807033,
+    "n": 2492,
+    "post_mint_clusters": 1140,
+    "provisional": false,
+    "share_fwd_positive": 0.41653290529695025
+   },
+   "separation": {
+    "diff": 0.06698777984605557,
+    "se_jackknife": 0.004624937848173853,
+    "se_bootstrap": 0.003494454472078261,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "five-day window | lane W | >= 5 pre coins | >= 5 post coins | held-out: s > median": {
+   "n_entities": 3120,
+   "n_consistent": 1089,
+   "n_not": 2031,
+   "n_post_mints": 7143,
+   "consistent": {
+    "mean_fwd": 0.07087191796549086,
+    "se_jackknife": 0.0020983503177501154,
+    "n": 1089,
+    "post_mint_clusters": 4817,
+    "provisional": false,
+    "share_fwd_positive": 0.8778696051423324
+   },
+   "not_consistent": {
+    "mean_fwd": -0.006135608303131029,
+    "se_jackknife": 0.0008813497020566117,
+    "n": 2031,
+    "post_mint_clusters": 6357,
+    "provisional": false,
+    "share_fwd_positive": 0.2944362383062531
+   },
+   "all": {
+    "mean_fwd": 0.020742980192551424,
+    "se_jackknife": 0.001105271328863511,
+    "n": 3120,
+    "post_mint_clusters": 7143,
+    "provisional": false,
+    "share_fwd_positive": 0.4980769230769231
+   },
+   "separation": {
+    "diff": 0.0770075262686219,
+    "se_jackknife": 0.0019007403146519433,
+    "se_bootstrap": 0.0019323004191761247,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "five-day window | lane W | >= 5 pre coins | >= 5 post coins | held-out pre-v1": {
+   "n_entities": 666,
+   "n_consistent": 215,
+   "n_not": 451,
+   "n_post_mints": 1047,
+   "consistent": {
+    "mean_fwd": 0.04136782931087644,
+    "se_jackknife": 0.0030867224293715436,
+    "n": 215,
+    "post_mint_clusters": 659,
+    "provisional": false,
+    "share_fwd_positive": 0.7674418604651163
+   },
+   "not_consistent": {
+    "mean_fwd": -0.013501224519286252,
+    "se_jackknife": 0.0011181249843582337,
+    "n": 451,
+    "post_mint_clusters": 937,
+    "provisional": false,
+    "share_fwd_positive": 0.21951219512195122
+   },
+   "all": {
+    "mean_fwd": 0.004211758323784286,
+    "se_jackknife": 0.0014915117551949264,
+    "n": 666,
+    "post_mint_clusters": 1047,
+    "provisional": false,
+    "share_fwd_positive": 0.3963963963963964
+   },
+   "separation": {
+    "diff": 0.05486905383016269,
+    "se_jackknife": 0.0027868360110852434,
+    "se_bootstrap": 0.003639163225239822,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "five-day window | lane W | >= 10 pre coins | >= 1 post coins | held-out: s > median": {
+   "n_entities": 2733,
+   "n_consistent": 811,
+   "n_not": 1922,
+   "n_post_mints": 6894,
+   "consistent": {
+    "mean_fwd": 0.062316123909108595,
+    "se_jackknife": 0.0022393600942990847,
+    "n": 811,
+    "post_mint_clusters": 4605,
+    "provisional": false,
+    "share_fwd_positive": 0.843403205918619
+   },
+   "not_consistent": {
+    "mean_fwd": -0.012060825246704699,
+    "se_jackknife": 0.0008855516659157319,
+    "n": 1922,
+    "post_mint_clusters": 6094,
+    "provisional": false,
+    "share_fwd_positive": 0.22008324661810613
+   },
+   "all": {
+    "mean_fwd": 0.010010051359722154,
+    "se_jackknife": 0.0010438625860762513,
+    "n": 2733,
+    "post_mint_clusters": 6894,
+    "provisional": false,
+    "share_fwd_positive": 0.40504939626783754
+   },
+   "separation": {
+    "diff": 0.07437694915581329,
+    "se_jackknife": 0.0022494207687412393,
+    "se_bootstrap": 0.002180024228586326,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "five-day window | lane W | >= 10 pre coins | >= 1 post coins | held-out pre-v1": {
+   "n_entities": 1684,
+   "n_consistent": 541,
+   "n_not": 1143,
+   "n_post_mints": 1086,
+   "consistent": {
+    "mean_fwd": 0.04857473504986116,
+    "se_jackknife": 0.0050937003194946925,
+    "n": 541,
+    "post_mint_clusters": 682,
+    "provisional": false,
+    "share_fwd_positive": 0.7301293900184843
+   },
+   "not_consistent": {
+    "mean_fwd": -0.012487164303456342,
+    "se_jackknife": 0.0018534481411505213,
+    "n": 1143,
+    "post_mint_clusters": 968,
+    "provisional": false,
+    "share_fwd_positive": 0.22922134733158356
+   },
+   "all": {
+    "mean_fwd": 0.007129514764325587,
+    "se_jackknife": 0.0028214533251586047,
+    "n": 1684,
+    "post_mint_clusters": 1086,
+    "provisional": false,
+    "share_fwd_positive": 0.39014251781472686
+   },
+   "separation": {
+    "diff": 0.0610618993533175,
+    "se_jackknife": 0.004668573849866568,
+    "se_bootstrap": 0.004181610056167881,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "five-day window | lane W | >= 10 pre coins | >= 5 post coins | held-out: s > median": {
+   "n_entities": 2143,
+   "n_consistent": 689,
+   "n_not": 1454,
+   "n_post_mints": 6865,
+   "consistent": {
+    "mean_fwd": 0.06353338901589803,
+    "se_jackknife": 0.0024270344841753684,
+    "n": 689,
+    "post_mint_clusters": 4588,
+    "provisional": false,
+    "share_fwd_positive": 0.8693759071117562
+   },
+   "not_consistent": {
+    "mean_fwd": -0.009627956377062201,
+    "se_jackknife": 0.0007369174833826563,
+    "n": 1454,
+    "post_mint_clusters": 6061,
+    "provisional": false,
+    "share_fwd_positive": 0.2517193947730399
+   },
+   "all": {
+    "mean_fwd": 0.013894286728747225,
+    "se_jackknife": 0.001031531360190508,
+    "n": 2143,
+    "post_mint_clusters": 6865,
+    "provisional": false,
+    "share_fwd_positive": 0.4503033131124592
+   },
+   "separation": {
+    "diff": 0.07316134539296024,
+    "se_jackknife": 0.0023437198143488095,
+    "se_bootstrap": 0.0023558568602099006,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "five-day window | lane W | >= 10 pre coins | >= 5 post coins | held-out pre-v1": {
+   "n_entities": 580,
+   "n_consistent": 182,
+   "n_not": 398,
+   "n_post_mints": 1025,
+   "consistent": {
+    "mean_fwd": 0.0357530019837855,
+    "se_jackknife": 0.0027936277144263075,
+    "n": 182,
+    "post_mint_clusters": 639,
+    "provisional": false,
+    "share_fwd_positive": 0.7417582417582418
+   },
+   "not_consistent": {
+    "mean_fwd": -0.013875877163366608,
+    "se_jackknife": 0.001143354429074993,
+    "n": 398,
+    "post_mint_clusters": 914,
+    "provisional": false,
+    "share_fwd_positive": 0.2185929648241206
+   },
+   "all": {
+    "mean_fwd": 0.001697322844877673,
+    "se_jackknife": 0.0013995150457355209,
+    "n": 580,
+    "post_mint_clusters": 1025,
+    "provisional": false,
+    "share_fwd_positive": 0.38275862068965516
+   },
+   "separation": {
+    "diff": 0.049628879147152104,
+    "se_jackknife": 0.0025383149751169137,
+    "se_bootstrap": 0.0033781061026130718,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "five-day window | lane C | >= 5 pre coins | >= 1 post coins | held-out: s > median": {
+   "n_entities": 301,
+   "n_consistent": 82,
+   "n_not": 219,
+   "n_post_mints": 4054,
+   "consistent": {
+    "mean_fwd": 0.06172391537087738,
+    "se_jackknife": 0.00477152048229451,
+    "n": 82,
+    "post_mint_clusters": 1341,
+    "provisional": false,
+    "share_fwd_positive": 0.8048780487804879
+   },
+   "not_consistent": {
+    "mean_fwd": -0.016437038085664473,
+    "se_jackknife": 0.0013688308398622534,
+    "n": 219,
+    "post_mint_clusters": 2713,
+    "provisional": false,
+    "share_fwd_positive": 0.1415525114155251
+   },
+   "all": {
+    "mean_fwd": 0.0048559791350545715,
+    "se_jackknife": 0.0020319686118878094,
+    "n": 301,
+    "post_mint_clusters": 4054,
+    "provisional": false,
+    "share_fwd_positive": 0.3222591362126246
+   },
+   "separation": {
+    "diff": 0.07816095345654185,
+    "se_jackknife": 0.004750384083897513,
+    "se_bootstrap": 0.003948070784076663,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "five-day window | lane C | >= 5 pre coins | >= 1 post coins | held-out pre-v1": {
+   "n_entities": 158,
+   "n_consistent": 47,
+   "n_not": 111,
+   "n_post_mints": 810,
+   "consistent": {
+    "mean_fwd": 0.06407112598630683,
+    "se_jackknife": 0.011039186803191884,
+    "n": 47,
+    "post_mint_clusters": 269,
+    "provisional": false,
+    "share_fwd_positive": 0.7446808510638298
+   },
+   "not_consistent": {
+    "mean_fwd": -0.016058798302474774,
+    "se_jackknife": 0.0025365458296618157,
+    "n": 111,
+    "post_mint_clusters": 541,
+    "provisional": false,
+    "share_fwd_positive": 0.11711711711711711
+   },
+   "all": {
+    "mean_fwd": 0.007777318416340009,
+    "se_jackknife": 0.0048004095577020975,
+    "n": 158,
+    "post_mint_clusters": 810,
+    "provisional": false,
+    "share_fwd_positive": 0.3037974683544304
+   },
+   "separation": {
+    "diff": 0.0801299242887816,
+    "se_jackknife": 0.010457222304479749,
+    "se_bootstrap": 0.007812693350268348,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "five-day window | lane C | >= 5 pre coins | >= 5 post coins | held-out: s > median": {
+   "n_entities": 168,
+   "n_consistent": 53,
+   "n_not": 115,
+   "n_post_mints": 3763,
+   "consistent": {
+    "mean_fwd": 0.06306182818387318,
+    "se_jackknife": 0.00489136851585711,
+    "n": 53,
+    "post_mint_clusters": 1278,
+    "provisional": false,
+    "share_fwd_positive": 0.8490566037735849
+   },
+   "not_consistent": {
+    "mean_fwd": -0.013932214557337848,
+    "se_jackknife": 0.0013456052992514597,
+    "n": 115,
+    "post_mint_clusters": 2485,
+    "provisional": false,
+    "share_fwd_positive": 0.19130434782608696
+   },
+   "all": {
+    "mean_fwd": 0.010357572736020393,
+    "se_jackknife": 0.0015547986301214728,
+    "n": 168,
+    "post_mint_clusters": 3763,
+    "provisional": false,
+    "share_fwd_positive": 0.39880952380952384
+   },
+   "separation": {
+    "diff": 0.07699404274121102,
+    "se_jackknife": 0.005431136371937473,
+    "se_bootstrap": 0.0038245494297448183,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "five-day window | lane C | >= 5 pre coins | >= 5 post coins | held-out pre-v1": {
+   "n_entities": 50,
+   "n_consistent": 19,
+   "n_not": 31,
+   "n_post_mints": 600,
+   "consistent": {
+    "mean_fwd": 0.02957589936963621,
+    "se_jackknife": 0.006346459021045485,
+    "n": 19,
+    "post_mint_clusters": 209,
+    "provisional": true,
+    "share_fwd_positive": 0.6842105263157895
+   },
+   "not_consistent": {
+    "mean_fwd": -0.006154111126065586,
+    "se_jackknife": 0.0024217481584879142,
+    "n": 31,
+    "post_mint_clusters": 391,
+    "provisional": false,
+    "share_fwd_positive": 0.1935483870967742
+   },
+   "all": {
+    "mean_fwd": 0.0074232928623010975,
+    "se_jackknife": 0.0031749114651367693,
+    "n": 50,
+    "post_mint_clusters": 600,
+    "provisional": false,
+    "share_fwd_positive": 0.38
+   },
+   "separation": {
+    "diff": 0.0357300104957018,
+    "se_jackknife": 0.006132942498553676,
+    "se_bootstrap": 0.00651639386524427,
+    "separated_2se": true,
+    "provisional": true
+   }
+  },
+  "five-day window | lane C | >= 10 pre coins | >= 1 post coins | held-out: s > median": {
+   "n_entities": 159,
+   "n_consistent": 47,
+   "n_not": 112,
+   "n_post_mints": 3174,
+   "consistent": {
+    "mean_fwd": 0.05762971819645667,
+    "se_jackknife": 0.005957271274610937,
+    "n": 47,
+    "post_mint_clusters": 1156,
+    "provisional": false,
+    "share_fwd_positive": 0.8297872340425532
+   },
+   "not_consistent": {
+    "mean_fwd": -0.015663126986159927,
+    "se_jackknife": 0.0015065635299754277,
+    "n": 112,
+    "post_mint_clusters": 2018,
+    "provisional": false,
+    "share_fwd_positive": 0.16071428571428573
+   },
+   "all": {
+    "mean_fwd": 0.0060020536653053545,
+    "se_jackknife": 0.002217036387747,
+    "n": 159,
+    "post_mint_clusters": 3174,
+    "provisional": false,
+    "share_fwd_positive": 0.3584905660377358
+   },
+   "separation": {
+    "diff": 0.0732928451826166,
+    "se_jackknife": 0.0065648686910419,
+    "se_bootstrap": 0.0043087483945160225,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "five-day window | lane C | >= 10 pre coins | >= 1 post coins | held-out pre-v1": {
+   "n_entities": 100,
+   "n_consistent": 30,
+   "n_not": 70,
+   "n_post_mints": 646,
+   "consistent": {
+    "mean_fwd": 0.06601238626743627,
+    "se_jackknife": 0.009868503039877918,
+    "n": 30,
+    "post_mint_clusters": 229,
+    "provisional": false,
+    "share_fwd_positive": 0.7666666666666667
+   },
+   "not_consistent": {
+    "mean_fwd": -0.011945808903281592,
+    "se_jackknife": 0.0024752853902074846,
+    "n": 70,
+    "post_mint_clusters": 417,
+    "provisional": false,
+    "share_fwd_positive": 0.17142857142857143
+   },
+   "all": {
+    "mean_fwd": 0.011441649647933766,
+    "se_jackknife": 0.004610562750600103,
+    "n": 100,
+    "post_mint_clusters": 646,
+    "provisional": false,
+    "share_fwd_positive": 0.35
+   },
+   "separation": {
+    "diff": 0.07795819517071786,
+    "se_jackknife": 0.009568557841802182,
+    "se_bootstrap": 0.007942747834953074,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "five-day window | lane C | >= 10 pre coins | >= 5 post coins | held-out: s > median": {
+   "n_entities": 110,
+   "n_consistent": 35,
+   "n_not": 75,
+   "n_post_mints": 3052,
+   "consistent": {
+    "mean_fwd": 0.06432778824476562,
+    "se_jackknife": 0.00548267739477046,
+    "n": 35,
+    "post_mint_clusters": 1129,
+    "provisional": false,
+    "share_fwd_positive": 0.8571428571428571
+   },
+   "not_consistent": {
+    "mean_fwd": -0.013464980743776602,
+    "se_jackknife": 0.0016947169336631494,
+    "n": 75,
+    "post_mint_clusters": 1923,
+    "provisional": false,
+    "share_fwd_positive": 0.18666666666666668
+   },
+   "all": {
+    "mean_fwd": 0.011287263934395924,
+    "se_jackknife": 0.0017809195272988913,
+    "n": 110,
+    "post_mint_clusters": 3052,
+    "provisional": false,
+    "share_fwd_positive": 0.4
+   },
+   "separation": {
+    "diff": 0.07779276898854222,
+    "se_jackknife": 0.006204370914356966,
+    "se_bootstrap": 0.004089501642523278,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "five-day window | lane C | >= 10 pre coins | >= 5 post coins | held-out pre-v1": {
+   "n_entities": 40,
+   "n_consistent": 16,
+   "n_not": 24,
+   "n_post_mints": 523,
+   "consistent": {
+    "mean_fwd": 0.03018348466810967,
+    "se_jackknife": 0.006868654022084962,
+    "n": 16,
+    "post_mint_clusters": 192,
+    "provisional": true,
+    "share_fwd_positive": 0.625
+   },
+   "not_consistent": {
+    "mean_fwd": -0.0010502412456824225,
+    "se_jackknife": 0.0031121976962439797,
+    "n": 24,
+    "post_mint_clusters": 331,
+    "provisional": true,
+    "share_fwd_positive": 0.25
+   },
+   "all": {
+    "mean_fwd": 0.011443249119834412,
+    "se_jackknife": 0.003771226616455124,
+    "n": 40,
+    "post_mint_clusters": 523,
+    "provisional": false,
+    "share_fwd_positive": 0.4
+   },
+   "separation": {
+    "diff": 0.03123372591379209,
+    "se_jackknife": 0.006601981311724349,
+    "se_bootstrap": 0.007240799031243359,
+    "separated_2se": true,
+    "provisional": true
+   }
+  },
+  "sensitivity: whole archive as prior history | lane W | >= 5 pre coins | >= 1 post coins | held-out: s > median": {
+   "n_entities": 6408,
+   "n_consistent": 2161,
+   "n_not": 4247,
+   "n_post_mints": 7363,
+   "consistent": {
+    "mean_fwd": 0.06421605465337363,
+    "se_jackknife": 0.0019788545159270007,
+    "n": 2161,
+    "post_mint_clusters": 4904,
+    "provisional": false,
+    "share_fwd_positive": 0.8269319759370661
+   },
+   "not_consistent": {
+    "mean_fwd": -0.008670663329784065,
+    "se_jackknife": 0.0009626461846269096,
+    "n": 4247,
+    "post_mint_clusters": 6589,
+    "provisional": false,
+    "share_fwd_positive": 0.26866023075111845
+   },
+   "all": {
+    "mean_fwd": 0.015909267625522392,
+    "se_jackknife": 0.0013108126911668269,
+    "n": 6408,
+    "post_mint_clusters": 7363,
+    "provisional": false,
+    "share_fwd_positive": 0.45692883895131087
+   },
+   "separation": {
+    "diff": 0.0728867179831577,
+    "se_jackknife": 0.0019570898288591974,
+    "se_bootstrap": 0.0015681868313077343,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "sensitivity: whole archive as prior history | lane W | >= 5 pre coins | >= 1 post coins | held-out pre-v1": {
+   "n_entities": 3044,
+   "n_consistent": 1087,
+   "n_not": 1957,
+   "n_post_mints": 1158,
+   "consistent": {
+    "mean_fwd": 0.06069967237520148,
+    "se_jackknife": 0.004566887379319817,
+    "n": 1087,
+    "post_mint_clusters": 730,
+    "provisional": false,
+    "share_fwd_positive": 0.7479300827966882
+   },
+   "not_consistent": {
+    "mean_fwd": -0.012385429242364077,
+    "se_jackknife": 0.0018205971835609704,
+    "n": 1957,
+    "post_mint_clusters": 1021,
+    "provisional": false,
+    "share_fwd_positive": 0.2514052120592744
+   },
+   "all": {
+    "mean_fwd": 0.013712962826720599,
+    "se_jackknife": 0.002752844388882149,
+    "n": 3044,
+    "post_mint_clusters": 1158,
+    "provisional": false,
+    "share_fwd_positive": 0.42871222076215504
+   },
+   "separation": {
+    "diff": 0.07308510161756555,
+    "se_jackknife": 0.0039734684596808645,
+    "se_bootstrap": 0.0033325266411365403,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "sensitivity: whole archive as prior history | lane W | >= 5 pre coins | >= 5 post coins | held-out: s > median": {
+   "n_entities": 3814,
+   "n_consistent": 1439,
+   "n_not": 2375,
+   "n_post_mints": 7256,
+   "consistent": {
+    "mean_fwd": 0.06809988718244862,
+    "se_jackknife": 0.0017866245217465406,
+    "n": 1439,
+    "post_mint_clusters": 4815,
+    "provisional": false,
+    "share_fwd_positive": 0.8756080611535789
+   },
+   "not_consistent": {
+    "mean_fwd": -0.006221288942586605,
+    "se_jackknife": 0.0007957607814060481,
+    "n": 2375,
+    "post_mint_clusters": 6484,
+    "provisional": false,
+    "share_fwd_positive": 0.3031578947368421
+   },
+   "all": {
+    "mean_fwd": 0.021819658211038383,
+    "se_jackknife": 0.0009641240032472333,
+    "n": 3814,
+    "post_mint_clusters": 7256,
+    "provisional": false,
+    "share_fwd_positive": 0.519140010487677
+   },
+   "separation": {
+    "diff": 0.07432117612503523,
+    "se_jackknife": 0.0016876005555421533,
+    "se_bootstrap": 0.0017243532364817952,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "sensitivity: whole archive as prior history | lane W | >= 5 pre coins | >= 5 post coins | held-out pre-v1": {
+   "n_entities": 718,
+   "n_consistent": 236,
+   "n_not": 482,
+   "n_post_mints": 1056,
+   "consistent": {
+    "mean_fwd": 0.04490000018279788,
+    "se_jackknife": 0.0026788304224151203,
+    "n": 236,
+    "post_mint_clusters": 655,
+    "provisional": false,
+    "share_fwd_positive": 0.8008474576271186
+   },
+   "not_consistent": {
+    "mean_fwd": -0.013055637946617144,
+    "se_jackknife": 0.0010372814989873054,
+    "n": 482,
+    "post_mint_clusters": 931,
+    "provisional": false,
+    "share_fwd_positive": 0.21161825726141079
+   },
+   "all": {
+    "mean_fwd": 0.005993847566672477,
+    "se_jackknife": 0.0013629477782198063,
+    "n": 718,
+    "post_mint_clusters": 1056,
+    "provisional": false,
+    "share_fwd_positive": 0.4052924791086351
+   },
+   "separation": {
+    "diff": 0.057955638129415024,
+    "se_jackknife": 0.00235466440802282,
+    "se_bootstrap": 0.003591305669760365,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "sensitivity: whole archive as prior history | lane W | >= 10 pre coins | >= 1 post coins | held-out: s > median": {
+   "n_entities": 4156,
+   "n_consistent": 1468,
+   "n_not": 2688,
+   "n_post_mints": 7123,
+   "consistent": {
+    "mean_fwd": 0.06391809715495726,
+    "se_jackknife": 0.0019186140921310796,
+    "n": 1468,
+    "post_mint_clusters": 4719,
+    "provisional": false,
+    "share_fwd_positive": 0.8344686648501363
+   },
+   "not_consistent": {
+    "mean_fwd": -0.01095494128199112,
+    "se_jackknife": 0.0008545316853126413,
+    "n": 2688,
+    "post_mint_clusters": 6307,
+    "provisional": false,
+    "share_fwd_positive": 0.2418154761904762
+   },
+   "all": {
+    "mean_fwd": 0.015492031871387186,
+    "se_jackknife": 0.0010393880106212363,
+    "n": 4156,
+    "post_mint_clusters": 7123,
+    "provisional": false,
+    "share_fwd_positive": 0.45115495668912414
+   },
+   "separation": {
+    "diff": 0.07487303843694838,
+    "se_jackknife": 0.00197205211030633,
+    "se_bootstrap": 0.0018278619162818577,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "sensitivity: whole archive as prior history | lane W | >= 10 pre coins | >= 1 post coins | held-out pre-v1": {
+   "n_entities": 2277,
+   "n_consistent": 842,
+   "n_not": 1435,
+   "n_post_mints": 1118,
+   "consistent": {
+    "mean_fwd": 0.057631301755573884,
+    "se_jackknife": 0.004810697538762941,
+    "n": 842,
+    "post_mint_clusters": 693,
+    "provisional": false,
+    "share_fwd_positive": 0.7422802850356295
+   },
+   "not_consistent": {
+    "mean_fwd": -0.014001929581102876,
+    "se_jackknife": 0.002008083682096831,
+    "n": 1435,
+    "post_mint_clusters": 984,
+    "provisional": false,
+    "share_fwd_positive": 0.2313588850174216
+   },
+   "all": {
+    "mean_fwd": 0.012486950869262445,
+    "se_jackknife": 0.0030866652967137076,
+    "n": 2277,
+    "post_mint_clusters": 1118,
+    "provisional": false,
+    "share_fwd_positive": 0.42028985507246375
+   },
+   "separation": {
+    "diff": 0.07163323133667676,
+    "se_jackknife": 0.004162751363688983,
+    "se_bootstrap": 0.003594840909599986,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "sensitivity: whole archive as prior history | lane W | >= 10 pre coins | >= 5 post coins | held-out: s > median": {
+   "n_entities": 2959,
+   "n_consistent": 1134,
+   "n_not": 1825,
+   "n_post_mints": 7060,
+   "consistent": {
+    "mean_fwd": 0.06722104222871796,
+    "se_jackknife": 0.002004962957039913,
+    "n": 1134,
+    "post_mint_clusters": 4678,
+    "provisional": false,
+    "share_fwd_positive": 0.8738977072310405
+   },
+   "not_consistent": {
+    "mean_fwd": -0.008285857791360478,
+    "se_jackknife": 0.0008274777250520715,
+    "n": 1825,
+    "post_mint_clusters": 6249,
+    "provisional": false,
+    "share_fwd_positive": 0.27506849315068493
+   },
+   "all": {
+    "mean_fwd": 0.020651223865540146,
+    "se_jackknife": 0.0011192429242135333,
+    "n": 2959,
+    "post_mint_clusters": 7060,
+    "provisional": false,
+    "share_fwd_positive": 0.5045623521459953
+   },
+   "separation": {
+    "diff": 0.07550690002007843,
+    "se_jackknife": 0.0017333602536695465,
+    "se_bootstrap": 0.0018888442513477935,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "sensitivity: whole archive as prior history | lane W | >= 10 pre coins | >= 5 post coins | held-out pre-v1": {
+   "n_entities": 649,
+   "n_consistent": 218,
+   "n_not": 431,
+   "n_post_mints": 1034,
+   "consistent": {
+    "mean_fwd": 0.042854545104691937,
+    "se_jackknife": 0.0030350014444656187,
+    "n": 218,
+    "post_mint_clusters": 641,
+    "provisional": false,
+    "share_fwd_positive": 0.7935779816513762
+   },
+   "not_consistent": {
+    "mean_fwd": -0.012921634688479063,
+    "se_jackknife": 0.0012150019687236667,
+    "n": 431,
+    "post_mint_clusters": 911,
+    "provisional": false,
+    "share_fwd_positive": 0.2111368909512761
+   },
+   "all": {
+    "mean_fwd": 0.005813661451599946,
+    "se_jackknife": 0.0015459414578842343,
+    "n": 649,
+    "post_mint_clusters": 1034,
+    "provisional": false,
+    "share_fwd_positive": 0.4067796610169492
+   },
+   "separation": {
+    "diff": 0.055776179793170996,
+    "se_jackknife": 0.002747973031733854,
+    "se_bootstrap": 0.0036615565507122218,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "sensitivity: whole archive as prior history | lane C | >= 5 pre coins | >= 1 post coins | held-out: s > median": {
+   "n_entities": 420,
+   "n_consistent": 134,
+   "n_not": 286,
+   "n_post_mints": 4705,
+   "consistent": {
+    "mean_fwd": 0.08382234046853934,
+    "se_jackknife": 0.005914539250635921,
+    "n": 134,
+    "post_mint_clusters": 1545,
+    "provisional": false,
+    "share_fwd_positive": 0.8208955223880597
+   },
+   "not_consistent": {
+    "mean_fwd": -0.0158794739139087,
+    "se_jackknife": 0.0011350797515651337,
+    "n": 286,
+    "post_mint_clusters": 3160,
+    "provisional": false,
+    "share_fwd_positive": 0.15034965034965034
+   },
+   "all": {
+    "mean_fwd": 0.015930152579539003,
+    "se_jackknife": 0.0026617753134659606,
+    "n": 420,
+    "post_mint_clusters": 4705,
+    "provisional": false,
+    "share_fwd_positive": 0.36428571428571427
+   },
+   "separation": {
+    "diff": 0.09970181438244805,
+    "se_jackknife": 0.0058514166053416075,
+    "se_bootstrap": 0.004244623421912281,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "sensitivity: whole archive as prior history | lane C | >= 5 pre coins | >= 1 post coins | held-out pre-v1": {
+   "n_entities": 182,
+   "n_consistent": 54,
+   "n_not": 128,
+   "n_post_mints": 859,
+   "consistent": {
+    "mean_fwd": 0.06797394635508525,
+    "se_jackknife": 0.010675748863058268,
+    "n": 54,
+    "post_mint_clusters": 242,
+    "provisional": false,
+    "share_fwd_positive": 0.7592592592592593
+   },
+   "not_consistent": {
+    "mean_fwd": -0.016738478854631887,
+    "se_jackknife": 0.0032732269724856503,
+    "n": 128,
+    "post_mint_clusters": 617,
+    "provisional": false,
+    "share_fwd_positive": 0.1328125
+   },
+   "all": {
+    "mean_fwd": 0.008395976976822647,
+    "se_jackknife": 0.004252806719640155,
+    "n": 182,
+    "post_mint_clusters": 859,
+    "provisional": false,
+    "share_fwd_positive": 0.31868131868131866
+   },
+   "separation": {
+    "diff": 0.08471242520971714,
+    "se_jackknife": 0.011207733518128817,
+    "se_bootstrap": 0.008197565282829127,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "sensitivity: whole archive as prior history | lane C | >= 5 pre coins | >= 5 post coins | held-out: s > median": {
+   "n_entities": 205,
+   "n_consistent": 76,
+   "n_not": 129,
+   "n_post_mints": 4247,
+   "consistent": {
+    "mean_fwd": 0.07064470775593339,
+    "se_jackknife": 0.003138770007344866,
+    "n": 76,
+    "post_mint_clusters": 1420,
+    "provisional": false,
+    "share_fwd_positive": 0.868421052631579
+   },
+   "not_consistent": {
+    "mean_fwd": -0.01041984139052627,
+    "se_jackknife": 0.0011306680902072811,
+    "n": 129,
+    "post_mint_clusters": 2827,
+    "provisional": false,
+    "share_fwd_positive": 0.18604651162790697
+   },
+   "all": {
+    "mean_fwd": 0.019633357317429503,
+    "se_jackknife": 0.0008827534393346249,
+    "n": 205,
+    "post_mint_clusters": 4247,
+    "provisional": false,
+    "share_fwd_positive": 0.43902439024390244
+   },
+   "separation": {
+    "diff": 0.08106454914645966,
+    "se_jackknife": 0.003970408614466016,
+    "se_bootstrap": 0.0033681242796470214,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "sensitivity: whole archive as prior history | lane C | >= 5 pre coins | >= 5 post coins | held-out pre-v1": {
+   "n_entities": 52,
+   "n_consistent": 18,
+   "n_not": 34,
+   "n_post_mints": 613,
+   "consistent": {
+    "mean_fwd": 0.031279200176366845,
+    "se_jackknife": 0.0068121665584989,
+    "n": 18,
+    "post_mint_clusters": 173,
+    "provisional": true,
+    "share_fwd_positive": 0.7222222222222222
+   },
+   "not_consistent": {
+    "mean_fwd": -0.007067263531163185,
+    "se_jackknife": 0.0022270476836427893,
+    "n": 34,
+    "post_mint_clusters": 440,
+    "provisional": false,
+    "share_fwd_positive": 0.17647058823529413
+   },
+   "all": {
+    "mean_fwd": 0.006206512367597209,
+    "se_jackknife": 0.0030468056619469336,
+    "n": 52,
+    "post_mint_clusters": 613,
+    "provisional": false,
+    "share_fwd_positive": 0.36538461538461536
+   },
+   "separation": {
+    "diff": 0.03834646370753003,
+    "se_jackknife": 0.006654790628128873,
+    "se_bootstrap": 0.006569604059238761,
+    "separated_2se": true,
+    "provisional": true
+   }
+  },
+  "sensitivity: whole archive as prior history | lane C | >= 10 pre coins | >= 1 post coins | held-out: s > median": {
+   "n_entities": 262,
+   "n_consistent": 85,
+   "n_not": 177,
+   "n_post_mints": 3952,
+   "consistent": {
+    "mean_fwd": 0.08291655605396368,
+    "se_jackknife": 0.005267623261040315,
+    "n": 85,
+    "post_mint_clusters": 1300,
+    "provisional": false,
+    "share_fwd_positive": 0.9058823529411765
+   },
+   "not_consistent": {
+    "mean_fwd": -0.015141232168504255,
+    "se_jackknife": 0.0011499627718875621,
+    "n": 177,
+    "post_mint_clusters": 2652,
+    "provisional": false,
+    "share_fwd_positive": 0.1864406779661017
+   },
+   "all": {
+    "mean_fwd": 0.016671409048708622,
+    "se_jackknife": 0.0022473660259865096,
+    "n": 262,
+    "post_mint_clusters": 3952,
+    "provisional": false,
+    "share_fwd_positive": 0.4198473282442748
+   },
+   "separation": {
+    "diff": 0.09805778822246794,
+    "se_jackknife": 0.005413288896334884,
+    "se_bootstrap": 0.004325152550541635,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "sensitivity: whole archive as prior history | lane C | >= 10 pre coins | >= 1 post coins | held-out pre-v1": {
+   "n_entities": 133,
+   "n_consistent": 38,
+   "n_not": 95,
+   "n_post_mints": 731,
+   "consistent": {
+    "mean_fwd": 0.07576433604845446,
+    "se_jackknife": 0.015405575991639307,
+    "n": 38,
+    "post_mint_clusters": 215,
+    "provisional": false,
+    "share_fwd_positive": 0.8157894736842105
+   },
+   "not_consistent": {
+    "mean_fwd": -0.011489292684714667,
+    "se_jackknife": 0.0021673098340114333,
+    "n": 95,
+    "post_mint_clusters": 516,
+    "provisional": false,
+    "share_fwd_positive": 0.16842105263157894
+   },
+   "all": {
+    "mean_fwd": 0.01344031552476223,
+    "se_jackknife": 0.006056736622821834,
+    "n": 133,
+    "post_mint_clusters": 731,
+    "provisional": false,
+    "share_fwd_positive": 0.3533834586466165
+   },
+   "separation": {
+    "diff": 0.08725362873316914,
+    "se_jackknife": 0.014452713793808991,
+    "se_bootstrap": 0.009172509480700456,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "sensitivity: whole archive as prior history | lane C | >= 10 pre coins | >= 5 post coins | held-out: s > median": {
+   "n_entities": 166,
+   "n_consistent": 61,
+   "n_not": 105,
+   "n_post_mints": 3719,
+   "consistent": {
+    "mean_fwd": 0.0722602420424084,
+    "se_jackknife": 0.003734346992138976,
+    "n": 61,
+    "post_mint_clusters": 1244,
+    "provisional": false,
+    "share_fwd_positive": 0.9180327868852459
+   },
+   "not_consistent": {
+    "mean_fwd": -0.011209656449129395,
+    "se_jackknife": 0.0013166377834122108,
+    "n": 105,
+    "post_mint_clusters": 2475,
+    "provisional": false,
+    "share_fwd_positive": 0.2
+   },
+   "all": {
+    "mean_fwd": 0.019463017092941723,
+    "se_jackknife": 0.0013109947062681694,
+    "n": 166,
+    "post_mint_clusters": 3719,
+    "provisional": false,
+    "share_fwd_positive": 0.463855421686747
+   },
+   "separation": {
+    "diff": 0.0834698984915378,
+    "se_jackknife": 0.004401146166279468,
+    "se_bootstrap": 0.003535772625445365,
+    "separated_2se": true,
+    "provisional": false
+   }
+  },
+  "sensitivity: whole archive as prior history | lane C | >= 10 pre coins | >= 5 post coins | held-out pre-v1": {
+   "n_entities": 46,
+   "n_consistent": 17,
+   "n_not": 29,
+   "n_post_mints": 558,
+   "consistent": {
+    "mean_fwd": 0.03311425116713352,
+    "se_jackknife": 0.0070458244649013665,
+    "n": 17,
+    "post_mint_clusters": 167,
+    "provisional": true,
+    "share_fwd_positive": 0.7058823529411765
+   },
+   "not_consistent": {
+    "mean_fwd": -0.003994665691306665,
+    "se_jackknife": 0.0026604376247258447,
+    "n": 29,
+    "post_mint_clusters": 391,
+    "provisional": true,
+    "share_fwd_positive": 0.20689655172413793
+   },
+   "all": {
+    "mean_fwd": 0.00971949923463862,
+    "se_jackknife": 0.0033385237581798352,
+    "n": 46,
+    "post_mint_clusters": 558,
+    "provisional": false,
+    "share_fwd_positive": 0.391304347826087
+   },
+   "separation": {
+    "diff": 0.037108916858440186,
+    "se_jackknife": 0.007075211285542132,
+    "se_bootstrap": 0.007509759669738181,
+    "separated_2se": true,
+    "provisional": true
+   }
+  }
+ },
+ "verdict_C2_criterion_2": {
+  "lane_W_separated_2se": true,
+  "lane_W_provisional": false,
+  "lane_C_separated_2se": true,
+  "lane_C_provisional": false,
+  "lane_C_members_nonzero": true
+ }
+}

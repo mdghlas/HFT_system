@@ -1,0 +1,105 @@
+{
+  "_comment": "hft-bot Phase 2 shadow config (SPEC \u00a79.5). Created 2026-09-19 for `record`/`replay`, which load and validate it. The shadow seed is this install's throw-away key seed (\u00a76.5): generated once, never a public default, redacted in every output.",
+  "mode": {
+    "shadow": true
+  },
+  "paths": {
+    "follow_list": "scorer/out_v1/follow_list.json",
+    "engine_json": "research/docs/study_final/results/FINAL_MATH_ENGINE.json",
+    "out_dir": "bot/out",
+    "log_dir": "bot/logs",
+    "recorder_dir": "bot/out/frames"
+  },
+  "streams": {
+    "ws": {
+      "enabled": true,
+      "url": "wss://mainnet.helius-rpc.com",
+      "programs": [
+        "pump"
+      ]
+    },
+    "preconf": {
+      "enabled": false,
+      "url": "wss://beta.helius-rpc.com"
+    },
+    "laserstream": {
+      "enabled": false,
+      "url": "https://laserstream-mainnet-fra.helius-rpc.com"
+    },
+    "backfill": {
+      "enabled": true,
+      "url": "https://mainnet.helius-rpc.com"
+    },
+    "max_supported_transaction_version": 1,
+    "channel_capacity": 16384,
+    "silence_warn_s": 20,
+    "silence_reconnect_s": 60,
+    "credit_budget": 600000,
+    "record_keep": 48
+  },
+  "risk": {
+    "max_open_positions": 0,
+    "max_sol_per_position": 0.0,
+    "max_sol_per_hour": 0.0,
+    "failed_copy_fees_sol_per_hour": 0.0,
+    "credits_per_day": 0
+  },
+  "keys": {
+    "hot_keypair_path": "",
+    "nonce_pool": [],
+    "shadow_seed": "b5eb798ff769cd34fb40d865a34708a13e573fa9fa555b090c767c2151f6e0dc",
+    "executor_program_id": "GCkWCknJ46pyPNHC9DPjTxedvjLHYJUVioxe7X5o6xa4"
+  },
+  "relays": {
+    "helius_sender_fra": {
+      "tip_accounts": []
+    },
+    "jito_fra": {
+      "tip_accounts": []
+    }
+  },
+  "landing": {
+    "shadow_tip_placeholder": "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+    "cu_limit_sweep": 50000,
+    "nonce_pool_size": 4,
+    "v1_record_every": 50
+  },
+  "list": {
+    "max_age_s": 7200
+  },
+  "ops": {
+    "status_interval_s": 60,
+    "metrics_ring": 8192,
+    "hot_core": -1,
+    "require_pinning": false,
+    "orphan_sweep_interval_s": 60,
+    "reclaim_wait_slots": 8,
+    "book_checkpoint_interval_s": 10
+  },
+  "alt": {
+    "enabled": true,
+    "refresh_s": 30,
+    "batch": 100
+  },
+  "drift": {
+    "enabled": true,
+    "baselines": {
+      "axiom/non_wsol_quote": 0.6114457831325302,
+      "axiom/unknown": 0.03012048192771084,
+      "padre/unknown": 0.21635883905013192,
+      "pump-mobile/unknown": 0.25,
+      "gmgn/unknown": 0.0,
+      "direct/unknown": 0.0
+    },
+    "watched": [
+      "unknown",
+      "non_wsol_quote"
+    ],
+    "z": 3.0,
+    "min_n": 50,
+    "no_pump_ix_baseline_per_hour": 18.0,
+    "max_kits": 32,
+    "max_kit_tx": 50,
+    "max_kit_bytes": 1048576
+  }
+}

@@ -1,0 +1,207 @@
+{
+ "dumped_utc": "2026-09-17T16:06:09Z",
+ "elfs": [
+  {
+   "name": "pump.so",
+   "program_id": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+   "bytes": 10485715,
+   "nonzero_prefix": 1642753,
+   "sha256": "f039463a3349774f0fa052f6d8aeb6f787f7d30a9d163896fc7b293d75bd2a8f",
+   "loader": "v3",
+   "programdata": "B5MvUwXdiW1NMM6QFFD3ssPKBujD4zMohncbM73Z2BQu"
+  },
+  {
+   "name": "pfee.so",
+   "program_id": "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+   "bytes": 948944,
+   "nonzero_prefix": 847529,
+   "sha256": "4a6e66093305f8a7cb9ca6e4f47c7de726b590dd2be0d5413ce408feba27c8a5",
+   "loader": "v3",
+   "programdata": "75Uu23mqWBb8LM8vDppqC1mQAnCcBuLXhVaDezVMQLRw"
+  },
+  {
+   "name": "pamm.so",
+   "program_id": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+   "bytes": 10485715,
+   "nonzero_prefix": 1041881,
+   "sha256": "feb2ec72199f35999bbfd26ada811a37d297464ab265c78593b2d4717d7d42b5",
+   "loader": "v3",
+   "programdata": "6naEzKeUuFh1Jeeu51NXQgr5qkXgXtc9WKNct4xynVJc"
+  },
+  {
+   "name": "token.so",
+   "program_id": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+   "bytes": 108600,
+   "nonzero_prefix": 108585,
+   "sha256": "8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697",
+   "loader": "v3",
+   "programdata": "3gvYRKWyXRR9xKWe1ZjPhLY5ZJRN7KDB4rFZFGoJfFk2"
+  },
+  {
+   "name": "token2022.so",
+   "program_id": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "bytes": 1382016,
+   "nonzero_prefix": 632545,
+   "sha256": "0999dbf708971e723b08d1caafc988826a59c6001ed6dc02260da07defbe1469",
+   "loader": "v3",
+   "programdata": "DoU57AYuPFu2QU514RktNPG22QhApEjnKxnBcu4BHDTY"
+  },
+  {
+   "name": "ata.so",
+   "program_id": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+   "bytes": 105032,
+   "nonzero_prefix": 105017,
+   "sha256": "6804554e69fd3a58caa191dc4a58f4c67223d30ca28ab8987f39fc18d2f7374d",
+   "loader": "BPFLoader2111111111111111111111111111111111"
+  }
+ ],
+ "curve_fixtures": [
+  {
+   "file": "curve_DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump.json",
+   "mint": "DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump",
+   "slot": 447836528,
+   "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "real_sol_reserves": 53573467413,
+   "is_cashback_coin": 0,
+   "bonding_curve_v2_absent": true
+  },
+  {
+   "file": "curve_26qm8f8znEwnr4ShayDj4JrXnT4H4BngwedJAWNdmYXJ.json",
+   "mint": "26qm8f8znEwnr4ShayDj4JrXnT4H4BngwedJAWNdmYXJ",
+   "slot": 447836528,
+   "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+   "real_sol_reserves": 22410933889,
+   "is_cashback_coin": 0,
+   "bonding_curve_v2_absent": true
+  },
+  {
+   "file": "curve_completed.json",
+   "mint": "ExY678iDsPquXQ6mugQv7HK4LYLWov47pPN4dY97pump",
+   "slot": 447836528
+  }
+ ],
+ "graduated_candidates": [
+  "ExY678iDsPquXQ6mugQv7HK4LYLWov47pPN4dY97pump",
+  "Cs4KzeaadMQmQ3ajDDosN1TNqGqqsxAyQTssEqxp2Qev",
+  "g2EUUF7VBi8S35w7qY3g1rhNv7ZfCG5cHedCeU2pump",
+  "8QapBHmhyb6DXA4NcGExyU7hQ7KA4vocPnxrxuDHpump",
+  "2MWNkT7gb31jsiwHx6FsubgvpqQPZj2GuXUCMqXc74oN",
+  "EmUr1NdKJwTAKLhNigV1axvuMk2m9VjhFoUZBkb8pump",
+  "3Ypr4ym6DvnidAEByw1vEkDxpWhrM3UmfaRPbusapump",
+  "3WiwW9MENDfbaLNjZ9x2HPRLhP6TywdjY3ScYXSEpump",
+  "CvqtL5JkDpRQVqpAeJWKsVSLz315dvhYQy9eTCQDpump",
+  "hb7QGttC8sXSQVAymn7aRdtbN3kdDwbQyihtHiipump",
+  "ANdH6X3hqmG5FCxaEae3jVYTLozneKTaAeGFcUWg6ae4",
+  "HEgdLpnfLXufSojtYFu3hd2hKxY8vR2YSrAmJAkPU6NW",
+  "8BCRMBPDPpimvwszDxw74AMueAgyrpiMTuWHpVK7pump",
+  "FRrrm4xFiFT6mcuD4srWARgvgRDz9P7THGWoN5Lvpump",
+  "Bz5N9wrcxDw2YTf8tQkG8PJzdbUW89ZNWLWbdqA2pump",
+  "EAqojCiYZh51WDKjeXs3Khs8nWTr2EJkPT9HDgYCpump",
+  "C6xE1BHycRdhEzAtgGGSj7Pof6sdaP4QiUsdZt3hpump",
+  "bELnp2cSawfhgr9pRt2buoiktWyPegYMMancrwp6Tgb",
+  "4ezKbbyyqD2ggwth9ZAVjg4nHgQQUgAsKfdkWBKzpump",
+  "Gn9U13zkBdUPZjZN88nYsNwuGAHRam2Gg9dc2KTSe9Hb",
+  "5k8bw2sJ4r9VW4GmjgDhAMjqTRHdxeX4r95Trkcbpump",
+  "DM8CTfQPoMtXRoeEPyq8NahPVfhQbvxvWDon5bz7pump",
+  "B26VSXMfTJWtWWGA9gspZY5ujP8w183ndCrzTYCnpump",
+  "HXpDLpoH6Vx6MtqybpmsC6gFFoZpeb6bYTTpkrrypump",
+  "4R6L14TVDxpxwbqhNFAcT6sCZRNqfa9eWeskH7H8tikt",
+  "3tAFaZsjAvB2dD3Qos1Gtt8pnm44N8K6rQQAq9ZYpump",
+  "5ftPCDCfZrLqNzK4R8uYJA8BPWvThCxaKHjvjEuXpump",
+  "H6pRAehUkxuW6z6AWwbbWJiGRAf9JWw8HLqKjcMGpump",
+  "3SBttFHFBkf6RN8PqtNx5EkCtBxT7V2v7AWTRJh66ASB",
+  "42pb6W54vpYt4WGMwZ57Wz4TedsoydKVgHFgjjnip1pa",
+  "8MvKYnwDEv8iAsLeJqSxenGVapbG5m59urtAPk6Jpump",
+  "4QHZLAVF2Dt9tTurQPDAs73gqhpSMFVhvC2penAbVBVD",
+  "AvFwCP7Kv5GXoj6LkTwzZW7dtmNCMfnMv7ADs6b4pump",
+  "7E7SDQhHXp8ekK7x2qzzf4Uvi26DkYScSQiFPNrNpump",
+  "G7TSnJzVUPa3d7Acpd9dCKcVVVaqcdASSBmRF5Nepump",
+  "8KZgAqz5zeCMfgxikCdtiRTceGcgSVZWE7uxYXoSpump",
+  "3wfHeTCFZDNr2bEcZtpkHCC9PAPL2kwgcr51Kusmpump",
+  "91iSKVXy5cSwgxTgFj5QmpwHnuRNZbEMYER1Qh85uj7g",
+  "aNwf5G1TmcjXC18SwbGrmN6WWGpTCkztd9Wk7p1pump",
+  "54SvWq2AKe2RZu5dC3pznD9TjH72CvJnRyHu6FUEpump",
+  "6awYYQvsrfrKgbGJ3DEve4XhcUbVy5P1zRMhg2xRpump",
+  "3yTLtQqYTrraCKZ16t87G11V6MmQwhTBfUEURs3ppump",
+  "Dy2SoHvUF18XHYZ8prSBy5ckVtSxwdWcgrtBS2w1uSYN",
+  "GhujCmmk3N9hPLtFPQm3rWCztiooWjsS8F9bAZFLpump",
+  "WpM7LGqbZrzTt7tvEWDYSKxygC9BDZVvmByFXBcpump",
+  "C3NovCXxSQxovczpRRyb3T7ZAX1Z87Bt5xNoFXsaQVt1",
+  "EgT2LHxrq75kWRi9s2KvXaD9jcnAPF62KvqYQezgpump",
+  "9vy7BrzbstDdi3xWV6rtVGtcGJc7a7chvRzutgRApump",
+  "3o3hugQJbUvbrCAAfaYHp8JJSGEpxuEkCQvRVCQNpump",
+  "6JKFLiQckuQP755USQg38fwoHS7bpPkbKYyK7stwpaid",
+  "3EpU1BWSkPhJ7MoARj49JTAePj9mDvbAfdghRUHA1M7A",
+  "6poG5vixmgtTYStgrYWrozzcLVZ6V2YZzowrs3XWpump",
+  "G5qDyhWj1tp4DNDDTWSNS9qgePZp1qQ6n9U3C991hBvM",
+  "H4rd8T1J25sBVrdEKFRXGUn8CxBhWBszPqq4sHw6pump",
+  "9FjBTDubXmk7VWKhk7MN5yFiNgnLxQuhRE2dp49nHxu4",
+  "Fsm8u5eub2qQpUoNDH6q7PBUtifmA9YJig6kMRguycDL",
+  "2sAZkYtaDq6FsPiftUtFvoX3mK9j5QAzUwD7fqafpump",
+  "8MinWCVhsVpnSp3mHM41K7m1Y5jySA4BdsWYREWPcsXc",
+  "JBToL6nmqJCiFZU9Po2Kwix1ahw6EqLPf5cjPGS6pump",
+  "EXFbtoQHQzd8bwV1GorFcnvPRxiRHC3tTESHRuyHpump",
+  "SXhzBYHTQdhurH5Kgs5DxcQszGR5Fjb2QboGFNkpump",
+  "CqY2NGm6tULLukrB47F6oYbAztz592vTmUGanWumLiXM",
+  "mJup7Eu9jNakgZ6h4cu5MtXVuyDP5ZmG9RJPc1UQgrZ",
+  "EaGdZbrnvtrLUS2EZZn7H9F4Zj7aygXt56LvUZUZYz2s",
+  "2sdgWyHyoCVGmSZJN65nKcK5DH89pPWmiFRtEPY5F6cg",
+  "EM7nr5o8Ujjw16TKdZVvUi2AviHDPvFiC9Up2SeBMWRq",
+  "4ZxtMRAfroSxZgSCDhAHtXmCV9cYcFcDPZDhtE7rpump",
+  "7Mp5Ee2vaBHMG5zm3iLACXeUCxneyiQxrkZDBDQRpump"
+ ],
+ "amm_fixture": {
+  "file": "amm_hb7QGttC8sXSQVAymn7aRdtbN3kdDwbQyihtHiipump.json",
+  "mint": "hb7QGttC8sXSQVAymn7aRdtbN3kdDwbQyihtHiipump",
+  "pool": "8PLwf3wSu6uyxbZYxAA378MTGxSanMdCSjyLMFF4do6d",
+  "slot": 447836530,
+  "is_cashback_coin": 0,
+  "pool_data_len": 301
+ },
+ "misc": {
+  "file": "misc.json",
+  "slot": 447836530
+ },
+ "extra_dumped_utc": "2026-09-19T16:40:28Z",
+ "curve_cashback_fixture": {
+  "file": "curve_cashback_EuorDTUinx8eWQjLbpFtqiGR7P83LFP86AR3TrYppump.json",
+  "mint": "EuorDTUinx8eWQjLbpFtqiGR7P83LFP86AR3TrYppump",
+  "slot": 448306291,
+  "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+  "real_sol_reserves": 126773370,
+  "is_cashback_coin": 1
+ },
+ "amm_inverted_fixture": {
+  "file": "amm_inverted_14HfsZP9kC9hnwtAYn93C815KXfY7tWpCyfd4EucuGV.json",
+  "pool": "14HfsZP9kC9hnwtAYn93C815KXfY7tWpCyfd4EucuGV",
+  "slot": 448306295,
+  "base_mint": "So11111111111111111111111111111111111111112",
+  "quote_mint": "2CJG5GF9Yw5mufGAGZvDKuc3GdvDwvRg3iJz9swXDtqx",
+  "pool_data_len": 301
+ },
+ "amm_usdc_fixture": {
+  "file": "amm_usdc_ComiecDMCEQg1xyoGzVt6B8xGNdGgvvYRuwzbtDb6FY.json",
+  "pool": "ComiecDMCEQg1xyoGzVt6B8xGNdGgvvYRuwzbtDb6FY",
+  "slot": 448306299,
+  "base_mint": "GbbesPbaYh5uiAZSYNXTc7w9jty1rpg3P9L4JeN4LkKc",
+  "quote_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "pool_data_len": 300
+ },
+ "amm_short_fixture": {
+  "file": "amm_short_1sWPLSZ3DUgwTe2Q12Vf1V9WcCyomvxptbrRd8JP57V.json",
+  "pool": "1sWPLSZ3DUgwTe2Q12Vf1V9WcCyomvxptbrRd8JP57V",
+  "slot": 448306303,
+  "base_mint": "9DizMYYzhx3cemkbjSUaZEeBwBpcYzRVc53FVt8Pmoon",
+  "pool_data_len": 245
+ },
+ "curve_holder_reward_fixture": {
+  "file": "curve_holder_45frLahFpZEvtiJuBYfgPi9FDPe7sjvR4jZvfMngajgU.json",
+  "mint": "45frLahFpZEvtiJuBYfgPi9FDPe7sjvR4jZvfMngajgU",
+  "slot": 448464325,
+  "token_program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+  "real_sol_reserves": 17513575835,
+  "is_holder_reward": 1,
+  "creator": "HCtNprzK9soPUpEoKu3zRuJFfaCU4tjtatFnyuMY4EPZ",
+  "creator_vault": "FMycXJ2cuGieqZ9XHd2eD2mx3LxCWf8euZ29uz2UZ59W"
+ }
+}

@@ -1,0 +1,1154 @@
+{
+ "summary": "ENTRY-LOGIC DIMENSION for target 2CQgjcdNEo7WtbQLpJTAVcC3Ga61pNvRDTgP5grzctFG, 2026-09-01..02. Inputs: norm_slim.jsonl streamed once (38,128 target-paid txs, 13,828 BUY attempt txs), positions.json / positions_analysis.json (2,200 positions), and ALL 2,200 token_ctx/<mint>.json files (the fetch completed during this run; 2,126 positions have their entry TradeEvent inside the ctx replay; the 74 without are the 72 AMM entries, the 1 USDC-curve entry and 1 other). Scripts and intermediate JSON: SCRATCH/agent_out/entry/ (extract_buys.py -> buy_attempts.jsonl; build_positions.py -> pos_entry.json; ctx_sweep.py -> ctx_sweep.json; creators.py -> creators.json; route_leader.py -> route_leader.json; final_summary.py -> entry_blueprint.json which contains every number below).\n\n1) BUCKETS (create slot known for 100% of positions via token_ctx create_slot). CREATION_SLOT0 (entry in the create slot) = 1,328 positions (62.5% of curve entries), wallet PnL +340.83 SOL, gross +699.86, win 45.3%, hold p10/50/90 = 3/10/41 slots. CREATION_SLOT1 (entry exactly 1 slot after the create) = 195 (9.2%), +38.08/+71.64, win 51.3%, hold 5/10/27. VOLUME_CUT_IN (age >= 2 slots) = 603 (28.4%), +145.81/+341.14, win 56.2%, hold 26/52/178. AMM (buy_exact_quote_in, 71 WSOL-quoted + 1 USDC-quoted) = 72, gross +31.73 SOL, win(gross) 65%, hold p50 57; wallet PnL -8.38 is an artifact (sell proceeds stay in the WSOL ATA). USDC bonding curve (buy_exact_quote_in_v2 / routed buy_v2 opcode 0x1e) = 1 mint, 10 buys of 174.6..784 USDC, 22 sells, -1.10 SOL. Bucket wallet PnL sums to +515.16 SOL = dataset total. CLAUDE.md slot-0 hypothesis '<= 0.05 SOL pre-entry' is FALSE: only 9.7% of creation entries had <= 0.05 SOL in the curve; the median creation entry lands with 5.93 SOL already in (p25 1.76, p75 8.84, p90 12.0), behind the dev buy plus 0-4 snipers. The cut-in hypothesis '>= 1 SOL within 400 ms' holds: 95% of cut-ins had >= 1.0 SOL of buys in prev-slot+same-slot window (p10 1.94, p50 4.40, p90 7.98 SOL) and 91% had a single buy >= 1.0 SOL (p50 2.15). The '1-2 key buyers' hypothesis holds only partially: unique buyers p50 = 3; 38.5% of cut-ins had <= 2 buyers with a >= 1 SOL buy; but the top-2 buyers carry a median 97% of the window volume.\n\n2) BUY SIZE. Two DISJOINT size ladders. Creation ladder (age <= 1, n=1,523): 1.8 (541, 35.5%), 1.2 (449, 29.5%), 3.0 (301, 19.8%), 4.2 (69), 7.0 (40), 6.0 (35), 1.7 (27), 1.5 (25), 9.2 (13), 13.5/15/22/25 (10). Cut-in ladder (age >= 2, n=603): 3.0 (229, 38%), 2.0 (174, 29%), 3.5 (48), 2.5 (41), 4.0 (40), 4.3 (22), 4.5 (18), 5.0 (12). Only 25 of 2,126 entries cross ladders; 3.0 is the only shared size. This alone classifies a position's engine from the size (creation-only set {1.2,1.5,1.7,1.8,4.2,6,7,9.2,13.5,15,22}, cut-in-only set {2.0,2.5,2.6,3.2,3.5,3.8,4.0,4.3,4.5,5.0,8.0}). Within the creation ladder the choice 1.2/1.8/3.0 is only weakly tied to on-chain state: size vs dev-buy bins gives p50 1.2 for dev buy 1-2 SOL, 1.8 for 2-8 SOL, 3.0 for >= 8 SOL, but the step rule (dev<2 -> 1.2, <5 -> 1.8, else 3.0) matches only 39%; pre-entry rsol, wallet balance (73-110 SOL throughout), hour, day, previous-trade outcome and open-position count show no dependence. The strongest determinant found is the CREATOR WALLET: 1,047 distinct creators, 190 repeat deployers cover 1,270/2,127 positions, 29 creators with >= 10 launches cover 711 positions; 67% of repeat-creator positions use that creator's modal size (e.g. 6FGsiDL3 70 launches -> 1.2 in 70%; dtrzJPj7 38 -> 1.8 in 92%; 8NJ7Ujpj 37 -> 1.8 in 86%; 8HeDT75s 22 -> 3.0 in 73%). Launches with NO dev buy (rsol 0, 133 creation entries) get the largest sizes (3.0 x50, 7.0 x16). Cut-in size is roughly independent of trigger volume, curve SOL and age (p50 3.0 everywhere; 2.0 more frequent for age < 30 slots). PnL by size: 1.2 n=450 +13.1 SOL win 31%; 1.8 n=545 +56.7 win 47%; 2.0 n=191 +4.4 win 41%; 3.0 n=563 +176.6 win 56%; 4.2 n=69 +32.1; 7.0 n=41 +35.1 win 68%; 4.5 n=19 +22.9 win 84%; 15.0 n=5 +36.7.\nThe two sol_amount families are explained exactly: direct pump.buy_exact_sol_in takes a fee-INCLUSIVE spendable amount, the curve receives spendable/1.0125 (1,575 of 1,579 OK direct buys show event_sol/spendable = 0.98765 regardless of creator-fee config 95/0 vs 95/30 bps), wallet outlay = spendable + 2,157,600 lamports rent (1,483 cases exactly) + tip + fee. Routed 0x0e/0x1c pass an EXACT-IN sol_in: event sol_amount == sol_in in 737/737 OK routed buys (3.0 exactly), the program CPIs pump.buy(amount, max_sol_cost = sol_in*1.02), so the wallet pays sol_in*(1+fee_bps) + rent + tip.\n\n3) ROUTE CHOICE. Routed 0x0e (718 positions, 33%): used ONLY for creation snipes (age p10/50/90 = 0/0/1; 580 slot-0 + 137 slot-1 + 0 cut-ins), no priority fee (fee = 5000 in 733/733), tips to Jito tip account DttWaMuV (329; owner T1pyya... = Jito tip payment program) or Helius Sender 4ACfpUFo (182) or none (199), in-program deadline = landing slot +0 (137) / +1 (543) / +7-8 (59), CU limit 100,990 (651) or 94,490 (77), 23-24 keys, and 733 OK of 739 attempts (99.2%): failing copies never reach the chain (consistent with a simulating relay dropping them; inference). Direct buy_exact_sol_in with durable nonce (1,303 positions, 59%): both engines (695 slot-0, 58 slot-1, 550 cut-in), priority fee p50 25.3M / p90 114M lamports (20.6% pay none), tips node1CVx private relay 953 / DttWaM 132 / 4ACfpU 92 / LandXX 69 / b1ooms 45, CU limit 97,290 (670) or 89,790 (85), no deadline (nonce-cancelled), and only 1,486 OK of 4,503 attempts (33%): 2,747 fail 6042 BuySlippageBelow. Direct + Lighthouse (no nonce): 2,477 attempts, 26 OK, 23 positions, 22 of them slot-0; deadline = landing +7 (1,517) / +8 (840); failures: 1,934 Custom(0) duplicate seed, 253 6042, 142 IncorrectProgramId, 114 2006, 8 Lighthouse 6001. Direct 'plain' (bundle mode, no nonce/no Lighthouse): 67/67 OK, 66 positions, lands EXACTLY at create_txi+1 (10/10 slot-0 cases) or trigger_txi+1 (12/13 cut-in cases) = backrun placement; tips 4ACfpU 40 / b1ooMn 16; 31 slot-0 + 35 cut-in. Routed 0x1c nonce-less: 5,417 attempts, 20 OK, 17 positions (all cut-ins, age p50 51), 17-25+ copies per intent, deadline +7/+8; failures 2,781 Custom(0) (seed account already created by the winning direct copy of the SAME intent: 68+53 intents mix direct-nonce and 0x1c copies), 2,061 Custom(481) 'too fast', 546 Custom(2801); of 157 mints touched by 0x1c/0x22, 92 were entered by other routes. 0x22: 313 attempts, 0 OK. Route mix is stable across all 48 hours (0x0e 25-45% of entries every hour, direct nonce 50-70%, LH 0-5, AMM 0-6): no engine switch. The 0x0e-vs-direct choice for creation snipes is leader-dependent: 0x0e landed on 152 distinct leaders vs 348 for direct; among 74 leaders with >= 8 target buys, 18 never received 0x0e and 25 received >= 60% via 0x0e (bimodal), i.e. route = f(upcoming leader infrastructure), not f(curve state) (0x0e and direct slot-0 entries have identical dev buy p50 2.963, rsol p50 6.5-6.8, txi-after-create p50 ~100).\n\n4) SLIPPAGE. min_tokens_out is NOT a fixed percentage. Relative to the actual landed pre-state, s_pre = 1 - min_out/tokens_out(pre-state): creation p05/10/25/50/75/90 = 0.022/0.040/0.068/0.111/0.180/0.404 (identical for direct and 0x0e), cut-in 0.005/0.009/0.025/0.056/0.106/0.157; cut-ins where nothing landed in the same slot before the target (n=44): p25/50/75 = 0.026/0.048/0.101. The implied 'seen' virtual SOL exceeds the actual pre-state by p50 2.21 SOL (creation; = 1.11x own size) and 1.60 SOL (cut-in; 0.55x own size); s vs the state after the create tx is 0.256 p50 (not tight either). Best simple approximation for a copy: min_out = tokens_out(vsol_seen + own_net_sol, vtok_seen) i.e. tolerate one extra buy of own size ahead (creation s_post p50 +0.012, p25 -0.033, p75 +0.076) - flagged as inference. Intent outcomes (5,406 curve intents, copies grouped by seed): OK 2,399, FAIL 6042 2,747 (50.8%), other 260. By ladder: creation-ladder intents 69% OK / 25% 6042; 3.0 intents 40% / 56%; cut-in ladder 24% OK / 75% 6042. Fail rate by size: 1.2 29%, 1.8 35%, 2.0 44%, 2.5 63%, 3.0 62%, 3.5 80%, 4.0 87%, 4.3 91%, 4.5 92%. When failing, actual/min tokens p50 0.83-0.92 (actual output 8-17% below the floor). Failed intents executed on much fuller curves (creation-ladder fails at virtual SOL p50 42 vs 36 for OK). After a 6042 intent: no further attempt on that mint in 1,525 cases (55%; 1,540 mints were tried and never entered), next intent also 6042 in 619, next intent OK in 289 (10.5%), position already open in 289; the next intent comes p10/50/90 = 14/75/1,730 slots later (only 4.1% within 5 slots), with a re-computed size in 89% (455 smaller, 382 larger, 101 same) and a lower min_out (next/prev p50 0.756 at equal size). A failed creation-ladder intent is NEVER retried as a creation intent (next intent on the same mint: cut-in ladder 91, 3.0 48, creation 0).\n\n5) PRE-ENTRY TRIGGER (2,126 positions with full ctx). Creation (n=1,523): the dev buy is the trigger - creator bought in 90.3% (inside the create tx itself in 90%), dev buy p25/50/75/90 = 0.99/2.963/3.5/5.0 SOL (2.963 = a 3.0 buy_exact_sol_in), the largest pre-entry buy is the creator in 80%; the target lands p05/10/25/50/75/90 = 17/28/51/93/193/382 tx indices after the create tx, with 0 other buyers in between in 36% (478/1,328), p50 2; unique pre-entry buyers p50 3; failed competitor txs before it in the slot p50 0; txs on the token in the entry slot p50 16 / p90 65. Cut-in (n=603): age p10/25/50/75/90 = 13/31/83/556/6,291 slots; curve real SOL before entry p10/50/90 = 5.7/19.2/39.1, max 68.3 (never above ~70 SOL, i.e. never near migration); window buy volume p05/25/50/75/90 = 1.01/2.95/4.40/5.82/7.98 SOL; largest single buy p05/50/90 = 0.98/2.15/4.30; sells in window p50 0 (buy > sell in 96%); the trigger is in the SAME slot in 89.1% and the previous slot in 10.1%; the target lands only p05/10/25/50/75 = 1/2/18/58/165 tx indices behind the largest buy (median ~1/25 of a block), competitor failed txs before it p50 2 / p90 49; the largest buyer is the creator in only 0.7%. Copy-trade test: 2,184 distinct pre-entry buyer wallets over 2,126 positions, the most frequent wallet appears in 69 (3.2%), and the largest pre-buyer is a top-10 recurring wallet in only 11.2% -> not wallet copy-trading (recurring wallets are serial creators and competing snipers). Latency inference: landing 1-60 tx indices after the trigger inside the same ~400 ms slot implies the trigger is observed pre-confirmation (mempool/relay/shred level), not from post-execution feeds.\n\n6) RE-ENTRIES (189 positions with > 1 buy; n_buys hist 2:162, 3:19, 4:4, 5:2, 6:1, 10:1): 179 re-buys after a FULL exit (p50 329 slots after first entry, price 1.49x the first entry, above entry in 67%), 29 add-ons after a partial sell (p50 23 slots, price 1.7x), 8 add-ons with no sell yet (p50 5 slots, 1.43x). They are momentum re-triggers (cut-in engine, 177/179 direct), not dip-buys. Multi-buy positions: +99.1 SOL, win 60%.\n\n7) CADENCE: 2,200 entries, 1,153 on day 1 and 1,047 on day 2; per hour min 19 (h33) max 86 (h41), no empty hour; max idle 956 s; entry gap p05/10/50/90 = 10/21/167/593 slots, 5 slots with two entries; concurrent open positions at entry p50 3, p90 6, max 12; open exposure p50 11 SOL, p90 21.7, max 56 SOL; wallet balance 73-110 SOL; SOL deployed per hour 42-261.",
+ "findings": [
+  {
+   "id": "E1",
+   "claim": "Strategy split: 62.5% of curve entries are same-slot creation snipes, 9.2% land one slot after the create, 28.4% are cut-ins on curves aged >= 2 slots (p50 83 slots). PnL: slot-0 +340.8 SOL (win 45%, hold p50 10 slots), slot-1 +38.1 (win 51%), cut-in +145.8 (win 56%, hold p50 52), AMM gross +31.7 (72 pos), USDC curve -1.1 (1 mint).",
+   "evidence": "token_ctx create_slot for all 2,200 mints; agent_out/entry/entry_blueprint.json buckets_ctx_only; sums to the dataset total +515.16 SOL.",
+   "confidence": "proven"
+  },
+  {
+   "id": "E2",
+   "claim": "CLAUDE.md slot-0 threshold (<= 0.05 SOL pre-entry) is wrong: only 9.7% of creation entries; the bot lands behind the dev buy with p50 5.93 SOL (p90 12.0) already in the curve, 93 tx indices (p50) after the create tx, with 0 other buyers in between in 36% of cases.",
+   "evidence": "ctx_sweep.json rows age<=1: rsol_b percentiles, txi_after_create, buyers_between; ctx_sweep.log.",
+   "confidence": "proven"
+  },
+  {
+   "id": "E3",
+   "claim": "Creation trigger = the creator's own buy bundled in the create tx: creator bought in 90.3% of creation entries, inside the create tx in 90%, dev buy p50 2.963 SOL (p25 0.99, p90 5.0); largest pre-entry buyer is the creator in 80%.",
+   "evidence": "ctx_sweep.json dev_buy_sol, create_tx_buy_sol, trigger_user==creator; triggers.CREATION in entry_blueprint.json.",
+   "confidence": "proven"
+  },
+  {
+   "id": "E4",
+   "claim": "Cut-in trigger = a same-slot buy burst: 95% have >= 1.0 SOL of buys in the prev+same-slot window (p50 4.40 SOL), 91% a single buy >= 1.0 SOL (p50 2.15), buyers p50 3, sells p50 0, trigger in the same slot 89% / previous slot 10%; curve SOL at entry p50 19.2, max 68.3 SOL; no entries near migration.",
+   "evidence": "triggers.VOLUME_CUT_IN in entry_blueprint.json (n=603).",
+   "confidence": "proven"
+  },
+  {
+   "id": "E5",
+   "claim": "The '1-2 key buyers' hypothesis is partial: unique buyers p50 = 3 and only 38.5% of cut-ins have <= 2 buyers with a >= 1 SOL buy, but the top-2 buyers carry a median 97% of window volume, so the signal is concentrated in 1-2 large orders even when more wallets trade.",
+   "evidence": "w400_uniq_buyers, top2 share in ctx_sweep.json cut-in rows.",
+   "confidence": "proven"
+  },
+  {
+   "id": "E6",
+   "claim": "Two disjoint size ladders identify two engines: creation {1.2,1.8,3.0,4.2,6,7,1.5,1.7,9.2,13.5,15} vs cut-in {2.0,3.0,3.5,2.5,4.0,4.3,4.5,5.0}; only 25 of 2,126 entries cross ladders; 3.0 is shared. Cut-in ladder sizes fail with 6042 far more often (75% of intents) than creation sizes (25%).",
+   "evidence": "size_rule.ladder_* and slippage.intent_outcomes in entry_blueprint.json; fail rate by size table.",
+   "confidence": "proven"
+  },
+  {
+   "id": "E7",
+   "claim": "Within the creation ladder the size is not a function of on-chain state (dev-buy step rule matches 39%; no dependence on wallet balance, hour, streak); the strongest determinant is the creator wallet: 190 repeat deployers account for 1,270 of 2,127 positions, 67% of those use the creator's modal size (e.g. 6FGsiDL3: 70 launches, 1.2 SOL in 70%, PnL -2.4; dtrzJPj7: 38 launches, 1.8 in 92%).",
+   "evidence": "creators.json, creator_recurrence section; explore1.py output for balance/hour/streak tables.",
+   "confidence": "strong"
+  },
+  {
+   "id": "E8",
+   "claim": "2.963 vs 3.000 families: direct buy_exact_sol_in spendable is fee-inclusive (curve gets spendable/1.0125 in 1,575/1,579 OK direct buys; wallet pays spendable + 2,157,600 rent), while routed 0x0e/0x1c pass exact-in sol_in (event sol == sol_in in 737/737; program calls pump.buy(amount, max_sol_cost = 1.02*sol_in)).",
+   "evidence": "overview.py output; sol_amount_families in entry_blueprint.json.",
+   "confidence": "proven"
+  },
+  {
+   "id": "E9",
+   "claim": "Route 0x0e is used exclusively for creation snipes (age 0 or 1 in 717/717 ctx cases), carries no priority fee (fee 5000 in 733/733), an in-program deadline of landing+0/+1 slot, Jito (DttWaMuV) or Helius Sender (4ACfpUFo) tips, and 99.2% of its attempts land OK; direct-nonce buys serve both engines, pay p50 25M lamports priority fee to node1 relays, and land OK in only 33% of attempts (2,747 x 6042).",
+   "evidence": "routes table in entry_blueprint.json; tip_accounts.json owner of DttWaMuV = T1pyya (Jito tip program).",
+   "confidence": "proven"
+  },
+  {
+   "id": "E10",
+   "claim": "The 0x0e vs direct choice for creation snipes is decided by the slot leader: 0x0e lands on 152 leaders vs 348 for direct; of 74 leaders with >= 8 target buys, 18 never get 0x0e and 25 get >= 60% via 0x0e (bimodal), while curve-state features of the two groups are identical.",
+   "evidence": "route_leader.json (slot_leaders.json join).",
+   "confidence": "strong"
+  },
+  {
+   "id": "E11",
+   "claim": "'Plain' (bundle-mode) direct buys are backrun placements: they land at create_txi+1 in 10/10 slot-0 cases and at trigger_txi+1 in 12/13 cut-in cases (67/67 attempts OK).",
+   "evidence": "ctx_sweep rows route DIRECT:buy_exact_sol_in:plain: txi_after_create and trigger_dtxi lists.",
+   "confidence": "proven"
+  },
+  {
+   "id": "E12",
+   "claim": "0x1c nonce-less copies are extra copies of the same intent as the direct buy (same seed): 2,781 fail with Custom(0) because the winning direct copy already created the seeded account; 2,061 fail 481 'too fast'; only 20 of 5,417 land (17 cut-in positions). Data layout 1c|deadline(+7/8)|sol_in|min_tokens_out (f3/actual 0.78-1.0)|f4 unresolved|u8=0.",
+   "evidence": "intents with mixed copy kinds (68+53), 0x1c OK field table in the analysis log.",
+   "confidence": "strong"
+  },
+  {
+   "id": "E13",
+   "claim": "min_tokens_out is not a fixed percentage: tolerance vs the landed pre-state is p50 11% for creation (p10 4%, p90 40%) and 5.6% for cut-ins (p10 0.9%, p90 16%); the implied seen state exceeds the landed state by ~1.1x own size (creation) / 0.55x (cut-in). Approximation for a copy: min_out = tokens_out(vsol_seen + own_size).",
+   "evidence": "slippage.ctx_based in entry_blueprint.json (n=1,516 / 586).",
+   "confidence": "strong"
+  },
+  {
+   "id": "E14",
+   "claim": "Failure handling: 50.8% of intents fail with 6042; after a failure the bot gives up on that mint in 55% (1,540 mints never entered), retries are fresh triggers p50 75 slots later (4% within 5 slots) with a re-computed size (89%) and a lower min_out (p50 0.76x); a failed creation snipe is never retried as a creation snipe.",
+   "evidence": "slippage.retry_policy; per-ladder retry table in the analysis log.",
+   "confidence": "proven"
+  },
+  {
+   "id": "E15",
+   "claim": "Re-entries are momentum re-triggers: 179 re-buys after full exit at 1.49x the first entry price (p50 329 slots later), 29 add-ons after partial sells at 1.7x, 8 add-ons without sells at 1.43x; multi-buy positions +99 SOL, win 60%.",
+   "evidence": "rebuys.json; re_entries section.",
+   "confidence": "proven"
+  },
+  {
+   "id": "E16",
+   "claim": "Throughput: 19-86 entries per hour with no idle hour, entry gap p50 167 slots, 5 same-slot double entries, max 12 concurrent open positions, max open exposure 56 SOL, wallet balance 73-110 SOL; route mix constant over 48 h (no engine switch).",
+   "evidence": "cadence section; route_mix_per_hour.",
+   "confidence": "proven"
+  },
+  {
+   "id": "E17",
+   "claim": "Reaction latency: cut-in entries land p05/p50 = 1/58 tx indices behind the trigger buy inside the same slot, and slot-0 entries p05 = 17 indices after the create, which implies pre-confirmation (mempool/relay/shred) observation rather than post-execution account feeds.",
+   "evidence": "trigger_dtxi and txi_after_create distributions.",
+   "confidence": "plausible"
+  },
+  {
+   "id": "E18",
+   "claim": "Not wallet copy-trading: 2,184 distinct pre-entry buyers over 2,126 positions, most frequent wallet in 3.2% of positions, largest pre-buyer in a top-10 recurring wallet in 11.2%.",
+   "evidence": "triggers.copy_trade_test.",
+   "confidence": "proven"
+  }
+ ],
+ "data": {
+  "scope": {
+   "target": "2CQgjcdNEo7WtbQLpJTAVcC3Ga61pNvRDTgP5grzctFG",
+   "window_unix": [
+    1788220800,
+    1788393600
+   ],
+   "target_paid_txs": 38128,
+   "buy_attempt_txs": 13828,
+   "positions": 2200,
+   "ctx_files": 2200,
+   "positions_with_entry_event_in_ctx": 2126,
+   "blueprint_file": "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/entry/entry_blueprint.json"
+  },
+  "pump_constants": {
+   "fresh_virtual_sol_lamports": 30000000000,
+   "fresh_virtual_token": 1073000000000000,
+   "fresh_real_token": 793100000000000,
+   "buy_fee_bps_reserved": 125,
+   "direct_buy_exact_sol_in": "curve_in = spendable / 1.0125; wallet_outlay = spendable + 2157600 rent + tip + tx_fee",
+   "routed_0x0e": "curve_in = sol_in exactly; max_sol_cost = sol_in * 1.02; wallet_outlay = sol_in*(1+fee_bps/10000) + 2157600 + tip + 5000",
+   "tokens_out": "vtok - floor(vsol*vtok/(vsol+net_sol))"
+  },
+  "buckets": {
+   "CREATION_SLOT0": {
+    "n": 1328,
+    "share": 0.625,
+    "pnl_wallet_sol": 340.83,
+    "pnl_gross_sol": 699.86,
+    "win": 0.453,
+    "hold_p10_p50_p90": [
+     3,
+     10,
+     41
+    ],
+    "pnl_per_pos": 0.257
+   },
+   "CREATION_SLOT1": {
+    "n": 195,
+    "share": 0.092,
+    "pnl_wallet_sol": 38.08,
+    "pnl_gross_sol": 71.64,
+    "win": 0.513,
+    "hold_p10_p50_p90": [
+     5,
+     10,
+     27
+    ]
+   },
+   "VOLUME_CUT_IN": {
+    "n": 603,
+    "share": 0.284,
+    "pnl_wallet_sol": 145.81,
+    "pnl_gross_sol": 341.14,
+    "win": 0.562,
+    "hold_p10_p50_p90": [
+     26,
+     52,
+     178
+    ],
+    "pnl_per_pos": 0.242
+   },
+   "AMM": {
+    "n": 72,
+    "quote": {
+     "WSOL": 71,
+     "USDC": 1
+    },
+    "pnl_gross_sol": 31.73,
+    "pnl_wallet_sol_unreliable": -8.38,
+    "win_gross": 0.653,
+    "hold_p50": 57,
+    "sizes_top": [
+     [
+      3,
+      33
+     ],
+     [
+      4,
+      6
+     ],
+     [
+      2.5,
+      6
+     ],
+     [
+      6,
+      5
+     ]
+    ],
+    "attempts": {
+     "OK": 107,
+     "6040_slippage": 89
+    }
+   },
+   "USDC_CURVE": {
+    "positions": 1,
+    "buys_ok": 10,
+    "buys_failed_6042": 14,
+    "sizes_usdc": [
+     174.6,
+     178.2,
+     180,
+     181.8,
+     185.4,
+     245,
+     291,
+     392,
+     784
+    ],
+    "pnl_wallet_sol": -1.1
+   }
+  },
+  "size_rule": {
+   "creation_ladder_counts": {
+    "1.8": 541,
+    "1.2": 449,
+    "3.0": 301,
+    "4.2": 69,
+    "7.0": 40,
+    "6.0": 35,
+    "1.7": 27,
+    "1.5": 25,
+    "2.0": 13,
+    "9.2": 13,
+    "13.5": 4,
+    "15.0": 4,
+    "22.0": 1,
+    "25.0": 1
+   },
+   "cutin_ladder_counts": {
+    "3.0": 229,
+    "2.0": 174,
+    "3.5": 48,
+    "2.5": 41,
+    "4.0": 40,
+    "4.3": 22,
+    "4.5": 18,
+    "5.0": 12,
+    "6.0": 7,
+    "1.8": 3,
+    "3.2": 3,
+    "2.6": 2
+   },
+   "ladder_sets": {
+    "creation_only": [
+     1.2,
+     1.5,
+     1.7,
+     1.8,
+     4.2,
+     6,
+     7,
+     9.2,
+     13.5,
+     15,
+     22
+    ],
+    "cutin_only": [
+     2,
+     2.5,
+     2.6,
+     3.2,
+     3.5,
+     3.8,
+     4,
+     4.3,
+     4.5,
+     5,
+     8
+    ],
+    "shared": [
+     3
+    ]
+   },
+   "crossovers": 25,
+   "creation_size_p50_by_dev_buy_sol": {
+    "[0,0.5)": 1.8,
+    "[0.5,1)": 1.5,
+    "[1,2)": 1.2,
+    "[2,3)": 1.8,
+    "[3,5)": 1.8,
+    "[5,8)": 1.8,
+    "[8,inf)": 3
+   },
+   "creation_step_rule_accuracy": 0.392,
+   "no_dev_buy_launches": {
+    "n": 133,
+    "sizes": {
+     "3.0": 50,
+     "1.8": 33,
+     "1.2": 26,
+     "7.0": 16
+    }
+   },
+   "cutin_size_p50": 3,
+   "cutin_size_by_age": {
+    "[2,10)": 2.5,
+    "[10,30)": 3,
+    "[30,inf)": 3
+   },
+   "per_creator_modal_size_share": 0.672,
+   "no_dependence_on": [
+    "wallet balance (73-110 SOL)",
+    "hour",
+    "day",
+    "previous position outcome",
+    "open position count",
+    "token program space 182 vs 165",
+    "creator fee bps 0 vs 30"
+   ],
+   "pnl_by_size": {
+    "1.2": [
+     450,
+     13.09,
+     0.311
+    ],
+    "1.5": [
+     25,
+     1.23,
+     0.32
+    ],
+    "1.8": [
+     545,
+     56.71,
+     0.473
+    ],
+    "2.0": [
+     191,
+     4.43,
+     0.408
+    ],
+    "2.5": [
+     47,
+     12.59,
+     0.617
+    ],
+    "3.0": [
+     563,
+     176.61,
+     0.561
+    ],
+    "3.5": [
+     51,
+     14.98,
+     0.549
+    ],
+    "4.0": [
+     46,
+     29.73,
+     0.587
+    ],
+    "4.2": [
+     69,
+     32.09,
+     0.58
+    ],
+    "4.3": [
+     26,
+     2.72,
+     0.308
+    ],
+    "4.5": [
+     19,
+     22.89,
+     0.842
+    ],
+    "5.0": [
+     13,
+     0.8,
+     0.538
+    ],
+    "6.0": [
+     47,
+     28.53,
+     0.553
+    ],
+    "7.0": [
+     41,
+     35.1,
+     0.683
+    ],
+    "9.2": [
+     13,
+     18.01,
+     0.769
+    ],
+    "15.0": [
+     5,
+     36.67,
+     0.8
+    ]
+   }
+  },
+  "routes": {
+   "CUSTOM_0x0e_nonce": {
+    "positions": 718,
+    "share": 0.326,
+    "attempts": 739,
+    "ok": 733,
+    "bucket_mix": {
+     "slot0": 580,
+     "slot1": 137,
+     "cutin": 0
+    },
+    "tx_fee": 5000,
+    "priority_fee_share": 0,
+    "tips": {
+     "DttWaMuV_jito": 329,
+     "4ACfpUFo_helius_sender": 182,
+     "none": 199
+    },
+    "deadline_minus_landing": {
+     "0": 137,
+     "1": 543,
+     "7-8": 59
+    },
+    "cu_limit": {
+     "94490": 77,
+     "100990": 651
+    },
+    "cu_used_p50": 75876,
+    "n_keys": [
+     24,
+     23
+    ],
+    "landed_copies_per_intent_mode": 1,
+    "errors": {
+     "481": 5,
+     "2006": 1
+    },
+    "data_layout": "0e | u64 deadline_slot | u64 sol_in | u64 min_tokens_out"
+   },
+   "DIRECT_buy_exact_sol_in_nonce": {
+    "positions": 1303,
+    "share": 0.592,
+    "attempts": 4503,
+    "ok": 1486,
+    "bucket_mix": {
+     "slot0": 695,
+     "slot1": 58,
+     "cutin": 550
+    },
+    "tx_fee_p50_p90": [
+     25309630,
+     113886258
+    ],
+    "share_no_priority_fee": 0.206,
+    "tips": {
+     "node1CVx": 953,
+     "DttWaMuV": 132,
+     "4ACfpUFo": 92,
+     "LandXXxD": 69,
+     "b1oomst2": 45,
+     "ste111J5": 28
+    },
+    "deadline": "none (durable nonce)",
+    "cu_limit": {
+     "89790": 85,
+     "97290": 670
+    },
+    "cu_used_p50": 72626,
+    "n_keys": [
+     22,
+     21
+    ],
+    "errors": {
+     "2006": 147,
+     "6042": 2769,
+     "0_dup": 77,
+     "IncorrectProgramId": 13
+    }
+   },
+   "DIRECT_buy_exact_sol_in_lighthouse": {
+    "positions": 23,
+    "attempts": 2477,
+    "ok": 26,
+    "bucket_mix": {
+     "slot0": 22,
+     "cutin": 1
+    },
+    "deadline_minus_landing": {
+     "7": 1517,
+     "8": 840,
+     "<=6": 112,
+     "-1": 8
+    },
+    "errors": {
+     "2006": 114,
+     "6042": 253,
+     "0_dup": 1934,
+     "IncorrectProgramId": 142,
+     "6001_lighthouse": 8
+    },
+    "tips": {
+     "4ACfpUFo": 11,
+     "LandXXxD": 6,
+     "J4cL8c22": 5,
+     "TEMPaMeC": 4
+    },
+    "sizes": [
+     1.2,
+     1.8,
+     3,
+     1.5
+    ]
+   },
+   "DIRECT_buy_exact_sol_in_plain_bundle": {
+    "positions": 66,
+    "attempts": 67,
+    "ok": 67,
+    "bucket_mix": {
+     "slot0": 31,
+     "cutin": 35
+    },
+    "placement": "create_txi+1 (10/10) or trigger_txi+1 (12/13)",
+    "tx_fee_p50": 480000,
+    "tips": {
+     "4ACfpUFo": 40,
+     "b1ooMngj": 16
+    },
+    "cu_limit": {
+     "150000": 30,
+     "300000": 11,
+     "500000": 11
+    }
+   },
+   "CUSTOM_0x1c_nonceless": {
+    "positions": 17,
+    "attempts": 5417,
+    "ok": 20,
+    "bucket_mix": {
+     "cutin": 17
+    },
+    "age_p50": 51,
+    "copies_per_intent": "17-25+",
+    "deadline_minus_landing": {
+     "7": 3313,
+     "8": 1878
+    },
+    "errors": {
+     "101": 9,
+     "2801": 546,
+     "0_dup_seed": 2781,
+     "481_too_fast": 2061
+    },
+    "data_layout": "1c | u64 deadline | u64 sol_in | u64 min_tokens_out | u64 f4(unresolved) | u8 0",
+    "mints_touched": 157,
+    "of_which_entered_by_other_routes": 92
+   },
+   "CUSTOM_0x22_nonceless": {
+    "attempts": 308,
+    "ok": 0,
+    "errors": {
+     "0": 96,
+     "102": 88,
+     "3201": 124
+    }
+   },
+   "DIRECT_buy_exact_quote_in_AMM": {
+    "positions": 72,
+    "attempts": 198,
+    "ok": 107,
+    "cu_limit": 138500,
+    "tips": {
+     "node1CVx": 37,
+     "DttWaMuV": 22,
+     "4ACfpUFo": 21
+    },
+    "errors": {
+     "6040": 89
+    }
+   },
+   "USDC_v2": {
+    "direct_buy_exact_quote_in_v2": {
+     "attempts": 24,
+     "ok": 8
+    },
+    "routed_0x1e_buy_v2": {
+     "attempts": 2,
+     "ok": 2,
+     "data_layout": "1e | u64 deadline | u64 quote_in_usdc | u64 min_tokens_out",
+     "cu_limit": 153000
+    }
+   },
+   "leader_dependence": {
+    "leaders_0x0e": 152,
+    "leaders_direct": 348,
+    "overlap": 109,
+    "leaders_ge8_buys": 74,
+    "never_0x0e": 18,
+    "mostly_0x0e_ge60pct": 25,
+    "per_leader_0x0e_share_hist": {
+     "0.0": 20,
+     "0.1": 12,
+     "0.2": 8,
+     "0.4": 3,
+     "0.5": 2,
+     "0.6": 10,
+     "0.7": 8,
+     "0.8": 8,
+     "0.9": 3
+    }
+   },
+   "route_mix_per_hour": "stable: 0x0e 25-45%, direct nonce 50-70%, LH 0-5, AMM 0-6 (entry_blueprint.json route_mix_per_hour)"
+  },
+  "slippage": {
+   "s_pre_creation": {
+    "p05": 0.022,
+    "p10": 0.04,
+    "p25": 0.068,
+    "p50": 0.111,
+    "p75": 0.18,
+    "p90": 0.404
+   },
+   "s_pre_cutin": {
+    "p05": 0.005,
+    "p10": 0.009,
+    "p25": 0.025,
+    "p50": 0.056,
+    "p75": 0.106,
+    "p90": 0.157
+   },
+   "s_pre_cutin_nothing_landed_same_slot_n44": {
+    "p25": 0.026,
+    "p50": 0.048,
+    "p75": 0.101
+   },
+   "s_post_creation": {
+    "p25": -0.033,
+    "p50": 0.012,
+    "p75": 0.076
+   },
+   "implied_extra_sol_creation": {
+    "p25": 1.354,
+    "p50": 2.207,
+    "p75": 3.617
+   },
+   "implied_extra_over_own_size_creation_p50": 1.113,
+   "implied_extra_sol_cutin": {
+    "p25": 0.674,
+    "p50": 1.595,
+    "p75": 2.808
+   },
+   "implied_extra_over_own_size_cutin_p50": 0.55,
+   "recommended_approximation": "min_out = tokens_out(vsol_seen + own_net_sol, vtok_seen - tokens_at_seen, own_net_sol) [inference]",
+   "intent_outcomes": {
+    "OK": 2399,
+    "FAIL_6042": 2747,
+    "FAIL_other": 260
+   },
+   "by_ladder": {
+    "creation": {
+     "intents": 1771,
+     "ok": 0.69,
+     "fail6042": 0.25
+    },
+    "shared_3.0": {
+     "intents": 1512,
+     "ok": 0.4,
+     "fail6042": 0.56
+    },
+    "cutin": {
+     "intents": 1921,
+     "ok": 0.24,
+     "fail6042": 0.75
+    }
+   },
+   "fail6042_rate_by_size": {
+    "1.2": 0.294,
+    "1.8": 0.354,
+    "2.0": 0.439,
+    "2.5": 0.63,
+    "3.0": 0.625,
+    "3.5": 0.804,
+    "4.0": 0.867,
+    "4.2": 0.5,
+    "4.3": 0.912,
+    "4.5": 0.92,
+    "5.0": 0.78,
+    "6.0": 0.66,
+    "7.0": 0.47
+   },
+   "actual_over_min_when_failed_p50": {
+    "1.2": 0.908,
+    "1.8": 0.914,
+    "2.0": 0.916,
+    "3.0": 0.885,
+    "3.5": 0.853,
+    "4.0": 0.828
+   },
+   "virtual_sol_at_execution_p50": {
+    "creation_ok": 36,
+    "creation_fail": 42.3,
+    "cutin_ok": 50.7,
+    "cutin_fail": 53.3
+   },
+   "retry_policy": {
+    "after_6042": {
+     "gave_up_on_mint": 1525,
+     "next_also_6042": 619,
+     "next_ok": 289,
+     "position_already_open": 289
+    },
+    "slots_to_next_intent": {
+     "p10": 14,
+     "p50": 75,
+     "p90": 1730
+    },
+    "share_next_within_5_slots": 0.041,
+    "size_recomputed": {
+     "smaller": 455,
+     "larger": 382,
+     "same": 101
+    },
+    "min_out_next_over_prev_same_size_p50": 0.756,
+    "mints_tried_never_entered": 1540,
+    "failed_intents_before_first_ok": {
+     "0": 1961,
+     "1": 173,
+     "2": 42,
+     "3+": 23
+    },
+    "creation_fail_next_ladder": {
+     "cutin": 91,
+     "3.0": 48,
+     "creation": 0
+    }
+   }
+  },
+  "triggers": {
+   "creation": {
+    "n": 1523,
+    "dev_bought_share": 0.903,
+    "dev_buy_inside_create_tx_share": 0.9,
+    "dev_buy_sol": {
+     "p10": 0,
+     "p25": 0.99,
+     "p50": 2.963,
+     "p75": 3.5,
+     "p90": 5,
+     "p95": 7.9
+    },
+    "share_dev_buy_ge_1": 0.731,
+    "largest_prebuyer_is_creator": 0.8,
+    "curve_real_sol_before": {
+     "p10": 0.051,
+     "p25": 1.762,
+     "p50": 5.929,
+     "p75": 8.84,
+     "p90": 12,
+     "p95": 15.9
+    },
+    "share_rsol_le_0.05": 0.097,
+    "unique_prebuyers": {
+     "p25": 1,
+     "p50": 3,
+     "p75": 4,
+     "p90": 5
+    },
+    "txi_after_create": {
+     "p05": 17,
+     "p10": 28,
+     "p25": 51,
+     "p50": 93,
+     "p75": 193,
+     "p90": 382
+    },
+    "other_buyers_between_create_and_target": {
+     "0": 478,
+     "1": 130,
+     "2": 180,
+     "3": 364,
+     "4": 92,
+     "5+": 84
+    },
+    "share_first_after_dev": 0.36,
+    "failed_competitor_txs_before_p50": 0,
+    "txs_on_token_in_slot_p50_p90": [
+     16,
+     65
+    ],
+    "prev_slot_trades": 0
+   },
+   "cutin": {
+    "n": 603,
+    "age_slots": {
+     "p05": 7,
+     "p10": 13,
+     "p25": 31,
+     "p50": 83,
+     "p75": 556,
+     "p90": 6291
+    },
+    "curve_real_sol_before": {
+     "p05": 3.9,
+     "p10": 5.7,
+     "p25": 9.7,
+     "p50": 19.2,
+     "p75": 29.6,
+     "p90": 39.1,
+     "p95": 44.7,
+     "max": 68.3
+    },
+    "w400_buy_sol": {
+     "p05": 1.01,
+     "p10": 1.94,
+     "p25": 2.95,
+     "p50": 4.4,
+     "p75": 5.82,
+     "p90": 7.98,
+     "p95": 9.76
+    },
+    "share_w400_ge_1": 0.95,
+    "largest_single_buy": {
+     "p05": 0.98,
+     "p10": 1.03,
+     "p25": 1.5,
+     "p50": 2.15,
+     "p75": 2.96,
+     "p90": 4.3
+    },
+    "share_largest_ge_1": 0.912,
+    "unique_buyers": {
+     "p10": 1,
+     "p25": 2,
+     "p50": 3,
+     "p75": 4,
+     "p90": 6
+    },
+    "share_le2_buyers_and_largest_ge_1": 0.385,
+    "top2_share_of_volume_p50": 0.969,
+    "w400_sell_sol_p50_p90": [
+     0,
+     2.34
+    ],
+    "share_buy_gt_sell": 0.96,
+    "trigger_same_slot": 0.891,
+    "trigger_prev_slot": 0.101,
+    "target_txi_minus_trigger_txi": {
+     "p05": 1,
+     "p10": 2,
+     "p25": 18,
+     "p50": 58,
+     "p75": 165,
+     "p90": 286
+    },
+    "same_slot_trades_before_p50_p90": [
+     2,
+     5
+    ],
+    "prev_slot_trades_p50_p90": [
+     1,
+     5
+    ],
+    "largest_buyer_is_creator": 0.007,
+    "failed_competitor_txs_before_p50_p90": [
+     2,
+     49
+    ],
+    "txs_on_token_in_slot_p50_p90": [
+     32,
+     117
+    ]
+   },
+   "copy_trade_test": {
+    "distinct_prebuyers": 2184,
+    "positions": 2126,
+    "top_wallet_share": 0.032,
+    "largest_prebuyer_in_top10_share": 0.112
+   },
+   "blueprint_thresholds": {
+    "creation_entry": "enter in create slot when the create tx carries a dev buy (>= ~1 SOL in 73%, >= 0.5 in 83%); no upper bound on pre-entry SOL observed below 16 SOL (p95); size from creator table else {1.2,1.8,3.0}",
+    "cutin_entry": "enter when >= 1.0 SOL of net buys (p50 4.4) with a single order >= 1.0 SOL (p50 2.15) appears within the current slot (89%) or previous slot (10%), curve real SOL < 45 (p95) and age >= 2 slots; size {2.0,3.0,3.5,...}"
+   }
+  },
+  "re_entries": {
+   "positions_with_gt1_buy": 189,
+   "n_buys_hist": {
+    "2": 162,
+    "3": 19,
+    "4": 4,
+    "5": 2,
+    "6": 1,
+    "10": 1
+   },
+   "rebuy_after_full_exit": {
+    "n": 179,
+    "slots_since_entry_p10_p50_p90": [
+     41,
+     329,
+     7491
+    ],
+    "price_over_entry_p10_p50_p90": [
+     0.774,
+     1.487,
+     2.887
+    ],
+    "share_above_entry": 0.67
+   },
+   "addon_after_partial_sell": {
+    "n": 29,
+    "slots_p50": 23,
+    "price_over_entry_p50": 1.705
+   },
+   "addon_no_sell": {
+    "n": 8,
+    "slots_p50": 5,
+    "price_over_entry_p50": 1.428
+   },
+   "multi_buy_pnl_sol": 99.14,
+   "multi_buy_win": 0.603
+  },
+  "cadence": {
+   "positions_per_hour": [
+    52,
+    43,
+    41,
+    40,
+    34,
+    28,
+    21,
+    25,
+    38,
+    43,
+    38,
+    41,
+    52,
+    59,
+    61,
+    55,
+    48,
+    55,
+    67,
+    83,
+    52,
+    60,
+    63,
+    54,
+    46,
+    57,
+    44,
+    31,
+    41,
+    32,
+    30,
+    29,
+    28,
+    19,
+    33,
+    26,
+    28,
+    34,
+    49,
+    54,
+    69,
+    86,
+    57,
+    58,
+    57,
+    66,
+    32,
+    41
+   ],
+   "day1": 1153,
+   "day2": 1047,
+   "hours_with_no_entry": [],
+   "entry_gap_slots": {
+    "p05": 10,
+    "p10": 21,
+    "p50": 167,
+    "p90": 593
+   },
+   "same_slot_double_entries": 5,
+   "max_idle_seconds": 956,
+   "concurrent_open_at_entry": {
+    "p50": 3,
+    "p90": 6,
+    "max": 11
+   },
+   "max_concurrent_open": 12,
+   "open_exposure_sol": {
+    "p50": 11,
+    "p90": 21.7,
+    "max": 56
+   },
+   "wallet_balance_sol": [
+    73.4,
+    109.6
+   ],
+   "sol_deployed_per_hour_range": [
+    41.7,
+    260.8
+   ]
+  },
+  "creator_recurrence": {
+   "distinct_creators": 1047,
+   "repeat_creators": 190,
+   "positions_on_repeat_creators": 1270,
+   "creators_ge10_launches": 29,
+   "positions_on_creators_ge10": 711,
+   "modal_size_share": 0.672,
+   "pnl_repeat_sol": 222.3,
+   "pnl_one_off_sol": 301.4,
+   "creation_entries_on_repeat_creators_share": 0.68,
+   "consecutive_launch_gap_slots_p10_p50_p90": [
+    1182,
+    10222,
+    146489
+   ],
+   "top_creators": [
+    [
+     "6FGsiDL3GAFQ3duWJMakqcjKqC2n69XooYjGU2YpCR5M",
+     70,
+     1.2,
+     0.7,
+     -2.41,
+     0.1
+    ],
+    [
+     "29yFzeBZgxf5zqrAkKXwgZtQehRf4pL8WbV2nRJikbw8",
+     56,
+     1.8,
+     0.75,
+     8.89,
+     0.48
+    ],
+    [
+     "D9gQ6RhKEpnobPBUdWY5bPQt2p3zGk3iVz6ChpUi2ArA",
+     46,
+     1.2,
+     0.46,
+     4.02,
+     0.41
+    ],
+    [
+     "6gAgy3F1tLxeBWb8UhGEnmXYVRoaz3w1Lzv6APyhfoHk",
+     43,
+     1.8,
+     0.56,
+     3.56,
+     0.44
+    ],
+    [
+     "dtrzJPj7yDdvm6eRqBAgxsK2sMJeD9HhBEBB3XMedXy",
+     38,
+     1.8,
+     0.92,
+     0.31,
+     0.37
+    ],
+    [
+     "8NJ7Ujpji8uMF2675mqaTSEm2DCbfJA7fiRKtiaqkaLN",
+     37,
+     1.8,
+     0.86,
+     6.78,
+     0.43
+    ],
+    [
+     "AcU7BK4Ec6WLx9nxXA4Dtx6E6S2MqCwratn1WjxsX3ae",
+     37,
+     1.2,
+     0.76,
+     0.63,
+     0.32
+    ],
+    [
+     "F5XvCe4233m6mHRbkkq2ZsFvqrPAnRrDBExeQy2fwagQ",
+     26,
+     3,
+     0.38,
+     -7.93,
+     0.19
+    ],
+    [
+     "bwamJzztZsepfkteWRChggmXuiiCQvpLqPietdNfSXa",
+     25,
+     3,
+     0.44,
+     12.58,
+     0.6
+    ],
+    [
+     "8HeDT75s5g",
+     22,
+     3,
+     0.73,
+     13.12,
+     0.77
+    ]
+   ],
+   "top_creators_columns": [
+    "creator",
+    "n_launches_entered",
+    "modal_size",
+    "modal_share",
+    "pnl_wallet_sol",
+    "win"
+   ]
+  },
+  "needs_confirmation": [
+   "min_out formula (approximation only; exact seen-state unknown)",
+   "0x1c field f4 semantics",
+   "leader-to-route mapping rule (which leaders take the 0x0e/Jito path)",
+   "pre-confirmation data source (inferred from txi latency)",
+   "why 0x0e failures never land (simulating relay hypothesis)"
+  ]
+ },
+ "open_questions": [
+  "What off-chain signal picks 1.2 vs 1.8 vs 3.0 within the creation ladder (creator score/history is the best on-chain correlate at 67%; dev-buy size explains only 39%)?",
+  "Exact min_tokens_out rule: not a fixed percentage; implied seen state = actual pre-state + ~1.1x own size (creation) / 0.55x (cut-in); the true seen state (mempool-observed pending buys?) cannot be reconstructed from landed data.",
+  "0x1c 4th u64 field (f4) semantics: not min_out, not a curve reserve, not a price; values 4.6e12..6.6e14 with no constant relation to the trade (router-dimension question).",
+  "Meaning of router error 481 'too fast' for 0x1c copies landing in the same slot as the winning direct copy and for re-buy attempts 15-20 slots after a sell (2,061 cases).",
+  "Which leader property (Jito/block-engine connectivity, SWQoS peer) drives the 0x0e-vs-direct choice; per-leader 0x0e share is bimodal but not fully deterministic (25 of 61 leaders with >= 4 creation entries saw both routes).",
+  "Why 0x0e failures never appear on-chain (739 attempts, 733 OK) while direct-nonce copies fail 6042 in 61% of landed attempts: relay-side simulation drop is the hypothesis.",
+  "The 74 positions whose entry event is absent from token_ctx (72 AMM + 1 USDC + 1) are excluded from trigger statistics; AMM entries need a pool-event replay for their triggers.",
+  "Whether the bot enters EVERY launch of a watched creator (needs the creators' full launch lists, not fetched)."
+ ],
+ "files_written": [
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/entry/extract_buys.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/entry/buy_attempts.jsonl",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/entry/buy_samples.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/entry/overview.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/entry/build_positions.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/entry/pos_entry.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/entry/explore1.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/entry/slippage_recs.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/entry/intents_by_mint.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/entry/rebuys.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/entry/ctx_sweep.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/entry/ctx_sweep.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/entry/ctx_sweep.log",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/entry/creators.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/entry/creators.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/entry/route_leader.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/entry/route_leader.json",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/entry/final_summary.py",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/entry/final_summary.log",
+  "/tmp/claude-1000/-home-mdghlas-hft-system-decoded/992f29e2-f37a-4984-8404-114232b4f099/scratchpad/agent_out/entry/entry_blueprint.json"
+ ]
+}

@@ -1,0 +1,142 @@
+{
+ "buy": {
+  "n": 513,
+  "16": {
+   "var": 513
+  },
+  "16_addr": {
+   "vdEkuekXaMLBuL8U6LEcAYiJceduuofoxKF6EQBQziw": 49,
+   "2XUGuGHxSHihXMACgtqTnPtCV5viYsax2dn8QSLHJCFE": 24,
+   "GM8H1SyofpBYeXiiYHRUNUfzdk58ad89RsCBd5PhjM6E": 19,
+   "FMSx82MwSwm8Z7NqZJhio6oqvPGRF1iuM7tp6SNjNUM": 16
+  },
+  "17": {
+   "var": 513
+  },
+  "17_addr": {
+   "5YxQFdt3Tr9zJLvkFccqXVUwhdTWJQc1fFg2YPbxvxeD": 492,
+   "EHAAiTxcdDwQ3U4bU6YcMsQGaekdzLS3B5SmYo46kJtL": 7,
+   "GXPFM2caqTtQYC2cJ5yJRi9VDkpsYZXzYdwYpGnLmtDL": 4,
+   "A7hAgCzFw14fejgCp387JUJRMNyz4j89JKnhtKU8piqW": 4
+  }
+ },
+ "sell": {
+  "n": 194,
+  "14": {
+   "var": 194
+  },
+  "14_addr": {
+   "DymeoWc5WLNiQBaoLuxrxDnDRvLgGZ1QGsEoCAM7Jsrx": 29,
+   "DXfkEGoo6WFsdL7x6gLZ7r6Hw2S6HrtrAQVPWYx2A1s9": 28,
+   "3t9EKmRiAUcQUYzTZpNojzeGP1KBAVEEbDNmy6wECQpK": 25,
+   "6TxjC5wJzuuZgTtnTMipwwULEbMPx5JPW3QwWkdTGnrn": 25
+  },
+  "15": {
+   "11111111111111111111111111111111": 194
+  },
+  "15_addr": {
+   "11111111111111111111111111111111": 194
+  },
+  "16": {
+   "var": 194
+  },
+  "16_addr": {
+   "FMSx82MwSwm8Z7NqZJhio6oqvPGRF1iuM7tp6SNjNUM": 19,
+   "2XUGuGHxSHihXMACgtqTnPtCV5viYsax2dn8QSLHJCFE": 19,
+   "vdEkuekXaMLBuL8U6LEcAYiJceduuofoxKF6EQBQziw": 19,
+   "B3gamttzpqS9tKJ5CMAoBA8Y5Y7BUZPjmW1txttzfxaU": 11
+  },
+  "17": {
+   "var": 194
+  },
+  "17_addr": {
+   "5YxQFdt3Tr9zJLvkFccqXVUwhdTWJQc1fFg2YPbxvxeD": 194
+  }
+ },
+ "trailing_system_transfer_destinations": {
+  "DymeoWc5WLNiQBaoLuxrxDnDRvLgGZ1QGsEoCAM7Jsrx": {
+   "n": 77,
+   "distinct_lamports": 30,
+   "min": 90000,
+   "p50": 10000000,
+   "max": 30000000
+  },
+  "DXfkEGoo6WFsdL7x6gLZ7r6Hw2S6HrtrAQVPWYx2A1s9": {
+   "n": 71,
+   "distinct_lamports": 35,
+   "min": 50000,
+   "p50": 5000000,
+   "max": 60000000
+  },
+  "3t9EKmRiAUcQUYzTZpNojzeGP1KBAVEEbDNmy6wECQpK": {
+   "n": 63,
+   "distinct_lamports": 35,
+   "min": 1000,
+   "p50": 7500000,
+   "max": 31470000
+  },
+  "7sHXjs1j7sDJGVSMSPjD1b4v3FD6uRSvRWfhRdfv5BiA": {
+   "n": 62,
+   "distinct_lamports": 37,
+   "min": 14000,
+   "p50": 6000000,
+   "max": 50000000
+  },
+  "ByRRgnZenY6W2sddo1VJzX9o4sMU4gPDUkcmgrpGBxRy": {
+   "n": 62,
+   "distinct_lamports": 36,
+   "min": 20000,
+   "p50": 6800000,
+   "max": 44554455
+  },
+  "dBhdrmwBkRa66XxBuAK4WZeZnsZ6bHeHCCLXa3a8bTJ": {
+   "n": 62,
+   "distinct_lamports": 35,
+   "min": 100000,
+   "p50": 10000000,
+   "max": 41940000
+  },
+  "6TxjC5wJzuuZgTtnTMipwwULEbMPx5JPW3QwWkdTGnrn": {
+   "n": 55,
+   "distinct_lamports": 32,
+   "min": 50000,
+   "p50": 8000000,
+   "max": 40000000
+  },
+  "HeZVpHj9jLwTVtMMbzQRf6mLtFPkWNSg11o68qrbUBa3": {
+   "n": 52,
+   "distinct_lamports": 33,
+   "min": 16000,
+   "p50": 6666666,
+   "max": 40000000
+  },
+  "DAbjWBKNUs3MCNYNS7tsyyosBzZtjHLpGWA9GbTjX9cq": {
+   "n": 50,
+   "distinct_lamports": 7,
+   "min": 1000000,
+   "p50": 1000000,
+   "max": 10000000
+  },
+  "8ovyrAo1f3jBmq5F1njewpcgfUB12GpSiB2heWRUFS9T": {
+   "n": 46,
+   "distinct_lamports": 6,
+   "min": 1000000,
+   "p50": 1000000,
+   "max": 10000000
+  },
+  "6GZVKMaoWry4UFiydjeQU9nmAxj3hEARAStQ7Hc2z6TB": {
+   "n": 38,
+   "distinct_lamports": 10,
+   "min": 1000000,
+   "p50": 1000000,
+   "max": 10000000
+  },
+  "astrazznxsGUhWShqgNtAdfrzP2G83DzcWVJDxwV9bF": {
+   "n": 24,
+   "distinct_lamports": 8,
+   "min": 100000,
+   "p50": 1000000,
+   "max": 5000000
+  }
+ }
+}

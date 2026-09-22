@@ -1,0 +1,9 @@
+{
+ "measured_after_calls": 50,
+ "credit_headers_present": {},
+ "documented_rate_credits_per_call": 1,
+ "documented_rate_source": "docs/launchlab/PRICING.md:206 (standard RPC 1 credit/call)",
+ "cost_of_first_50_calls_documented": 50,
+ "cost_of_first_50_calls_ledger": 500,
+ "seconds_for_first_50": 1.09
+}

@@ -1,0 +1,46 @@
+   Compiling svm-tests v0.1.0 (/home/mdghlas/HFT_system/program/svm-tests)
+    Finished `test` profile [unoptimized] target(s) in 1.74s
+     Running tests/sync.rs (target/debug/deps/sync-cab7e1ae111c02e3)
+
+running 1 test
+test sync_bot_intents ... sync: 12 intents from /home/mdghlas/HFT_system/bot/out/step4_rev_v1/intents_replay_fast.jsonl
+sync: v1 intent 40 — wire 1138 = message 1074 + 64 × 1
+sync: v1 intent 42 — wire 1138 = message 1074 + 64 × 1
+sync: v1 intent 44 — wire 1138 = message 1074 + 64 × 1
+sync: v1 intent 46 — wire 1138 = message 1074 + 64 × 1
+sync: 8 buys, 4 sells, 4 v1 records — bytes, envelope and index map green
+sync: BUY 40 at its own slot 448415886 — accounts_at_slot rpc 3 synth 5; coin-independent from the fixture: event_authority, global_volume_accumulator, fee_recipient_0, fee_recipient_1, fee_recipient_2, fee_recipient_3, fee_recipient_4, fee_recipient_5, fee_recipient_6, fee_recipient_7, buyback_fee_recipient_0, buyback_fee_recipient_1, buyback_fee_recipient_2, buyback_fee_recipient_3, buyback_fee_recipient_4, buyback_fee_recipient_5, buyback_fee_recipient_6, buyback_fee_recipient_7; rent-exempt lamport sinks funded: 0
+sync: BUY LANDED — TradeEvent token_amount 4846985020462 == expected_fill (sol 987654320, fee 9382717, creator_fee 2962963, 76933 CU)
+sync: SELL 41 at its own slot 448415887 — accounts_at_slot rpc 3 synth 4, 18 coin-independent, 4846985020462 tokens seeded into 7aB86Ed7GcCAVQRvWXTTo1JyYUqunoRvxiMNkzvovEWK
+sync: SELL LANDED — payout 1097354477 == curve_net(curve_sell_gross(..)) to the unit, 57052 CU
+sync: BUY 40 at slot 448415895 (deadline 448415894), executor GCkWCknJ46pyPNHC9DPjTxedvjLHYJUVioxe7X5o6xa4, accounts_at_slot rpc 3 synth 5
+sync: forced guard abort = (index 3, Custom 211) → classifier IntentDead { reissue_once: false }
+sync: the first copy was processed (fee 5000 lamports), the second is refused (AlreadyProcessed) at zero cost; nonce moved: false
+sync: nonce value moved on the failed copy: false (recorded; LiteSVM does not commit a failed tx's advance, mainnet does)
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+	Command being timed: "nice -n 10 cargo test --jobs 1 --features e2e --test sync -- --test-threads=1 --nocapture"
+	User time (seconds): 1.63
+	System time (seconds): 0.63
+	Percent of CPU this job got: 102%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:02.22
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 254624
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 108
+	Minor (reclaiming a frame) page faults: 114980
+	Voluntary context switches: 2363
+	Involuntary context switches: 63
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 26368
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
