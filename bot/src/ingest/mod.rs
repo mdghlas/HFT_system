@@ -91,7 +91,7 @@ impl Pipeline {
             log,
             log_path,
             seq: 0,
-            recorders: vec![None; 5],
+            recorders: vec![None; 6],
             list_path,
             status_every_ns: 60_000_000_000,
             next_status_ns: 0,
@@ -245,7 +245,8 @@ impl Pipeline {
         self.clock.tick(rec.recv_unix_ns, rec.recv_mono_ns);
         match rec.kind {
             kind::WS_TEXT => self.on_ws_text(rec),
-            kind::PRECONF => self.on_preconf(rec),
+            kind::PRECONF => self.on_preconf(rec, StreamId::Preconf),
+            kind::NODE1 => self.on_preconf(rec, StreamId::Node1),
             #[cfg(feature = "laserstream")]
             kind::LASER => self.on_laser(rec),
             kind::CONTROL => self.on_control(rec, source_id),
@@ -402,9 +403,14 @@ impl Pipeline {
         }
     }
 
-    fn on_preconf(&mut self, rec: &Record) {
-        self.counters.frames_preconf += 1;
-        self.counters.bytes_preconf += rec.payload.len() as u64;
+    fn on_preconf(&mut self, rec: &Record, stream: StreamId) {
+        if stream == StreamId::Node1 {
+            self.counters.frames_node1 += 1;
+            self.counters.bytes_node1 += rec.payload.len() as u64;
+        } else {
+            self.counters.frames_preconf += 1;
+            self.counters.bytes_preconf += rec.payload.len() as u64;
+        }
         let f = match PreconfFrame::parse(&rec.payload) {
             Ok(f) => f,
             Err(_) => {
@@ -418,14 +424,14 @@ impl Pipeline {
             return;
         }
         let ctx = FrameCtx {
-            first_seen: StreamId::Preconf,
+            first_seen: stream,
             recv_unix_ns: rec.recv_unix_ns,
             recv_mono_ns: rec.recv_mono_ns,
             slot: f.slot,
             txi: f.tx_index.min(u32::MAX as u64) as u32,
             preconf_status: Some(f.status),
         };
-        self.clock.observe(StreamId::Preconf, f.slot, rec.recv_unix_ns, rec.recv_mono_ns);
+        self.clock.observe(stream, f.slot, rec.recv_unix_ns, rec.recv_mono_ns);
         self.note_slot(f.slot);
         let mut view = match TxView::parse(f.tx) {
             Ok(v) => v,
@@ -719,6 +725,7 @@ impl Pipeline {
                 if self.seen_triggers.insert(&view.signature) {
                     match ctx.first_seen {
                         StreamId::Preconf => self.counters.triggers_first_preconf += 1,
+                        StreamId::Node1 => self.counters.triggers_first_node1 += 1,
                         StreamId::Laser => self.counters.triggers_first_laser += 1,
                         _ => self.counters.triggers_first_ws += 1,
                     }

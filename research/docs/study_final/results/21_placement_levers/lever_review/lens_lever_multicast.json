@@ -1,0 +1,265 @@
+{
+ "lever": "Multicast and re-send rounds: copies per intent, relays per copy, rounds, and what the target's attempt byte (p50 \u2248 2 on the included copy) actually means for landing first on contested triggers",
+ "summary": "On the target's nonce lane the chain shows only the winning copy: 5,675 of his 6,055 buy intents have exactly one INCLUDED copy, so \"copies per intent p50 = 1\" measures visibility, not what he sends; the one lane where every copy is included (the 0x1c/Lighthouse spray) shows 30 to 105 copies per intent, which is 26 attempt values \u00d7 4 relays. The attempt byte is not a clock: values 8 and 9 never win, 5 almost never, 10, 11 and 25 win often, and each value carries its own fee tier (10 \u2192 no priority fee, the Jito-tip lane; 0/1/2 \u2192 33\u201341M \u00b5lam/CU; 6 \u2192 88M), so it indexes a fixed spray table of (relay set, fee tier) copies fired as one burst; a winner at block-index gap 64 with attempt \u2248 2 can only have been sent within a few ms of the first copy, since a 50\u2013100 ms retry would land at the end of the slot where the study prices entries negative. What the burst buys him is (a) independent draws against per-path loss (no single relay wins more than 24% of his fills, so the fastest path varies by leader) and (b) a free auction under one nonce: the cheap copy wins when it is enough (uncontested winners pay p50 1.3M/CU) and the expensive copy (node1 + 44M/CU, tipless 564M/CU, Jito 0.103 SOL) wins only when rivals are in the leader's buffer (4+ rivals: p50 47M/CU); losing copies are dropped at nonce validation and cost nothing. The trial sent one copy per lane (Sender, Jito, node1), one round, the same 12.9M/CU bid and tip rung on every copy, and 254 of 254 sends were included (77 fills + 177 reverted) \u2014 so non-inclusion was never our failure, position was; more rounds as retries would not have changed a single fill, whereas fee-diverse copies across paths (including a Jito BUNDLE copy and a tipless high-priority copy through the staked RPC lane) are exactly what the trial lacked. On our nonce lane N relays \u00d7 R rounds cost nothing on chain when they lose; the caps are node1's 2 TPS burst quota (a free quota raise), Jito's 1 request/s/IP/region and Sender's 50 TPS, and every copy needs a distinct signature because identical bytes are refused AlreadyProcessed. The trap is the guard: a fee-diverse spray makes a MISS expensive, since the included high-bid copy reverts at its own priority fee \u2014 his 758 failed direct buys a day at 0.0127 SOL each (9.6 SOL/day) are that cost, affordable at his 1.2\u20135 SOL sizes and not at our 1 SOL. The 165 tipless winners (23%) prove he also has a stake-weighted path with no tip (a priority fee orders inside the scheduler; it does not get a packet through the leader's ingress); whether that is a provider's SWQoS RPC or his own stake is an archive-only test on those fills' leader set. Verdict: the multicast anatomy is necessary and the trial did not have it, but it cannot alone put us first when the fastest rival on hot triggers lands at gap p50 35 and 59% of rivals sit inside his 64 \u2014 it contributes, coupled to size (\u2265 3 SOL) and to the bid on contested slots.",
+ "claims": [
+  {
+   "claim": "The chain shows only the winning copy of a nonce-lane intent: 5,675 of 6,055 buy intents have exactly one INCLUDED copy (p50 1, mean 1.63); the intents with 30 and 105 included copies are the blockhash-lane (0x1c/Lighthouse) spray, where every copy is included and the losers fail. 'Copies per intent' from chain data is therefore a lower bound on what he sends.",
+   "status": "measured",
+   "evidence": [
+    "research/docs/study_final/results/21_placement_levers/target_copies.json by_lane.all.copies_hist ({\"1\": 5675, \"30\": 43, ... max 105}) and landed_copies_per_intent_hist ({\"0\": 3175, \"1\": 2760, \"5\": 38})",
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md:9-11",
+    "program/SPEC_CORE.md:252 (losing nonce copies dropped at validation for free)",
+    "research/ANALYSIS_REPORT.md:166 (why AdvanceNonce first: only one copy can execute, losers rejected at zero cost)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "His full spray is up to 26 attempt values (0..25) \u00d7 ~4 relay copies \u2248 104 copies per intent, all inside the trigger's slot: the 105-copy maximum on lane 16, the 0x1c route's '4\u201330 copies over four relays', and 'slots spanned p50 0' agree.",
+   "status": "measured",
+   "evidence": [
+    "research/docs/verified/target_system.json compute_budget_tail.attempt: \"0..25, distinct per re-send round of the same intent within a slot (4 relay copies per round)\"",
+    "research/ANALYSIS_REPORT.md:143 (0x1c sprays 4\u201330 copies over four relays the moment it sees W's buy)",
+    "research/docs/target_live/CENSUS_RESULT.md:14-16 (0x1c ~10\u201320 copies per intent, 4 of 694 landed)",
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md:10-11 (copies max 105, slots spanned p50 0)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "The attempt byte of the WINNING copy is not a monotone decay in time: on the 728 placed fills the counts are 0:75, 1:118, 2:122, 3:29, 4:56, 5:11, 6:56, 7:41, 8:0, 9:0, 10:65, 11:43, \u226512:112. Values 8 and 9 never win, 5 almost never, 10/11/25 often \u2014 the byte indexes a table of copy configurations, not a clock.",
+   "status": "measured",
+   "evidence": [
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md:27-39 (n column of the fee-by-attempt table)",
+    "research/docs/study_final/results/21_placement_levers/target_copies.json placed_fills_by_contention.\"all placed\".landed_attempt and by_lane.all.landed_copy_attempt ({1: 434, 2: 429, 10: 277, 0: 246, 6: 237, 4: 220, 7: 188, 25: 168, ...})"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Each attempt value carries its own fee tier, with no escalation across 0\u21921\u21922: winner cu_price p50 by attempt = 0: 33.4M, 1: 37.4M, 2: 41.1M, 3: 2.3M, 4: 4.5M, 6: 88.2M, 7: 40.4M, 10: 0 (the Jito tip-only lane), 11: 32.6M, \u226512: 0.58M \u00b5lam/CU. A fee ladder in time is ruled out; a fee-diverse spray is what the data shows.",
+   "status": "measured",
+   "evidence": [
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md:29-39",
+    "research/ANALYSIS_REPORT.md:176 (the \u00d71.01 lane is chosen per intent at first send, not an escalation; no same-mint retries within 12 slots)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "The spray is fee-diverse on the same intent, proven where losers are visible: 2,149 losing blockhash-lane copies with a positive priority fee span cu_price p10 63k / p50 0.5M / p90 48.5M / max 2.04B \u00b5lam/CU. He does not (only) escalate after seeing rivals; he sends cheap and expensive copies together.",
+   "status": "measured",
+   "evidence": [
+    "research/docs/study_final/results/21_placement_levers/target_copies.json by_lane.all.losing_copies_cu_price_when_positive (n 2,149)",
+    "research/ANALYSIS_REPORT.md:176-178 (priority fees do not scale with competitor fees, Spearman 0.14\u20130.19; per-size ladder)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Under one nonce the fee-diverse spray is a free auction: the winner's fee scales with contention (p50 1.3M/CU with no rival, 10.4M with one, 21.9M with 2\u20133, 47.4M with 4+; tip flat 1.1M) while losing copies cost nothing, so he pays the high bid only when a cheap copy did not win. On 4+-rival slots the top winning lane is the tipless high-priority copy (67 of 251), then node1 (60), Jito (37).",
+   "status": "measured",
+   "evidence": [
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md:17-21",
+    "program/SPEC_CORE.md:292-297 (a transaction that never lands costs nothing; a BUY dropped at nonce validation costs none)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Cadence: a winner at block-index gap p50 64 that leads the fastest rival by p50 14 indices, with attempt \u2248 2, must have been sent within a few ms of attempt 0; a 64-index gap is of the order of 5\u201310 ms of block time (2,500\u20134,000 transactions incl. votes per ~400 ms block, assumed roughly uniform), so an inter-round interval above ~5 ms is inconsistent with the data and a 50\u2013100 ms retry would land at the end of the slot (gap 400+), which the study prices at \u22120.011 per SOL. His 'rounds' are a burst, effectively simultaneous at network scale.",
+   "status": "inferred",
+   "evidence": [
+    "research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md:63-68 (his gap 3/64/363; lead over fastest other p50 14; 83% earlier than every other)",
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_contention.md (txi gap p50 64; 44 on 8+ rivals)",
+    "research/docs/study_final/results/FINAL_MATH_ENGINE.md:80-84 (end of slot negative)",
+    "block-size-to-ms conversion is an assumption, not measured in this repo"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Why a round-0 copy can lose while a later copy lands: (i) each copy is a distinct signature, so the leader's duplicate filter cannot merge them \u2014 identical bytes are refused AlreadyProcessed, measured on LiteSVM; (ii) the leader's ingress sheds packets under load and unstaked/open connections get 500 slots against 2,000 stake-weighted ones, so a copy on any one path can be lost; (iii) the relay whose path is shortest to THIS leader varies \u2014 no relay wins more than 24% of his fills (node1 178, tipless 165, Jito 114, Sender 78 of 728) and the 48-hour decode found a race under one nonce fits better than a leader lookup table. Different leaders per round is NOT the mechanism for the winner (slots spanned p50 0); it is only the fallback for copies that cross the slot boundary (0x1c deadline slot+8).",
+   "status": "inferred",
+   "evidence": [
+    "bot/BUILD_LOG.md:557-558, :620 (identical second copy refused AlreadyProcessed at zero cost)",
+    "https://www.helius.dev/blog/stake-weighted-quality-of-service-everything-you-need-to-know (500 open connections for any RPC node vs 2,000 stake-weighted for staked validators; SigVerify discards excessive packets under load; deduplication; tpu_forwards)",
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md:45-55",
+    "research/ANALYSIS_REPORT.md:152 (race under one nonce fits better; multicast both lanes under one nonce), :184-186 (Sender lands on a 162-leader set; bundle mode on a 54-leader subset)",
+    "research/docs/verified/target_system.json (0x1c/Lighthouse deadline = signal slot + 8; copies landing a slot late show +7)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Inclusion was never the trial's failure: 254 of 254 sends were included (77 fills + 177 landed-and-reverted), i.e. at least one copy of every intent reached the leader and executed. Re-send rounds address non-inclusion and would have changed nothing; what was missing was position (gap p50 175 vs his 64; 10% directly behind the lead vs his 82% first on contested slots).",
+   "status": "measured",
+   "evidence": [
+    "docs/TRIAL_REPORT_2026-09-22.md:13-14 (77 landed buys; 177 of 254 sends reverted)",
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_contention.md (against the trial: 10% directly behind, gap p50 175; his 82% first, gap p50 64)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "What the trial sent per intent: one built copy per configured relay (relay_targets \u2192 one RelayTarget each; build_buy per target with the SAME plan-wide Budget and tip rung), pushed once into each lane's queue by send_copies; lanes were helius_sender_fra (HTTP JSON-RPC), jito_fra (HTTP), node1_fra (QUIC), with helius_rpc used only as the service lane for reclaims/sweeps; a copy that finds its lane's token bucket empty or queue full is dropped, never re-queued; no BUY re-send exists anywhere in the bot (retries exist only for SELL and RECLAIM).",
+   "status": "measured",
+   "evidence": [
+    "bot/src/landing.rs:382-400 (relay_targets: one target per relay, tip account rotated by intent id), :617-650 (send_copies: one send per copy)",
+    "bot/src/runtime/build.rs:130-131 (single Budget for all copies; targets from cfg.relays), :218 (send once)",
+    "bot/src/relay.rs:249-270 (try_send; queue_full / lane_dead dropped), :311-330 (token bucket: a copy that finds it empty is DROPPED)",
+    "bot/config.live.json:69-136 (relays: helius_sender_fra, jito_fra, node1_fra, helius_rpc; service_relay helius_rpc; nonce_pool_size 4)",
+    "bot/src/engine_json.rs:49-62 (retry keys are sell_retry_*); bot/BUILD_LOG.md:2001, :2064 (SELL/RECLAIM re-sends only)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "A monochrome spray cannot use the second lane: with identical bids on every copy the fastest path always wins the nonce, so Jito's copy (sent via sendTransaction, not a bundle, at the same tip rung) never landed a buy all day, and node1's copy won only when its path was faster (2 of run 4's 4 fills). The relays added paths but no bid diversity.",
+   "status": "measured",
+   "evidence": [
+    "docs/TRIAL_REPORT_2026-09-22.md:58-61 (node1 51 of 65 accepted, 2 TPS quota bit once; Jito never landed a buy copy \u2014 Sender's copy of the same intent always won the nonce)",
+    "bot/BUILD_LOG.md:2131 (only ONE copy per intent can land on the nonce lane, so a second lane adds a path, not a cost)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Cost of N relays \u00d7 R rounds on our nonce lane: zero on chain for every losing copy (dropped at nonce validation before execution, no fee, tip reverted); the winner pays its own bid; one nonce per intent regardless of rounds (pool of 4, never two uses of one nonce in a slot). The binding limits are the relay quotas \u2014 node1 2 TPS default (a burst constraint; a quota raise costs nothing to ask), Jito 1 request/s/IP/region, Helius Sender 50 TPS default \u2014 and the need for a distinct signature per copy (one byte of difference suffices; his attempt byte and his '+1' tip markers are that byte).",
+   "status": "doc",
+   "evidence": [
+    "program/SPEC_CORE.md:239, :252, :292, :297",
+    "docs/DECISIONS.md:782-784 (the 2 TPS quota is a real constraint on multicast; ask support before the landing test)",
+    "https://docs.jito.wtf/lowlatencytxnsend/ (1 request per second per IP per region)",
+    "https://www.helius.dev/docs/sending-transactions/sender (50 transactions per second default; tip \u2265 0.001 SOL Max tier, \u2265 0.000005 SOL SWQoS-only tier; submits across all pathways simultaneously)",
+    "research/ANALYSIS_REPORT.md:166 (four nonces, never two uses in one slot), :182 (tips ending in \u2026001 are constant ladder values with a '+1' marker)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "The guard turns fee diversity into expensive misses: a guard abort (211) is an INCLUDED copy that pays base + its own priority fee and advances the nonce, killing every other copy \u2014 so if the high-bid copy is the one included and the guard fires, the miss costs the high bid (at his tipless tier, 564M/CU \u00d7 97,290 CU \u2248 0.055 SOL). His 758 failed direct buys a day at a mean 12.68M lamports (\u2248 9.6 SOL/day; 155.6 SOL in the 48-hour window) are that cost at 1.2\u20135 SOL sizes; our trial paid 0.0018 per miss at a flat 12.9M/CU.",
+   "status": "measured",
+   "evidence": [
+    "program/SPEC_CORE.md:298 (211 at guard: base + priority, tip reverted; every other copy of the intent is dead)",
+    "research/docs/target_live/CENSUS_RESULT.md:290-299 (12.63 SOL/day burned; direct buy_exact_sol_in 758 \u00d7 12,677,811; 0x1c 690 \u00d7 98,369)",
+    "research/ANALYSIS_REPORT.md:178 (failed copies pay the full priority fee, 155.6 SOL in 48 h), :188 (direct-buy CU limit 97,290)",
+    "docs/TRIAL_REPORT_2026-09-22.md:14 (0.361 SOL on 177 reverted copies)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "The 165 tipless included copies (23% of his 728 placed fills) carry a priority fee p50 564M/CU (p90 2.35B; \u2248 0.055 SOL per fill at 97,290 CU) and no tip transfer at all, and are the single most frequent winner on 4+-rival slots (67 of 251). A priority fee only orders a transaction inside the leader's scheduler once it is buffered; it does not get a packet through the leader's ingress, so these copies rode a stake-weighted connection: either a plain sendTransaction on a provider whose stake carries it (Helius standard RPC \u2014 our helius_rpc lane \u2014 Triton, QuickNode, or a leased SWQoS connection) or his own staked identity. Chain data alone cannot separate the two; the leader set of the 165 fills can (a provider-peered subset vs stake-proportional coverage; the 48-hour decode already showed Sender on a 162-leader set and bundle mode on a 54-leader subset).",
+   "status": "inferred",
+   "evidence": [
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md:20, :46",
+    "https://www.helius.dev/blog/stake-weighted-quality-of-service-everything-you-need-to-know (stake-weighted connections accessible only to staked validators)",
+    "research/ANALYSIS_REPORT.md:184-186 (leader-set analyses of his relay lanes)",
+    "bot/config.live.json:122-136 (helius_rpc lane exists, used only as service_relay)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "His node1 tip is a flat access fee, not a bid: node1 winners carry tip 1.1M lamports and priority p50 44M/CU (p90 655M), so the ordering work on that lane is done by the priority fee at the leader; node1's 20 tip accounts are open to any customer (user-confirmed), so the four he pays are not a private lane.",
+   "status": "measured",
+   "evidence": [
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md:45",
+    "docs/TRIAL_REPORT_2026-09-22.md:92-96 (correction 2026-09-27: node1 runs 20 tip accounts, any customer may pay any of them)",
+    "research/docs/target_live/CENSUS_RESULT.md:312-320 (node1 7,679 transfers / 3.7 SOL; Jito 738 / 17.3 SOL)"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "His Jito lane is a bundle lane, not a sendTransaction lane: Jito winners carry cu_price p50 0 and tip p50 103,000,000 lamports (0.103 SOL); Jito bundles are all-or-nothing and only effective on Jito-running leaders, so a losing bundle is never included and its tip is never paid \u2014 it is the one lane where a large bid on a contested slot costs nothing when it misses. The trial's Jito copy was an ordinary sendTransaction at a 0.0011 SOL tip and could never play that role.",
+   "status": "doc",
+   "evidence": [
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md:47",
+    "https://docs.jito.wtf/lowlatencytxnsend/ (bundles can only contain successful transactions; if any fails none is committed; a tip is necessary for the bundle to be considered; tips ineffective on non-Jito leaders; 1 req/s/IP/region)",
+    "bot/config.live.json:89-105 (jito_fra: /api/v1/transactions endpoint, http_jsonrpc)",
+    "docs/TRIAL_REPORT_2026-09-22.md:66-67 (when he was ahead of us he paid 50M/CU twice, a Jito bundle twice, 0.38M once)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Multicast alone cannot make us first: on hot lane-W triggers the fastest non-affiliated rival lands at block-index gap p10/p50/p90 = 2/35/389, 59% of them inside his 64 and 77% inside our 175; his own margin over the fastest rival is only p50 14 indices (p10 \u221216). Copies and rounds raise the probability that one copy is in the leader's buffer at the right pass and let the bid decide among buffered rivals; they do not move the arrival of the first copy.",
+   "status": "measured",
+   "evidence": [
+    "research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md:44, :63-68",
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_contention.md (he first 82% on contested; 81% of his fills contested)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "The winning bid on contested slots is only affordable at size: position 1 pays +0.1245 \u00b1 0.0031 per SOL on hot wallets against +0.025 one buyer back; at the target's average landing cost (0.1225 SOL per position, about half his placed fills won with 0.03\u20130.10 SOL bids) the +8.1% bar clears only at 3 SOL a position. A fee-diverse spray therefore belongs with a \u2265 3 SOL size rule, not with 1 SOL probes.",
+   "status": "measured",
+   "evidence": [
+    "research/docs/study_final/results/FINAL_MATH_ENGINE.md:76-90",
+    "research/docs/study_final/results/19_exits_after_costs/RESULT.md (per ground truth F)",
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md:45-47"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "His sells use the opposite lane on purpose: 3 copies to three node1 accounts plus a Jito copy on the blockhash lane, so a failed first copy does not kill the others and the losers cost 5,000 lamports each; all copies land within one slot in 94\u201395% of sells. Our SPEC already mirrors this split (nonce lane for buys, blockhash lane for sells), so the multicast change concerns buys only.",
+   "status": "measured",
+   "evidence": [
+    "research/ANALYSIS_REPORT.md:162, :212",
+    "research/docs/target_live/CENSUS_RESULT.md:275-278 (8,054 rows with no priority fee are duplicate multicast copies)",
+    "program/SPEC_CORE.md:267 (blockhash lane for sells, by design)"
+   ],
+   "importance": "low"
+  },
+  {
+   "claim": "His block-index gap p50 of exactly 64 may be one scheduler batch: the Agave banking stage executes transactions in batches of up to 64 per worker and records each batch as an entry, so 'one batch behind the lead' would print as a gap near 64. Untested here (the Agave source fetch returned 404 this session); a spike at 64 in the gap histogram would confirm it, and would mean he is typically in the scheduling pass right after the lead's, i.e. within a few ms.",
+   "status": "untested",
+   "evidence": [
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_contention.md (txi gap p50 64 on all 728; 64 on uncontested)",
+    "Agave core/src/banking_stage (TARGET_NUM_TRANSACTIONS_PER_BATCH) \u2014 not fetched this session (raw.githubusercontent.com path returned 404)"
+   ],
+   "importance": "low"
+  }
+ ],
+ "what_the_target_does": "Per buy intent he fires one burst of distinct-signature copies inside the trigger's slot: up to 26 indexed configurations (the attempt byte, 0..25) \u00d7 ~4 relay tip accounts each \u2014 30 to 105 copies where all are visible (the 0x1c/Lighthouse blockhash spray) \u2014 all direct/0x0e copies sharing ONE durable nonce so that exactly one is included and the rest are dropped at validation for free. The configurations differ in relay set and bid, not in time: attempt 10 is a Jito bundle with tip p50 0.103 SOL and no priority fee; attempts 0/1/2 carry 33\u201341M \u00b5lam/CU (node1 + 1.1M tip, or tipless through a staked path); attempt 6 carries 88M; attempts 3/4/\u226512 are cheap (0.6\u20134.5M); 8 and 9 never win. Which copy wins is decided at the leader: on an uncontested slot the first cheap copy to arrive is scheduled and wins (winner p50 1.3M/CU, attempt spread across 0\u201311); on a contested slot the rivals and his own copies conflict on the curve's write lock, the scheduler takes the highest bid among what is buffered, and his expensive copy wins (4+ rivals: p50 47M/CU; tipless 564M/CU is the top winner there, then node1 44M, then Jito 0.103 SOL) while the cheap one dies for free. Result on his own triggers: 81% of his placed fills were contested, he was first on 82% of them, block-index gap p50 64, ahead of the fastest rival by p50 14 indices. He pays for it on the misses: 57.6% of his transactions fail and the failed direct buys cost 9.6 SOL a day, because an included copy that reverts pays its own priority fee \u2014 bearable at his 1.2\u20135 SOL sizes. His node1 tip is a flat 1.1M access fee (20 open tip accounts, no private lane); Jito is where 17.3 of his 28.1 SOL of tips go and it is bundle-only (a losing bundle pays nothing); 23% of his winners carried no tip at all and rode a stake-weighted connection with a large priority fee. The attempt byte exists so every copy has a fresh signature: identical bytes are deduplicated at the leader (measured on LiteSVM as AlreadyProcessed).",
+ "what_we_did_in_the_trial": "One copy per configured relay per intent, one round, all copies identical in bid: the same plan-wide priority fee (12.9M \u00b5lam/CU) and the same tip rung (0.0011 SOL) on every copy; lanes helius_sender_fra (HTTP JSON-RPC, /fast), jito_fra (HTTP sendTransaction, not a bundle) and node1_fra (QUIC; login broken until run 4, every other send found the connection closed, 51 of 65 copies accepted in run 4, the 2 TPS bucket dropped a copy once), with helius_rpc configured only as the service lane for reclaims and sweeps; each copy pushed once into its lane's queue by send_copies and dropped if the queue or the lane's token bucket was full; no BUY re-send anywhere in the bot (retries exist only for SELL and RECLAIM). Under one nonce the fastest identical copy always won, so Sender's copy won the nonce every time and Jito never landed a buy. Inclusion was total \u2014 254 of 254 sends were included (77 fills + 177 landed-and-reverted at ~0.0018 SOL each) \u2014 and position was the failure: 60% in the trigger's slot but at gap p50 175, directly behind the lead on 10% of unguarded fills, behind 2\u20137 buyers of the coin otherwise, most of whom paid a median 0.9M/CU against our 12.9M (they were ahead by arrival). With the 300 bps guard 7\u201313% of sends filled.",
+ "gap_in_ms_or_position": "Position: his block-index gap behind the lead p10/p50/p90 = 3/64/363 and first on 82% of contested slots (84% with 4+ rivals), against our gap p50 175 and 10% directly behind the lead; on hot lane-W triggers the fastest non-affiliated rival lands at gap p50 35 (59% inside his 64, 77% inside our 175) and his margin over that rival is only p50 14 indices (p10 \u221216). Time: a 64-index gap is of the order of 5\u201310 ms of block time [inferred from 2,500\u20134,000 transactions per ~400 ms block], so his whole burst (attempt 0 to the \u22482 that wins) fits inside a few ms; our copy was seen back on LaserStream 74 ms p50 after the send, and the study prices the end of the slot at \u22120.011 per SOL, so a 'retry' at tens of ms is worthless \u2014 the only useful copies are those in the burst.",
+ "tests": [
+  {
+   "name": "T1 \u2014 attempt byte vs block-index gap, relay and fee on his 2,880 landed copies (archive only)",
+   "what_it_isolates": "Whether the attempt byte is a clock (rounds spaced in time: the winner's gap rises with attempt) or an index into a burst table (gap flat across attempt; each attempt value maps to a fixed relay set and fee tier). Also reads off the inter-round spacing in index units if it is a clock, and whether the gap histogram spikes at 64 (one scheduler batch).",
+   "cost": "0 SOL; a background script over the already-decoded 46,985 rows plus target_fill_position_rows.json (the inputs of target_copies.py); no archive .gz needed",
+   "wallclock": "about 20 minutes on the box (or the laptop, one background job)",
+   "decisive_metric": "Median gap at attempt 0 vs attempt \u2265 10 and Spearman(attempt, gap) on the 728 placed fills: |\u0394 median| < 20 indices and |\u03c1| < 0.1 = burst table (rounds add nothing in time); a monotone rise = rounds, with the slope giving the spacing. Secondary: the attempt \u00d7 relay cross-tab (does each attempt value sit on one relay set?).",
+   "needs_sol": false
+  },
+  {
+   "name": "T2 \u2014 leader set of his 165 tipless winners vs his node1/Sender winners and the slot-leader schedule (archive + getSlotLeaders)",
+   "what_it_isolates": "What carries the tipless high-priority copies: a provider's stake-weighted RPC (winners concentrated on the leaders that provider peers with, as the 48-hour decode found for Sender's 162-leader set and bundle mode's 54-leader subset) versus his own stake or a leased SWQoS connection (coverage proportional to slots). Decides whether our existing helius_rpc lane, used as a fourth buy copy with a large priority fee and no tip, is the same lever.",
+   "cost": "0 SOL; about 700 getSlotLeaders/getBlock leader lookups (a few thousand credits) or the archive's block-meta rows",
+   "wallclock": "about 1 hour",
+   "decisive_metric": "Concentration of the 165 fills' leaders: the share of fills on the top-50 leaders versus those leaders' share of slots in the window (ratio > 2 with n \u2265 100 = a provider-peered subset; ratio \u2248 1 = stake-proportional, i.e. his own stake or a broad SWQoS lease).",
+   "needs_sol": false
+  },
+  {
+   "name": "T3 \u2014 fee-diverse four-copy burst under one nonce, guarded, small size (the target's pattern on our lane)",
+   "what_it_isolates": "Whether bid diversity across paths under one nonce \u2014 not rounds \u2014 moves the position-1 rate: copy A Sender at the cheap rung, copy B node1 at his node1 median (44M/CU + 1.1M tip), copy C a Jito BUNDLE (sendBundle, no priority fee, tip set by the trigger's live contention tier, paid only if it lands), copy D helius_rpc tipless at a high priority fee; every copy with a distinct signature byte; one round. Prerequisites: node1 quota raise (free to ask), the node1 reconnect-inside-send fix, a sendBundle lane; user approval for the spend.",
+   "cost": "50 guarded sends at 0.05 SOL: exposure \u2264 2.5 SOL, expected burn \u2248 50 \u00d7 (miss share \u00d7 the included copy's own fee) \u2014 bounded at about 0.3 SOL if every miss were the 44M-tier copy; ask the user before any of it",
+   "wallclock": "one 3\u20134 hour session on the VPS during EU hours",
+   "decisive_metric": "Position-1 fills per send (trial baseline 7\u201313% guarded) with the winner-lane mix on contested slots: \u2265 25% position-1 on \u2265 50 sends, or the expensive lanes (B/C/D) winning the contested slots while A wins the uncontested ones, confirms the auction works on our path; the miss cost per send is reported beside it.",
+   "needs_sol": true
+  },
+  {
+   "name": "T4 \u2014 rounds only: 1 vs 3 re-send rounds at 5 ms through Sender, same bid, alternated by intent id",
+   "what_it_isolates": "Whether extra rounds of an identical-bid copy (fresh signature byte per round) add anything at all once inclusion is already 100% \u2014 i.e. whether per-path loss or arrival jitter is ever the reason a copy lands late. Isolates rounds from fee diversity (T3).",
+   "cost": "50 + 50 guarded sends at 0.01 SOL; burn \u2248 100 \u00d7 0.0018 SOL on misses \u2248 0.18 SOL plus trade P&L; needs the user's approval",
+   "wallclock": "one 3-hour session",
+   "decisive_metric": "Share of intents whose included copy is a round \u2265 1 copy, and block-index gap p50 of the included copy, 3-round arm vs 1-round arm: round-\u22651 share < 5% and gap difference < 20 indices = rounds are not a lever for us and should stay off.",
+   "needs_sol": true
+  }
+ ],
+ "verdict": "contributes but not alone",
+ "confidence": "medium",
+ "open_questions": [
+  "Is the attempt byte temporal or a table index? The winner distribution and fee tiers say index; the 48-hour decode says re-send rounds; T1 settles it for free, and the answer sets whether any round spacing exists to copy at all.",
+  "Does he escalate after seeing rivals pre-execution (a contention-aware bid from a relay-side view of rival copies) or spray blind? The fee-diverse losers on his blockhash lane (63k\u20132B/CU on the same intent) favour the blind spray, but the nonce lane hides its losers; only his 0x1c intents with all copies visible can show whether the tier mix changes with contention.",
+  "Which stake-weighted path carries his 165 tipless winners \u2014 a provider's SWQoS RPC (our helius_rpc lane is that path) or his own stake? T2, archive-only.",
+  "What inclusion rate per intent does he actually get? Unknowable on the nonce lane from chain data; the 0x1c lane (all copies included, 4 of 694 landed) suggests most of his copies do reach the leader and lose on price or timing, not on ingress.",
+  "node1 vendor facts to ask, both free: the quota raise for a burst of 4\u20136 copies per intent, and whether node1 forwards only to the current leader or to current + next (this decides whether a node1 copy sent late in a slot is wasted).",
+  "Does Helius Sender's SWQoS-only tier (tip 5,000 lamports, single path) beat Sender Max (tip 0.001 SOL, all pathways) for the CHEAP copy of a burst? The docs describe both tiers; nothing in the repo measured them side by side.",
+  "The Agave scheduler source fetch failed (404) this session: the batch-of-64 reading of his gap p50 64 and the priority-among-conflicting-transactions mechanism are stated from the client's known design, not from a fetched line; verify against the pinned Agave version before citing them in the design rewrite.",
+  "At what size does the auction pay for us? The study says the +8.1% bar clears at 3 SOL at his average landing cost; the hot key holds 1.7 SOL, so T3 at 0.05 SOL measures the fill rate, not the economics \u2014 the economics need the size rule and a funded key."
+ ],
+ "web_sources": [
+  "https://www.helius.dev/blog/stake-weighted-quality-of-service-everything-you-need-to-know",
+  "https://docs.jito.wtf/lowlatencytxnsend/",
+  "https://www.helius.dev/docs/sending-transactions/sender",
+  "https://raw.githubusercontent.com/anza-xyz/agave/master/core/src/banking_stage/transaction_scheduler/prio_graph_scheduler.rs (fetch failed, HTTP 404 \u2014 scheduler claims marked inferred)"
+ ]
+}

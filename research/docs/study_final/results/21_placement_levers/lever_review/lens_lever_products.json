@@ -1,0 +1,250 @@
+{
+ "lever": "Placement products: which relays, tiers and bundle lanes put a copy earlier at the leader, and which we never tested",
+ "summary": "By the target's own included copies (728 placed copy-lane fills), the lanes that win for him are node1 (178, priority p50 44M \u00b5lam/CU on a flat 1.1M-lamport tip), a lane with NO relay tip at all (165, a pure priority-fee send at p50 564M \u00b5lam/CU \u2248 0.055 SOL), Jito (114, tip p50 0.103 SOL, no priority fee) and Helius Sender (78, tip p50 0.031 SOL); the five unidentified prefixes plus Nozomi and bloom together account for only 13%. So the user's picture is half right: by transfer count Jito is small (738 of ~10,500 tips) but it carries 62% of his tip SOL and wins 16% of his placed fills, and the tipless priority lane, which we never had for buys, wins more of his placed fills than Sender does. Mechanically the products differ in kind: Jito is a tip auction at 50 ms ticks whose losing bundles never land (a miss costs 0), node1/Sender/Nozomi are staked (SWQoS) forwarders that deliver a copy the leader's scheduler then orders by fee per CU, and a tipless copy through a staked RPC or direct TPU is that same scheduler ordering without any relay fee. Of these we tested only Sender (won every fill in runs 2\u20133) and node1 (broken until run 4, then 2 of 4 fills, 2 TPS, reconnect bug); the trial's \"Jito lane\" was Jito's sendTransaction proxy, never sendBundle, so a bundle lane has never been tried, and Nozomi, bloom, Astralane, the tipless lane and every re-send round were never wired. The archive says what placement can and cannot buy: on our hot lane-W triggers the fastest rival sits at index gap p50 35 behind the lead (p25 5), we landed at p50 175 and he lands at p50 64, so a send path at his level would make us first on roughly 41% of contested hot triggers (rival beyond 64) instead of ~23% today, while 25% of triggers have a rival inside 5 that no relay reaches; he is first on 82% because his leads' fastest rival is slower (p50 113) and he out-bids what is still in the queue. Fee-safe bidding matters as much as the path: the priority fee is charged on the CU limit on every included-but-reverted copy (a miss costs 0.0018 SOL at our L1, 0.0046 at his node1 level, 0.059 at his tipless level), and only a Jito bundle miss is free. SWQoS can be leased cheaply ($100\u2013500/month or per-transaction tiers) but an own validator buys nothing without delegated stake. Verdict: placement products are necessary and untested, but on their own they move us from ~23% to ~40% first on contested triggers, not to his 82%.",
+ "claims": [
+  {
+   "claim": "The trial never had a Jito bundle lane: the 'jito_fra' relay posts JSON-RPC sendTransaction to /api/v1/transactions, sendBundle is not a variant of the RPC enum, and bundleOnly was never used; that copy of a nonce-lane buy never beat Sender's copy of the same intent, so Jito landed zero buys all day.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/bot/src/relay.rs:24-25",
+    "/home/mdghlas/HFT_system/bot/src/streams/rpc.rs:4-5",
+    "/home/mdghlas/HFT_system/bot/config.live.json relays.jito_fra (endpoint .../api/v1/transactions, protocol http_jsonrpc, rate_limit_tps 1)",
+    "/home/mdghlas/HFT_system/bot/BUILD_LOG.md:2342",
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md \u00a73 (node1 paragraph)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Jito mechanics: sendTransaction is a proxy to RPC sendTransaction forwarded to the validator (bundleOnly=true sends it exclusively as a single-transaction bundle); sendBundle takes up to 5 transactions, atomic, tip required (min 1,000 lamports), ranked in a priority auction by tip/CU at 50 ms ticks and landing only on jito-solana leaders; default limit 1 request/s/IP/region, higher by ticket; 8 tip accounts; tip floor at bundles.jito.wtf/api/v1/bundles/tip_floor.",
+   "status": "doc",
+   "evidence": [
+    "https://docs.jito.wtf/lowlatencytxnsend/"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "By the relay whose copy was included on his 728 placed copy-lane fills: node1 178 (cu_price p50 44M/CU, tip 1.1M lamports), no tip at all 165 (p50 564M/CU \u2248 0.055 SOL at his 97k CU limit), jito 114 (tip p50 0.103 SOL, cu_price 0), helius_sender 78 (tip p50 0.031 SOL), nozomi 57, bloom 40, LandXXx 29, J4cL8c22 23, ste11 19, Sp1x 17, DiTm 8. On his snipe lane the tipless lane is the largest winner (none 474, jito 323, node1 269 landed intents).",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md:43-55",
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md:9-11"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "'none' in that tally means no LABELLED relay transfer in the transaction (the script reads only r['tips']; decode_v3 puts transfers to unlisted destinations in 'unlabeled_out'); the census found only 17 unlabelled outbound transfers in 11,663 transactions, so for practical purposes the 165 are pure priority-fee sends with no relay tip. Which path carried them (staked RPC, direct TPU, BAM node) cannot be read from the chain.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/target_copies.py:30",
+    "/home/mdghlas/HFT_system/research/docs/target_live/decode_v3.py:217-225",
+    "/home/mdghlas/HFT_system/research/docs/target_live/CENSUS_RESULT.md:324-328"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "His bid scales with contention while the node1 tip stays flat: landed cu_price p50 1.3M \u00b5lam/CU with no rival, 10.4M with one, 21.9M with 2\u20133, 47.4M with 4+ (p90 up to 1.7B); tip 1,100,000 lamports in every bucket; about half of his placed fills were bought with a 0.03\u20130.10 SOL bid through Jito, Sender or the tipless lane.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md:15-21",
+    "/home/mdghlas/HFT_system/docs/DECISIONS.md:1199-1204"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Why a fee reorders only what is in the queue: Agave's scheduler priority is P = reward \u00d7 1e6 / (1 + cost), reward = the fees deposited (base + priority), cost = the cost model on the CU LIMIT \u2014 so ordering inside the leader's buffer is by fee per CU, a higher CU limit lowers priority, and the same file adds a sigverify-side 'pf-floor' that evaluates raw packets against a priority floor before the scheduler.",
+   "status": "doc",
+   "evidence": [
+    "https://github.com/anza-xyz/agave/blob/master/core/src/transaction_priority.rs (calculate_priority_and_cost, calculate_priority_from_bytes)",
+    "imported by core/src/banking_stage/transaction_scheduler/receive_and_buffer.rs (precheck_transaction)"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "SWQoS mechanics at the leader's QUIC server: unstaked peers get 200 TPS each (MAX_UNSTAKED_TPS = 200 per 100 ms window at any load); staked peers switch to stake-proportional quotas when staked load reaches 76% of capacity; unstaked peers are throttled once total load reaches 70%. A validator with 5% of stake may send 5% of the packets; RPCs obtain virtual stake through --staked-nodes-overrides. That is what node1, Sender, Nozomi and the leased-SWQoS vendors sell: admission and bandwidth at the leader, not a place in the block.",
+   "status": "doc",
+   "evidence": [
+    "https://github.com/anza-xyz/agave/blob/master/streamer/src/nonblocking/stream_throttle.rs",
+    "https://www.helius.dev/blog/stake-weighted-quality-of-service-everything-you-need-to-know"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "What placement can buy on our list: the fastest non-affiliated rival on hot lane-W triggers sits at index gap p10/p25/p50/p75/p90 = 2/5/35/157/389 behind the lead (n = 39,891); 59% are inside his p50 of 64, 77% inside our trial p50 of 175. On his own 728 fills his gap is p50 64, the first other buyer p50 113, he leads it by p50 +14 and is earlier than every other buyer 83% of the time.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md:42-45",
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md:49-70"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Trial send path: one copy per lane, sent once \u2014 HTTP JSON-RPC base64 to Helius Sender (fra) and Jito (fra), QUIC to node1 (TLS refusals until run 4; then 51 of 65 accepted at 4\u201342 ms; 2 TPS quota bit once; every other send finds the connection closed). Runs 2\u20133: all 26 buys landed through Sender; run 4: 2 fills via node1, 2 via Sender; a copy is seen back on LaserStream 74 ms p50 after send; every endpoint is a Frankfurt edge 3.6\u20133.9 ms from the Nuremberg box.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:31-66",
+    "/home/mdghlas/HFT_system/bot/BUILD_LOG.md:2169-2173",
+    "/home/mdghlas/HFT_system/bot/BUILD_LOG.md:2317-2322",
+    "/home/mdghlas/HFT_system/bot/BUILD_LOG.md:2340-2346",
+    "/home/mdghlas/HFT_system/docs/DECISIONS.md:743-775 (59 b,c)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "A bundle is not placed at the top of the block: in the 48-h decode his Jito sells beat his node1 copies by index p50 160 but sat mid-block (Jito sells txi p50 548, Jito buys p50 345). The bundle lane's value is fee safety (a losing bundle is never included), not earliest placement.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/final_system/feasibility_research.json claim 'Win rate per on-chain copy, by relay'",
+    "/home/mdghlas/HFT_system/research/ANALYSIS_REPORT.md \u00a75.3 (lines 182-184)"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Helius Sender dispatches each transaction via SWQoS (Helius's staked connections) and Jito simultaneously; regional fra/ams/ewr endpoints; tip tiers about 0.001 SOL for dual routing and about 0.000005 SOL for the SWQoS-only tier; 0 credits, 50 TPS. (The Helius docs 'sender' page was unreachable through the docs tool this session \u2014 HTTP 404 \u2014 so the tier figures are the repo's 2026-09-14 reading of the vendor page.)",
+   "status": "doc",
+   "evidence": [
+    "https://www.helius.dev/blog/zero-slot ('Transactions are dispatched via SWQoS and Jito simultaneously')",
+    "/home/mdghlas/HFT_system/research/docs/final_system/COLOCATION_AND_LANDING.md:61-65",
+    "/home/mdghlas/HFT_system/bot/BUILD_LOG.md:1884-1886"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "node1: free landing service at a 2 TPS default quota (higher on request), auth = account UUID; QUIC fra.node1.me:16666 (authenticate once per connection, one bidi stream per transaction, raw bincode, connection must be reused), UDP :16888 fire-and-forget, HTTP /v2 raw; documented minimum tip 0.002 SOL against the 0.0011 he pays and we copied; 20 tip accounts open to any customer (the user, 2026-09-27), so his four are not a private lane.",
+   "status": "doc",
+   "evidence": [
+    "/home/mdghlas/HFT_system/docs/DECISIONS.md:448-470 (53 b,c)",
+    "/home/mdghlas/HFT_system/docs/DECISIONS.md:743-775 (59 a,b,c)",
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:90-96 (\u00a76)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "BAM: BAM nodes (TEE) source, prioritise and sequence transactions in a frequent periodic auction (the first scheduler subdivides the block into N sub-slot auctions with equal CU each); BAM validators execute the given sequence FIFO; users may submit directly to BAM instances, which validators advertise through their TPU ports; Jito clients secured >89% of stake (Aug 2025). In the repo, pre-confirmation coverage rose from 10.6% to 44\u201369% of listed-wallet triggers when BAM leaders were included, so the BAM share of leader slots is now large. Direct-to-BAM submission was never considered.",
+   "status": "doc",
+   "evidence": [
+    "https://www.helius.dev/blog/block-assembly-marketplace-bam",
+    "/home/mdghlas/HFT_system/docs/DECISIONS.md:1135-1137",
+    "/home/mdghlas/HFT_system/docs/DECISIONS.md:1150-1152"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Never wired for buys: Jito sendBundle / bundleOnly; a tipless priority lane (the helius_rpc sendTransaction lane exists only for tipless RECLAIM/SWEEP service transactions); node1 UDP; Nozomi/Temporal (his 4th relay by count, 57 placed fills); bloom (40); Astralane; LandXXx / J4cL8c22 / ste11 / Sp1x / DiTm; any re-send round (his included copy is p50 attempt \u2248 2, 4 relay copies per round, up to 25 rounds).",
+   "status": "untested",
+   "evidence": [
+    "/home/mdghlas/HFT_system/bot/src/config.rs:437-441",
+    "/home/mdghlas/HFT_system/bot/src/main.rs:308-311",
+    "/home/mdghlas/HFT_system/bot/config.live.json relays (helius_sender_fra, jito_fra, node1_fra, helius_rpc only)",
+    "/home/mdghlas/HFT_system/research/docs/verified/target_system.json compute_budget_tail.attempt",
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md:27-39"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "LandXXxDXaSS8MjrqG9nri51htrfM6V4R3zXDVCeV8R, J4cL8c22KNLHwheuWxK1SCYBWASWPGhEi6xvcGyf6o3S, DiTmWENJsHQdawVUUKnUXkconcpW4Jv52TnMWhkncF6t, ste11\u2026, Sp1x\u2026 are not identified anywhere in the repo and a web search on the full addresses returned nothing. All five behave like node1 (flat 1.1M tip + a priority-fee bid), together won 96 of his 728 placed fills (13%), and per copy they win rarely (LandXXx 3.5%, J4cL8c22 1.6% in the 48-h decode), so identifying them is low value.",
+   "status": "untested",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/final_system/feasibility_research.json:157 (open question)",
+    "/home/mdghlas/HFT_system/research/docs/launchlab/ROUTING.md:630 (DiTm 'not established')",
+    "/home/mdghlas/HFT_system/docs/PROGRAM_AND_BOT_DESIGN.md:349-358",
+    "/home/mdghlas/HFT_system/research/docs/target_live/decode_v3.py:88-95",
+    "web search (see web_sources) \u2014 no hit"
+   ],
+   "importance": "low"
+  },
+  {
+   "claim": "Leased SWQoS is a shelf product: Everstake from $499/month or a 0.0005 SOL per-transaction tip (free with \u226550k SOL staked to them); ERPC +\u20ac100/month for a 1,000 SOL stake allocation on a dedicated node; RPCFast and Solana Vibe Station sell staked RPC; Helius Sender's SWQoS-only tier (\u22485,000 lamports/tx) is the same thing per transaction. An own validator adds nothing: SWQoS share is proportional to delegated stake (5% stake \u2192 5% of packets), an identity with none is an unstaked peer, and voting costs on the order of 1 SOL/day [inferred].",
+   "status": "doc",
+   "evidence": [
+    "https://everstake.one/products/swqos",
+    "https://erpc.global/en/staked-connection/",
+    "https://docs.rpcfast.com/rpc-fast-saas-solana/sending-transactions/swqos",
+    "https://docs.solanavibestation.com/services/solana-node-services/staked-rpc-services",
+    "https://www.helius.dev/blog/stake-weighted-quality-of-service-everything-you-need-to-know"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Fee on a miss decides which lane can carry his bid: the priority fee is charged on the CU limit whenever a copy is included, success or guard-abort (5,802 of 5,802 of his failed buys); a trial miss cost \u2248 0.0018 SOL at L1 (1.8M lamports / 140k CU); at his node1 level (44M/CU on our 105k limit) a miss is \u2248 0.0046 SOL, at his tipless level (564M/CU) \u2248 0.059 SOL; a relay tip in the same transaction reverts with it; only a bundle that loses costs nothing. At the trial's 7\u201313% fill rate, his tipless bid would burn \u2248 0.5 SOL per fill in misses.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/docs/DECISIONS.md:143-149 (34)",
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:31-45",
+    "https://docs.jito.wtf/lowlatencytxnsend/ (bundles land all-or-nothing)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Relay products bound the reachable band: at ~1,400 transactions per 350 ms slot (~4 per ms) an index gap of 5 is about 1 ms and 35 about 9 ms of block time, so the 25% of contested hot triggers whose fastest rival is inside 5 are unreachable by any send path (his own p10 is 3); the band a QUIC/warm/bundle/tipless path acts on is rivals at 35\u2013175 (p50\u2013p75), and the in-queue reorder by fee acts only on rivals still buffered when our copy arrives.",
+   "status": "inferred",
+   "evidence": [
+    "/home/mdghlas/HFT_system/docs/PLACEMENT_LEVERS.md:50-52 (scale)",
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md:44",
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_target_contention.md:15"
+   ],
+   "importance": "high"
+  }
+ ],
+ "what_the_target_does": "Four relay copies per round, re-sent in rounds within the slot (attempt byte 0\u201325; the included copy is p50 attempt \u2248 2; included copies per intent p50 1 because a losing nonce-lane copy is never included). By included copy on 728 placed copy-lane fills: node1 24% (priority p50 44M \u00b5lam/CU + flat 1.1M-lamport tip to one of node1's 20 accounts), a tipless pure priority-fee lane 23% (p50 564M \u00b5lam/CU \u2248 0.055 SOL, path unknown), Jito 16% (bundle tip p50 0.103 SOL, no priority fee; 17.3 of his 28.1 SOL of tips), Helius Sender 11% (tip p50 0.031 SOL), Nozomi 8%, bloom 5%, LandXXx/J4cL8c22/ste11/Sp1x/DiTm 13% (all flat 1.1M tip + modest priority). His priority bid rises with the slot's contention (1.3M \u2192 47M \u00b5lam/CU); he pays for 2.4 failed included copies per landed buy and burns \u2248 12.6 SOL/day on failures. He lands p50 64 index positions behind the lead, first on 82% of contested slots, on leads whose fastest rival is slow (p50 113).",
+ "what_we_did_in_the_trial": "One copy per lane, sent once, at one fee rung (tip 0.0011 SOL, 12.9M \u00b5lam/CU on a 140k CU limit): HTTP JSON-RPC base64 to Helius Sender fra and to Jito fra's sendTransaction proxy (not sendBundle), QUIC to node1 fra (login broken until run 4, then 51 of 65 accepted at 4\u201342 ms, 2 TPS, connection found closed every other send). Every fill in runs 2\u20133 landed through Sender (26 of 26); run 4: 2 via node1, 2 via Sender; Jito 0. 254 sends, 77 fills, block-index gap behind the trigger p50 175, position 1 on 10% of unguarded fills; with the 300 bps guard 7\u201313% of sends filled and each miss cost \u2248 0.0018 SOL. Never tried: bundle-only, a tipless lane, Nozomi/bloom/Astralane, node1 UDP, re-send rounds, Sender's SWQoS-only tier, direct TPU or BAM submission.",
+ "gap_in_ms_or_position": "Block index behind the lead: ours p50 175 (\u2248 44 ms of block time at ~4 tx/ms) vs his p50 64 (\u2248 16 ms) vs the fastest rival on our hot lane-W list p50 35 (\u2248 9 ms; p25 5 \u2248 1 ms). Position 1 on 10% of our unguarded fills vs 82% of his contested fills. If a relay/bundle/tipless path took us from 175 to his 64 [inferred], we would be first on \u2248 41% of contested hot-W triggers (rival beyond 64) instead of \u2248 23% (rival beyond 175); the remaining 59% need a slower-rival lead or an in-queue out-bid, not a better relay.",
+ "tests": [
+  {
+   "name": "Same-nonce relay race (cheapest, isolates arrival by path)",
+   "what_it_isolates": "Which send path reaches the leader first, with the bid held constant: identical copies of one intent on ONE durable nonce through Sender fra (full tier and SWQoS-only tier as two arms on alternate intents), Jito sendBundle with bundleOnly semantics, node1 QUIC kept warm (reconnect fixed, quota raised), and a tipless copy through the Helius RPC sendTransaction lane. Only the first-arriving copy is included; the rest are never included and cost nothing, so the included relay is the arrival ranking (exactly how his data was read).",
+   "cost": "Guard-aborted included copies \u2248 0.0018 SOL each at L1; 40 intents \u2248 0.07\u20130.1 SOL in misses plus fills at 0.05 SOL; ~1 day to wire sendBundle and the node1 reconnect",
+   "wallclock": "One evening of hot triggers (2\u20133 h) after one day of wiring",
+   "decisive_metric": "Share of included copies by relay (n \u2265 40) and the included copy's block-index gap behind the lead (p50 against 175 today and 64 for him)",
+   "needs_sol": true
+  },
+  {
+   "name": "Bundle-only buy lane",
+   "what_it_isolates": "Fee-safe bidding: buys sent only as Jito bundles (tip ladder from the tip_floor p75/p95, capped at 0.01\u20130.02 SOL), no other lane, so a miss costs 0 and the bid can be raised to the level of the rivals without paying on reverted copies",
+   "cost": "Only tips on landed bundles plus position size: 20 sends at 0.05\u20130.10 SOL with tips \u2264 0.02 \u2192 \u2264 0.4 SOL exposure, expected spend far lower (only fills pay)",
+   "wallclock": "One day (same five-position protocol as the trial)",
+   "decisive_metric": "Fills per send and position-1 share among fills against the trial's 7\u201313% and 10%, with cost per fill (must be 0 on misses); secondary: landed block index (his bundles sit mid-block, p50 345)",
+   "needs_sol": true
+  },
+  {
+   "name": "node1-only over a warm QUIC connection with his fee ladder",
+   "what_it_isolates": "Whether the staked QUIC path plus a priority bid at his level (12.9M \u2192 44M \u00b5lam/CU on our 105k CU limit) moves our arrival from 175 toward 64, and whether node1's documented 0.002 SOL minimum matters (1.1M vs 2.0M tip arms); two rounds ~40 ms apart on the same nonce to copy his attempt structure without extra cost",
+   "cost": "A miss \u2248 0.0046 SOL at 44M/CU; 40 sends \u2248 0.15\u20130.2 SOL in misses plus fills at 0.05 SOL; needs the quota raised above 2 TPS (free on request per the user)",
+   "wallclock": "One evening after the reconnect fix",
+   "decisive_metric": "Block-index gap of included copies (p50) and position-1 share, split by tip arm; the 2.0M arm must beat the 1.1M arm or the documented minimum is irrelevant",
+   "needs_sol": true
+  },
+  {
+   "name": "Tipless direct-to-leader lane (QUIC to the leader's TPU / advertised BAM port)",
+   "what_it_isolates": "Whether the path behind his 165 tipless wins is reachable without a relay: warm QUIC connections to the next two leaders from the schedule (unstaked peer, 200 TPS quota) and, for BAM leaders, the BAM TPU they advertise; run as an extra arm of the same-nonce race so it is judged only on arrival",
+   "cost": "Same per-miss cost as the race (\u2248 0.0018 SOL at L1; do NOT run it at his 564M/CU, which is 0.059 SOL per miss); 2\u20133 days to build the leader-schedule connection cache",
+   "wallclock": "2\u20133 days build, one evening of triggers",
+   "decisive_metric": "Share of same-nonce races won by the direct copy versus the relay copies, and its block-index gap; a leased-SWQoS endpoint (ERPC/Everstake tier) can replace it as a cheaper arm if the unstaked path never wins",
+   "needs_sol": true
+  }
+ ],
+ "verdict": "contributes but not alone",
+ "confidence": "medium",
+ "open_questions": [
+  "Which path carries his 165 tipless placed fills (23%): a staked RPC sendTransaction, a direct TPU client, or a BAM node? Chain data cannot tell; only the same-nonce race can show whether a tipless copy from our side wins at all.",
+  "Does the 21a 'none' class hide any bundle-mode fills (tip in a separate 304-CU carrier transaction of the same bundle)? target_copies.py labels by transfers inside the transaction and never checks for an adjacent carrier; the census counted 77 carriers in 25 h, so the Jito share could be higher than 114 of 728.",
+  "node1's documented minimum tip is 0.002 SOL yet his 0.0011 tip wins 178 placed fills: is the minimum unenforced, or is the tip irrelevant and the priority fee the whole bid on that lane? (test 3, two tip arms)",
+  "What share of leader slots runs BAM today, and is direct submission to a BAM instance open to a non-validator client? Coverage of 44\u201369% with BAM in decision 70 suggests a large share, but no slot-level figure exists in the repo.",
+  "Nozomi/Temporal (his 4th relay, 57 placed fills), bloom (40) and Astralane: access model and pricing were not established (the Temporal docs page fetched this session was a 404; the QUIC/API-v2/JSON-RPC sub-pages were not fetched).",
+  "Does Agave's sigverify priority-fee floor (calculate_priority_from_bytes, 'pf-floor') drop our L1 copies under a pump.fun crowd before they reach the scheduler? If so, part of the 'ahead by arrival' finding is really a floor, and a modest fee rise would act earlier than the queue reorder.",
+  "LandXXx, J4cL8c22, ste11, DiTm, Sp1x remain unidentified (13% of his placed fills, low per-copy win rates); the Helius Sender docs page could not be fetched (404) so the 0.001 / 0.000005 SOL tier figures are the repo's 2026-09-14 reading, to be re-verified at wiring time per decision 53(d)."
+ ],
+ "web_sources": [
+  "https://docs.jito.wtf/lowlatencytxnsend/",
+  "https://github.com/anza-xyz/agave/blob/master/core/src/transaction_priority.rs",
+  "https://github.com/anza-xyz/agave/blob/master/streamer/src/nonblocking/stream_throttle.rs",
+  "https://www.helius.dev/blog/stake-weighted-quality-of-service-everything-you-need-to-know",
+  "https://www.helius.dev/blog/block-assembly-marketplace-bam",
+  "https://www.helius.dev/blog/zero-slot",
+  "https://everstake.one/products/swqos",
+  "https://erpc.global/en/staked-connection/",
+  "https://docs.rpcfast.com/rpc-fast-saas-solana/sending-transactions/swqos",
+  "https://docs.solanavibestation.com/services/solana-node-services/staked-rpc-services",
+  "https://use.temporal.xyz/nozomi/transaction-submission (404; sub-pages transaction-submission-quic.md / -api-v2.md / -json-rpc.md listed but not fetched)",
+  "web search for LandXXxDXaSS8MjrqG9nri51htrfM6V4R3zXDVCeV8R / J4cL8c22KNLHwheuWxK1SCYBWASWPGhEi6xvcGyf6o3S / DiTmWENJsHQdawVUUKnUXkconcpW4Jv52TnMWhkncF6t: no identification (results: https://docs.bloxroute.com/solana/trader-api/introduction/tip-and-tipping-addresses, https://www.quicknode.com/docs/solana/getTipAccounts)"
+ ]
+}

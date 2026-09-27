@@ -1,0 +1,241 @@
+{
+ "lever": "Selection against contention (a follow list scored for landability), and the roles contention should keep: bid ceiling and size per lead, choosing winnable crowds, and calibrating the min-out guard per lead",
+ "summary": "The user's inflow argument is measured fact, not a hunch: on hot lane-W triggers the position-1 flip edge rises monotonically with the number of non-affiliated rivals behind the lead in its slot (+0.011 with none, +0.032 with one, +0.078 with 2-3, +0.155 with 4-7, +0.308 with 8+; both halves of the window agree; n 4,289 to 14,150 per cell), lane C has the same shape, and the end-of-slot fill is negative in every contested cell. Triggers with two or more rivals are 57% of the in-window hot rows and carry 91% of the position-1 prize, while uncontested triggers are 26% of rows and 3% of the prize, so a list scored for low contention keeps the cell that is safe to land and worthless to hold; the trial report and PLACEMENT_LEVERS already withdrew that list and this lens confirms the withdrawal. The target does not avoid crowds (81% of his 728 placed copy fills were contested, he was first on 82%, his 83 leads have more rivals than our hot list, 0.81 vs 0.67 share with 2+ rivals, and pay 2.2x as much), but that 82% is conditioned on fills: only 36% of his 3,562 copy-lane intents landed at all, so his contention filter is his guard at the leader, applied after the race, not his list applied before it. Contention keeps three roles that exclude nobody: it should set the bid ceiling and the position size per lead (his landed priority fee scales 1.3M to 47M microlamports/CU with rivals while the prize scales +0.011 to +0.308, and we bid a flat 12.9M everywhere); the survivable form of landability is choosing winnable crowds rather than empty ones (4+ rivals whose fastest sits beyond index gap 64 pays +0.149 +/- 0.004 on 5,122 triggers, 10% of hot rows, a race a gap of 64 wins by arrival); and it calibrates the guard per lead. The 300 bps min-out is the right kind of instrument (decision 58: the position penalty is pure curve slippage, one rival ahead costs p50 432 bps, and a good fill is worth 27x an abort), but its reference price is blind to the lead's side wallets, so it refuses part of position 1: sigma went from about 0.10 to about 0.3 when side wallets were excluded from the count, 40% of the buyers ahead of us were side wallets, and the global side allowance that was tried admitted strangers because a price bound cannot tell a 1 SOL side wallet from a 1 SOL stranger; the fix is a per-lead reference built from the scorer's existing side_sol and affiliated_buys hints. On today's evidence the guard should admit position 1 only: position 2 is +0.025 on the hot list (+0.083 on gated wallets, at the bar before landing cost), and its value inside large crowds, where it may still clear the bar, is unmeasured and is the first test. Side wallets are not rivals and never a reason to drop a lead: they sit inside position 1 by definition, the study already prices them (2.2 points below the unreachable position 0), and a lead whose only followers are its own side wallets is simply the uncontested cell at +0.011. One correction for the parent: the claim that his leads' crowds are slower (first other at 113 vs 35 on our hot list) compares his triggers with him excluded to the hot list with him included; the per-lead table with him counted in both groups says his leads' crowds are faster (17 vs 27), so \"he wins fast crowds\" is established and \"he picks slow ones\" is not.",
+ "claims": [
+  {
+   "claim": "Position-1 flip edge on hot lane-W triggers rises monotonically with the number of non-affiliated rivals behind the lead in its slot: +0.0108 +/- 0.0013 (0 rivals, n 13,698 / 6,163 coins), +0.0319 +/- 0.0015 (1, n 9,119), +0.0778 +/- 0.0014 (2-3, n 14,150), +0.1547 +/- 0.0022 (4-7, n 12,333), +0.3079 +/- 0.0076 (8+, n 4,289); first and second halves of the window agree within about 1 SE in every cell.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md:24-38 (section 1, W hot rows)",
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/crowd_timing.py:3-6 (definition: others = non-affiliated buys behind the lead inside its slot; arms sim['1'][pos][arm])"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Lane C has the same shape at position 1 (flip): -0.0103 +/- 0.0004 (0 rivals, n 28,119), +0.0114 (1, n 3,890), +0.0550 (2-3, n 3,865), +0.1200 (4-7, n 2,103), +0.2949 (8+, n 316); hold5 is slightly higher in every cell.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md:9-23 (section 1, C rows)"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "The end-of-slot fill is negative in every contested cell (W hot: -0.0043, -0.0109, -0.0165, -0.0156 for 1 / 2-3 / 4-7 / 8+ rivals; C: -0.019 to -0.027) and positive only with 0 rivals (+0.0130), where position 1 and end of slot are the same fill. Contention is where the money is only for the buyer who beats the crowd; for a bot that lands last, contested triggers are the worst triggers.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md:24-28 (end of slot column)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Summed over the in-window hot rows (53,589), triggers with 2+ rivals are 57% of rows and carry 91% of the position-1 edge-SOL (4,329 of 4,768 edge-SOL at 1 SOL); 0-rival triggers are 26% of rows and 3% of it; 0-1 rivals together 43% of rows and 9%. A list scored for low contention keeps the safe cell and discards the prize.",
+   "status": "inferred",
+   "evidence": [
+    "arithmetic on /home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md:24-28 (n x edge per cell)",
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/20_contention/RESULT.md:7-9 (all hot W rows: share with nobody behind the lead 15.6%, 7.7% at age 0, side wallets counted)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "The target does not avoid crowds: of 728 placed copy-lane fills 81% had at least one other buyer behind the lead in its slot, 61% two or more, and he was first on 82% of contested slots (84% with 4+ rivals); block-index gap behind the lead p10/p50/p90 = 3/64/363 against our trial's p50 175.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_target_contention.md:7-13",
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:34-38"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "His 82% first-rate is conditioned on fills, not attempts: only 36% of his 3,562 copy-lane intents landed as a successful buy, and a losing copy on his nonce lane is never included and leaves no trace; the parent's own inference is about 30% of intents won outright against 9% per guarded send for us (9 fills on 98 sends). His contention filter is therefore his on-chain guard applied after the race, the same instrument as our tight guard, with a 3-4x higher win rate per intent.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md:11 (copy(16): intents 3,562, intents landed 0.36)",
+    "/home/mdghlas/HFT_system/docs/PLACEMENT_LEVERS.md:56-61 (the 0.36 x 0.82 inference; the 30% figure is inferred, not measured)",
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:73-75"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "He sizes the bid by contention: the landed copy's priority fee p50 is 1.30M microlamports/CU with 0 other buyers (n 137), 10.4M with 1 (n 148), 21.9M with 2-3 (n 192), 47.4M with 4+ (n 251), p90 up to 1.7B, while his node1 tip stays flat at 1,100,000 lamports. Our trial bid a flat 12.9M/CU on every trigger regardless of contention.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md:15-21",
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:36-38 (our 12.9M)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Winning contested slots by bid is expensive even for him: on his same-slot copy-lane positions (n 666) the gross edge is +0.0548 +/- 0.0104 and the net after fees and tips +0.0324 +/- 0.0103, below the +0.081 bar that his whole record sets; the bid eats 2.2 points per SOL.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/11_edge_by_position/RESULT.md:21",
+    "/home/mdghlas/HFT_system/docs/DECISIONS.md:585-600 (decision 55 cites the +3.2% copy-lane net)"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "His leads are more contested than our hot list and pay more: his 83 leads (>= 20 hot triggers) have a median share of triggers with 2+ rivals of 0.81 against 0.67 for the 533 other hot leads, and a median position-1 edge of 0.177 against 0.079 (2.2x).",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_lead_rivals.md (section 3 table)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "At every rival count the fast crowds pay more than the slow ones: 1 rival +0.0559 +/- 0.0027 (fastest within 64, n 3,848) vs +0.0144 +/- 0.0017 (at 64+, n 5,271); 2-3 rivals +0.0936 (n 8,088) vs +0.0568 (n 6,062); 4+ rivals +0.2143 +/- 0.0038 (n 11,500) vs +0.1492 +/- 0.0038 (n 5,122). Among the slow-crowd cells only 4+ rivals clears the +0.081 bar, and it is 9.6% of in-window hot rows (5,122 of 53,589).",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_lead_rivals.md (section 1, 'all hot W' rows)",
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/lead_rivals.py:32-35 (cell definition: fastest rival within 64 vs at 64+)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "The fastest non-affiliated rival on contested hot-W triggers (n 39,891) sits at block-index gap p10/p25/p50/p75/p90 = 2/5/35/157/389 behind the lead: within 64 (his p50) on 59%, within 175 (our trial p50) on 77%. By arrival alone we would be first on about 23% of contested hot triggers at our gap and he on about 41% at his; selection cannot move the gap, it can only choose triggers whose fastest rival is slower than it.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md:44-45 (section 2)",
+    "/home/mdghlas/HFT_system/docs/PLACEMENT_LEVERS.md:65-71 (the 23% / 41% first-order model is inferred)"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "The '113 vs 35' comparison (his leads' fastest other buyer at gap p50 113 against 35 on our hot list, read as 'his crowds are slower') mixes definitions: the 113 excludes the target himself (crowd_timing.py:42 drops his own gap), the 35 includes him as a rival wherever he bought; the per-lead table that counts him in both groups says his leads' fastest rival is FASTER (p50 17 vs 27). 'He wins fast crowds' is established; 'he picks slow crowds' is not, and the reachable form of landability must not be built on the 113 figure until it is recomputed with him excluded on both sides.",
+   "status": "inferred",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/crowd_timing.py:42-43",
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md:44-62 (sections 2-3)",
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_lead_rivals.md (section 3: fastest-rival p50 17 vs 27)",
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:100-101",
+    "/home/mdghlas/HFT_system/docs/PLACEMENT_LEVERS.md:56-60"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "One rival ahead costs 525.6 +/- 8.3 bps of our quote (p25 245, p50 432, p75 654, p90 1,059), two ahead 928.3 +/- 12.9, the whole slot ahead 1,349.2 +/- 21.7, and the fill-position penalty is curve slippage and essentially nothing else (matches the study's realised decay within 3-4%). A 300 bps min-out therefore admits position 1 (when the lead's side wallets are small), roughly the quarter to third of position-2 fills whose lone rival was small, and nothing at position 3+; a good fill is worth 27x an abort at the measured abort cost (0.0018 SOL vs the 0.0066 crossover), so tightness wins on the whole-population arithmetic.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/docs/DECISIONS.md:705-742 (decision 58)",
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:71-75 (0.0018 SOL per miss)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Position 2 (one other buyer ahead) pays +0.025 per SOL on hot wallets and +0.016 on good creators over the whole list; on consistency-gated held-out wallets it pays +0.0826 +/- 0.0031 (n 7,965, 2,001 coins) against +0.1367 at position 1 and -0.0037 at end of slot. At the bar before landing costs, it is not worth admitting at the target's cost level; its value by contention bucket (where an 8+ crowd's position-1 prize is +0.31) is NOT measured: crowd_timing.json carries arms 0, 1 and late only.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/FINAL_MATH_ENGINE.md:24-31",
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/18_wallet_luck/RESULT_by_fill.md:5-11",
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/crowd_timing.py:25 (ARMS = 0/1/late flip, 1/0 hold5; no position-2 arm)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "The guard's reference price is blind to the lead's side wallets: R1 is projected from the lead's buy alone, the side wallets are 'not visible pre-confirmation and are not projected; their impact is what the allowance absorbs'. So on a side-heavy lead the effective allowance for a stranger is 300 bps minus the side impact and legitimate position-1 fills get refused. The trial measured this: sigma about 0.10 pre-registered against about 0.3 with the lead's side wallets excluded from the count, and 40% of the buyers ahead of our unguarded fills were the lead's own side wallets.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/program/SPEC.md:522-529",
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:71-73",
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:36-38"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "The global side-wallet allowance was tried and withdrawn: letting fills through behind the lead's projected side volume admitted the target himself and other strangers (three 1-SOL fills behind three buyers lost 3-10% each, the three at position <= 1 netted zero; n 6). A price bound cannot distinguish a 1 SOL side wallet from a 1 SOL stranger, so the allowance must be per lead (that lead's measured side volume), never global; the residual admission of strangers smaller than the lead's usual side volume is computable from the archive and untested.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:47-49"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Side wallets are inside position 1 by definition (position 0 = directly behind the trigger; position 1 = behind the trigger and its own side wallets, nobody else ahead), the recorder flags them by rules {balance, payer, route, run, sell} and excludes them, the lead and the creator from 'others' and from flow; being ahead of them is worth +0.1586 vs +0.1367 (18b, n 7,965), which the target reaches 6.7% of the time. They are the lead's own inflow, already priced by the study, and never a reason to drop a lead: a lead whose only same-slot followers are its side wallets is the 0-rival cell at +0.011, flagged by expected_g_sol_p50 near zero.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/FINAL_MATH_ENGINE.md:80-82",
+    "/home/mdghlas/HFT_system/bot/facts/streams.md:272-273",
+    "/home/mdghlas/HFT_system/scorer/src/curve.rs:1332-1346",
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/18_wallet_luck/RESULT_by_fill.md:5-6",
+    "/home/mdghlas/HFT_system/docs/DECISIONS.md:585-600 (decision 55: 6.7% ahead of the side wallets)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "The scorer already exports the per-lead contention and side-wallet proxies the bot would need for a per-lead bid ceiling, size and guard reference, so none of this scores wallets inside the bot: bot_hints carries expected_g_sol_p50 (median non-affiliated inflow behind the reachable fill), first_gap_p50 (index distance to the first non-affiliated buy), affiliated_buys_p50, side_wallets_p50, side_sol_p50, run_share; the rows carry side_same_tx and side_contiguous.",
+   "status": "doc",
+   "evidence": [
+    "/home/mdghlas/HFT_system/bot/facts/list_and_engine.md:118-122",
+    "/home/mdghlas/HFT_system/bot/facts/streams.md:272-273"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "The trial's tight-guard runs did not show the +13% clean-fill edge on average: nine fills on 98 sends made about +0.07 SOL gross at 1 SOL (run 3's five replayed +0.135 gross, run 4's four -0.066) against about 0.20 SOL of fees and reverts; at n 9 nothing about the admitted fills' edge is settled, only the miss cost (0.0018 SOL each) and the fill rate (7-13%).",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:41-45",
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:71-75"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Per-lead contention is a usable pre-registration variable, but its persistence across halves is untested: RESULT 20 shows per-lead share with nobody behind the lead ranging 0.00-0.77 over 859 leads (>= 20 triggers), and 21d's top-30 leads replicate their EDGE on the second half in most rows (e.g. +0.727 -> +0.504 on 16, +0.544 -> +0.534 on 20; one fails, +0.368 -> -0.006 on 34), but nobody has measured whether a lead's first-half rival count or fastest-rival gap predicts its second-half values.",
+   "status": "untested",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/20_contention/RESULT.md:27-64",
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_lead_rivals.md (section 2)"
+   ],
+   "importance": "medium"
+  }
+ ],
+ "what_the_target_does": "He selects FOR contention, not against it: his 83 copied leads have a median 0.81 share of triggers with 2+ rivals (our hot list 0.67) and pay 2.2x (RESULT_lead_rivals.md section 3). He attempts on them and lets the race decide on chain: only 36% of his 3,562 copy-lane intents land as a buy (RESULT_target_copies.md:11); losing copies on his nonce lane are never included and cost nothing, included failures cost him about 12.6 SOL/day. Of the fills, 81% were contested and he was first on 82% (84% with 4+ rivals), at a block-index gap p50 64 behind the lead, ahead of the fastest other buyer by p50 +14 index and within 10 of it 29% of the time (RESULT_crowd_timing.md section 3). He sizes the bid by the slot's contention, priority fee p50 1.3M / 10.4M / 21.9M / 47.4M microlamports/CU for 0 / 1 / 2-3 / 4+ rivals with a flat 1.1M-lamport node1 tip (RESULT_target_copies.md:17-21), and half of his placed fills were bought with a 0.03-0.10 SOL bid. Winning that way nets him only +0.032 +/- 0.010 on the same-slot copy lane (11_edge_by_position/RESULT.md:21), below the +0.081 bar his whole record sets. He is ahead of the lead's own side wallets 6.7% of the time and never excludes a lead for them (decision 55).",
+ "what_we_did_in_the_trial": "We sent on every listed hot lane-W and lane-C trigger with no contention input anywhere: one copy per lane, a flat 12.9M microlamports/CU bid whatever the crowd, a 300 bps min-out priced off a post-lead reserve R1 that does not include the lead's side wallets (program/SPEC.md:522-529). Unguarded, 60 fills landed 10% directly behind the lead and 90% behind 2-7 buyers of the coin, about 40% of whom were the lead's own side wallets (so in the study's terms behind about 1-4 rivals); those buyers paid a median 0.9M/CU and were ahead by arrival. Guarded, 7-13% of sends filled (9 of 98), sigma about 0.10 pre-registered and about 0.3 with side wallets excluded, +0.07 SOL gross at 1 SOL against 0.20 SOL of fees and reverts (TRIAL_REPORT_2026-09-22.md:36-49, 71-75). A global side-wallet allowance was tried on runs A/B 2 and the 1-SOL run, admitted the target and other strangers, and was withdrawn. The session then proposed a list scored for landability (low contention) and withdrew it the same day when RESULT_crowd_timing.md showed the edge rises with rivals (TRIAL_REPORT:96-101, PLACEMENT_LEVERS.md:18-21).",
+ "gap_in_ms_or_position": "Block-index gap behind the lead: ours p50 175 (about 44 ms of block time at the trial's conversion), the target's p50 64 (about 16 ms), the fastest non-affiliated rival on contested hot-W triggers p50 35 (about 9 ms), within 64 on 59% and within 175 on 77% of contested triggers (n 39,891). At our gap, position 1 is available by arrival on about 23% of contested hot triggers; at his, about 41%. Selection does not change the gap; the winnable-crowd cell (4+ rivals, fastest beyond 64) is 5,122 of 53,589 in-window hot rows (9.6%) at +0.149 +/- 0.004, and the cell his gap cannot reach either (fastest within 64) holds 11,500 rows at +0.214.",
+ "tests": [
+  {
+   "name": "Position-2 edge by contention bucket (archive, no SOL)",
+   "what_it_isolates": "Whether the guard should admit one rival ahead where crowds are large: re-run crowd_timing.py with the position-2 arm (sim['1']['2'], W positions 0-4 exist in the rows) added to 0/1/late, hot lane W and lane C, both halves, CR1 by coin. Threshold declared before looking: admit position 2 in a bucket only if its held-out edge minus 2 SE exceeds +0.081 plus the landing cost per SOL at the intended size (0.1225 SOL per position: 0.123 at 1 SOL, 0.041 at 3 SOL).",
+   "cost": "0 SOL; one background python pass over the 525,642 archive rows on the laptop (the last identical pass took about 2 minutes), or on the VPS when reachable",
+   "wallclock": "15 minutes including the write-up",
+   "decisive_metric": "Second-half position-2 flip edge +/- CR1 SE in the 4-7 and 8+ rival buckets against the declared threshold; if it clears, the guard becomes a function of the lead's expected contention instead of a constant",
+   "needs_sol": false
+  },
+  {
+   "name": "Persistence of per-lead crowd size and crowd speed, with the target removed as a rival",
+   "what_it_isolates": "Whether contention is predictable per lead before looking (the only way it can enter a bid ceiling, a size rule or a winnable-crowd filter) and settles the '113 vs 35' inconsistency: per lead with >= 20 hot triggers (616 leads), first-half share of triggers with 2+ rivals and fastest-rival gap p50 computed with the target's address excluded from the rivals, against the same on the second half; then the second-half position-1 edge and triggers/day of the leads selected by the first-half rule 'share 2+ rivals >= 0.8 and fastest-rival p50 >= 64'.",
+   "cost": "0 SOL; one archive pass of the same size as lead_rivals.py (about 3 minutes)",
+   "wallclock": "20 minutes",
+   "decisive_metric": "Spearman rank of first- to second-half fastest-rival p50 and rival share (persistence), and the held-out position-1 edge +/- SE of the selected leads against +0.081 together with their trigger count per day (it must be at least the trial's send rate, otherwise the cell is too thin to run)",
+   "needs_sol": false
+  },
+  {
+   "name": "Per-lead side-inclusive guard reference against the constant 300 bps rule (archive)",
+   "what_it_isolates": "The guard's instrument question alone: from after_buys0 (each buy behind the lead with its affiliated flag and post-buy reserves) on hot lane-W triggers, price each trigger's fills against three references, R1 + 300 bps (today's rule, side-blind), R1 + that lead's first-half median side impact in bps + 300 bps (per-lead), and R1 + a global median side impact + 300 bps (the withdrawn allowance), and count on the second half the position-1 fills admitted, the position-2/3 fills wrongly admitted (a stranger smaller than the lead's usual side volume), and the aborts.",
+   "cost": "0 SOL; one archive pass (about 5 minutes)",
+   "wallclock": "30 minutes",
+   "decisive_metric": "Net edge per send on the held-out half (admitted fills' flip edge minus 0.0018 SOL per abort) for the per-lead reference against the constant rule; the per-lead rule is adopted only if it wins on both halves and its stranger-admission share stays below the declared cap",
+   "needs_sol": false
+  },
+  {
+   "name": "Live: the trial's run 3 repeated on winnable-crowd leads only",
+   "what_it_isolates": "Lead selection's effect on the position-1 fill rate with everything else as in run 3 (300 bps guard, flat 12.9M/CU bid, the same relays, 0.05-1 SOL per the spend gates): send only on the leads test 2 selects (high rival share, fastest rival beyond 64 with the target excluded), so the only variable changed from run 3 is which triggers we race on.",
+   "cost": "5 positions at 0.05-1 SOL at risk under the user's spend gates plus about 0.05 SOL of guard aborts (about 30 misses at 0.0018 SOL); needs the VPS and the user's approval",
+   "wallclock": "2-3 hours of triggers (the selected leads are about 10% of hot rows, so reaching 50 sends and 5 fills takes longer than run 3's 17 minutes)",
+   "decisive_metric": "sigma = position-1 fills per send on >= 50 sends against the trial's 0.07-0.13 and the signed 0.24 pass line, with the fills' block-index gap and the count of rivals they beat as the supporting columns",
+   "needs_sol": true
+  }
+ ],
+ "verdict": "contributes but not alone",
+ "confidence": "high",
+ "open_questions": [
+  "Position-2 edge inside large crowds is unmeasured (crowd_timing.json has arms 0/1/late only); it decides whether the guard should stay a constant 300 bps or loosen where the prize is +0.15 to +0.31.",
+  "Whether a lead's rival count and fastest-rival gap persist from the first half to the second (predictability before looking) is unmeasured; 21d's second-half column replicates edges, not contention.",
+  "The '113 vs 35' fastest-rival comparison mixes definitions (target excluded on his triggers, included on the hot list); the per-lead table with him counted in both says his leads' crowds are faster (17 vs 27). Which is true decides whether a 'slow crowd' filter copies anything he does.",
+  "How much of the target's 82% first-rate is survivorship of his 36% intent success cannot be measured from chain (losing nonce-lane copies leave no trace); the 30% of intents won outright is an inference.",
+  "Whether the position-1 edge also rises with the lead's OWN side-wallet volume (side_sol) \u2014 that is, whether side inflow is itself a signal \u2014 has not been measured.",
+  "How often a per-lead side-inclusive reference admits a stranger smaller than the lead's usual side volume, and what those admissions cost, is computable from after_buys0 and untested (test 3).",
+  "The contention-edge table is not split by coin age; hot-W age-0 triggers are the most contested (7.7% uncontested, 20,769 rows in RESULT 20) and may carry a bundle floor like lane C that changes which position is reachable at all.",
+  "A per-lead bid ceiling set by expected contention is justified by the prize curve and by the target's own fee scaling, but whether any bid can win at our arrival is the fee and placement lenses' question, not settled here."
+ ],
+ "web_sources": []
+}

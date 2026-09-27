@@ -1,0 +1,256 @@
+{
+ "lever": "Fees and the scheduler: priority fee per unit of cost, the CU / loaded-data limits that set the denominator, bid sizing by contention, and the Jito bundle stage as the fee-safe (miss-free) channel",
+ "summary": "On Agave a priority fee buys block position only against transactions that are still waiting in the leader's queue when the scheduler runs its next pass: the queue is drained in reward-per-cost order (P = reward x 1e6 / (cost + 1)), but only as fast as the pacer releases block space (60M CU over the first 350 ms of the slot, about 171k CU per millisecond), so a burst of rival copies forms a backlog that is ordered by fee, while a copy that arrives after that backlog has been handed to the workers cannot overtake it at any price. The trial sat in the second regime: our copies landed p50 175 block positions behind the trigger against the fastest rival's 35, so the rivals (median 0.9M microlamports/CU against our 12.9M, only 18% out-bidding us) were already executing when ours arrived. The target sits inside the burst: gap 64, ahead of the fastest other by 14 positions p50, and in the 29% of his contested fills where the first other is within 10 positions he pays for the tie: 47M/CU p50 at 4+ rivals, 564M/CU on his tipless lane (about 0.055 SOL a fill), or a 0.103 SOL Jito bundle that runs through the bundle stage and never pays for a miss. Fee is therefore a contributor that works once arrival puts us inside the burst window (or the slot's leader is backlogged or a BAM leader, about a third of stake, where a periodic auction rather than arrival orders the sequence), not a substitute for arrival. Our CU limit is loose (105,000 for 78,206 consumed) and the 64 MiB loaded-data default adds 16,384 to the cost denominator; tightening both buys about +39% priority per lamport, real but an order of magnitude short of his contested bids. The miss tax is affordable at the study's position-1 edge: with every trial send included, a 0.0018 SOL miss at a 10% fill rate costs 0.016 SOL per fill against 0.12 of edge at 1 SOL, and the +8.1% bar allows at most 0.0043 SOL per copy at 10% fills, 0.0168 at 30% and 0.039 at 50% at 1 SOL (0.0115 / 0.044 / 0.104 at 3 SOL); his contested bid (about 0.005 SOL per copy) fits at 3 SOL from a 10% fill rate, his tipless-lane bid needs about 36% fills at 3 SOL and 59% at 1 SOL, and his Jito bid (0.103) clears the bar only at 3 SOL, which is where his 2.74 SOL mean entry sits. The trial's guarded runs lost on the realized edge of nine fills (about +0.8% per SOL gross), not on the tax, which matched this arithmetic to the lamport. The edge grows with contention (position-1 flip on hot wallets: +0.011 with no rival, +0.078 with 2-3, +0.155 with 4-7, +0.308 with 8+), so the user is right that de-selecting contested leads discards the money; the inputs for a dynamic bid are visible at trigger time (lead identity, coin age, trigger size, the hot flag, and the slot's leader from the schedule).",
+ "claims": [
+  {
+   "claim": "Agave orders the banking-stage queue by P = reward x 1,000,000 / (cost + 1), where reward is the leader's deposit from the transaction's fees (priority fee plus the unburned part of the base fee) and cost is the cost-model cost: 720 per signature, 300 per write lock, instruction-data bytes / 4, the REQUESTED compute-unit limit, and 8 per 32 KiB page of the REQUESTED loaded-accounts-data-size limit (the 64 MiB default = 2,048 pages = 16,384).",
+   "status": "doc",
+   "evidence": [
+    "https://github.com/anza-xyz/agave/blob/master/core/src/transaction_priority.rs (calculate_priority_and_cost: MULTIPLIER 1_000_000, reward.saturating_mul(MULTIPLIER).saturating_div(cost.saturating_add(1)); cost from calculate_cost_for_executed_transaction(transaction, compute_unit_limit, loaded_accounts_data_size_limit))",
+    "https://github.com/anza-xyz/agave/blob/master/cost-model/src/cost_model.rs (calculate_transaction_cost; calculate_loaded_accounts_data_size_cost = pages x DEFAULT_HEAP_COST, ACCOUNT_DATA_COST_PAGE_SIZE 32 KiB; get_instructions_data_cost = len / INSTRUCTION_DATA_BYTES_COST)",
+    "https://github.com/anza-xyz/agave/blob/master/cost-model/src/block_cost_limits.rs (SIGNATURE_COST 30x24 = 720; WRITE_LOCK_UNITS 30x10 = 300; INSTRUCTION_DATA_BYTES_COST 140/30 = 4; MAX_BLOCK_UNITS 60,000,000 under SIMD-0256, 100,000,000 under SIMD-0286)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "The scheduler releases block space through a pacer: the block limit is allocated linearly over fill_time = 400 - 50 = 350 ms of the slot (60M / 350 = 171,428 CU per ms; 285,714 if the 100M limit is active), and each schedule() pass pops the priority queue only up to that budget minus the CU already in the block and the per-thread in-flight target (block limit / 4 per worker, 4 workers by default), scanning at most 100,000 transactions per pass. While the leader is consuming, the receive step is non-blocking (should_block = false; up to 512 batches per call), so passes repeat continuously. Lock-conflicting transactions are pushed back to the queue for the next pass.",
+   "status": "doc",
+   "evidence": [
+    "https://github.com/anza-xyz/agave/blob/master/core/src/banking_stage/transaction_scheduler/scheduler_controller.rs (DEFAULT_SCHEDULER_PACING_NON_FILL_TIME_MILLIS 50; DEFAULT_SCHEDULER_PACING_FILL_TIME_MILLIS = DEFAULT_MS_PER_SLOT - 50; CostPacer::scheduling_budget: allocation_per_milli = block_limit / fill_time_ms, target.saturating_sub(shared_block_cost); process_transactions passes scheduling_budget to schedule())",
+    "https://github.com/anza-xyz/agave/blob/master/core/src/banking_stage/transaction_scheduler/greedy_scheduler.rs (GreedySchedulerConfig default: target_scheduled_cus = MAX_BLOCK_UNITS / 4, max_scanned_transactions_per_scheduling_pass 100_000; loop pops container in priority order while budget > 0; unschedulables pushed back)",
+    "https://github.com/anza-xyz/agave/blob/master/core/src/banking_stage/transaction_scheduler/receive_and_buffer.rs (RECV_TIMEOUT 10 ms only when Forward/ForwardAndHold and container empty; Consume/Hold => should_block false; MAX_PACKET_RECEIVES 512)",
+    "https://github.com/anza-xyz/agave/blob/master/core/src/banking_stage.rs (DEFAULT_NUM_WORKERS 4; TOTAL_BUFFERED_PACKETS 100_000; GreedyScheduler and TransactionViewReceiveAndBuffer are the constructed types)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Under heavy load a priority floor kicks in before the scheduler: when the retained buffer reaches 99% of its 100,000 capacity (or anything is dropped on capacity), the scheduler publishes the queue's minimum priority to sigverify, which drops new arrivals at or below it until the buffer drains under 95%. A low-fee copy is then never buffered; a high-fee copy still enters.",
+   "status": "doc",
+   "evidence": [
+    "https://github.com/anza-xyz/agave/blob/master/core/src/banking_stage/transaction_scheduler/scheduler_controller.rs (SATURATION_BUFFER_PCT 99, DESATURATION_BUFFER_PCT 95, SaturationState::update, update_scheduler_priority_floor: floor = container min priority when saturated)"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Consequence for placement: a higher fee changes block position only against transactions still in the container when the next pass runs. With spare pacer budget (no backlog) a transaction is popped at the first pass after arrival, so order is arrival order and a batch already sent to a worker cannot be recalled (workers execute their batches FIFO). When arrivals exceed the pacer's release rate or the block is CU-bound, a backlog forms and every pass takes the highest reward-per-cost first, so a later, higher-fee arrival jumps the whole backlog. Rival copies of one coin all write the same bonding-curve account, so among themselves they serialize in the order the scheduler popped them: fee order within a pass, arrival order across passes. A burst of 2-8 copy bots at ~100-125k cost each inside a millisecond exceeds 171k CU/ms by construction, so the burst itself is ordered by fee, but only for copies that are inside it.",
+   "status": "inferred",
+   "evidence": [
+    "Derived from the two doc claims above (pacer 171k CU/ms; greedy pop order; try_lock_accounts conflicts re-queued) and the write-lock set of the pump buy (bonding curve, associated bonding curve, fee recipient, creator vault, volume accumulators all writable; bot/src/templates/buy.rs)",
+    "docs/TRIAL_REPORT_2026-09-22.md:35-37 (rivals ahead by arrival at a lower fee)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "The trial was in the arrival regime, not the fee regime: our 60 unguarded fills sat p50 175 block positions behind the trigger, the fastest non-affiliated rival on hot wallet triggers sits at p50 35 (p10 2, p25 5; n = 39,891), and a rival is already within 175 positions of the lead on 77% of contested hot triggers (within 64, the target's p50, on 59%). The buyers ahead of us paid a median 0.9M microlamports/CU against our 12.9M; only 18% out-bid us.",
+   "status": "measured",
+   "evidence": [
+    "docs/TRIAL_REPORT_2026-09-22.md:33-37",
+    "research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md:44 (W hot: n 39,891, p10/p25/p50/p75/p90 = 2/5/35/157/389; within 64: 0.59; within 175: 0.77)",
+    "research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md:45 (lane C: p50 178, within 64: 0.20, within 175: 0.50)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "The target's landed priority fee scales with ex-post contention while his node1 tip stays flat at 1,100,000 lamports: landed cu_price p50 1.30M microlamports/CU with 0 rivals (n 137), 10.4M with 1 (n 148), 21.9M with 2-3 (n 192), 47.4M with 4+ (n 251; p90 1.70B). He was first on 82% of contested slots (589 of 728 placed fills had at least one other buyer; 84% at 4+), his block-index gap behind the lead is p10/p50/p90 = 3/64/363 against the first other buyer's 9/113/564, he is earlier than every other buyer on 83.4% of contested fills, and the first other is within 10 positions of him on 29.2%.",
+   "status": "measured",
+   "evidence": [
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md:17-21",
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_contention.md:5-15",
+    "research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md:47-69 (his_gap 3/64/363; first_other_gap 9/113/564; share_he_is_earlier 0.834; share_first_other_within_10 0.292)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "By the relay whose copy was included on his 728 placed copy-lane fills: node1 178 (priority p50 44.0M/CU, p90 655M, tip 1.1M lamports), NO TIP 165 (a pure priority lane, p50 564M/CU, p90 2.35B; about 0.055 SOL a fill at his 97,290 CU limit), Jito 114 (priority 0, tip p50 103,000,000 lamports = 0.103 SOL), Helius Sender 78 (priority p50 0, p90 9.3M; tip p50 31,240,000 = 0.031 SOL), then Nozomi 57, bloom 40, LandXXx 29, J4cL8c22 23, ste11 19, Sp1x 17, DiTm 8 (tip 1.1M plus 0.6M-45M/CU). Roughly half of his placed fills (Jito + Sender + the tipless lane = 357 of 728) were won with a bid of 0.03-0.10 SOL.",
+   "status": "measured",
+   "evidence": [
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md:41-58",
+    "research/docs/target_live/CENSUS_RESULT.md:310-321 (node1 7,679 transfers / 3.71 SOL; Jito 738 / 17.32 SOL; Sender 590 / 4.61 SOL; Nozomi 580 / 2.00 SOL)",
+    "research/docs/target_live/CENSUS_RESULT.md:333-345 (cu_limit 97,290 on 239 direct buys; 150,000 on the guarded 0x1c; 250,000 largest bucket, unexplained)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "He does not ladder the fee across re-send rounds: the landed copy's cu_price is p50 33.4M at attempt 0 (n 75), 37.4M at attempt 1 (n 118), 41.1M at attempt 2 (n 122), then irregular (2.3M at 3, 88M at 6, 0 at 10). Included copies per buy intent are p50 1 (p90 1, max 105) because a losing copy on his nonce lane is never included; the included copy is attempt 0 only about 10% of the time.",
+   "status": "measured",
+   "evidence": [
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md:25-39",
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md:10-11 (included copies/intent p50 1; landed attempt = 0 share 0.09)",
+    "research/docs/verified/target_system.json:1192 (attempt = re-send round of the same intent within a slot, 4 relay copies per round)"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "The priority fee is charged on the compute-unit LIMIT for every transaction that is included, success or failure; the relay tip (a system transfer in the same transaction) reverts on failure. Verified on 5,802 of 5,802 of his failed curve buys (median 44,712 of 150,000 CU consumed, fee = 5,000 x signers + cu_limit x cu_price), on 11,277 of 11,277 of his transactions, and on every transaction in our own SVM harness (a buy that failed at the guard consumed 624 CU and paid 8,334). In the v1 envelope the priority fee is an absolute lamport total, which feeds the same scheduler formula.",
+   "status": "measured",
+   "evidence": [
+    "docs/DECISIONS.md:143-146",
+    "research/docs/target_live/CENSUS_RESULT.md:270-289 (fee identity 11,277/11,277; failed: 13.12 SOL of fees, 6.77 SOL of tips attached but reverted)",
+    "program/TEST_REPORT.md:427-434 (section 10.6)",
+    "https://github.com/anza-xyz/agave/blob/master/core/src/transaction_priority.rs (priority_fee_lamports from the transaction configuration enters calculate_fee_details)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Our CU limit is loose and our cost denominator is padded: the whole buy consumes 78,206 CU (legacy envelope, guard with no accounts), 78,342 with 3 guard accounts, 77,906 in v1, against a 105,000 limit (1.33 x measured; 26% headroom), and the v1 template sets the loaded-accounts-data-size limit to the 64 MiB default, which adds 16,384 to the scheduler's cost (legacy without the instruction gets the same default). Our cost is about 720 + ~3,300 (11 write locks) + ~20 + 105,000 + 16,384 = ~125k; at 85,000 CU and a 4 MiB loaded-data limit it would be ~90k, so the same lamports would rank about 39% higher (or the same rank costs 28% fewer lamports). That is real but an order of magnitude below the 3.5x-40x per-CU gap to his contested bids. A limit set below consumption makes the copy fail on chain and still pay the fee.",
+   "status": "measured",
+   "evidence": [
+    "program/TEST_REPORT.md:399-410 (section 10.5 table) and :414-421 (1.33 x measured rounds to 105,000 / 81,000 / 127,000; the 1,700 CU over the band is the user_volume_accumulator creation of a fresh hot key)",
+    "bot/src/templates/buy.rs:440-442 (Budget cu_limit 105_000; V1Config loaded_accounts_data_size_limit Some(64 x 1024 x 1024))",
+    "bot/src/engine_json.rs:45 (PROV_CU_LIMIT_BUY 105_000); bot/src/streams/laser.rs:748",
+    "bot/src/templates/mod.rs:124-139 (cu_price = ceil(priority_fee_lamports x 1e6 / cu_limit))",
+    "the +39% figure is arithmetic on the doc formula (inferred)"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "The buy's CU consumption is measured on one token-program variant only; the other (Token-2022 vs legacy Token) is not measured for the buy (the sell differs by ~4,100 CU between them), so any tightening below 105,000 needs the missing measurement first.",
+   "status": "untested",
+   "evidence": [
+    "program/TEST_REPORT.md:285 (no legacy-coin CU number)",
+    "program/TEST_REPORT.md:52-60 (sell_keep 58,921 Token-2022 vs 54,803 legacy)"
+   ],
+   "importance": "low"
+  },
+  {
+   "claim": "In the trial every send was included: 254 sends = 77 fills + 177 landed-and-reverted copies, so the nonce lane's 'never included costs nothing' property was never exercised; each miss cost about 0.0018 SOL and each landed round trip about 0.0044 SOL. The only mechanisms that make a losing copy free are a Jito bundle that fails simulation (dropped, not committed) or a sibling copy consuming the nonce first; Sender's copy always consumed the nonce before Jito's, so the bundle copy never landed a buy.",
+   "status": "measured",
+   "evidence": [
+    "docs/TRIAL_REPORT_2026-09-22.md:9-18 (table: reverted 177 of 254; 0.0044 per landed round trip; 0.0018 per reverted copy)",
+    "docs/TRIAL_REPORT_2026-09-22.md:56-58 (Jito never landed a buy copy; Sender's copy of the same intent always won the nonce)",
+    "docs/DECISIONS.md:147-149 (a failed bundle is never included and costs nothing)",
+    "https://docs.jito.wtf/lowlatencytxnsend/ (if any transaction in a bundle fails, none is committed)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Miss-tax arithmetic (position-1 edge E = +0.1245 per SOL at 1 SOL, about 0.117 at 3 SOL after the measured size cost; win cost 0.0044 per round trip; every non-filling send included, as in the trial): tax per fill = (1-p)/p x fee per copy. To stay at or above the +0.081 bar the fee per copy must be at most 0.0043 SOL at a 10% fill rate, 0.0168 at 30%, 0.039 at 50% at 1 SOL (41M / 159M / 372M microlamports/CU at 105k CU), and 0.0115 / 0.044 / 0.104 SOL at 3 SOL (109M / 423M / 986M per CU). Break-even (net zero) allows 0.0133 / 0.0515 / 0.120 at 1 SOL and 0.0385 / 0.149 / 0.347 at 3 SOL. Our 0.0018 per copy at a 10% fill rate is a 0.016 SOL tax per fill, inside the bar at 1 SOL; the guarded runs' 0.20 SOL of fees over 98 sends matches this model, and the loss came from the realized edge of nine fills (about +0.07 SOL gross on 9 x 1 SOL), n = 9. On a bundle-only lane the tax is zero and the bar bounds the win tip instead: at most 0.039 SOL at 1 SOL, 0.104 at 3 SOL, which is exactly his 0.103 Jito p50 at his 2.74 SOL mean entry.",
+   "status": "inferred",
+   "evidence": [
+    "research/docs/study_final/results/FINAL_MATH_ENGINE.md:72 (+0.1245 +/- 0.0031, n 10,212) and :78 (3 SOL costs 0.004-0.005 per SOL more)",
+    "research/docs/study_final/results/19_exits_after_costs/RESULT.md:5-7 and :11-16 (his all-in 4.5% of entry; +0.016 at 1 SOL / +0.086 at 3 SOL under his average cost)",
+    "docs/TRIAL_REPORT_2026-09-22.md:40-44 (nine tight-guard fills, +0.07 gross vs 0.20 of costs, 98 sends)",
+    "CLAUDE.md section 1 (the +8.1% bar)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Jito bundles are auctioned by the block engine at 50 ms ticks, ordered by requested tip per CU, executed sequentially and atomically inside one slot, and a bundle in which any transaction fails is not committed (no fee). They enter the leader through the bundle stage rather than the banking stage's priority queue; that the bundle stage takes the coin's account locks ahead of queued banking-stage transactions is the mechanism by which a bundle 'wins' a congested queue, but it is inferred from the jito-solana architecture, not read from its source this session. The 50 ms auction tick means a bundle is never the fastest path; it wins by placement.",
+   "status": "doc",
+   "evidence": [
+    "https://docs.jito.wtf/lowlatencytxnsend/ ('Parallel auctions are run at 50ms ticks'; 'prioritized in the auction based on requested tip/cus-requested efficiency'; 'If any transaction in a bundle fails, none of the transactions in the bundle will be committed'; minimum tip 1,000 lamports; 1 request/s/IP default)",
+    "docs/TRIAL_REPORT_2026-09-22.md:62-63 (when he was ahead of us he paid 50M/CU twice, a Jito bundle twice, 0.38M once)",
+    "lock-precedence claim: inferred (jito-solana bundle_stage / bundle_account_locker not fetched)"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "On BAM leaders (about 33-34% of stake in Q2/Sep 2026, 383 of 665 validators) the Agave scheduler analysis does not apply: the BAM node sequences transactions in periodic intra-block auctions (the block subdivided into N auction slots with equal CU) and the validator executes the supplied sequence FIFO, so inside each auction interval the auction (fee/tip based), not arrival, orders the copies. Which leader a trigger slot has is known in advance from the leader schedule.",
+   "status": "doc",
+   "evidence": [
+    "https://www.helius.dev/blog/block-assembly-marketplace-bam (BAM nodes handle sourcing, prioritization and filtering; validators run a FIFO executor; 'periodic intra-block auctions ... subdividing the block into N slots and equally allocating CUs across each auction')",
+    "https://solanacompass.com/news/jito-q2-2026-protocol-revenue-falls-45-to-128m-as-bam-reaches-33-of-solana-stake",
+    "https://solanacompass.com/news/jito-bam-preconfirmations-go-live-on-solana-covering-34-of-network-stake"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Contention is predictable at trigger time from the list and the coin, and the edge rises with it. Share of hot wallet triggers with nobody behind the lead in its slot: 0.156 overall (n 74,165) against 0.388 for not-hot; by coin age 0.077 at age 0 (n 20,769), 0.144 at 2-20, 0.181 at 21-300, 0.235 at 300+; by trigger size 0.165 at 1-2 SOL (n 57,525) and 0.075 at >= 5 SOL (n 2,764); per lead (859 leads with >= 20 triggers) from 0.62-0.77 for the least contested down to near zero. Position-1 flip edge on hot wallets by number of other buyers: +0.0108 +/- 0.0013 (0 others, n 13,698), +0.0319 (1), +0.0778 (2-3), +0.1547 +/- 0.0022 (4-7, n 12,333), +0.3079 +/- 0.0076 (8+, n 4,289), stable across both halves. So a bid rule keyed to lead identity, age, size and the hot flag would spend where the money is, and selecting for uncontested leads would discard most of it.",
+   "status": "measured",
+   "evidence": [
+    "research/docs/study_final/results/20_contention/RESULT.md:7-9, :13-20, :25-29, :33-43",
+    "research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md:24-28 (both halves) and :29-38 (first/second halves)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Helius Sender requires both a tip and a priority fee on every transaction, routes Sender Max copies across all pathways (Helius SWQoS, Jito, Harmonic, Rakurai) simultaneously with a 0.001 SOL minimum tip, and offers a swqos_only path at 0.000005 SOL; preflight is optional. A Sender copy therefore reaches the leader's banking-stage queue by a staked path and can be included and reverted even if Jito's simulation would have dropped it, which is why a Sender copy of a nonce cannot be 'free' on a miss.",
+   "status": "doc",
+   "evidence": [
+    "https://www.helius.dev/docs/sending-transactions/sender",
+    "bot/config.probe.json:85-87 (min_tip 1,000,000; priority fee mandatory; skipPreflight true, maxRetries 0)"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "The current Agave container dedups on durable nonce (receiving stats carry num_dropped_on_nonce_dedup and num_evicted_on_nonce_dedup), so several copies of one intent on one nonce sent to the same leader collapse to a single queue entry; the eviction path implies the later, better-priority copy replaces the earlier one. Multicasting more copies of an identical fee to the same leader therefore adds no queue presence, while a re-send with a higher fee could upgrade the queued copy. The exact keep/evict rule was not read.",
+   "status": "inferred",
+   "evidence": [
+    "https://github.com/anza-xyz/agave/blob/master/core/src/banking_stage/transaction_scheduler/scheduler_controller.rs (update_receiving_metrics: num_dropped_on_nonce_dedup, num_evicted_on_nonce_dedup) [doc: field names]; semantics inferred"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "His landing cost is 4.5% of his entry SOL at a 2.74 SOL mean entry: per landed buy, priority fee mean 0.0484 SOL (median 0.0038), tip mean 0.0453 (median 0.0011), plus 0.0280 on failed buy copies (2.4 failed per landed); 57.6% of his transactions fail and he burns about 12.6 SOL a day on them. His miss cost per fill (0.028) is of the same order as ours at a 10% fill rate (0.016), but it is spread over a 2.74 SOL entry.",
+   "status": "measured",
+   "evidence": [
+    "research/docs/study_final/results/19_exits_after_costs/RESULT.md:5",
+    "research/docs/target_live/CENSUS_RESULT.md:280-300"
+   ],
+   "importance": "medium"
+  }
+ ],
+ "what_the_target_does": "He bids by contention and by lane, and he lands inside the burst. On his 728 placed copy-lane fills the landed copy's priority fee is p50 1.3M microlamports/CU with no rival, 10.4M with one, 21.9M with 2-3, 47.4M with 4+ (p90 1.7B), while his node1 tip is flat at 1.1M lamports; he keeps one included copy per intent (the nonce makes losing copies free), sends 4 relay copies per round and up to 25 rounds inside the slot without a fee ladder across rounds (33M/37M/41M at attempts 0/1/2), and the copy that lands is attempt 0 only 10% of the time. Half of his placed fills are won by a bid rather than a fee-per-CU race: Jito bundles (114, tip p50 0.103 SOL, no priority fee, carrying 17.3 of his 28.1 SOL of tips), Helius Sender (78, tip 0.031), and a tipless pure-priority lane (165, p50 564M/CU = about 0.055 SOL a fill at his 97,290 CU limit); node1 (178) carries 44M/CU plus the 1.1M tip. He is first on 82% of contested slots, sits at block-index gap p50 64 against the first other buyer's 113, is earlier than every other buyer 83% of the time, and in the 29% of fills where the first other is within 10 positions of him the fee or bundle decides. All-in he pays 4.5% of a 2.74 SOL mean entry: priority mean 0.048, tip mean 0.045, failed copies 0.028 per landed buy, 57.6% of his transactions failing.",
+ "what_we_did_in_the_trial": "One copy per lane, sent once, at the L1 rung (Sender tip 0.001 + priority 0.0018 SOL; Jito bid 0.0018; node1 tip 1.1M lamports), CU limit 105,000 (78,206 consumed) with the 64 MiB loaded-data default, priority about 12.9M-17M microlamports/CU, deadline trigger_slot + 1, tight 300 bps guard on chain. Trigger seen to copy sent 1.0 ms; copy seen back 74 ms p50; about 60% of sends in the trigger's slot but p50 175 block positions behind it, behind 2-7 buyers of the coin who paid a median 0.9M/CU (only 18% out-bid us). Every one of the 254 sends was included (77 fills + 177 landed-and-reverted at about 0.0018 SOL each = 0.361 SOL), so no miss was ever free; Jito never landed a buy because Sender's copy of the same nonce always won; node1 accepted 51 of 65 in run 4 with a broken reconnect. Guarded runs filled 7-13% of sends; nine tight-guard fills made about +0.07 SOL gross at 1 SOL against 0.20 SOL of fees and reverts, i.e. the tax matched the arithmetic and the realized edge on n = 9 did not match the study's +12.45%.",
+ "gap_in_ms_or_position": "Position, inside the trigger's slot: our block-index gap behind the trigger p50 175 (n = 60 unguarded fills) against the target's 64 (n = 728) and the fastest non-affiliated rival's 35 on hot wallet triggers (p10 2, p25 5; n = 39,891); a rival is already ahead of us on 77% of contested hot triggers at our arrival versus 59% at his. In milliseconds that is roughly 40-60 ms behind the trigger for us and 15-20 ms for him at 3-4 transactions per ms of block production [inferred conversion; the archive carries positions, not leader-side timestamps]. In fee: on contested triggers he pays 47M microlamports/CU p50 (4+ rivals, n 251) on priority lanes and 564M/CU on his tipless lane (n 165), or 0.03-0.10 SOL bids through Sender and Jito, against our 12.9-17M/CU: 3-40x per CU. Our cost denominator is also ~39% fatter than it needs to be (105k limit + 16,384 loaded-data pages for 78k consumed).",
+ "tests": [
+  {
+   "name": "Fee-only A/B at the current arrival time",
+   "what_it_isolates": "Whether a priority fee at the target's contested level changes our fill position when nothing else changes (same feed, relays, list, guard, CU limit). Randomise per trigger between the L1 priority (0.0018 SOL, ~17M/CU) and his 4+-rival p50 (47M/CU = 0.0049 SOL at 105k), 60 sends each, 0.01 SOL positions, tight guard.",
+   "cost": "about 0.11 SOL of priority fees on the control arm and 0.30 SOL on the treatment arm (every send is included), plus tips on fills; about 0.45 SOL total from the 1.70 SOL hot key",
+   "wallclock": "about 4-5 h at ~27 hot acts per hour (docs/LANDING_TEST_CRITERION.md:203), longer at the audit's 2.4/h",
+   "decisive_metric": "position <= 1 rate per send, control vs treatment, with the block-index gap to the fastest rival per send; if the treatment arm does not lift the rate off ~10% while our gap stays ~175, fee is not the lever at our arrival time and the money goes to arrival/placement",
+   "needs_sol": true
+  },
+  {
+   "name": "Which regime were we in: block saturation at the trial's losses",
+   "what_it_isolates": "Whether the leader was backlogged (fee regime) or draining freely (arrival regime) in the 60 unguarded and 154 guarded losses: for each trial send, from the box's run frames and the block's transaction list, compute the block's transaction count and summed computeUnitsConsumed against the 60M (or 100M) limit and the index distance between the trigger and our copy; classify slots as pacing-bound (>= ~55M used) or not. Zero SOL, runs on the box against bot/out_probe and bot/out_live.",
+   "cost": "0 SOL; one background script on the VPS",
+   "wallclock": "1-2 h on the box (reachable sessions only)",
+   "decisive_metric": "share of our out-placed fills that fell in saturated blocks: near 0% confirms arrival explains the trial and caps what any fee can buy; a high share means fee should have ordered the burst and the SWQoS/relay path, not the scheduler, is what to fix",
+   "needs_sol": false
+  },
+  {
+   "name": "Bundle-only buy lane: miss-free bids",
+   "what_it_isolates": "The fee-safe channel of decision 34: send the buy intent ONLY as a Jito bundle (no Sender/node1 copy of that nonce), tip ladder 0.01 / 0.03 SOL randomised per trigger, 0.01 SOL positions, tight guard, so a miss is never included and the only cost is the tip on a win. Measures placement through the bundle stage and the 50 ms auction against our current fill rate.",
+   "cost": "tips on wins only: at 30% fills over 80 sends, about 24 wins x 0.02 SOL mean = about 0.5 SOL; misses cost 0",
+   "wallclock": "about 3-6 h at the trial's trigger rate",
+   "decisive_metric": "position <= 1 rate per bundle sent and cost per fill, against the trial's 7-13% at 0.016-0.02 SOL per fill; the bar allows a win tip of at most 0.039 SOL at 1 SOL and 0.104 at 3 SOL",
+   "needs_sol": true
+  },
+  {
+   "name": "Cost-denominator tightening in the SVM harness",
+   "what_it_isolates": "Only the scheduler's cost for our buy: rerun the existing Mollusk/LiteSVM whole-transaction suite at CU limits 85,000 / 90,000 / 105,000 and loaded-accounts-data-size limits 2, 4 and 64 MiB, on a legacy-Token AND a Token-2022 coin, fresh and existing user_volume_accumulator, ATA absent and present; compute the priority ratio from the doc formula for each passing setting.",
+   "cost": "0 SOL; cargo on the VPS only (never on the laptop)",
+   "wallclock": "about 1 h on the box once reachable",
+   "decisive_metric": "the tightest (cu_limit, loaded-data limit) pair with zero ComputeBudgetExceeded / MaxLoadedAccountsDataSizeExceeded across all cases, and its priority gain (expected about +39% at 85k + 4 MiB); anything above the pair's consumption plus 5% is adopted, nothing tighter",
+   "needs_sol": false
+  }
+ ],
+ "verdict": "contributes but not alone",
+ "confidence": "medium",
+ "open_questions": [
+  "Which priority did the guarded runs actually carry: the trial's '12.9M microlamports/CU' (0.00135 SOL at 105k) or the L1 rung's 0.0018 SOL (17.1M/CU)? The 0.0018 miss cost in TRIAL_REPORT section 1 fits the rung, the 12.9M figure does not; the run files on the box settle it.",
+  "Is run 3's '+0.135 gross at 1 SOL' the sum over five fills (+2.7% per SOL) or per fill (+13.5%)? It decides whether the realized position-1 edge in the trial (nine fills, about +0.8% per SOL gross by the nine-fill total) contradicts the study's +12.45% or is just n = 9 noise.",
+  "Were the trial's out-placed slots CU-saturated (test 2)? Without it the arrival-vs-fee split for our own losses is inferred from index gaps only.",
+  "Why do his Helius-Sender-labelled fills carry a p50 priority fee of 0 when Sender requires both a tip and a priority fee? Either the label (by tip account) mislabels a Jito sendTransaction with a Helius tip account, or Sender's rule is not enforced; it matters for what a Sender-lane bid should look like.",
+  "Does jito-solana's bundle stage pre-empt queued banking-stage transactions on the same accounts (lock precedence), and does a bundle sent at the wrong 50 ms phase lose a full tick? Read bundle_stage / bundle_account_locker before relying on placement through bundles.",
+  "What share of hot-trigger slots fall on BAM leaders (about a third of stake), on jito-solana non-BAM leaders, and on plain Agave leaders, and does our fill position differ by leader type? The leader schedule makes this computable from the archive with no SOL.",
+  "Do the archive rows carry computeUnitsConsumed (or can block meta supply block CU), so that block saturation can be measured across the five days rather than only on the trial's frames?",
+  "The container's nonce-dedup keep/evict rule: does a later higher-priority copy of the same nonce replace the queued one? If yes, a single re-send at a higher fee is the cheapest way to upgrade a queued copy; if the first copy is kept, re-sends are wasted."
+ ],
+ "web_sources": [
+  "https://github.com/anza-xyz/agave/blob/master/core/src/transaction_priority.rs",
+  "https://github.com/anza-xyz/agave/blob/master/cost-model/src/cost_model.rs",
+  "https://github.com/anza-xyz/agave/blob/master/cost-model/src/block_cost_limits.rs",
+  "https://github.com/anza-xyz/agave/blob/master/core/src/banking_stage/transaction_scheduler/scheduler_controller.rs",
+  "https://github.com/anza-xyz/agave/blob/master/core/src/banking_stage/transaction_scheduler/greedy_scheduler.rs",
+  "https://github.com/anza-xyz/agave/blob/master/core/src/banking_stage/transaction_scheduler/receive_and_buffer.rs",
+  "https://github.com/anza-xyz/agave/blob/master/core/src/banking_stage.rs",
+  "https://docs.jito.wtf/lowlatencytxnsend/",
+  "https://www.helius.dev/docs/sending-transactions/sender",
+  "https://www.helius.dev/blog/block-assembly-marketplace-bam",
+  "https://solanacompass.com/news/jito-q2-2026-protocol-revenue-falls-45-to-128m-as-bam-reaches-33-of-solana-stake",
+  "https://solanacompass.com/news/jito-bam-preconfirmations-go-live-on-solana-covering-34-of-network-stake"
+ ]
+}

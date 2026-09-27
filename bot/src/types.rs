@@ -52,16 +52,20 @@ pub enum StreamId {
     Laser,
     Rpc,
     Replay,
+    /// node1's Tx Stream (UDP: `u64 LE slot ‖ bincode(VersionedTransaction)` per datagram, filtered to
+    /// ≤ 200 accounts at node1's side) — a raw-transaction lane like the pre-confirmations (2026-09-23)
+    Node1,
 }
 
 impl StreamId {
     /// Every variant, in the order `clock::SlotClock` indexes them.
-    pub const ALL: [StreamId; 5] = [
+    pub const ALL: [StreamId; 6] = [
         StreamId::Ws,
         StreamId::Preconf,
         StreamId::Laser,
         StreamId::Rpc,
         StreamId::Replay,
+        StreamId::Node1,
     ];
 
     /// The lowercase name on the status line and in the counters (`Debug` prints `Ws`).
@@ -72,6 +76,7 @@ impl StreamId {
             StreamId::Laser => "laser",
             StreamId::Rpc => "rpc",
             StreamId::Replay => "replay",
+            StreamId::Node1 => "node1",
         }
     }
 
@@ -82,6 +87,7 @@ impl StreamId {
             StreamId::Laser => 2,
             StreamId::Rpc => 3,
             StreamId::Replay => 4,
+            StreamId::Node1 => 5,
         }
     }
 }

@@ -1,0 +1,281 @@
+{
+ "lever": "SEND PATH: milliseconds from our decision to the leader, per lane, and how the target's path differs",
+ "summary": "On our box the send path is already fast: trigger seen to copy sent is 1.0 ms median and every relay edge is 3.6-3.9 ms round trip from Nuremberg, so the hops we control (box to edge, serialization, thread hand-offs) add at most 2 ms one-way; the only real waste in our own code is cold connections (no Sender /ping warming, a 90 s reqwest idle timeout against a 30-80 s send cadence, and a node1 QUIC lane with no keep-alive that was found closed every other send), worth about 3-8 ms per send. The gap to the crowd is far larger than that: our copy is seen back on LaserStream 74 ms after we send (so it executed roughly 66 ms after the send, given pre-confirmations lead LaserStream by ~8 ms), while the crowd's copies are first seen 25 ms after our trigger sighting; about 45-50 ms of that separation lies downstream of the relay's edge (the relay-to-leader path and the leader's queue) or in copies that were never reactive to the trigger at all (40% are the lead's own side wallets), not in Nuremberg-vs-Frankfurt (1-1.5 ms one-way) or TLS (none on Sender's http endpoint, one cold round trip on Jito's https). Sender's dual routing adds no serial hop (it fans out to Helius, Jito, Harmonic and Rakurai in parallel); Jito's /api/v1/transactions is a plain forward, and only bundleOnly goes through the 50 ms auction tick. Our arithmetic says delivery is not the problem: 77 fills plus about 200 landed-and-reverted copies against 254 sends means essentially every intent reached the chain; it arrived late (block-index gap p50 175 versus the target's 64 and the fastest rival's 35 on hot lane-W triggers). The target's send path differs in breadth and persistence, not in a private lane: ten relay lanes versus our three, four copies per round with re-send rounds inside the slot (the included copy is p50 the third round), node1 tip accounts anyone may use, and a bid that scales with contention. Even matching his index gap would only cut the share of hot-W triggers with a rival ahead from 77% to 59% (position-1 share ~23% to ~41%), because a quarter of the fastest rivals sit within 5 index positions of the lead, i.e. co-sent. Verdict for this lens: the send path contributes and its cheap fixes are certain, but it cannot alone put us first on contested triggers; the decisive unknown is where the ~66 ms between our send and execution goes, and the trial's recordings on the VPS can answer that without spending SOL.",
+ "claims": [
+  {
+   "claim": "Decision-to-send is not the bottleneck: trigger seen to copy sent 1.0 ms median; the hot-path send is a non-blocking try_send into a per-lane queue, then two thread hand-offs (std mpsc -> bridge thread -> tokio mpsc) of ~10-100 us each; the relay log's sent_unix_ns is stamped at enqueue, before any connection setup, so the logged accept latency includes cold handshakes.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:33",
+    "/home/mdghlas/HFT_system/bot/src/relay.rs:249-270 (try_send), :254 (sent_unix_ns at enqueue), :350-369 (bridge thread)",
+    "hand-off cost is inferred, not timed"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Box-to-edge is 3.6-3.9 ms RTT from the Nuremberg VPS to every Frankfurt endpoint (Sender 3.6, Jito 3.7, LaserStream 3.8, node1 fra/fra2 3.9), i.e. ~1.8 ms one-way per send.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/bot/BUILD_LOG.md:2169-2173"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "TLS: Sender is plain http (no TLS); Jito is https (TLS 1.3, one extra round trip only on a cold connection, ~3.7 ms); node1 QUIC carries TLS inside its 1-RTT handshake, zero per send once warm.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/bot/config.json:57,76,93",
+    "/home/mdghlas/HFT_system/bot/src/relay.rs:21,24,27",
+    "https://www.helius.dev/docs/sending-transactions/sender (backend regional endpoints listed as http://)"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "HTTP keep-alive is on (reqwest pool, tcp_nodelay, pool_idle_timeout 90 s) but nothing warms the connection; Sender documents /ping endpoints for connection warming that we never call; with the trial's 30-80 s send cadence a share of sends paid a cold TCP handshake (1 RTT ~3.6 ms; Jito 2 RTT ~7.4 ms), consistent with the measured 4-16/20 ms accept band.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/bot/src/relay.rs:448-453",
+    "https://www.helius.dev/docs/sending-transactions/sender (/ping 'connection warming')",
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:22-29 (sends per run window)",
+    "/home/mdghlas/HFT_system/bot/BUILD_LOG.md:2279,2469 (accepted 4-16 ms, 4-20 ms)",
+    "cold/warm split is inferred, not logged"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "node1 QUIC lane has no keep_alive_interval or max_idle_timeout set and reconnects only on error; the trial found the connection closed on every other send; accept latency 4-42 ms versus 4-20 ms on HTTP; a cold send pays the 1-RTT handshake plus the auth round trip (~8 ms) or fails outright; node1's own docs say 'Recommended to use long connection Keep Alive'.",
+   "status": "measured",
+   "evidence": [
+    "grep of /home/mdghlas/HFT_system/bot/src/relay.rs for keep_alive_interval|max_idle_timeout: no hits",
+    "/home/mdghlas/HFT_system/bot/src/relay.rs:615-650",
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:58-60",
+    "https://node1.gitbook.io/node1-docs/solana/fast-landing/endpoints"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "We send exactly one copy per relay per intent, once; three lanes (Sender fra http, Jito fra https, node1 fra QUIC); the per-lane worker is sequential and awaits the relay's reply before the next copy, so several copies on one lane would go out 4-16 ms apart.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/bot/src/landing.rs:381-403 (relay_targets: one target per relay)",
+    "/home/mdghlas/HFT_system/bot/src/landing.rs:617-650 (send_copies)",
+    "/home/mdghlas/HFT_system/bot/src/relay.rs:369-388 (await per job)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Relay quotas cap any re-send scheme today: node1 2 TPS, Jito 1 request/s/IP/region, Sender 50 TPS; the target's 4 copies per round with several rounds per slot cannot run on our node1 or Jito lanes without a raised quota (free to request from node1).",
+   "status": "doc",
+   "evidence": [
+    "/home/mdghlas/HFT_system/bot/config.json:72,89,104",
+    "https://docs.jito.wtf/lowlatencytxnsend/ ('1 request per second per IP per region')",
+    "/home/mdghlas/HFT_system/docs/DECISIONS.md:743-760 (59(a),(e))"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Sender's dual routing adds no serial hop: it submits 'across all pathways (Helius, Jito, Harmonic, Rakurai, etc.) simultaneously'; the 0.001 SOL tier enters a 'priority tip buffer for top of block', the 0.000005 SOL tier is SWQoS-only; tip and priority fee are both mandatory; 50 TPS default; no latency figure is published; its global endpoint auto-routes to the region nearest the sender, not the leader.",
+   "status": "doc",
+   "evidence": [
+    "https://www.helius.dev/docs/sending-transactions/sender"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Jito's /api/v1/transactions 'acts as a direct proxy to the Solana sendTransaction RPC method, but forwards your transaction directly to the validator' (no auction); only bundleOnly=true makes it a single-transaction bundle that goes through 'parallel auctions run at 50ms ticks' (0-50 ms added wait, prioritized by tip per CU) and is never committed if it fails; 8 mainnet regions. In the trial Jito never landed a buy because Sender's copy of the same nonce always won, so the Jito forward path is slower than Sender's on our box (direction only, no ms).",
+   "status": "doc",
+   "evidence": [
+    "https://docs.jito.wtf/lowlatencytxnsend/",
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:60-61 (measured)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "node1 documents 8 regions (ny, ams, fra, lon, tk, sgp, fra2, dub), six published tip accounts, 0.001 SOL minimum, keep-alive advice, and NOTHING about how it reaches the leader or any latency; the user's vendor fact (2026-09-27) is that node1 runs 20 tip accounts any customer may pay, including the target's four, so his node1 lane is not private.",
+   "status": "doc",
+   "evidence": [
+    "https://node1.gitbook.io/node1-docs/solana/fast-landing/endpoints",
+    "/home/mdghlas/HFT_system/docs/DECISIONS.md:743-806 (59(b),(g),(h))",
+    "ground truth E (user, 2026-09-27)"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Leader-side mechanics: Agave removed UDP TPU ingestion in 4.0.0 (QUIC only); the greedy scheduler is the default since 2.3.0 and central-scheduler was dropped in 4.1.0. Inferred from that design: when the leader's queue is shallow the order is by arrival, when deep it is by fee per CU, which matches the trial's 'ahead by arrival, not by fee' (rivals paid 0.9M vs our 12.9M uLamports/CU) and the target's contention-scaled bids.",
+   "status": "doc",
+   "evidence": [
+    "https://github.com/anza-xyz/agave/blob/master/CHANGELOG.md (4.0.0 'Removed support for ingestion of transactions via UDP. QUIC is now the only option'; 2.3.0 greedy default; 4.1.0 central-scheduler removed)",
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:36-38 (measured)",
+    "the shallow/deep ordering claim is inferred, not measured"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "The time gap to the crowd is ~45-50 ms, far beyond any hop we control: our copy is seen back on LaserStream 74 ms p50 after we send it (execution ~66 ms after send, since pre-confirmations at leader execution lead LaserStream by ~8 ms p50), while the crowd's copies are first seen p50 25 ms after our trigger sighting (n: the trial's preconf-first triggers). With box-to-edge at ~2 ms one-way, ~50+ ms of our send-to-execution lies downstream of the relay edge (relay-to-leader path, leader queue) or the rivals were never reactive to the trigger (co-sent side wallets, 40% of buyers ahead).",
+   "status": "inferred",
+   "evidence": [
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:33-34,47-48 (measured inputs)",
+    "/home/mdghlas/HFT_system/bot/BUILD_LOG.md:2487-2517 (feed leads, measured)",
+    "ground truth B (preconf leads LaserStream p50 7-9 ms)",
+    "the subtraction and the attribution downstream are inferred; the 74 ms is not decomposed anywhere in the repo"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Delivery is not our failure mode, position is: 77 fills plus ~200 landed-and-reverted copies (0.361 SOL at ~0.0018 SOL each) against 254 sends means essentially every intent had a copy included; 60% landed in the trigger's slot; block-index gap behind the lead p50 175 versus the target's 64 (n 728) and the fastest non-affiliated rival's 35 on hot lane W (n 39,891). Re-send rounds therefore address a problem (dropped copies) the trial did not show us having.",
+   "status": "inferred",
+   "evidence": [
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:7-18,33-35 (measured totals)",
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md section 2-3 (measured)",
+    "the ~200 reverted-copy count is arithmetic on the report's totals, not a row count"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Ceiling of the speed lever on hot lane-W triggers: a non-affiliated rival lands within 64 index positions of the lead (the target's p50 gap) on 59% of contested triggers and within 175 (our p50) on 77%; the fastest rival's gap is p10 2 / p25 5 / p50 35. Matching the target's gap would raise the position-1 share from ~23% to ~41%; the quarter of rivals within 5 positions are co-sent and unreachable by any send-path improvement.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md section 2 (n 39,891 W hot; 10,174 C)",
+    "the 23%/41% conversion is inferred from the same table"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "The target's path differs in breadth and persistence, not in feed or box speed: 10 relay lanes (node1 178, tipless 165, Jito 114, Sender 78, Nozomi 57, bloom 40, LandXXx 29, J4cL8c22 23, ste11 19, Sp1x 17 of 728 placed fills), 4 relay copies per round, re-send rounds within the slot with the included copy p50 at attempt ~2 (attempt 0 only 10%), no fee ladder across rounds; every purchasable feed is within ~10 ms of ours; on his own triggers he is earlier than every other buyer 83% of the time, with the first other buyer within 10 index of him only 29%.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md",
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md section 3 (n 728 / 589)",
+    "/home/mdghlas/HFT_system/research/docs/verified/target_system.json (attempt = re-send round)",
+    "/home/mdghlas/HFT_system/bot/BUILD_LOG.md:2503-2512 (feed leads, measured)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "His in-slot re-send rounds buy reliability, not speed: since every copy of an intent shares one nonce, an included attempt-2 copy means the attempt-0/1 copies never reached execution first, i.e. were dropped or outrun en route; the extra rounds keep a live copy in the leader's queue until the slot closes. For a sender whose copies already arrive (ours), the same rounds would mostly land the same late position.",
+   "status": "inferred",
+   "evidence": [
+    "/home/mdghlas/HFT_system/bot/src/relay.rs:14-17 (nonce semantics)",
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md (attempt distribution)",
+    "untested on our own sends"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Nuremberg versus Frankfurt is worth 1-1.5 ms one-way per send (3.6-3.9 ms RTT now versus ~1.2 ms cited for Equinix FR5 / Falkenstein), 2.5-5 ms when a cold TCP or QUIC handshake is on the path; real but an order of magnitude below the ~45-50 ms gap to the crowd.",
+   "status": "doc",
+   "evidence": [
+    "/home/mdghlas/HFT_system/bot/BUILD_LOG.md:2169-2173 (measured RTTs)",
+    "/home/mdghlas/HFT_system/research/docs/final_system/COLOCATION_AND_LANDING.md section 2 (vendor blog figure, not independent)",
+    "the one-way conversion is inferred"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Leader-aware regional routing is at most a 0-5 ms lever and only on the ~27% of slots whose leader is outside Europe: the ocean crossing is paid either on our hop (box to ewr-sender) or on the relay's (fra edge to a US leader), so it helps only if a relay's own inter-region path is worse than the public one, which nobody has measured. No vendor documents leader-aware region selection; Sender, Jito and node1 all expose per-region endpoints and forward to the current leader from the edge themselves. A client-side version needs getLeaderSchedule/getSlotLeaders plus getClusterNodes TPU addresses geolocated and a warm connection per region.",
+   "status": "inferred",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/final_system/COLOCATION_AND_LANDING.md section 1 (Europe 72.9%, FRA 35.3%, FRA+AMS 52%, provisional)",
+    "https://www.helius.dev/docs/sending-transactions/sender (7 regional endpoints; global endpoint routes by sender location)",
+    "https://docs.jito.wtf/lowlatencytxnsend/ (8 regions)",
+    "https://node1.gitbook.io/node1-docs/solana/fast-landing/endpoints (8 regions)"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "A same-box send-to-inclusion measurement is possible from the trial's recordings but does not exist yet: relay_log has per copy relay, sig, accepted, latency_ms, sent_unix_ns, reply_unix_ns; live_<stamp>.jsonl buy_landed has sig, fill_slot, fill_txi, trigger_slot, lead_txi, buyers_ahead; the frames recorder stamps every LaserStream frame with recv_unix_ns/recv_mono_ns and block-meta records mark slot ends; the winning lane per intent is identifiable because each relay copy has a different signature. landing_report.py computes k, index and shortfall (no ms); preconf_ab.py computes contenders' first-seen against our sighting with a constant send offset; slot_relative.py places trigger arrivals on a slot-end clock. The data lives on the VPS; bot/out_probe/probes_1 is absent on the laptop.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/bot/src/relay.rs:60-80",
+    "/home/mdghlas/HFT_system/bot/src/runtime/live.rs:955-966",
+    "/home/mdghlas/HFT_system/bot/src/streams/recorder.rs:9,93",
+    "/home/mdghlas/HFT_system/bot/scripts/analysis/preconf_ab.py:140-171",
+    "/home/mdghlas/HFT_system/bot/scripts/analysis/slot_relative.py:1-12",
+    "grep of landing_report.py: no latency/inclusion-ms computation",
+    "ls /home/mdghlas/HFT_system/bot/out_probe/ (no probes_1 directory on the laptop)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Bytes on the wire are irrelevant to ms: a signed buy is 1,097 B (1,164 B with the guard accounts) against the 1,232 B MTU, one QUIC datagram; the HTTP lanes' base64 JSON (~1.55 KB) costs tens of microseconds to encode and under 0.1 ms to transmit.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/bot/facts/templates.md:27,104",
+    "the ms figures are inferred from size"
+   ],
+   "importance": "low"
+  },
+  {
+   "claim": "Direct TPU QUIC from our own box and UDP to node1 :16888 are unbuilt: UDP saves nothing over a warm QUIC connection (~0 ms), only over a dead one (~8 ms), gives no reply and drops silently over quota; a direct unstaked QUIC connection to the leader would be the shortest path (1-5 ms to FRA/AMS leaders) but Agave's stake-weighted QoS reserves TPU capacity for staked peers, so unstaked streams are the first throttled under exactly the load a contested trigger brings; whether the target's tipless lane (165 of 728 placed fills, p50 564M uLamports/CU) is direct-to-TPU or an RPC's staked forwarding cannot be told from chain data.",
+   "status": "untested",
+   "evidence": [
+    "/home/mdghlas/HFT_system/docs/DECISIONS.md:762-779 (59(b),(d))",
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md",
+    "SWQoS reservation is inferred from Agave design; the changelog fetch did not confirm forwarding removal or stream limits"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Per-lane fill evidence is thin: in run 4 two of four fills landed through node1 and two through Sender; Jito zero all day (n = 4 fills, 60 sends).",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:58-61"
+   ],
+   "importance": "low"
+  }
+ ],
+ "what_the_target_does": "Send path as decoded from his own transactions (research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md, RESULT_crowd_timing.md section 3, research/docs/verified/target_system.json): ten relay lanes by included copy (node1 178, tipless priority-only 165, Jito bundles 114, Helius Sender 78, Nozomi 57, bloom 40, LandXXx 29, J4cL8c22 23, ste11 19, Sp1x 17 of 728 placed fills); four relay copies per round and repeated rounds inside the slot, the included copy being p50 the third round (attempt 0 only 10%, values to 25 common) with no fee ladder across rounds; the bid scales with contention (priority p50 1.3M uLamports/CU uncontested to 47.4M at 4+ rivals; Jito tips p50 0.103 SOL) while his node1 tip stays flat at 1.1M lamports. His node1 tip accounts are four of node1's twenty, usable by any customer (user's vendor fact), so no private lane is in evidence. Every purchasable feed is within ~10 ms of ours (BUILD_LOG 2487-2517), and nothing measured says his decision-to-send is faster than our 1 ms; what is measured is that he enters the leader's order ~110 index positions earlier than we do (gap behind the lead p50 64 versus our 175), is first on contested slots 82% of the time, and on his own triggers is earlier than every other buyer 83% of the time with the first rival within 10 positions of him only 29%. Read through the greedy scheduler (arrival order when the queue is shallow, fee order when deep) his pattern is: many lanes and rounds so a copy is always in the queue, plus a bid that wins the deep-queue cases; breadth and money, not a faster wire.",
+ "what_we_did_in_the_trial": "One copy per lane, sent once, three lanes: Helius Sender fra over plain http JSON-RPC (base64, skipPreflight, maxRetries 0), Jito fra over https JSON-RPC (/api/v1/transactions, the non-auction forward), node1 fra over QUIC with a pinned certificate (login broken until run 4; 2 TPS quota; the connection found closed every other send, no keep-alive configured). The reqwest client pools connections (90 s idle timeout, tcp_nodelay) but nothing warms them and Sender's /ping was never used; the trial's send cadence was 30-80 s. Measured: trigger seen to copy sent 1.0 ms median; box to every Frankfurt edge 3.6-3.9 ms RTT from the Nuremberg VPS; relay accept 4-16/20 ms on HTTP, 4-42 ms on node1 (queue wait plus round trip, stamped at enqueue); our copy seen back on LaserStream 74 ms p50 after send; 60% of sends landed in the trigger's slot; block-index gap behind the lead p50 175; 254 sends, 77 fills, ~200 landed-and-reverted copies (so delivery was essentially complete, position was late); Jito landed no buy because Sender's copy always advanced the nonce first; two of run 4's four fills came through node1. No per-lane send-to-inclusion table was computed; landing_report.py measures position (k, index, shortfall), preconf_ab.py the crowd's first-seen against our sighting.",
+ "gap_in_ms_or_position": "Position: our block-index gap behind the lead p50 175 versus the target's p50 64 (n 728 placed fills) and the fastest non-affiliated rival's p10/p25/p50 2/5/35 on hot lane W (n 39,891). Time: our copy executes ~66 ms after we send it (74 ms seen back on LaserStream minus the ~8 ms pre-confirmation lead), the crowd's copies are first seen ~25 ms after our trigger sighting, so they execute ~45-50 ms before ours. Of that, the hops we control account for ~2 ms one-way box-to-edge, 3-8 ms of avoidable cold handshakes, 1-1.5 ms for Nuremberg versus Frankfurt, 0 ms for Sender's dual routing and TLS; the remaining ~40-50 ms is downstream of the relay edge or belongs to rivals that were never reactive. Matching the target's gap would move the hot-W position-1 share from ~23% to ~41%, not to his 82%.",
+ "tests": [
+  {
+   "name": "Same-box send-to-execution audit from the trial's recordings (no SOL)",
+   "what_it_isolates": "Where the ~66 ms between our send and execution goes, per lane: join relay_log (sig, relay, sent_unix_ns, latency_ms) to the first LaserStream frame carrying that signature (recv_unix_ns, minus the ~8 ms preconf lead, or the preconf stamp where present), to buy_landed (fill_slot, fill_txi) and to the block-meta slot-end clock; identify the winning lane per intent by signature; split by warm/cold (time since the lane's previous send > 90 s HTTP, > node1 idle) and by leader location (getLeaderSchedule/getSlotLeaders + getClusterNodes geolocation, ~20 RPC calls). Also counts intents with no copy included at all (delivery).",
+   "cost": "0 SOL; ~150-line script on the VPS; ~20 RPC calls",
+   "wallclock": "half a day once the VPS answers",
+   "decisive_metric": "Per lane p50/p90 of (execution stamp - send stamp) in ms, warm vs cold and EU vs non-EU leader, with n per cell; if the winning lane's send-to-execution is ~20 ms the crowd's head start predates our sighting (feed/side-wallet lens), if it is ~60 ms the relay-to-leader path is the lever",
+   "needs_sol": false
+  },
+  {
+   "name": "Warm-path fix measured with stale-nonce copies (no SOL)",
+   "what_it_isolates": "The cold-connection cost only: add Sender /ping every ~20 s, raise reqwest pool_idle_timeout above the send cadence, set quinn keep_alive_interval (~5 s) and a single reconnect-and-retry inside node1's send; then fire ~200 copies per lane signed against an already-advanced nonce at the trial's cadence (dropped free at validation, so nothing lands and no SOL moves; only relay quotas are consumed).",
+   "cost": "0 SOL; ~1 day of code and a relay-quota budget (node1 2 TPS, Jito 1 rps)",
+   "wallclock": "2-3 hours of measurement after the change",
+   "decisive_metric": "Relay accept latency p50/p90 per lane before vs after, and node1 transport-error rate (target: the 'connection closed' failures fall to 0 and node1's band collapses from 4-42 ms to ~4-8 ms)",
+   "needs_sol": false
+  },
+  {
+   "name": "Re-send rounds A/B on the Sender lane (50 TPS) at 0.01 SOL",
+   "what_it_isolates": "Whether in-slot re-send rounds (the target's attempt pattern) change our position: even intents get one copy, odd intents three rounds of the same nonce 40 ms apart, tight 300 bps guard, everything else identical; run only after test 1, since a ~100% delivery result predicts a null.",
+   "cost": "~0.1 SOL of fees and reverts (about 40 intents at ~0.0018 SOL per miss) plus user approval",
+   "wallclock": "2 hours live",
+   "decisive_metric": "Position-1 fill rate and index gap p50 for 3-round vs 1-round intents, n >= 20 each with Wilson intervals",
+   "needs_sol": true
+  },
+  {
+   "name": "Edge-region A/B by leader location (fra vs ams edges) at 0.01 SOL",
+   "what_it_isolates": "Whether the relay edge we choose matters once the leader's location is known: send the same intent (same nonce, different tip account so the signatures differ) to fra-sender and ams-sender (and node1 fra/ams if the quota allows), record which edge's signature is included, join to the slot leader's geolocation from the leader schedule and gossip.",
+   "cost": "~0.1 SOL of fees and reverts plus user approval",
+   "wallclock": "2-3 hours live",
+   "decisive_metric": "Win share of the fra edge by leader region (FRA / other EU / non-EU) with n per cell; fra winning >= 80% in every cell closes leader-aware routing as a lever",
+   "needs_sol": true
+  }
+ ],
+ "verdict": "contributes but not alone",
+ "confidence": "medium",
+ "open_questions": [
+  "Where do the ~50-60 ms between our send and execution go: the relay's edge-to-leader path, the leader's scheduler queue, or both? Only test 1 (on the VPS) can decompose the trial's 74 ms; nothing in the repo does today.",
+  "Does Helius Sender, Jito or node1 hold staked connections in every leader region, and how does their inter-region path compare with a client sending to the edge nearest the leader? Nobody documents it.",
+  "Is the target's tipless priority-only lane (165 of 728 placed fills) a direct TPU connection through a staked partner or a plain RPC's SWQoS forwarding? Chain data cannot distinguish them.",
+  "Why are the target's attempt-0/1 copies usually not the included ones: relay rate limits, TPU drops of unstaked traffic, or relays' own dedup? This decides whether re-send rounds are worth anything to a sender whose copies already arrive.",
+  "What is node1's QUIC idle timeout and quinn's default here; is the 'closed every other send' a server idle close or a per-stream close? The fix (keep-alive plus retry) is the same, but the measured accept band after the fix is unknown.",
+  "Did Agave actually remove TPU forwarding to upcoming leaders (relevant to a direct-TPU lane)? The changelog fetch found no such entry; unconfirmed either way.",
+  "Is the Nuremberg-to-Frankfurt figure (~1.2 ms from FR5/Falkenstein) achievable on a dedicated box the user would pay for, and does the ~1.5 ms one-way it saves change any fill outcome given the p25 rival gap of 5 index positions?"
+ ],
+ "web_sources": [
+  "https://www.helius.dev/docs/sending-transactions/sender",
+  "https://docs.jito.wtf/lowlatencytxnsend/",
+  "https://node1.gitbook.io/node1-docs/solana/fast-landing/endpoints",
+  "https://github.com/anza-xyz/agave/blob/master/CHANGELOG.md"
+ ]
+}

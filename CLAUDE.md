@@ -372,9 +372,21 @@ laptop limits.
 - 2026-09-22 13:30Z — **Trial ended; report `docs/TRIAL_REPORT_2026-09-22.md`.** 254 sends, 77 fills; trade P&L −0.163
   (all in the six 1-SOL fills), landing fees 0.339, reverted copies 0.361. Position 1 reached on 7–13% of guarded sends;
   a clean position-1 fill pays (+13% on run 3's five at 1 SOL) but the misses cost more than the fills earn. The target
-  is not faster: he is placed in front — a private node1 lane (his four undocumented tip accounts are paid almost only
-  by him) and Jito bundles on the fills that matter. Verdict: not an edge to run for money as it stands; the levers are
-  placement (a dedicated relay lane, a bundle lane) and a list scored for landability. 14:21Z: hot key swept to the
+  is not faster: he is placed in front — ~~a private node1 lane (his four undocumented tip accounts are paid almost only
+  by him)~~ **(withdrawn 2026-09-27: node1 runs 20 tip accounts open to any customer, including his four — the user, from
+  node1)** and Jito bundles on the fills that matter. Verdict: not an edge to run for money as it stands; the levers are
+  placement (a dedicated relay lane, a bundle lane) ~~and a list scored for landability~~ **(withdrawn 2026-09-27: held out,
+  contested leads pay 4× more; see the 09-27 entry)**. 14:21Z: hot key swept to the
   user (1.7028 SOL), nonces closed, scorer stopped; the executor stays deployed under the cold key.
 - Next (if resumed): node1's dedicated tier and a Jito bundle lane, tested with the same 5-position run; the scorer's
   side-wallet export; the design rewrite of §3.2 / `docs/STREAMS_AND_LATENCY.md` on the measured facts.
+- 2026-09-27 — **Placement review, `docs/PLACEMENT_LEVERS.md` + `docs/DECISIONS.md` 72** [measured, `research/docs/study_final/
+  results/21_placement_levers/`]. Contested leads are the edge, held out: the most-contested third of hot leads earns +0.166
+  per SOL at position 1 on the second half against +0.038 for the least-contested third (z 22.9), which never clears the bar
+  at any speed. Arrival at the leader is the lever: with the trial's guard and costs the most-contested third makes +0.073 per
+  SOL deployed at our index gap of 175, +0.081 at 113 and +0.090 at the target's 64 (~15–30 ms of block time). Feeds are
+  within ~10 ms of each other and are not the lever; the ~40–50 ms deficit sits between our send and execution and is not yet
+  split (first job when the VPS answers, no SOL). The target wins contested slots with a fee-diverse burst under one nonce
+  (node1 24% of his wins, a tipless high-priority lane 23%, Jito bundles 16% at a 0.103 SOL tip, Sender 11%); ~5% of his
+  copies execute before the lead's buy (pre-execution presence, mechanism unknown). Next: the no-SOL steps of §6, then the
+  code (burst, bundle lane, tipless lane, per-lead guard), then live runs on the user's approval.

@@ -153,6 +153,9 @@ pub struct Counters {
     pub records_by_kind: BTreeMap<u8, u64>,
     pub frames_ws: u64,
     pub frames_preconf: u64,
+    /// node1 Tx Stream datagrams (kind 9) and their bytes (2026-09-23)
+    pub frames_node1: u64,
+    pub bytes_node1: u64,
     /// LaserStream records (kind 3), wired 2026-09-21
     pub frames_laser: u64,
     pub bytes_ws: u64,
@@ -195,6 +198,7 @@ pub struct Counters {
     /// coverage the criterion gates on is `preconf / (preconf + laser + ws)`: a trigger the
     /// backbone delivered first is one the pre-confirmation feed missed or brought too late
     pub triggers_first_preconf: u64,
+    pub triggers_first_node1: u64,
     pub triggers_first_laser: u64,
     pub triggers_first_ws: u64,
     pub triggers_by_terminal: BTreeMap<String, u64>,

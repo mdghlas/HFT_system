@@ -33,8 +33,11 @@ pub mod kind {
     /// unsubscribe ack, an error).  Its own kind so it is recorded in the PRECONF file and
     /// never parsed as a `transactionSubscribe` notification [design]
     pub const PRECONF_TEXT: u8 = 8;
+    /// a node1 Tx Stream datagram re-framed as a pre-confirmation frame (version 1 ‖ slot ‖
+    /// tx_index 0 ‖ status 1 ‖ wire tx), so one parser serves both raw-transaction lanes (2026-09-23)
+    pub const NODE1: u8 = 9;
 
-    pub const ALL: [u8; 9] = [HEADER, WS_TEXT, PRECONF, LASER, CONTROL, RPC, LIST, CLOCK, PRECONF_TEXT];
+    pub const ALL: [u8; 10] = [HEADER, WS_TEXT, PRECONF, LASER, CONTROL, RPC, LIST, CLOCK, PRECONF_TEXT, NODE1];
 }
 
 /// The recorder's record (SPEC §3.1): `u32 LE len ‖ u8 kind ‖ u64 LE recv_unix_ns ‖ u64 LE
@@ -234,6 +237,7 @@ pub fn stream_name(s: StreamId) -> &'static str {
         StreamId::Laser => "laser",
         StreamId::Rpc => "rpc",
         StreamId::Replay => "replay",
+        StreamId::Node1 => "node1",
     }
 }
 

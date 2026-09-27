@@ -1,0 +1,244 @@
+{
+ "lever": "SIGHT \u2014 earlier delivery of the lead's transaction to the bot (feed class: LaserStream processed, Helius preconf at execution, BAM commit-to-execute, preprocessed/shred feeds, node1 Tx Stream, DoubleZero Edge, own node)",
+ "summary": "Every feed we can buy delivers the lead's transaction after the leader already has it, and the repo measured the spread between them: Helius pre-confirmations (Helius at-execution plus BAM commit-to-execute, all regions) lead LaserStream by p50 7\u20139 ms, p90 14\u201338 ms, sometimes negative (60+ same-signature pairs, decision 70), node1's Tx Stream leads Helius's WebSocket by 4.6 ms p50 and never more than 17 ms (n = 148, post-inclusion, carries failed transactions with no status), and Helius's own docs order preconf > Shred Delivery > preprocessed (~8 ms ahead of processed) > processed, so the ceiling for any purchasable sight gain on a covered slot is about 8\u201310 ms p50 and under ~40 ms p90. Against that, our block-index gap behind the lead is p50 175 versus the target's 64 (n = 728) and the fastest non-affiliated rival's 35 on contested hot lane-W triggers (n = 39,891; p10 2, p25 5), and the crowd's copies are first seen p50 25 ms after our own sighting while our send-to-seen-back loop is 74 ms \u2014 a deficit of roughly 110\u2013140 index positions (about 15\u201345 ms by an inferred, loose index-to-time scale) that an 8 ms feed cannot close, and a quarter of contested hot-W triggers have a rival within 5 positions (~1 ms) of the lead, which no reaction to the lead's execution can reach on any leader outside Frankfurt. The target's 64 does not imply pre-execution sight: on his own contested triggers he beats the fastest other buyer by only p50 14 positions and the first other is within 10 of him 29% of the time (n = 589), his gap p90 of 363 spreads like ours, he is behind the lead on 98.2% of filled cut-ins and 1,192 of 1,192 creation snipes, and when he beat us in the trial he paid 50M \u00b5lamports/CU or a Jito bundle (n = 5) \u2014 consistent with the feed class we already have plus a shorter send path and bids. Two residuals keep the question honest: 546\u2013558 of his guarded copies aborted because the lead's buy had not yet landed when his copy executed (about 21% of executed 0x1c copies; the in-tree explanation of forked/skipped preconfirmed slots is untested and the mainnet skip rate is far below 21%), and the 2026-09-01 decode saw a 67-transaction lane at trigger index +1 (bundle-shaped, which requires holding the lead's raw transaction before execution) that was gone by 09-13 (0 of 1,881 at +1). Sight therefore contributes at most ~8 ms p50 plus coverage, and cannot alone make us first; the decisive cheap measurements are (1) whether any of his 2801-aborted copies executed in the same slot before the lead's buy, and (2) whether the fastest rivals concentrate on Frankfurt-leader slots (reactors, beatable by speed) or appear equally on US-leader slots (side wallets, bundles, same-signal bots, unbeatable by any feed). One new feed exists since the trial: Jito ShredStream shut down 2026-09-05 and points users to DoubleZero Edge, a Turbine-direct shred subscription over DoubleZero's fiber with an unverified '70%+ lead' claim and no ms figure; it is post-execution like every shred feed, so its value can only be coverage on the slots Helius's preconf misses (31\u201388%) and a few ms on far leaders, and it is untested.",
+ "claims": [
+  {
+   "claim": "Helius pre-confirmations (Helius at-execution + BAM commit-to-execute, all regions) lead LaserStream processed by p50 7\u20139 ms, p90 14\u201338 ms, sometimes arriving after it; coverage 10.6\u201312% (Helius-only / fra+ams) to 44\u201369% (all regions + BAM); in the trial the feed sighted 25\u201344% of listed buys first and the crowd was first seen p50 25 ms after our sighting.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/docs/DECISIONS.md:1128-1160 (decision 70 and its 01:35Z addendum; 60+ same-signature pairs)",
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:44-49"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "node1's Tx Stream is post-inclusion (its slot equals the landed slot on all 148 shared signatures) and leads Helius's WebSocket at processed by 3.2/4.6/8.7 ms p10/p50/p90, max 17 ms, never > 50 ms; it carries every transaction of the 200 accounts including failed ones with no status (2,206 distinct signatures vs 250 on the WebSocket in 6 minutes; 60 of 60 sampled node1-only buy triggers were on chain and failed).",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/bot/BUILD_LOG.md:2503-2513"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Our chain: trigger seen \u2192 copy sent 1.0 ms median; a copy is seen back on LaserStream 74 ms p50 after we send it; ~60% of sends land in the trigger's slot; block-index gap behind the trigger p50 175 in same-slot fills against the target's 64.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:35-38"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "On contested hot lane-W triggers the fastest non-affiliated rival lands p10/p25/p50/p75/p90 = 2/5/35/157/389 index positions behind the lead (n = 39,891); a rival is inside the target's median placement (64) on 59% and inside ours (175) on 77%. Lane C: 37/79/178/359/639 (n = 10,174), rival within 64 on 20%.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md (section 2)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "On the target's own triggers with at least one other buyer (n = 589 of 728): his gap 3/64/363, the first other buyer's gap 9/113/564, his lead over the fastest other \u221216/+14/+345 (p10/p50/p90); he is earlier than every other buyer 83.4% of the time and the first other is within 10 positions of him 29.2% of the time \u2014 a close race, not a categorically earlier tier.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md (section 3)",
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_target_contention.md"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "He essentially never lands ahead of what he copies: ahead of the wallet in 1.8% of filled same-slot cut-ins (~6 of 342), ahead of the creator in 0 of 1,192 creation snipes; guarded copies in 09-13\u219216 were never at +1 (n = 1,881); the 2026-09-01 decode saw trigger_txi+1 placement 34/35 and 29/31 on one 67-transaction lane (~0.5% of that window), bundle-shaped and unexplained.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/final_system/VISIBILITY_LATENCY.md:66-70,81-83",
+    "/home/mdghlas/HFT_system/research/docs/target_live/ENTRY_LATENCY.md:36-40"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Route 0x1c failure breakdown: 2,061 slippage (481; the guard had passed, so the copy arrived after the lead's buy) versus 546\u2013558 trigger-guard aborts (2801: accounts[19].lamports >= snapshot X, X == the wallet's pre-buy balance exactly in 681/685 failures, i.e. the lead's buy had not landed canonically when his copy executed) and 9 deadline; three in-tree censuses disagree (558/546). About 21% of his executed guarded copies therefore executed before the lead's buy; the in-tree explanation (a preconfirmed execution on a slot that was skipped or forked, so the copy fired into the next slot) is stated as a possibility and has never been tested.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/final_system/VISIBILITY_LATENCY.md:69-87",
+    "/home/mdghlas/HFT_system/research/docs/verified/target_system.json:594-598,1166"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "His landed copy is usually a later re-send round (attempt byte p50 \u2248 2, attempt 0 only 10%, values to 25; 4 relay copies per round; no fee ladder across rounds) and the same route fired both before and after the wallet's buy on the same signal \u2014 the signature of spraying across an uncertain execution boundary from at/near-execution sight, not of a feed that sees the lead's intent well ahead.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md (attempt table)",
+    "/home/mdghlas/HFT_system/research/docs/verified/target_system.json:1192",
+    "/home/mdghlas/HFT_system/research/docs/final_system/VISIBILITY_LATENCY.md:71-74"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "When the target beat us in the trial he did so with 50M \u00b5lamports/CU twice, a Jito bundle twice and 0.38M once (n = 5); the buyers ahead of us paid a median 0.9M/CU against our 12.9M and only 18% out-bid us; ~40% of them were the lead's own side wallets.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:39-42,55-58"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Run 4: sends sighted first on pre-confirmations filled 3 of 43 against 1 of 17 for LaserStream-first \u2014 no measurable fill-rate effect from the feed, at small n.",
+   "status": "measured",
+   "evidence": [
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:46-48"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Helius's own ordering of its feeds: preconfirmations are 'the earliest point they can be observed \u2014 before they are collected into entries and converted into shreds', 'earlier than Shred Delivery and earlier than processed commitment streams'; the Helius source is 'emitted the instant the leader executes the transaction', the BAM source 'when the validator commits to executing the transaction, before it runs'; the stream is 'not continuous' (no messages for slots whose leader is covered by neither source); BAM added validators representing over 34% of stake; 10 credits per message, Professional plan or higher; 'a preconfirmation is an early signal, not a guarantee ... could still be dropped'.",
+   "status": "doc",
+   "evidence": [
+    "https://www.helius.dev/docs/pre-confirmations/overview",
+    "/home/mdghlas/HFT_system/bot/facts/streams.md:99-152"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Helius preprocessedSubscribe is 'primarily shreds decoded directly as they arrive at the validator', '~8 ms faster on average than the processed commitment level', 'typically after Preconfirmations, before processed', 0.1 credits per message, all paid plans; on our key the gRPC form was refused ('SubscribePreprocessed is not supported by Laserstream') on both Frankfurt and EWR endpoints.",
+   "status": "doc",
+   "evidence": [
+    "/home/mdghlas/HFT_system/bot/facts/streams.md:161-168 (citing https://www.helius.dev/docs/preprocessed-transactions/preprocessed-subscribe)",
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:48-49 (the refusal, measured)"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Helius Shred Delivery = raw UDP shreds with client-side deshredding, documented as 'faster than Preprocessed Transactions' but ordered after preconfirmations by Helius; $1,000/month/IP, $800/month/IP on the Pro plan; regions not stated; the only Helius product at shred latency; untested on our box.",
+   "status": "doc",
+   "evidence": [
+    "/home/mdghlas/HFT_system/bot/BUILD_LOG.md:2358-2363",
+    "https://www.helius.dev/docs/pre-confirmations/overview ('earlier than Shred Delivery')"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Jito ShredStream shut down on 2026-09-05 and Jito directs users to DoubleZero Edge (a Solana shreds subscription over DoubleZero's fiber network, regions incl. Frankfurt); on 2026-09-09 DoubleZero removed unauthorized retransmitters and its co-founder claimed a '70%+' lead on leader shreds over all competitors \u2014 a vendor claim with no ms figure; price not seen. Shreds are produced after the leader executes (entries \u2192 shreds), so this is a post-execution feed like Shred Delivery, whatever the summary pages say.",
+   "status": "doc",
+   "evidence": [
+    "https://docs.jito.wtf/lowlatencytxnfeed/ (deprecation notice)",
+    "https://solanacompass.com/news/doublezero-removes-unauthorized-shred-retransmitters-claims-70-plus-lead-over-all-competitors",
+    "https://doublezero.xyz/shreds/subscribe",
+    "https://orbitflare.com/blog/developers/jito-shredstream-shutdown-migration-guide"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "BAM mechanics: transactions enter an encrypted TEE mempool and 'participate in a frequent periodic auction'; the first scheduler subdivides the block into N sub-auctions with equal CU allocation; the sequence is dispatched to the validator, which executes it FIFO with account-aware locking; N and the ms per auction are not stated. Consequence for sight: on a BAM leader, order inside an auction window is set by the auction (bid), not by arrival, so being a few ms earlier inside the window buys nothing there, and the bid does (another lens).",
+   "status": "doc",
+   "evidence": [
+    "https://www.helius.dev/blog/block-assembly-marketplace-bam (Actionable Insights; High-Level Overview)",
+    "https://bam.dev/"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Physics bound: Solana has no mempool; every buyable feed (LaserStream, preconf, preprocessed, Shred Delivery, node1 Tx Stream/Shredstream, DoubleZero Edge, own node) delivers after the leader has executed, except BAM's commit-to-execute which precedes execution by the dispatch-and-execute gap (ms-scale) on BAM leaders only; sight latency is bounded below by propagation from the leader, so the maximum gain of any feed over LaserStream on a covered slot is the emission-point gap, empirically p50 8\u20139 ms and p90 14\u201338 ms. Nothing purchasable delivers the lead's transaction before the leader has it; that would require being the leader, a relay the lead's flow passes through, or high-stake validators.",
+   "status": "inferred",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/final_system/VISIBILITY_LATENCY.md:14-27,41-48",
+    "/home/mdghlas/HFT_system/docs/DECISIONS.md:1128-1160 (the measured emission-point gap)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Index-to-time scale is loose (block index counts every unrelated transaction, votes included; decision 55 calls it the wrong measure): at ~1,400\u20133,000 transactions per 350 ms block one position \u2248 0.12\u20130.25 ms, so our 175 \u2248 20\u201345 ms, his 64 \u2248 8\u201316 ms, and the fastest hot-W rival's p25 of 5 \u2248 1 ms. A rival 1 ms behind the lead cannot be reacting to the lead's execution on any leader outside Frankfurt (one-way \u2265 10\u201345 ms), so a large share of the fastest rivals are side wallets, bundle backruns or bots reacting to the same upstream signal as the lead \u2014 unbeatable by any feed.",
+   "status": "inferred",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/target_live/ENTRY_LATENCY.md:50-53 (block \u2265 ~1,400 tx; +25 under 10 ms)",
+    "/home/mdghlas/HFT_system/docs/DECISIONS.md:585-590 (decision 55)",
+    "/home/mdghlas/HFT_system/research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md (section 2)"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Our 74 ms p50 send-to-seen-back loop is close to the cited ~72 ms round trip from Frankfurt to the median (stake-weighted) leader, so on average the loop is near the network floor and the combined sight-plus-send fat is on the order of 10\u201315 ms at most; the Nuremberg box adds ~2\u20133 ms each way to Frankfurt endpoints (bare metal in FR5/Falkenstein is cited at ~1.2 ms), which on Frankfurt-leader slots (~35% of slots) is the same order as the entire feed-class gain.",
+   "status": "inferred",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/final_system/COLOCATION_AND_LANDING.md:11-12,34-36 (vendor blog figures, marked not independent)",
+    "/home/mdghlas/HFT_system/docs/TRIAL_REPORT_2026-09-22.md:35-36"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Running our own validator/RPC with a Geyser plugin cannot beat the vendors' shred-class feeds: a deshred-time plugin is at best the preprocessed tier, and an unstaked node sits in Turbine's last layer so it receives shreds after staked nodes retransmit; the in-tree note already concludes reproducing earlier sight 'would mean running high-stake validators or a relay the target's flow passes through'. Cost is a validator-grade box for at most a few ms.",
+   "status": "inferred",
+   "evidence": [
+    "/home/mdghlas/HFT_system/research/docs/final_system/VISIBILITY_LATENCY.md:44-48"
+   ],
+   "importance": "low"
+  },
+  {
+   "claim": "The slot\u2192leader\u2192region map needed to split any gap or loop by leader location does not exist in the tree (no leader-schedule script; the 35% Frankfurt share is a re-reported provider figure), so every geography test starts with getLeaderSchedule + getClusterNodes + a geolocation lookup.",
+   "status": "measured",
+   "evidence": [
+    "grep of research/docs/final_system, bot/scripts, scorer/src for getLeaderSchedule/leader_schedule: no files",
+    "/home/mdghlas/HFT_system/research/docs/final_system/COLOCATION_AND_LANDING.md:24-26"
+   ],
+   "importance": "low"
+  }
+ ],
+ "what_the_target_does": "Nothing in his decoded transactions shows a sight tier we cannot buy. He lands p50 64 index positions behind the lead (p10 3, p90 363; n = 728), beats the fastest other buyer on his own contested triggers by only p50 14 positions with the first other within 10 of him 29% of the time (n = 589), is behind the lead on 98.2% of filled cut-ins and 1,192 of 1,192 creation snipes, and beat us in the trial with 50M \u00b5lamports/CU or a Jito bundle (n = 5). His guarded route sprays copies across the execution boundary \u2014 546\u2013558 copies aborted because the lead's buy had not yet landed when his copy executed (about 21% of executed 0x1c copies), 2,061 arrived after it and failed slippage \u2014 and the copy that lands is usually a later re-send round (attempt p50 \u2248 2, 4 relay copies per round, no fee ladder). That pattern is what a bot with at/near-execution sight and re-send rounds produces; a genuinely earlier feed would land round 0 and beat the fastest rival by hundreds of positions. The only pre-execution signature in his record is the 2026-09-01 lane at trigger index +1 (34/35, 29/31 on 67 transactions \u2014 bundle-shaped, which needs the lead's raw transaction before execution), and it was gone by 09-13 (0 of 1,881 at +1). Whether the 2801 aborts are forked/skipped preconfirmed slots (the in-tree explanation) or a minority of pre-execution sight on lane 16 has never been tested; his region(s) of operation are also unmeasured. On the archive's hot lane-W triggers a rival lands inside even his median placement 59% of the time, so his 82% first-on-contested figure is a property of the wallets he follows (a slower crowd, first other at p50 113) as much as of his speed.",
+ "what_we_did_in_the_trial": "LaserStream (processed) was both trigger feed and backbone; trigger seen \u2192 copy sent 1.0 ms median; copy seen back 74 ms p50 after send; ~60% same-slot; index gap p50 175. Helius pre-confirmations were measured in shadow (decision 70) and in the A/B, 1-SOL and runs 3\u20134 (all regions, BAM, pump required): p50 7\u20139 ms ahead of LaserStream on the same signature, p90 14\u201338, sometimes behind; coverage 10.6\u201312% without BAM or fra+ams only, 44\u201369% all regions with BAM; sighted first on 25\u201344% of listed buys; the crowd first seen p50 25 ms after our sighting; no fill-rate change (3 of 43 preconf-first vs 1 of 17 LaserStream-first in run 4). node1's Tx Stream was measured for one hour in shadow on 2026-09-23 (post-inclusion, 4.6 ms p50 ahead of the WebSocket, max 17 ms, carries failed transactions). Helius preprocessed gRPC was refused for this key. Shred Delivery, DoubleZero Edge, an own node and a Frankfurt (rather than Nuremberg) box were not tested; no gap or loop was ever split by the leader's location.",
+ "gap_in_ms_or_position": "Block-index gap behind the lead: ours p50 175 (trial same-slot fills) vs the target's 64 (n = 728) vs the fastest non-affiliated hot-W rival's 35 (n = 39,891; p10 2, p25 5, p90 389). Loop: ours 74 ms p50 send\u2192seen-back; the crowd's copies are first seen p50 25 ms after our sighting, so the crowd is back on the feed ~50 ms before we are. Feed classes differ from LaserStream by \u2264 8\u20139 ms p50 (p90 14\u201338) on the slots they cover, so sight can close at most ~8 ms of a deficit that is ~110 positions to him and ~140 to the fastest rival (about 15\u201345 ms on an inferred, loose index-to-time scale); a quarter of contested hot-W triggers have a rival within 5 positions (~1 ms) of the lead, outside any feed's reach.",
+ "tests": [
+  {
+   "name": "Guard-abort slot audit: did any of his copies enter the leader's queue before the lead's buy executed?",
+   "what_it_isolates": "Whether the target has any pre-execution sight on lane 16 (the one residual the post-execution model must explain). For each of his 546\u2013558 Custom(2801) aborts (decoded rows in target_wallet/target_bodies/decoded3.jsonl, the tracked wallet at account 19, the mint), find the tracked wallet's buy of that mint in the archive rows and compare slots and indices: lead buy landed later in the SAME slot = his copy was queued before the lead's execution (pre-execution sight or same-signal anticipation); lead buy in a LATER slot = a preconfirmed execution that did not land (fork/skip/discard), consistent with at-execution sight; never landed = a dropped preconf. Secondary: count his copies at trigger index +1 per day over all 46,985 rows (the 09-01 bundle lane).",
+   "cost": "0 SOL; 0\u20132k Helius credits only if some lead buys fall outside the recording window; one streaming script on the box",
+   "wallclock": "2\u20133 h on the VPS (stdlib, one pass over decoded3.jsonl and rows_vec.jsonl.gz)",
+   "decisive_metric": "Share of 2801 aborts whose guarded lead buy landed later in the same slot (with n and the split by same-slot / later-slot / never). \u2248 0% closes the sight question; > 10% means a relay-level pre-execution source exists on those wallets and must be identified before any feed decision.",
+   "needs_sol": false
+  },
+  {
+   "name": "Rival speed by leader geography: is the crowd made of reactors at all?",
+   "what_it_isolates": "Whether the fastest rivals' lead over us is feed/send latency (beatable by speed) or non-reaction (side wallets, bundles, same-signal bots \u2014 unbeatable by any feed). Build slot\u2192leader\u2192region for the archive window (getLeaderSchedule per epoch + getClusterNodes gossip IPs + a free geolocation DB; not in the tree today), then re-run crowd_timing section 2 split by leader region, and add the target's 728 fills from bot/out/analysis/target_fill_position_rows.json on the same split (a flat gap across regions for him would mean a second region or non-reaction).",
+   "cost": "0 SOL; ~200 RPC credits; half a day of scripting plus one archive pass on the box",
+   "wallclock": "~1 day (script) + 2\u20133 h (pass)",
+   "decisive_metric": "Share of contested hot-W triggers with the fastest non-affiliated rival \u2264 20 positions behind the lead on Frankfurt-leader slots vs US-leader slots (n and CR1 by coin per bucket). Equal shares = the fast crowd does not react to the lead and no feed beats it; concentration on Frankfurt slots = reaction speed is what wins there, and the reachable share is the Frankfurt-slot share (~35%).",
+   "needs_sol": false
+  },
+  {
+   "name": "Turbine-direct shred feed vs LaserStream on the box (Helius Shred Delivery or DoubleZero Edge)",
+   "what_it_isolates": "The one feed class never measured here: raw shreds delivered without Helius's replay, on every leader rather than only Helius-forwarding/BAM leaders. Terminate the shred feed and LaserStream on the same box, CLOCK_MONOTONIC_RAW, compare only the signature intersection as per-transaction deltas and report non-intersection as coverage (the NODE1_PROBE \u00a75 protocol). Prior from the physics and Helius's own ordering: \u2264 preconf's 8\u20139 ms p50 on covered slots; the value, if any, is coverage on the 31\u201388% of slots preconf misses and a few ms on far leaders.",
+   "cost": "0 SOL; Helius Shred Delivery $800/month/IP on the Pro plan (plus the plan) or DoubleZero Edge at an unseen subscription price; client-side deshredding code (Reed-Solomon recovery) \u2014 a day of work",
+   "wallclock": "1\u20132 h shadow window once the client exists; ~2 days including the deshredder",
+   "decisive_metric": "Lead over LaserStream on \u2265 200 same-signature listed-wallet buys, p50/p90 ms, plus the share of listed-wallet buys delivered first by the shred feed across all leaders. Anything \u2264 10 ms p50 confirms the ceiling; the coverage number decides whether it replaces preconf, not whether it changes placement.",
+   "needs_sol": false
+  },
+  {
+   "name": "Our own loop by leader region, from the trial's run files",
+   "what_it_isolates": "Where our 74 ms and 175-position deficit sit: distance (unfixable by a feed, addressable only by a second region), or the feed/send path inside Frankfurt (fixable). Uses the existing bot/out_probe and bot/out_live sends (254 sends, 77 fills, timestamps, landed slot and index) joined to the leader map from test 2; no new sends.",
+   "cost": "0 SOL; no new data; a short script on the box (needs test 2's map)",
+   "wallclock": "2 h",
+   "decisive_metric": "Index gap p50 and send\u2192seen-back p50 on Frankfurt-leader slots vs US-leader slots (n per bucket; small n, report as provisional). Frankfurt-slot gap still \u2248 175 = the deficit is not distance and not sight (send path/admission, another lens); Frankfurt-slot gap \u2248 20\u201340 with US-slot gap \u2265 400 = geography, so a Frankfurt box and a leader-region filter on sends matter more than any feed.",
+   "needs_sol": false
+  }
+ ],
+ "verdict": "contributes but not alone",
+ "confidence": "medium",
+ "open_questions": [
+  "Are the 546\u2013558 Custom(2801) aborts (his copy executed before the lead's buy landed, ~21% of executed 0x1c copies) explained by forked/skipped/discarded preconfirmed executions, or do they show a minority of relay-level pre-execution sight on lane 16? Untested; test 1 settles it for 0 SOL.",
+  "What share of the fastest rivals on contested hot-W triggers are non-reactors (side wallets missed by rule S1, bundle backruns, bots on the same upstream signal as the lead)? The p25 of 5 positions says many; test 2 measures it by leader geography.",
+  "Does Helius emit a preconfirmation for a batch the leader executed but failed to record at the slot boundary (retried next slot)? A question for Helius; it decides whether at-execution sight alone can produce his 2801 pattern.",
+  "How long is a BAM sub-auction window (N per slot)? On BAM leaders (>34% of stake) order inside the window is by bid, not arrival, which changes what sight can buy there.",
+  "Does the target operate from more than one region (a flat index gap across leader regions would say so)? Unmeasured; falls out of test 2's split on his 728 fills.",
+  "What is DoubleZero Edge's actual ms lead and coverage from Frankfurt, and its price? Only a vendor '70%+' claim exists; test 3.",
+  "Where does our 74 ms loop sit on Frankfurt-leader slots specifically (the 35% of slots where the physical floor is a few ms)? Never split; test 4.",
+  "Which relays the lead wallets themselves pay (if their flow passes through node1 and node1's inbound view were ever sold, that would be the only purchasable pre-execution sight; NODE1_PROBE's asset sweep found no such product)."
+ ],
+ "web_sources": [
+  "https://www.helius.dev/docs/pre-confirmations/overview",
+  "https://docs.jito.wtf/lowlatencytxnfeed/",
+  "https://www.helius.dev/blog/block-assembly-marketplace-bam",
+  "https://bam.dev/",
+  "https://solanacompass.com/news/doublezero-removes-unauthorized-shred-retransmitters-claims-70-plus-lead-over-all-competitors",
+  "https://doublezero.xyz/shreds/subscribe",
+  "https://orbitflare.com/blog/developers/jito-shredstream-shutdown-migration-guide",
+  "https://www.helius.dev/docs/preprocessed-transactions/preprocessed-subscribe (cited via bot/facts/streams.md:161)",
+  "https://www.helius.dev/docs/api-reference/pre-confirmations/preconfsubscribe (cited via bot/facts/streams.md:101)"
+ ]
+}

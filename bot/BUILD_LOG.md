@@ -2484,3 +2484,34 @@ detector debt review: 10 applied, 2 rejected, tests 280/280
   hot key at 0 SOL; recipient 3.0531 → 4.7558 SOL. Scorer and price sidecar stopped; the guard cron removed. Executor
   `3yNH6Tcw…` left deployed (authority = the cold key; ≈ 0.17 SOL of rent, closable by the user only). Keys files on the
   box untouched. Credits used on the Professional key ≈ 690k of 5M.
+- 2026-09-23 00:45Z — **node1 Tx Stream built into the bot as a feed** (the user's 1-hour trial; Helius back on the Developer
+  plan, so only this stream is measured): `StreamId::Node1`, record kind 9, `streams/udp.rs` (a blocking-socket thread
+  stamps each datagram and re-frames `u64 LE slot ‖ bincode(tx)` as a pre-confirmation frame, so the detector's tier 1/2
+  decodes our wallets' pump trades unchanged), its own recorder (`frames/node1_*.hftf`), the trigger rows say
+  `stream: Node1`; config `streams.node1_txstream { enabled, bind_port }`; `ws.programs` may now hold raw addresses
+  (the reference feed = Helius's standard WebSocket on the same 200 accounts, ≈ 1% of the whole-program feed's cost).
+  234/234. `config.node1_ab.json` (shadow, WS reference + node1, budget 150k). The 200 accounts given to node1 = the
+  150 most active listed wallets + the 50 most active listed creators (`bot/node1_txstream_accounts.txt`); IP
+  159.195.66.100, udp/16999 (ufw open). Analysis: `node1_ab.py`. Waiting for the user's "live". Note: the rsync of the
+  repo-redacted configs had blanked the box's `shadow_seed`; restored on the box from `config.vps_smoke.json`, and
+  `config*.json` are no longer synced from the laptop.
+- 2026-09-23 00:56Z — **node1 Tx Stream trial started 00:56:00Z** (`bot/out_shadow/node1_ab_1`, `config.node1_ab.json`, 3600 s,
+  shadow): datagrams from `64.130.57.122:39802` (TeraSwitch Frankfurt — the network Helius's Frankfurt edge is on),
+  ~2.3 KB each; the standalone receiver had taken 400 datagrams in the minutes before the hand-over. The WebSocket
+  reference (`transactionSubscribe` on the same 200 accounts + `slotSubscribe`, both on one socket, Developer plan) is
+  connected. Historical scale computed first (`slot_relative.py`, block-meta clock): LaserStream delivered listed-wallet
+  buys p50 134 ms before the end of their slot (p10 −227, p90 −27; 951+201+86+72 triggers), pre-confirmations p50
+  −123 ms (166 triggers) — the same curve. node1 is placed on the same scale against the RPC slot clock, with the
+  WebSocket copy of each trigger as the calibration between the two clocks.
+- 2026-09-23 01:04Z — **node1 Tx Stream, first 8 minutes (00:56Z →): the answer is already clear.** (1) **Post-inclusion**: on all
+  148 signatures both feeds carried, node1's slot equals the landed slot; node1 arrives **3.2 / 4.6 / 8.7 ms (p10/p50/p90)
+  before Helius's WebSocket at processed** (max 17 ms; never > 50 ms) — the same class as the pre-confirmation feed's
+  9 ms over LaserStream, not the 100+ ms that would put us in front of the crowd. On the slot-relative scale (RPC
+  `slotSubscribe` clock) node1 delivers listed-wallet buys p50 169 ms before the end of their slot, the WebSocket
+  146 ms; yesterday LaserStream 134 ms and pre-confirmations 123 ms (block-meta clock; the two clocks differ by an
+  unknown tens of ms — the WebSocket row is the bridge). (2) **It carries every transaction of the 200 accounts
+  including the FAILED ones, with no status**: 2,206 distinct signatures in 6 minutes against the WebSocket's 250 — a
+  random sample of 60 node1-only "buy triggers" were all on chain and all failed (the wallets' multicast copies that
+  reverted). A trigger feed without a status flag would copy failed buys; the pre-confirmation and LaserStream
+  filters drop them server-side. The stream comes from `64.130.57.122` (TeraSwitch Frankfurt, Helius's network).
+  Cost of the reference feed: ≈ 4.8k credits/h. The run continues to 01:56Z for the record.

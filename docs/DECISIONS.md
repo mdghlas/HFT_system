@@ -1181,3 +1181,78 @@ second Newark box earns its keep against ~18–20% US leader stake.
     change, by any program, is covered. Lane C is where this bites — the migration follows the launch by a few slots.
     Tests: `live_refused_sell_copies_never_hold_the_verdict`, `live_poll_reads_codes_and_a_moved_creator_is_re_read`,
     `live_curve_account_completion_pauses_the_position`.
+
+72. **2026-09-27 — The landability-scored list is withdrawn before it was built; the user's objection ("a contested lead IS
+    the inflow the strategy needs") is confirmed on the archive; the placement question is re-framed from "faster feed or
+    higher fee" to "arrival, bid and beatable rivals", on the target's own transactions.** Session outputs:
+    `research/docs/study_final/results/21_placement_levers/` (scripts, JSON, `RESULT_*.md`); log `results/SESSION_LOG.md`.
+    **(a) Measured this session.**
+    - *Edge by rivals* (`RESULT_crowd_timing.md` §1, 525,642 rows, CR1 by coin, both halves separately): hot lane-W position-1
+      flip edge +0.011 ± 0.001 with no rival in the trigger's slot, +0.032 with one, +0.078 with 2–3, +0.155 with 4–7,
+      +0.308 with 8+; lane C hold5: −0.010 / +0.030 / +0.077 / +0.135 / +0.304. The edge lives where the crowd comes. The
+      end-of-slot fill is negative in every contested bucket, so the crowd must be beaten, not joined.
+    - *The target's own triggers* (`RESULT_target_contention.md`, decision 55's 728 placed fills): 81% had ≥ 1 rival behind the
+      lead in the lead's slot, 61% ≥ 2, 34% ≥ 4; he was FIRST on 82% of contested slots (84% with 4+ rivals); block-index gap
+      behind the lead p10/p50/p90 = 3/64/363 (the +362 in `ENTRY_LATENCY.md` was a different matching; decision 55 supersedes).
+      He beats crowds; he does not avoid them. The unambiguous single-trigger subset gives the same figures.
+    - *How he wins them* (`RESULT_target_copies.md`, his 46,985 decoded transactions): the INCLUDED copy's attempt byte is
+      p50 ≈ 2 (attempt 0 only 10%), so the copy that lands is usually a later re-send round; included copies per intent p50 = 1
+      because a losing nonce-lane copy is never included; his landed priority fee scales with the slot's contention (p50 1.3M
+      µlamports/CU with no rival → 10.4M → 21.9M → 47.4M with 4+) while his node1 tip stays 1,100,000 lamports; by the relay
+      whose copy was included: node1 178 (priority p50 44M + tip 1.1M), NO TIP 165 (a pure priority-fee lane, p50 564M/CU ≈
+      0.055 SOL), Jito 114 (tip p50 0.103 SOL), Helius Sender 78 (tip p50 0.031 SOL), then Nozomi/bloom/LandXXx/J4cL8c22/
+      ste11/Sp1x/DiTm at 1.1M + modest priority. About half of his placed fills were bought with a 0.03–0.10 SOL bid.
+    - *The crowd's speed* (`RESULT_crowd_timing.md` §2–3): on our hot list the fastest rival sits at index gap p50 35 behind
+      the lead (59% inside his p50 of 64; 77% inside our trial p50 of 175); on HIS triggers the fastest other buyer sits at
+      p50 113 and he leads it by p50 +14 (earlier than every other buyer 83% of the time; the fastest other within 10 of him
+      29%). He wins by a hair, on leads whose rivals are slower than ours.
+    **(b) Corrections.** The trial report's "private node1 lane" inference is withdrawn (node1: 20 tip accounts, any usable —
+    the user, 2026-09-27; `docs/TRIAL_REPORT_2026-09-22.md` §6). My first recommendation of this session (score the list for
+    low contention) is withdrawn on (a): it would have removed the edge. Reason it was wrong: it treated "nobody behind the
+    lead" as a free position 1, without asking what position 1 is worth when nobody comes — nothing.
+    **(c) What replaces it (after the seven-lens review and three held-out checks; full text `docs/PLACEMENT_LEVERS.md`).**
+    - *The corrected (b) figure.* The "his leads' fastest rival at gap 113 vs 35 on our list" comparison in my 02:46Z log line
+      and the first version of the trial report's §6 was invalid (the 113 excluded him, the 35 counted him). Withdrawn.
+    - *Held out, target removed as a rival* (`RESULT_heldout_arrival_sight.md` §A): leads split into thirds by first-half
+      contention earn, on the second half, +0.038 / +0.117 / +0.166 at position 1 (high − low +0.128 ± 0.006, z 22.9) and
+      +0.021 / +0.062 / +0.117 at position 2; contention persists (Spearman 0.55, 363 leads). Crowd speed persists (0.75) but
+      the slowest-crowd third pays only +0.057; a slow-crowd filter is rejected with the landability list.
+    - *Arrival is the lever* (`RESULT_arrival_by_tercile.md`, second half, the trial's guard and costs): on the most-contested
+      third, net per SOL deployed is +0.073 at our gap of 175, +0.081 (the bar) at 113, +0.090 at his 64, +0.100 at 35; the
+      least-contested third never clears the bar at any gap. At our gap the guard wins mostly uncontested triggers (the fills
+      still won at 175 average +0.030 against +0.089 at gap 0), which is why the trial's clean fills earned ~+0.8% gross.
+    - *He has pre-execution presence on ~5% of copies* (`RESULT_heldout_arrival_sight.md` §C): 31 of his 639 guarded copies
+      that share a slot with the lead's recorded buy executed BEFORE it in the same block, confirmed by his own guard's
+      Custom(2801). His measured wins do not depend on it; its mechanism is unknown.
+    - *Adopted for the design (no SOL, routine):* (1) contention is a positive list criterion — the scorer should weight toward
+      contested leads and may drop the least-contested third; this reverses the 09-22 report's "landability" lever; (2) the
+      guard becomes per lead (side-wallet-inclusive reference; one stranger admitted on the most-contested third) — a rule for
+      the engine file, to be replayed on the archive before use; (3) the send side gets the target's structure, all testable
+      without SOL first: a fee-diverse burst under one nonce, a Jito bundle lane, a tipless staked buy lane, warm connections,
+      and a CU/loaded-data limit measured in the SVM harness. **Not adopted:** buying a faster feed; an own validator; a flat
+      fee rise. **Needs the user:** the live runs of `docs/PLACEMENT_LEVERS.md` §6 step 3 (SOL), any size above 1 SOL.
+    - *First step when the VPS answers:* split the trial's ~74 ms from send to execution by relay and by the slot leader's
+      location (the ~40–50 ms deficit against the crowd is the one term nothing in the tree measures).
+
+73. **2026-09-27 — The user's decision: the bot is optimized for Helius infrastructure only; node1 is dropped.** **(Corrected the same day by the user: Helius-only applies to the streams, not to sending. See 73a.)** Verbatim:
+    "i want you to optimize it only for helius infrastructure, not node1". Supersedes the node1 relay adoption of 53 and
+    59, the node1 lane of the trial amendment and the node1 Tx Stream experiment (`bot/BUILD_LOG.md` 2487–2517). Feeds:
+    LaserStream and pre-confirmations. Sending: Helius Sender and Helius RPC. Implementation is deferred to the next
+    modification session (the user: "not now"); the VPS is stopped until then and its disk holds the only copy of the
+    trial's run files. What Sender offers, read 2026-09-27 from helius.dev/docs/sending-transactions/sender: seven
+    regional HTTP endpoints (slc, ewr, lon, fra, ams, sg, tyo); Sender Max (0.001 SOL minimum tip, all pathways including
+    Jito, the priority tip buffer) and SWQoS-only (0.000005 SOL); a mandatory priority fee; `sendBundle` with up to 4
+    signed transactions, all-or-nothing, so the no-cost-miss bid of `docs/PLACEMENT_LEVERS.md` §5 item 7 stays available
+    inside Helius; `/ping` warming "when your application has gaps longer than 5 seconds between transactions" (the
+    trial's sends were 30–80 s apart and never pinged); 50 TPS default, more on request on Professional. Caution given to
+    the user once, with the evidence: node1 was the target's most frequent winning lane (178 of 728 placed fills, 24%,
+    against Sender's 78, 11%) and won 2 of run 4's 4 fills, so Sender must be measured against that bar.
+
+73a. **2026-09-27, same day — The user's correction: Helius-only applies to the STREAMS, not to sending.** Verbatim: "i meant
+    helius only for the streams not the relays, we definitly can still use node1 and jito and other relays for our txs
+    sending, we need even to optimize this sending lane like the tragest wallet so we close any gap related to the sending
+    lane ... and our program like his". Withdrawn from 73: "node1 is dropped" and "Sending: Helius Sender and Helius RPC".
+    The rule now: **streams** = Helius only (LaserStream, pre-confirmations; no node1 Tx Stream); **sending** = any relay
+    that closes the gap (node1, Jito, Helius Sender and the other relays the target pays), built to match the target's
+    sending lane; **the on-chain program** brought to parity with his. 73's Sender facts (regions, tiers, sendBundle, the
+    5-second ping rule) stay valid. The work is queued for the next session: `docs/NEXT_SESSION.md`.

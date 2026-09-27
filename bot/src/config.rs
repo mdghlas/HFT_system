@@ -189,6 +189,17 @@ pub struct Paths {
     pub recorder_dir: PathBuf,
 }
 
+/// A UDP inbound stream (node1's Tx Stream): off by default.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(deny_unknown_fields)]
+pub struct UdpEndpoint {
+    #[serde(default)]
+    pub enabled: bool,
+    /// the port node1 was told to send to (the firewall must admit it)
+    #[serde(default)]
+    pub bind_port: u16,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct StreamEndpoint {
@@ -241,9 +252,13 @@ pub struct WsEndpoint {
     pub enabled: bool,
     /// the endpoint WITHOUT the key: the key is appended at connect time and never written
     pub url: String,
-    /// which programs `transactionSubscribe` includes: `"pump"` and/or `"pamm"`
+    /// which programs `transactionSubscribe` includes: `"pump"` and/or `"pamm"` — or raw addresses
     #[serde(default = "d_ws_programs")]
     pub programs: Vec<String>,
+    /// also `slotSubscribe` on the same socket (2026-09-23): the RPC node's slot clock, one small
+    /// notification per slot, recorded for the feed measurements; off by default
+    #[serde(default)]
+    pub slot_clock: bool,
 }
 
 fn d_ws_programs() -> Vec<String> {
@@ -256,10 +271,12 @@ impl WsEndpoint {
     pub fn include(&self) -> Result<Vec<Pubkey>, ConfigError> {
         let mut out = Vec::with_capacity(self.programs.len());
         for p in &self.programs {
+            // a program name, or any base58 address (2026-09-23: the WebSocket as a reference feed
+            // on the follow list's own accounts, for the node1 Tx Stream measurement)
             let k = match p.as_str() {
                 "pump" => crate::wire::PUMP,
                 "pamm" => crate::wire::PAMM,
-                _ => return Err(ConfigError::BadPubkey { field: "streams.ws.programs".into(), value: p.clone() }),
+                other => other.parse::<Pubkey>().map_err(|_| ConfigError::BadPubkey { field: "streams.ws.programs".into(), value: p.clone() })?,
             };
             if !out.contains(&k) {
                 out.push(k);
@@ -276,6 +293,10 @@ pub struct Streams {
     pub preconf: StreamEndpoint,
     pub laserstream: StreamEndpoint,
     pub backfill: StreamEndpoint,
+    /// node1's Tx Stream (2026-09-23): UDP datagrams to `bind_port`, filtered at node1's side to the
+    /// ≤ 200 accounts the operator registered in node1's dashboard; a raw-transaction trigger lane
+    #[serde(default)]
+    pub node1_txstream: UdpEndpoint,
     /// every subscription and fetch (CLAUDE.md §3.2): must be 1
     pub max_supported_transaction_version: u8,
     #[serde(default = "d_channel_capacity")]

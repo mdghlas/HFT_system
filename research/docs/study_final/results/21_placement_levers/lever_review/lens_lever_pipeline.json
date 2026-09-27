@@ -1,0 +1,287 @@
+{
+ "lever": "OUR PIPELINE AUDIT \u2014 every step from LaserStream frame to inclusion in the trial's bot, and what the target's transactions show he does that we did not (rounds, bid, lanes, transport, routing, the guard's cost by lane)",
+ "summary": "Inside the box the path is short and already measured: one pinned consumer thread decodes the frame, decides, builds and signs three copies, and hands each to its lane's worker, about 1.0 ms median from sighting to send [measured, docs/TRIAL_REPORT_2026-09-22.md \u00a73]; nothing in the box can explain a 25\u201330 ms deficit. The audit still finds serial work before the first byte leaves: a 500 \u00b5s merge settle whenever a second feed is attached (the pre-confirmation runs), the whole book pretty-serialised twice on the hot thread before the send, three full rebuilds with six PDA derivations each, two thread hand-offs per copy, and an HTTP pool that goes cold after 90 s so the first copy after a quiet period pays a TCP (+TLS for Jito) handshake \u2014 together a few hundred \u00b5s to a few ms, worth fixing but not the gap. What separates the trial's bot from the target is the send structure, not the code speed: we sent one copy per lane, once, over HTTP to two working lanes at a fixed 12.9M \u00b5lamports/CU with a 140k CU limit and a 1.1M tip; he re-sends the same intent in rounds (the included copy is usually round 2 or later, 4 relays per round), scales the priority fee with the slot's contention (1.3M \u2192 47M \u00b5lamports/CU), wins a fifth of his placed fills on a tipless pure-priority lane and another sixth on Jito with a 0.1 SOL tip, and spreads copies over ten relay tip prefixes. Agave's scheduler settles one mechanism question: ties on priority go to the OLDEST arrival, so a later round can only win if the earlier one was lost or late (or carried a higher fee) \u2014 his round-2 wins are evidence of per-path loss that redundancy over time covers, and our single send has no such cover (node1 lost every other copy on a closed connection). The guard's miss cost is a plain-lane artefact: a reverted copy pays cu_limit \u00d7 cu_price, but a Jito bundle that would revert is never included and costs nothing, and the trial never isolated that lane because Sender's copy of the same nonce always won. Regional spraying (Sender and Jito regional endpoints, Jito's limit is per region) is a pure config change that the nonce makes free; a tipless lane and a bundle-only lane are small code changes; rounds and a per-lead bid are small-to-medium code. None of these is shown to put us first on its own; together they are what the target does and we did not, and each is testable at probe size. The crowd-timing pass (ground truth G) exists and was read: the edge rises with rivals and the fastest hot-list rival sits at index gap p50 35, so first place needs arrival inside roughly 10 ms of block time on half the hot triggers.",
+ "claims": [
+  {
+   "claim": "The in-box path is one pinned consumer thread: LaserStream tonic task \u2192 re-encode + stamp + bounded try_send (laser.rs) \u2192 merged consumer \u2192 recorder try_send \u2192 prost decode \u2192 detector tiers 1\u20132 \u2192 on_trigger (cache clone, list lookup, risk snapshot, decide, decision line, paper arms) \u2192 build_buy (nonce lease, price, 3 \u00d7 build+sign) \u2192 age gate \u2192 book checkpoint \u2192 send_copies \u2192 per-lane std mpsc \u2192 relay-<lane>-q thread \u2192 tokio mpsc \u2192 worker on a 2-thread runtime \u2192 base64+JSON POST (Sender, Jito) or QUIC stream (node1) \u2192 reply logged only. Lanes run in parallel; everything before them is serial on the hot thread.",
+   "status": "measured",
+   "evidence": [
+    "bot/src/main.rs:744-751 (hot path pinned to ops.hot_core)",
+    "bot/src/main.rs:514 (tokio runtime worker_threads(2))",
+    "bot/src/streams/laser.rs:357-380 (encode_to_vec, stamp, try_send)",
+    "bot/src/ingest/mod.rs:236-262 (handle: clock tick, dispatch by kind)",
+    "bot/src/runtime/mod.rs:743-885 (on_trigger)",
+    "bot/src/runtime/build.rs:35-230 (build_buy)",
+    "bot/src/relay.rs:244-270 (LiveSender::send try_send)",
+    "bot/src/relay.rs:349-420 (worker loop)"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Trigger seen \u2192 copy sent 1.0 ms median; the copy is seen back on LaserStream 74 ms p50 after the send; same-slot fills carry a block-index gap p50 175 behind the trigger (his own +64 on placed fills); relay acks 4\u201320 ms (Sender/Jito), 4\u201342 ms (node1).",
+   "status": "measured",
+   "evidence": [
+    "docs/TRIAL_REPORT_2026-09-22.md:33-35",
+    "docs/TRIAL_REPORT_2026-09-22.md:52-55",
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_contention.md (txi gap p10/p50/p90 3/64/363, n=728)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "The live merge holds a head record until it is \u2265 500 \u00b5s old (sleeping in 100 \u00b5s steps) whenever any other live source has no record queued; with the pre-confirmation feed attached (runs 2\u20134, 0.6\u20130.9 msg/s) that is nearly always, so every LaserStream trigger paid ~0.5 ms before decode in those runs. Removable for a single trigger feed.",
+   "status": "measured",
+   "evidence": [
+    "bot/src/streams/merge.rs:84 (MERGE_SETTLE = 500 \u00b5s)",
+    "bot/src/streams/merge.rs:203-222 (awaiting() \u2192 sleep 100 \u00b5s)",
+    "merge.rs awaiting(): true when any open live source has an empty head",
+    "bot/BUILD_LOG.md:2413-2415 (preconf rate 0.6 msg/s)"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Before the first copy is enqueued, build_buy pretty-serialises the WHOLE book and the nonce file on the hot thread (queue_book_write precedes send_copies); the cost grows with the book and is NOT inside the trigger-age stamp, which is taken before the book push. Its size in the trial is unknown from the laptop (the run directories are on the VPS).",
+   "status": "measured",
+   "evidence": [
+    "bot/src/runtime/build.rs:192-215 (age_ms stamp, book.intents.push, queue_book_write, then send_copies at 218)",
+    "bot/src/runtime/mod.rs:1004-1014 (to_vec_pretty of book.to_file() and NonceFile)",
+    "bot/src/writer.rs:99-104 (the write itself is a try_send to a writer thread)"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Each of the three relay copies rebuilds the entire message \u2014 six PDA derivations, instruction vectors, compile, ed25519 sign \u2014 although the copies differ only in the tip account and lamports; the three builds run serially and no copy is sent until all three are built and checked.",
+   "status": "measured",
+   "evidence": [
+    "bot/src/runtime/build.rs:130-170 (for target in targets { build_buy(&params) })",
+    "bot/src/templates/buy.rs:229-240 (seeded, uva, bonding_curve, ata, creator_vault, bonding_curve_v2 per call)",
+    "bot/src/landing.rs:617-650 (check all, then send all)"
+   ],
+   "importance": "low"
+  },
+  {
+   "claim": "The send is one copy per lane, once, fire-and-forget: a rejected or dropped copy is never re-sent and the relay's reply is only logged. In run 4 node1 accepted 51 of 65 copies because a closed connection was noticed only on the next send; those copies were simply lost.",
+   "status": "measured",
+   "evidence": [
+    "bot/src/relay.rs:1-45 (module header: 'What this file does NOT do: retry a rejected copy')",
+    "bot/src/relay.rs:643-672 (QuicLane::send: reconnect only when conn is None; a dead connection is dropped for the NEXT send)",
+    "bot/BUILD_LOG.md:2473-2478 (run 4: 51 of 65 accepted, 'alternating timed out is the closed connection')",
+    "docs/TRIAL_REPORT_2026-09-22.md:52-55"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "HTTP lanes use a reqwest pool with pool_idle_timeout 90 s and no keep-alive traffic; after 90 s without a send the first copy pays a TCP handshake (Sender is plain http://) or TCP+TLS (Jito https://) \u2014 one to two Nuremberg\u2192Frankfurt round trips, an estimated 3\u20138 ms, before the request leaves.",
+   "status": "inferred",
+   "evidence": [
+    "bot/src/relay.rs:448-453 (pool_idle_timeout(90 s), tcp_nodelay, timeout 5 s; no keepalive)",
+    "bot/config.probe_preconf.json:69 (http://fra-sender\u2026), :88 (https://frankfurt.mainnet.block-engine.jito.wtf\u2026)",
+    "RTT estimate: Nuremberg\u2192Frankfurt ~200 km [inferred, not measured in the repo]"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "The bot cannot decompose its own send latency below 10 ms: the CopyRecord's sent_mono_ns is the TRIGGER's receive stamp (build.rs passes t.recv_mono_ns to send_copies), the only enqueue stamp is the relay log's sent_unix_ns, the age histogram is bucketed at 10 ms, and the relay latency_ms includes queue wait. The '1.0 ms' figure's exact stamp pair could not be identified from landing_report.py (no matching field names).",
+   "status": "measured",
+   "evidence": [
+    "bot/src/runtime/build.rs:218 (send_copies(&mut intent, &copies, sender, t.recv_mono_ns, shadow))",
+    "bot/src/landing.rs:641 (sent_mono_ns: mono_ns)",
+    "bot/src/relay.rs:254 (sent_unix_ns at enqueue), relay.rs:70-80 (latency_ms = queue wait + wire)",
+    "bot/engine/FINAL_MATH_ENGINE_L1_guard.json:3141-3142 (max_trigger_age_ms 10; all 69 acts in the 0\u201310 ms bucket)"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "The trial's landing parameters were fixed: relays [helius_sender_fra, jito_fra, node1_fra]; tip 1,100,000 lamports; buy priority 1,800,000 lamports on cu_limit_buy 140,000 (= 12.86M \u00b5lamports/CU); deadline_offset_slots 1; buy_slippage 300 bps as the position guard; max_trigger_age 10 ms; Jito lane rate-limited to 1 TPS, node1 2 TPS, Sender 50 TPS.",
+   "status": "measured",
+   "evidence": [
+    "bot/engine/FINAL_MATH_ENGINE_L1_guard.json:3104-3142",
+    "docs/LANDING_TEST_CRITERION.md:256-261 (\u00a79 A, the L1 rung)",
+    "bot/config.probe_preconf.json:84,101,116 (rate_limit_tps)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Leader-side ordering (Agave): priority P = R/(1+C) where R is the fee deposit (base-fee share + priority fee) and C the cost-model cost (CU limit, signatures, write locks, loaded-accounts-data limit); equal priority \u2192 OLDEST arrival first, then lowest id; the scheduler receives with a 10 ms timeout when idle and pulls \u2264 512 packets per receive. 'Ahead by arrival' means the rival was already executed or queued earlier at equal-or-higher priority.",
+   "status": "doc",
+   "evidence": [
+    "https://raw.githubusercontent.com/anza-xyz/agave/master/core/src/banking_stage/transaction_scheduler/transaction_priority_id.rs (Ord: priority, then other.arrival_order.cmp(&self.arrival_order) = older first)",
+    "https://raw.githubusercontent.com/anza-xyz/agave/master/core/src/banking_stage/transaction_scheduler/receive_and_buffer.rs (RECV_TIMEOUT 10 ms, MAX_PACKET_RECEIVES 512)",
+    "anza-xyz/agave core/src/transaction_priority.rs, read via the Helius MCP source reader (P = R/(1+C); cost from CostModel::calculate_cost_for_executed_transaction with the CU limit and loaded_accounts_data_size_limit)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "At a fixed lamport budget our priority is diluted by the 140k CU limit (measured need 105k; his 97k) and by the legacy envelope's unset loaded-accounts-data limit (the cost model then charges the default maximum): tightening both raises P by roughly a quarter to a third at the SAME per-miss cost, because the fee charged is the lamports, not the CU.",
+   "status": "inferred",
+   "evidence": [
+    "agave transaction_priority.rs (C includes the CU limit and the loaded_accounts_data_size_limit)",
+    "CLAUDE.md \u00a78 2026-09-17 entry ('Measured CU limits 105k/81k/127k')",
+    "bot/src/runtime/build.rs:154 (legacy copies: loaded_accounts_data_size_limit: None; the v1 record at build.rs:~250 sets it but is never sent)",
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md (his 97k CU limit)"
+   ],
+   "importance": "low"
+  },
+  {
+   "claim": "A reverted copy pays 5,000 \u00d7 signers + cu_limit \u00d7 cu_price (verified on 5,802 of 5,802 of his failed curve buys): a miss costs 0.0018 SOL at L1 and scales with the bid on every plain lane. A Jito bundle that would revert is never included and costs nothing \u2014 the design already names it the fee-safe channel (decision 34), but the trial never isolated it.",
+   "status": "measured",
+   "evidence": [
+    "docs/DECISIONS.md:143-150 (decision 34)",
+    "docs/TRIAL_REPORT_2026-09-22.md:41-45 (misses 0.0018 SOL; 7\u201313% fill under the 300 bps guard)",
+    "https://docs.jito.wtf/lowlatencytxnsend/ (bundles auctioned at 50 ms ticks, ordered by tip/CU; atomic inclusion)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "The target re-sends: the attempt byte is the re-send round of the same intent within a slot, 4 relay copies per round, values 0..25; the INCLUDED copy's round is p50 \u2248 2 (round 0 only 10%); included copies per intent p50 1 (a losing nonce copy leaves no trace); no fee ladder across rounds on the cross-intent view (p50 33M/37M/41M \u00b5lam/CU for rounds 0/1/2).",
+   "status": "measured",
+   "evidence": [
+    "research/docs/verified/target_system.json:1192 ('attempt: 0..25, distinct per re-send round of the same intent within a slot (4 relay copies per round)')",
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md (per-lane table; attempt table; n=728 placed fills)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Given FIFO on equal priority, a round-2 copy can be the included one only if rounds 0\u20131 were lost or arrived later, or carried a higher fee; so his round distribution is evidence of per-path loss/lateness that redundancy over time covers. Whether his rounds carry a rising fee WITHIN an intent is unobservable from included copies alone.",
+   "status": "inferred",
+   "evidence": [
+    "agave transaction_priority_id.rs (older-first tie-break)",
+    "RESULT_target_copies.md attempt table (cross-intent p50s 33M \u2192 37M \u2192 41M)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "His bid scales with the slot's contention while his node1 tip stays flat: landed cu_price p50 1.3M \u00b5lam/CU with no rival, 10.4M with one, 21.9M with 2\u20133, 47.4M with 4+ (p90 up to 1.7B); by included relay: node1 178 (44M/CU + 1.1M tip), no tip 165 (564M/CU \u2248 0.055 SOL at 97k CU), Jito 114 (tip p50 0.103 SOL, no priority), Sender 78 (tip 0.031 SOL), Nozomi 57, bloom 40, LandXXx 29, J4cL8c22 23, ste11 19, Sp1x 17, DiTm 8. Overall: node1 7,679 tip transfers, Jito 738 but 17.3 of 28.1 SOL.",
+   "status": "measured",
+   "evidence": [
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md (contention table, relay table)",
+    "research/docs/target_live/CENSUS_RESULT.md:310-320"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "On his own placed copy fills he beats crowds rather than avoiding them: 81% contested, first on 82% of contested slots (84% with 4+ rivals), his index gap p50 64, the fastest other buyer p50 113, his lead over the fastest other +14 p50 (\u221216 p10, +345 p90), earlier than every other buyer 83% of the time.",
+   "status": "measured",
+   "evidence": [
+    "research/docs/study_final/results/21_placement_levers/RESULT_target_contention.md (n=728)",
+    "research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md \u00a73"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "The trial's Jito lane never landed a buy because Sender's copy of the same nonce always won; a bundle lane was therefore never tested, and a plain Jito sendTransaction with a shared nonce cannot test it (the first landed copy anywhere kills the bundle). The docs do not say whether Jito's sendTransaction is forwarded as a bundle or to the TPU.",
+   "status": "measured",
+   "evidence": [
+    "docs/TRIAL_REPORT_2026-09-22.md:52-55",
+    "bot/BUILD_LOG.md:2343-2346 ('the Jito copy of a nonce-lane buy never wins the race')",
+    "https://docs.jito.wtf/lowlatencytxnsend/ (sendTransaction 'forwards your transaction directly to the validator'; mechanism not detailed)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "A tipless BUY lane is not a config change: a lane with no tip accounts gets the placeholder tip account, which check_copy refuses outside shadow, and tip_ix always emits a System transfer. The tipless helius_rpc service lane exists only for RECLAIM/SWEEP. Whether Helius's standard sendTransaction on our plan forwards over staked connections could not be re-verified (the Sender docs path 404'd twice).",
+   "status": "measured",
+   "evidence": [
+    "bot/src/landing.rs:394-400 (placeholder when tip_accounts is empty)",
+    "bot/src/landing.rs:30-45 (a placeholder tip account is refused outside shadow)",
+    "bot/src/templates/mod.rs:283-285 (tip_ix)",
+    "bot/config.probe_preconf.json:119-126 (helius_rpc service lane)",
+    "bot/src/main.rs:308-319 (service lane wiring)"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Regional spraying is config-only for HTTP lanes: any number of http_jsonrpc lanes can be declared and each gets its own worker; Jito's limit is 1 request/s per IP PER REGION, and the nonce makes extra copies free (one inclusion per intent). The box sends only to fra endpoints today while Frankfurt holds ~35% of leader slots (52% with Amsterdam).",
+   "status": "measured",
+   "evidence": [
+    "bot/src/main.rs:293-306 (lanes from landing.relays)",
+    "bot/config.probe_preconf.json:100 ('1 req/s/IP/region', from docs.jito.wtf)",
+    "https://docs.jito.wtf/lowlatencytxnsend/ (1 request per second per IP per region)",
+    "CLAUDE.md \u00a76 (Frankfurt ~35% of leader slots, ~52% with Amsterdam; COLOCATION doc, provisional)"
+   ],
+   "importance": "medium"
+  },
+  {
+   "claim": "Every purchasable feed is within ~10 ms of the others (preconf leads LaserStream p50 7\u20139 ms; node1 Tx Stream leads Helius WS p50 4.6 ms); LaserStream delivers hot triggers p50 134 ms before their slot ends; the coin's first contender is first seen p50 25 ms after our sighting (p10 5, p90 68); run 4 fills did not move with the feed (3 of 43 vs 1 of 17).",
+   "status": "measured",
+   "evidence": [
+    "docs/DECISIONS.md:1128-1162 (decision 70)",
+    "bot/BUILD_LOG.md:2506-2517 (node1 Tx Stream 3.2/4.6/8.7 ms; slot-relative \u2212134 ms)",
+    "bot/BUILD_LOG.md:2413-2426 (contenders p10/p50/p90 5/25/68 ms after our sighting)",
+    "docs/TRIAL_REPORT_2026-09-22.md:47-51"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "The deficit is off-box: in-box \u2248 1 ms; the block-index gap 175 vs his 64 is \u2248 111 index \u2248 25\u201330 ms of block time at ~1,400 tx per 350 ms slot; sighting can account for \u2264 ~10 ms of it; the remainder is the relay \u2192 leader path (Nuremberg \u2192 Frankfurt relay \u2192 a leader anywhere) and queue position, none of which the trial stamped.",
+   "status": "inferred",
+   "evidence": [
+    "docs/PLACEMENT_LEVERS.md \u00a72-3 (index-gap scale; 'our copies reached the queue \u2248 25\u201330 ms of block time later')",
+    "docs/TRIAL_REPORT_2026-09-22.md:33-35",
+    "research/docs/target_live/ENTRY_LATENCY.md (~1,400 tx/slot, cited in PLACEMENT_LEVERS)"
+   ],
+   "importance": "high"
+  },
+  {
+   "claim": "Ground truth G's file exists and was read: on hot lane W the fastest non-affiliated rival's index gap behind the lead is p10/p25/p50/p75/p90 = 2/5/35/157/389 (n=39,891; 59% inside 64, 77% inside 175); the position-1 edge rises with rivals (+0.011 with none \u2192 +0.308 with 8+, both halves agree).",
+   "status": "measured",
+   "evidence": [
+    "research/docs/study_final/results/21_placement_levers/RESULT_crowd_timing.md \u00a71-2 (525,642 rows, CR1 by coin)"
+   ],
+   "importance": "medium"
+  }
+ ],
+ "what_the_target_does": "On his copy lane (decoded from his own transactions): re-sends the same intent in rounds within the slot (attempt byte 0..25, 4 relay copies per round; the included copy is round p50 \u2248 2, round 0 only 10%), with losing nonce copies never included; scales the priority fee with the slot's contention (landed p50 1.3M \u00b5lamports/CU with no rival, 10.4M with one, 21.9M with 2\u20133, 47.4M with 4+; p90 up to 1.7B) while his node1 tip stays flat at 1,100,000 lamports; wins his placed fills through ten relay tip prefixes plus a tipless pure-priority lane (node1 178, none 165 at p50 564M/CU \u2248 0.055 SOL, Jito 114 at tip p50 0.103 SOL, Sender 78 at 0.031 SOL, Nozomi 57, bloom 40, LandXXx 29, J4cL8c22 23, ste11 19, Sp1x 17, DiTm 8), so about half of his placed fills were bought with a 0.03\u20130.10 SOL bid; pays for his misses on plain lanes (57.6% of his transactions fail, \u2248 12.6 SOL/day) and is first on 82% of contested slots with an index gap p50 64 and a +14 index lead over the fastest other buyer. His transport (HTTP/QUIC/UDP), his feed and whether he routes by leader region are not visible on chain [untested].",
+ "what_we_did_in_the_trial": "One copy per lane, sent once, fire-and-forget: HTTP JSON-RPC (base64 body, reqwest pool that idles out after 90 s, no keep-alive) to Helius Sender fra and Jito fra (TLS), QUIC to node1 fra (login broken until run 4; then every other send found the connection closed and the copy was lost; 2 TPS quota); fixed L1 bid (tip 1.1M lamports, priority 1.8M lamports on a 140k CU limit = 12.9M \u00b5lamports/CU, no loaded-accounts-data limit), one nonce per intent so the first landed copy anywhere killed the rest (Sender always beat Jito, so the bundle path was never exercised), a 1-slot deadline, the 300 bps price guard (7\u201313% of sends fill; each landed-and-reverted copy 0.0018 SOL), a 10 ms trigger-age gate, all from a Nuremberg box sending only to Frankfurt endpoints with no leader awareness. In-box: a 500 \u00b5s merge settle when the preconf feed was attached, the whole book serialised on the hot thread before the send, three serial rebuilds per intent, and no sub-10 ms send stamp. Result: ~1.0 ms seen\u2192sent, 60% same-slot, index gap p50 175, position 1 on 10% of unguarded fills.",
+ "gap_in_ms_or_position": "In-box \u2248 1 ms [measured] \u2014 not the gap. Position: behind 2\u20137 other buyers on 90% of unguarded fills vs the target first on 82% of contested slots; block-index gap p50 175 vs his 64 \u2248 111 index \u2248 25\u201330 ms of block time [inferred scale], of which sighting explains \u2264 ~10 ms; the fastest hot-list rival sits at gap p50 35 (\u2248 9 ms), so first place on half the hot triggers needs the copy in the leader's queue within roughly 10 ms of block time after the lead.",
+ "tests": [
+  {
+   "name": "Rounds on one lane at a fixed fee",
+   "what_it_isolates": "Redundancy over time (per-path loss/lateness) separated from fee and lane: the same intent re-sent through Helius Sender fra every 5 ms until the nonce advances or the deadline slot passes, each round's tip +1 lamport so the signature differs without a plaintext tag; fee and guard unchanged from L1-guard. Small code change (a round timer in the runtime, re-sign per round).",
+   "cost": "\u2248 0.1 SOL: 40\u201360 probe sends at 0.01 SOL with the 300 bps guard (losing rounds are free on the nonce; misses 0.0018 SOL each as in the trial); Sender's 50 TPS covers the burst",
+   "wallclock": "1\u20132 h at the trial's 2\u20134 sends/min, plus ~1 day of code and tests on the VPS",
+   "decisive_metric": "Share of fills whose included copy is round \u2265 1 (under Agave's older-first tie-break this equals the round-0 loss/late rate of the path) and the position-1 share of sends against the trial's 7\u201313%",
+   "needs_sol": true
+  },
+  {
+   "name": "Region spray, one round",
+   "what_it_isolates": "Arrival path and leader distance, with no fee or code change: the same three copies also sent to every regional Sender endpoint and every regional Jito block engine as extra http_jsonrpc lanes (config only; Jito's 1 rps limit is per region; the nonce makes the extra copies free).",
+   "cost": "\u2248 0.05\u20130.1 SOL of probe principal and misses; no extra tips (one inclusion per intent)",
+   "wallclock": "1\u20132 h of probes after a config edit and a Sender regional-endpoint list confirmed from the docs (the docs path 404'd this session)",
+   "decisive_metric": "Block-index gap p50 of same-slot fills vs 175, and which region's copy was included against the slot leader's region (relay log signature joined to the chain)",
+   "needs_sol": true
+  },
+  {
+   "name": "Bundle-only buy lane",
+   "what_it_isolates": "The fee-safe channel on its own: the BUY sent solely as a Jito sendBundle (the guarded buy with its tip transfer, no plain copies, so Sender cannot pre-empt it), 300 bps guard kept; a reverting bundle is never included, so misses cost nothing. Small code change (sendBundle encoding on the Jito lane, a lane flag that suppresses the other copies).",
+   "cost": "Tips paid only on fills (0.001\u20130.01 SOL each), \u2248 0.05 SOL for 40 sends at 0.01 SOL; expected reverted-copy cost 0",
+   "wallclock": "1\u20132 h of probes plus ~1 day of code; 50 ms auction ticks mean the slot may be S+1 \u2014 the metric records the slot",
+   "decisive_metric": "Position-1 share of fills and SOL of reverted copies per fill (expected 0), with the landed slot relative to the trigger's",
+   "needs_sol": true
+  },
+  {
+   "name": "In-box latency at 100 \u00b5s resolution, shadow",
+   "what_it_isolates": "The box alone: stamp at the actual enqueue (not the trigger's stamp), MERGE_SETTLE 0 for a single trigger feed, the whole-book checkpoint moved after the send (a one-line intent checkpoint before it), PDAs derived once per intent; measured before and after on the same feed.",
+   "cost": "0 SOL; a 1\u20132 h shadow window on the VPS at ~37k credits/h",
+   "wallclock": "Half a day of code, 2 h of shadow",
+   "decisive_metric": "Receive\u2192enqueue p50/p90 in 100 \u00b5s buckets, before vs after; if the after-figure is < 0.3 ms the box is closed as a lever",
+   "needs_sol": false
+  }
+ ],
+ "verdict": "contributes but not alone",
+ "confidence": "medium",
+ "open_questions": [
+  "Where the 25\u201330 ms sits between our relay and the leader: no copy carries an enqueue stamp joined to the block's time; a probe with sent_unix_ns per copy against block-meta time per leader region would decompose it.",
+  "Whether the target's rounds carry a rising fee within one intent (the cross-intent p50s rise 33M \u2192 37M \u2192 41M, but only one copy per intent is ever included) \u2014 and whether his early rounds are speculative sends before the lead executes, checkable from the attempt bytes of his included-and-reverted copies against his successful ones (not run).",
+  "What stamp pair produced the trial's '1.0 ms seen \u2192 sent': the in-code age stamp precedes the book checkpoint and the send, and the copy record's sent_mono_ns is the trigger's stamp.",
+  "The size of the trial's book.json on the VPS (the pretty serialisation on the hot thread before every send scales with it).",
+  "Whether Helius's standard sendTransaction on our plan forwards over staked connections (SWQoS), and Sender's exact regional endpoint list and swqos_only tip minimum \u2014 both docs paths returned 404 this session.",
+  "Whether Jito's plain sendTransaction (the trial's Jito lane) is forwarded as a single-transaction bundle or to the TPU, and what share of leaders accept bundles.",
+  "The vendors behind the tip prefixes bloom, LandXXx, J4cL8c22, ste11, Sp1x and DiTm (117 of his 728 placed fills) and their access terms."
+ ],
+ "web_sources": [
+  "https://raw.githubusercontent.com/anza-xyz/agave/master/core/src/banking_stage/transaction_scheduler/transaction_priority_id.rs",
+  "https://raw.githubusercontent.com/anza-xyz/agave/master/core/src/banking_stage/transaction_scheduler/receive_and_buffer.rs",
+  "anza-xyz/agave master core/src/transaction_priority.rs (read through the Helius MCP source reader after the raw URL under banking_stage/ returned 404)",
+  "https://docs.jito.wtf/lowlatencytxnsend/"
+ ]
+}

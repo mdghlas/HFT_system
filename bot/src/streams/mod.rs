@@ -14,6 +14,7 @@ pub mod merge;
 pub mod recorder;
 pub mod replay;
 pub mod rpc;
+pub mod udp;
 pub mod ws;
 pub mod wsframe;
 

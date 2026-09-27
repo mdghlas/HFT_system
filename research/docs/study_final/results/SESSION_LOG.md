@@ -102,3 +102,54 @@ stamped from the local clock, so subtract 3 h from those.)
   re-run under the real program id needs a cargo compile, forbidden while recording). Separately, the run cannot reach
   its own 2,000-position exit criterion: 52.4 positions/h needs 38 h, credits stop it at ~22.6 h, and 38 h costs more
   than the whole balance. Recommendation recorded: accept the shorter run, mark paired exit arms UNRESOLVED.
+
+- 2026-09-27 — **Session: "faster feed or higher fee?" → placement levers.** The user rejected the landability-scored list
+  (a contested lead IS the inflow the strategy needs) and asked for every lever that would put us behind contested wallets.
+  Log for this session: this file + `research/docs/study_final/results/21_placement_levers/` (scripts, JSON, RESULT_*.md).
+  Done so far: `target_contention.py` (his triggers were contested 81% of the time; first on 82% of contested slots — the user
+  is right, he beats crowds, he does not avoid them); `target_copies.py` (included copies per intent p50 = 1 because losers
+  are never included; the landed copy is usually attempt ≥ 2; his landed priority fee scales with contention 1.3M → 47M
+  µlam/CU p50 while the tip stays 1.1M; 23% of his landed copy fills carry NO tip at all). Next: `crowd_timing.py` over
+  rows_vec (the crowd's index gap on hot triggers; edge by contention bucket), then a lever review workflow (7 lenses +
+  refuters), then `docs/PLACEMENT_LEVERS.md` + DECISIONS 72. VPS unreachable from the laptop this session.
+- 2026-09-27 02:46Z — `crowd_timing.py` done (`21_placement_levers/RESULT_crowd_timing.md`): the position-1 edge RISES with the
+  number of rivals (W hot: 0 rivals +0.011, 1 +0.032, 2–3 +0.078, 4–7 +0.155, 8+ +0.308; both halves agree; lane C the same
+  shape) — the user's objection is confirmed, a landability-scored list would have thrown away the edge. The fastest rival's
+  index gap on hot triggers p50 35 (59% inside his p50 of 64); on HIS triggers the fastest other buyer sits at p50 113 and he
+  leads it by p50 +14 (earlier than every other 83%). Running `lead_rivals.py` (per lead: rivals × fastest-rival speed ×
+  edge; his leads vs the rest). Workflow `placement-levers` (wf_d7fb77e8-392) running: 7 lenses → refuters → synthesis.
+- 2026-09-27 03:0xZ — `lead_rivals.py` done (`RESULT_lead_rivals.md`): in every rivals bucket the cell whose fastest rival is INSIDE
+  index 64 pays more than the cell whose fastest rival is beyond it (4+ rivals: +0.214 vs +0.149 on all hot W) — the fast crowd
+  marks the richest coins; the reachable-and-profitable cell is "4+ rivals, fastest beyond 64": +0.149 ± 0.004 (5,122 triggers
+  in the window ≈ 1,000/day), +0.227 on his leads. His 83 leads (≥ 20 hot triggers) are MORE contested than the rest (median
+  share ≥2 rivals 0.81 vs 0.67), with FASTER rivals (fastest p50 17 vs 27) and 2.2× the edge (+0.177 vs +0.079): he picks the
+  hottest leads and wins the race on ~30% of his copy intents (36% of intents land × 82% first), against our 9% per intent in
+  the guarded runs. Correction to my 02:46Z line: "his leads have slower rivals" holds only on the slots he FILLED (first other
+  at 113); across all triggers of those leads the fastest rival is at 17 — he fills where the crowd is slow and misses where
+  it is fast, like our guard does. Decision 72 (a)–(b) written; trial report §6 corrections appended. Waiting on the workflow.
+- 2026-09-27 06:2xZ — Opus session resumed after the Fable limit killed 13 of 36 review agents (refuters for selection/products/pipeline + synthesis). Lens reports and 16 refutations saved to `21_placement_levers/lever_review/`. Launched `heldout_arrival_sight.py` (held-out per-lead contention → edge; arrival curve; his 2801 aborts vs the lead's buy). Next: synthesis into docs/PLACEMENT_LEVERS.md §5–7 + decision 72(c).
+- 2026-09-27 06:4xZ — `heldout_arrival_sight.py` done (`RESULT_heldout_arrival_sight.md`). (A) HELD OUT, target removed: leads in the
+  top first-half contention tercile earn +0.166 ± 0.005 at position 1 in the second half against +0.038 for the bottom tercile
+  (z 22.9) — the user's argument survives out of sample; position 2 on the top tercile +0.117 (above the bar before landing cost),
+  on the bottom +0.021; contention persists (Spearman 0.55), crowd speed persists (0.75); the slow-crowd tercile keeps only 42% of
+  the edge (H-A2 fails) while the middle-speed tercile pays as much as the fast one (+0.135 vs +0.133) and is easier to land.
+  (B) Arrival curve, hot W: EV per send, guarded, +0.087 at gap 0 → +0.059 at 5 → +0.030 at 35 → +0.023 at 64 (his) → +0.011 at
+  175 (ours); the fills still won at 175 are mostly the uncontested, worthless triggers (+0.030 vs +0.089 at gap 0); unguarded
+  beats position-1-only at every gap 5–175. (C) Of his 67 guard-2801 aborts, 31 executed in the SAME block BEFORE the lead's buy
+  (pre-execution presence, ~5% of his same-slot guarded copies; matches the 56/1,241 landed copies ahead of every tracked
+  trigger). Running `arrival_by_tercile.py`. Then the synthesis.
+- 2026-09-27 07:0xZ — `arrival_by_tercile.py` done (`RESULT_arrival_by_tercile.md`): most-contested third, position-1 guard,
+  trial costs: net per SOL deployed +0.073 at gap 175, +0.081 at 113, +0.090 at 64, +0.100 at 35; least-contested third never
+  clears the bar. DELIVERED: `docs/PLACEMENT_LEVERS.md` (full synthesis, ranked levers, test plan, limits); DECISIONS 72(c);
+  trial report §6 corrected (the invalid 113-vs-35 comparison withdrawn); CLAUDE.md §8 09-22 entry struck (private node1 lane,
+  landability lever) + a 09-27 entry. Open: the refuters for the products/pipeline lenses never ran (Fable limit); the VPS
+  was unreachable all session. Next session: §6 step 1 on the VPS (split the 74 ms by relay and leader location; SVM CU and
+  loaded-data limit; warm-path fix with stale-nonce copies).
+- 2026-09-27 — The user: the bot is to be optimized for Helius infrastructure only, node1 dropped, implementation later
+  ("not now"); VPS stopped. Recorded as DECISIONS 73 and in memory. Sender facts read: sendBundle exists (≤ 4 tx,
+  all-or-nothing), 7 regional HTTP endpoints, /ping for gaps > 5 s. Answered: where the ~50 ms begins, the full
+  modification list, and the file-cleanup question (no files touched).
+- 2026-09-27 — The user corrected the rule: Helius-only is for the STREAMS; sending may use node1, Jito, Sender and other
+  relays, optimized like the target's lane, and our program brought to parity with his. Fixed: memory
+  (`streams-helius-only-send-lanes-any-relay`, the wrong Helius-only memory removed, node1 note corrected), DECISIONS 73
+  marked + 73a. Work queued in `docs/NEXT_SESSION.md` for when the Fable limit resets. No bot code changed.

@@ -271,6 +271,15 @@ pub struct WsSourceCfg {
     pub silence_reconnect: Duration,
     /// pre-confirmation only: the live `accountInclude`, re-read at every connect
     pub dynamic: Option<Arc<DynamicInclude>>,
+    /// extra JSON-RPC subscriptions sent on the same socket right after the ack (2026-09-23:
+    /// `slotSubscribe`, one small message per slot — the slot clock the node1 measurement is read
+    /// against).  Their notifications are recorded as WS text frames and not parsed by the ingest.
+    pub extra_requests: Vec<String>,
+}
+
+/// `slotSubscribe`: the RPC node's own slot clock, one notification per slot.
+pub fn slot_subscribe_request(id: u64) -> String {
+    serde_json::json!({ "jsonrpc": "2.0", "id": id, "method": "slotSubscribe" }).to_string()
 }
 
 /// The live source: a tokio task streams into a bounded channel; `next()` blocks on it from
@@ -510,6 +519,10 @@ impl Task {
                 return Err(Failure { error: "no subscription reply within 32 frames".into(), rejected: false });
             }
         }
+        for r in &self.cfg.extra_requests {
+            sink.send(Message::Text(r.clone())).await.map_err(|e| Failure { error: self.redact(&format!("extra subscribe send: {e}")), rejected: false })?;
+            self.control(Control::SubscribeSent { stream: self.stream(), request: r.clone() });
+        }
         for (u, m, f) in early.drain(..) {
             self.forward(u, m, f);
         }
@@ -704,7 +717,7 @@ mod tests {
     /// pair ≈ 6.9 M/day), so it is opt-in per config key and never a default.
     #[test]
     fn default_ws_programs_are_pump_only() {
-        let ws = crate::config::WsEndpoint { enabled: true, url: "wss://mainnet.helius-rpc.com".into(), programs: vec!["pump".into()] };
+        let ws = crate::config::WsEndpoint { enabled: true, url: "wss://mainnet.helius-rpc.com".into(), programs: vec!["pump".into()], slot_clock: false };
         let include = ws.include().expect("include");
         assert_eq!(include, vec![PUMP], "pump.fun alone");
         let req = transaction_subscribe_request(1, &include, "processed");
@@ -714,10 +727,10 @@ mod tests {
         assert_eq!(acc[0], PUMP.to_string());
         assert!(!req.contains(&PAMM.to_string()), "PumpSwap is not in the default request");
         // it is reachable, but only when the operator adds it
-        let both = crate::config::WsEndpoint { enabled: true, url: String::new(), programs: vec!["pump".into(), "pamm".into()] };
+        let both = crate::config::WsEndpoint { enabled: true, url: String::new(), programs: vec!["pump".into(), "pamm".into()], slot_clock: false };
         assert_eq!(both.include().expect("include"), vec![PUMP, PAMM]);
         // and an unknown name is refused, never silently dropped
-        let bad = crate::config::WsEndpoint { enabled: true, url: String::new(), programs: vec!["meteora".into()] };
+        let bad = crate::config::WsEndpoint { enabled: true, url: String::new(), programs: vec!["meteora".into()], slot_clock: false };
         assert!(bad.include().is_err());
     }
 

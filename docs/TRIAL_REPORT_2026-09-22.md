@@ -86,3 +86,22 @@ the drain; the bonding-curve account follower (creator migrations, completions);
 first mainnet use of `sell_keep_amm`); certificate pinning and the login for node1; the pre-confirmation client with
 its filters; the analysis scripts (`landing_report`, `buyers_ahead_fees`, `reverted_position`, `preconf_ab`,
 `fill_leaders`, `run_account`, `replay_1sol`). 233 tests. Every fix of the day is dated in `bot/BUILD_LOG.md`.
+
+## 6. Corrections (appended 2026-09-27)
+
+- **§3 / §4 "a private node1 lane (his four undocumented tip accounts are paid almost only by him)" is withdrawn.** The user
+  asked node1 directly (2026-09-27): node1 runs **20 tip accounts and any customer may pay any of them**, including the four
+  he uses. They are ordinary tip accounts that the public docs list only six of; they are not evidence of privileged access.
+  What remains true is that his copies through node1 win 178 of his 728 placed copy-lane fills, with a priority fee p50 of
+  44M µlamports/CU on top of the flat 1.1M-lamport tip (`research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md`).
+- **§4 "fewer contested sends (the follow list scores inflow, not landability)" is withdrawn as a lever.** On the archive the
+  position-1 edge RISES with the number of rivals in the trigger's slot (hot wallets: +0.011 with none, +0.078 with 2–3,
+  +0.155 with 4–7, +0.308 with 8+, both halves agree; `…/21_placement_levers/RESULT_crowd_timing.md` §1), and the target's own
+  triggers were contested 81% of the time with him first on 82% of them (`RESULT_target_contention.md`). A list scored for
+  low contention would have removed the edge. Held out (leads split by first-half contention, target removed, measured on the second half), the most-contested third
+  pays +0.166 per SOL at position 1 against +0.038 for the least-contested third, which never clears the bar at any speed;
+  with this report's position-1 guard and costs, the most-contested third reaches the bar at an index gap of 113 and pays
+  +0.090 at the target's 64 against +0.073 at ours of 175 (`…/21_placement_levers/RESULT_heldout_arrival_sight.md`,
+  `RESULT_arrival_by_tercile.md`). The lever is arrival on contested leads, not a different list. (An earlier version of
+  this line compared his leads' fastest rival at gap 113 with 35 on our list; the 113 excluded him and the 35 counted him,
+  so the comparison was invalid and is withdrawn.) Full synthesis: `docs/PLACEMENT_LEVERS.md`.

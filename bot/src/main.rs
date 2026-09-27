@@ -514,7 +514,8 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
     let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().map_err(|e| e.to_string())?;
     let silence_warn = Duration::from_secs(cfg.streams.silence_warn_s);
     let silence_reconnect = Duration::from_secs(cfg.streams.silence_reconnect_s);
-    let ws_cfg = WsSourceCfg { url: ws_url.clone(), feed: ws_feed, channel_capacity, silence_warn, silence_reconnect, dynamic: None };
+    let extra = if cfg.streams.ws.slot_clock { vec![hft_bot::streams::ws::slot_subscribe_request(2)] } else { Vec::new() };
+    let ws_cfg = WsSourceCfg { url: ws_url.clone(), feed: ws_feed, channel_capacity, silence_warn, silence_reconnect, dynamic: None, extra_requests: extra };
     let mut source: Option<LiveWsSource> = if ws_enabled { Some(LiveWsSource::spawn(rt.handle(), ws_cfg, key.clone(), clock, meter.clone())) } else { None };
 
     // the optional pre-confirmation feed: its own recorder and source, merged by arrival time.
@@ -532,10 +533,22 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
         let req = feed.request();
         let rec = Recorder::spawn(&frames_dir, StreamId::Preconf, header(StreamId::Preconf, run_id, &preconf_url, &req, &list), channel_capacity, record_keep).map_err(|e| e.to_string())?;
         // the preconf feed is not continuous: only a missing pong reconnects (SPEC §3.2)
-        let cfg_pre = WsSourceCfg { url: preconf_url.clone(), feed, channel_capacity, silence_warn: silence_reconnect, silence_reconnect, dynamic: Some(d.clone()) };
+        let cfg_pre = WsSourceCfg { url: preconf_url.clone(), feed, channel_capacity, silence_warn: silence_reconnect, silence_reconnect, dynamic: Some(d.clone()), extra_requests: Vec::new() };
         let src = LiveWsSource::spawn(rt.handle(), cfg_pre, key.clone(), clock, meter.clone());
         preconf_src = Some((src, rec));
         dynamic = Some(d);
+    }
+    // node1's Tx Stream (2026-09-23): a UDP receiver thread, its own recorder, merged by arrival
+    let mut node1_src: Option<(hft_bot::streams::udp::LiveUdpSource, Recorder)> = None;
+    if cfg.streams.node1_txstream.enabled {
+        let port = cfg.streams.node1_txstream.bind_port;
+        if port == 0 {
+            return Err("streams.node1_txstream.bind_port must be set".into());
+        }
+        let rec = Recorder::spawn(&frames_dir, StreamId::Node1, header(StreamId::Node1, run_id, &format!("udp/{port}"), "node1 tx stream: u64 LE slot ‖ bincode(VersionedTransaction); ≤ 200 accounts registered at node1", &list), channel_capacity, record_keep).map_err(|e| e.to_string())?;
+        let src = hft_bot::streams::udp::LiveUdpSource::spawn(port, channel_capacity, clock)?;
+        eprintln!("node1 tx stream: listening on udp/{port}");
+        node1_src = Some((src, rec));
     }
 
     // the LaserStream backbone (SPEC §3.2), wired 2026-09-21: its own recorder and source, merged
@@ -598,6 +611,10 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
         pipeline.set_recorder(StreamId::Preconf, rec.handle());
         pipeline.set_stream_stats(StreamId::Preconf, s.stats.clone());
     }
+    if let Some((s, rec)) = node1_src.as_ref() {
+        pipeline.set_recorder(StreamId::Node1, rec.handle());
+        pipeline.set_stream_stats(StreamId::Node1, s.stats.clone());
+    }
     #[cfg(feature = "laserstream")]
     if let Some((s, rec)) = laser_src.as_ref() {
         pipeline.set_recorder(StreamId::Laser, rec.handle());
@@ -614,7 +631,7 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
     }
 
     #[allow(unused_mut)]
-    let mut stops: Vec<Arc<AtomicBool>> = source.as_ref().map(|s| s.stop_flag()).into_iter().chain(preconf_src.as_ref().map(|(s, _)| s.stop_flag())).collect();
+    let mut stops: Vec<Arc<AtomicBool>> = source.as_ref().map(|s| s.stop_flag()).into_iter().chain(preconf_src.as_ref().map(|(s, _)| s.stop_flag())).chain(node1_src.as_ref().map(|(s, _)| s.stop_flag())).collect();
     #[cfg(feature = "laserstream")]
     if let Some((s, _)) = laser_src.as_ref() {
         stops.push(s.stop_flag());
@@ -683,6 +700,9 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
         if let Some((p, _)) = preconf_src.as_ref() {
             srcs.push(p.stats.clone());
         }
+        if let Some((n, _)) = node1_src.as_ref() {
+            srcs.push(n.stats.clone());
+        }
         #[cfg(feature = "laserstream")]
         if let Some((l, _)) = laser_src.as_ref() {
             srcs.push(l.stats.clone());
@@ -739,6 +759,9 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
         if let Some((pre, _)) = preconf_src.as_mut() {
             live.push(pre);
         }
+        if let Some((n1, _)) = node1_src.as_mut() {
+            live.push(n1);
+        }
         #[cfg(feature = "laserstream")]
         if let Some((las, _)) = laser_src.as_mut() {
             live.push(las);
@@ -752,6 +775,10 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
     let pre_summary = preconf_src.map(|(s, r)| {
         let f = s.stats.fatal.load(Ordering::Relaxed);
         (r.close(), f)
+    });
+    let node1_summary = node1_src.map(|(s, r)| {
+        s.stop_flag().store(true, Ordering::Relaxed);
+        (r.close(), s.stats.health())
     });
     #[cfg(feature = "laserstream")]
     let laser_summary = laser_src.map(|(s, r)| {
@@ -812,6 +839,7 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
         "config": args.config.display().to_string(),
         "ws": source.as_ref().map(|src| serde_json::json!({ "recorder": ws_summary, "stats": src.stats.health(), "connections": src.stats.connections.load(Ordering::Relaxed), "control_drops": src.stats.control_drops.load(Ordering::Relaxed), "last_error": src.stats.last_error(), "fatal": fatal })),
         "preconf": pre_summary.as_ref().map(|(r, f)| serde_json::json!({"recorder": r, "fatal": f})),
+        "node1_txstream": node1_summary.as_ref().map(|(r, h)| serde_json::json!({"recorder": r, "stats": h})),
         "laserstream": laser_summary.as_ref().map(|(r, f, hi, h)| serde_json::json!({"recorder": r, "fatal": f, "highest_slot": hi, "stats": h})),
         "credits": { "lifetime_total": meter.lifetime_total(), "carried_in": carried, "budget": cfg.streams.credit_budget, "stopped": credit_stopped, "ws": meter.lifetime(StreamId::Ws), "preconf": meter.lifetime(StreamId::Preconf) },
         "list": { "path": list_path.display().to_string(), "reload_failures": reload_failures.load(Ordering::Relaxed) },
