@@ -18,7 +18,7 @@ and the bot never scores.
 the plan allows (`docs/DECISIONS.md:183-185` [doc]); records every raw frame and replays it; decodes legacy / v0 / v1 envelopes;
 detects triggers in two tiers; decides from the follow list × the engine JSON; builds and signs the six SPEC_CORE templates with a
 throw-away key; runs the position book, exit loop, nonce close-out and orphan sweep on paper; runs the paired paper exit arms;
-emits metrics on a lossy channel. It sends nothing (`docs/BUILD_PLAN.md:21-22` [doc]).
+emits metrics on a lossy channel. It sends nothing (`docs/archive/BUILD_PLAN.md:21-22` [doc]).
 
 **Non-goals (Phase 2)** [doc: `bot/PHASE2_PLAN.md:44-46`]: deploy, the landing test, the TUI, Meteora / Raydium / USDC breadth,
 Jupiter / GMGNreQc / unlabelled-router decoding, chunked exits as acting rules, node1. Also not in this crate: the LiteSVM sync test

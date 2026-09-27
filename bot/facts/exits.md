@@ -41,7 +41,7 @@ before the tick. A disabled overlay is skipped, so the base fires at its tick �
 | input | where it comes from | what it carries |
 |---|---|---|
 | **slot boundary** (slot `s+k` closed) | the backbone stream: the first message of a higher slot, as the scorer's clock does it (`scorer/src/engine.rs:1407-1415` `apply` → `on_new_slot` `:1496`) [measured]; LaserStream slot updates are the alternative [open: which the bot uses] | one `SlotObs` for the closed slot (§4) |
-| **trade events** on our coin (processed commitment) | LaserStream program subscription (pump.fun + PumpSwap), `docs/PHASE2_START_HERE.md:30-33` [design] | per trade: `is_buy`, `user`, `sol_amount` (excludes fees, `scorer/src/decode.rs:246-250`), reserves after the trade, `(txi, intra)` order |
+| **trade events** on our coin (processed commitment) | LaserStream program subscription (pump.fun + PumpSwap), `docs/archive/PHASE2_START_HERE.md:30-33` [design] | per trade: `is_buy`, `user`, `sol_amount` (excludes fees, `scorer/src/decode.rs:246-250`), reserves after the trade, `(txi, intra)` order |
 | **protect event** | a trade event whose `user` is the lead or the creator, `is_buy = false`, and the slot's running sum ≥ 500,000,000 lamports (`curve.rs:139` `FLOWX_LEAD_SELL_LAMPORTS`) | evaluated "immediately on a protect event" (`design:555`), not only at the boundary |
 | **curve complete** | pump.fun `CompleteEvent` `5f72619cd42e9808` (`CLAUDE.md` §3.3) or `BondingCurve.complete` byte 48 (`program/SPEC.md:707-708`), or `Custom(6005)` on our sell (`SPEC.md:915`) | switch venue |
 | **migration pool exists** | the canonical PumpSwap pool PDA is readable (`SPEC.md:723-724`) | the migrated SELL may be built (`SPEC.md:705-770`) |

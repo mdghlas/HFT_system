@@ -1,4 +1,4 @@
-//! The two terminal decodes of `docs/PHASE_AUDIT.md` §6 item 3, driven by REAL on-chain bytes.
+//! The two terminal decodes of `docs/archive/PHASE_AUDIT.md` §6 item 3, driven by REAL on-chain bytes.
 //!
 //! * Padre `Route` — DECISIONS 47, rule `bot/facts/padre_route.md` §8.  Fixture
 //!   `fixtures/padre_route_frames.jsonl`: five records copied **verbatim** out of

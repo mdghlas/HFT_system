@@ -133,3 +133,7 @@ the bot nothing.
 signing in the hot thread, `pinocchio` for the program, `ratatui` + `crossterm` for the TUI,
 `core_affinity` for pinning. The SDK and any bincode decoder must support **transaction version 1**. The workspace is three crates with separate targets: the program builds
 with `cargo build-sbf`, never in the same `cargo build` as the bot.
+
+---
+
+**Status note, 2026-09-27** (appended at the end so no cited line number moves). Parts of this document are stale. The pre-confirmation-first trigger assumed a lead of 100–400 ms over processed; the measured lead is 7–9 ms (`docs/DECISIONS.md` 70). Streams are Helius only, and node1 is a transaction relay, not a stream (decision 73a). The trial's box was a Nuremberg VPS, not Frankfurt. `buy_guarded` was superseded by `program/SPEC_CORE.md` (the guard plus pump's own buy). Current state: `CLAUDE.md`, `docs/NEXT_SESSION.md`, `docs/PLACEMENT_LEVERS.md`.

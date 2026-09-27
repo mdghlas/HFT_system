@@ -17,7 +17,7 @@ BAM) · 17 `status` u8 (0 failed, 1 success, 2 unknown) · 18.. the transaction 
 `maxSupportedTransactionVersion` parameter exists on this method. Helius pre-confirmations are emitted "the instant the
 leader executes the transaction" and carry its execution status; BAM ones are emitted before execution and carry none
 (status 2); "a preconfirmation is an early signal, not a guarantee" [helius, .../overview]. Our subscription is the
-≤ 500-address follow list, not the terminal programs [doc `docs/PHASE2_START_HERE.md:30-31`; cap and 10 credits per
+≤ 500-address follow list, not the terminal programs [doc `docs/archive/PHASE2_START_HERE.md:30-31`; cap and 10 credits per
 message `research/docs/final_system/STREAM_LIMITS.md:10,22`]. Consequences [design, `docs/ARCHITECTURE.md:41-44`]:
 the bot recognises a trade from the top-level instruction bytes alone; a frame with `status = 0` is a transaction that
 did not execute on the leader (e.g. a failed multicast copy) and produces no trade; `status = 2` may still fail.

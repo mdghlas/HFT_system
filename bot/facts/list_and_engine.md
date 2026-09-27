@@ -258,7 +258,7 @@ as they are (`SPEC.md:805-806`).
 scorer saw it (`scorer/src/engine.rs:1989`, `curve.rs:1019`); `None` / `u16::MAX` when the create was not seen
 (`score.rs:416-420`). Every hot / consistency figure **dropped unknown-age rows** (`gated_hot_by_fill.py:26`,
 `results/05_consistency_gate/consistency.py:32`, `edge.py:90`), so an unknown age is not "0" and not "in range".
-The engine's upper bound 300 comes from the design template (`docs/STUDY_TO_ENGINE.md:66` → `make_engine.py:55,62`);
+The engine's upper bound 300 comes from the design template (`docs/archive/STUDY_TO_ENGINE.md:66` → `make_engine.py:55,62`);
 the study's own row filters used **age ≥ 1 with no upper bound** — whether ages > 300 were in the measured cells is
 **[open]** (the window is what the file says; the bot applies the file). Slot pace in the recording: 317 ms per slot on
 average, not 350 (`RECOMMENDATIONS.md:129-130`) — deadlines in slots, never milliseconds.
@@ -318,7 +318,7 @@ skill; the edge exists only directly behind the wallet, ahead of that following"
 
 ### 6.7 `busy_max_other_wallets`
 `null` on every class [measured]. `RECOMMENDATIONS.md:28-29`: busy-share does not separate (−0.0077 ± 0.0033);
-"Do not add a busy-ness threshold". The template's `2` (`docs/STUDY_TO_ENGINE.md:66`) was not adopted.
+"Do not add a busy-ness threshold". The template's `2` (`docs/archive/STUDY_TO_ENGINE.md:66`) was not adopted.
 
 ---
 

@@ -1,6 +1,6 @@
 # Scorer changes for Phase 2 — the exact list, with anchors
 
-Written 2026-09-19 from the sources named in `docs/PHASE2_START_HERE.md:9-13` and `docs/DECISIONS.md:209-219`. Nothing
+Written 2026-09-19 from the sources named in `docs/archive/PHASE2_START_HERE.md:9-13` and `docs/DECISIONS.md:209-219`. Nothing
 here was implemented; this is the work order. Tags: **[measured]** = read from code or data in this tree, **[doc]** = a
 document in this tree, **[open]** = not established. Paths are relative to `/home/mdghlas/HFT_system/`; `decode.rs` etc.
 mean `scorer/src/…`.

@@ -9,7 +9,7 @@ spec, with its reason; **[open]** = not established. Paths are relative to `/hom
 
 | rule | source |
 |---|---|
-| Nothing that moves money is written before the study's verdict; the bot **decides and builds, sends nothing** in Phase 2 | `CLAUDE.md:249-256` [doc], `docs/BUILD_PLAN.md:19-25` [doc], `bot/PHASE2_PLAN.md:11` [doc] |
+| Nothing that moves money is written before the study's verdict; the bot **decides and builds, sends nothing** in Phase 2 | `CLAUDE.md:249-256` [doc], `docs/archive/BUILD_PLAN.md:19-25` [doc], `bot/PHASE2_PLAN.md:11` [doc] |
 | The laptop never trades; it compiles (`--jobs 2`, `--jobs 1` for the bot's Solana tree) and shadow-tests only | `docs/DECISIONS.md:40` [doc], `CLAUDE.md:262-265` [doc], `bot/PHASE2_PLAN.md:4-5` [doc] |
 | Every rule that moves money comes from `FINAL_MATH_ENGINE.json`, never a hand-typed constant; the bot never scores wallets | `CLAUDE.md:160-162` [doc], `docs/DECISIONS.md:27-31` [doc] |
 | The hot path (decode → decide → sign → send) never blocks, logs synchronously or allocates per message | `CLAUDE.md:157-158` [doc], `docs/ARCHITECTURE.md:27-30` [doc] |
@@ -18,7 +18,7 @@ spec, with its reason; **[open]** = not established. Paths are relative to `/hom
 ## 1. (a) The shadow contract
 
 **Shadow = the whole pipeline with the sender replaced by a recorder.** "Landing engine with sending **disabled**" is the phase's definition
-(`docs/BUILD_PLAN.md:21-22` [doc]); it "builds the exact SPEC_CORE §7 transactions, records the instruction-index map per intent, signs
+(`docs/archive/BUILD_PLAN.md:21-22` [doc]); it "builds the exact SPEC_CORE §7 transactions, records the instruction-index map per intent, signs
 with a throw-away key" (`bot/PHASE2_PLAN.md:16-18` [doc]); lane C is shadow-only even after Phase 2 until its tests pass
 (`program/SPEC.md:621-625` [doc]).
 
@@ -29,7 +29,7 @@ with a throw-away key" (`bot/PHASE2_PLAN.md:16-18` [doc]); lane C is shadow-only
 | decide (class, size, fill position ≤ 1, the fail-closed key check of `program/SPEC.md:787-791` [doc]) | read anything from `scorer/.env` except `HELIUS_API_KEY` — the loader copied from `scorer/src/config.rs:931-957` [measured] matches only that name and ignores every other line; `scorer/.env` holds only that variable today [measured: key names only] |
 | build every template (BUY nonce lane, SELL, MIGRATED SELL, FALLBACK, RECLAIM, SWEEP) and sign it with the throw-away key | write under `study_archive/` (read-only, `CLAUDE.md:19` [doc]) or under `research/` (`CLAUDE.md:284-285` [doc]); the bot writes only under its own `out_dir` and `recorder_dir` |
 | record every raw frame and every decision (`bot/facts/streams.md:294-330` [doc]) and replay them | create durable-nonce accounts or any on-chain state (they cost rent; `docs/PROGRAM_AND_BOT_DESIGN.md:197-199` [doc]); shadow's nonce pool is a list of pubkeys it never funds [design] |
-| simulate its BUY/SELL through the `program/svm-tests` harness with the accounts of that slot (`docs/PHASE2_START_HERE.md:21-23` [doc]) | run on the laptop against a live key at any gate (`docs/DECISIONS.md:40` [doc]) |
+| simulate its BUY/SELL through the `program/svm-tests` harness with the accounts of that slot (`docs/archive/PHASE2_START_HERE.md:21-23` [doc]) | run on the laptop against a live key at any gate (`docs/DECISIONS.md:40` [doc]) |
 | run the paper exit arms in parallel on every paper position (`bot/PHASE2_PLAN.md:22-23` [doc]) | pretend coverage over a stream gap: a gap voids the window exactly as the scorer voids rows (`docs/STREAMS_AND_LATENCY.md:51-56` [doc]) |
 
 **How "sends nothing" is enforced in code [design]:** one `Sender` trait; the shadow implementation records `{intent_id, relay, unsigned_hash,
@@ -64,7 +64,7 @@ kill switch, "the user sets every number" (`docs/ARCHITECTURE.md:113-117` [doc])
 - caps are read at load and re-read on reload; a reload that lowers a cap stops new buys only, never an open position's exit (the pinning rule
   of `program/SPEC.md:789-791` [doc] applied to risk);
 - the spend gates are outside the code: shadow → 0.01 SOL round trip → 0.05–0.10 SOL → ≤ 0.75 SOL per position, each approved by the user
-  (`CLAUDE.md:188-190` [doc], `docs/BUILD_PLAN.md:33-37` [doc]).
+  (`CLAUDE.md:188-190` [doc], `docs/archive/BUILD_PLAN.md:33-37` [doc]).
 
 ## 2. (b) The hot-path rules, and what is allowed off it
 
@@ -102,7 +102,7 @@ Per-stream prices [helius, https://www.helius.dev/docs/billing/credits fetched 2
 
 Measured scale [measured]: the scorer's meter read 36,857 credits/h with both feeds at the stop, 6,111,075 in 68.8 h
 (`study_archive/STOP_REPORT.md:15`); the probe was ~24,000/h pump-only (`scorer/src/config.rs:49-50`). Planned for the bot's key: ~35 M/month
-(scorer ~27 M, preconf ~4.5 M), worst case ~65 M of a 200 M Professional plan (`docs/PHASE2_START_HERE.md:30-32` [doc]). A program-level
+(scorer ~27 M, preconf ~4.5 M), worst case ~65 M of a 200 M Professional plan (`docs/archive/PHASE2_START_HERE.md:30-32` [doc]). A program-level
 pre-confirmation filter would be ~27 M/day and is ruled out (`docs/STREAMS_AND_LATENCY.md:41-42` [doc]).
 
 The scorer's precedent [measured]: bytes are counted on every received frame including control frames (`scorer/src/metrics.rs:215-232`);
@@ -252,23 +252,23 @@ Environment: `HELIUS_API_KEY` (required), `RUST_LOG` (file layer only), `HFT_CON
 
 ## 7. (g) The exit-criterion metrics the shadow run must emit
 
-Written before shadow runs (`docs/PHASE2_START_HERE.md:26-28` [doc], `docs/DECISIONS.md:189-190` item 7 [doc]); the two measurements that gate
+Written before shadow runs (`docs/archive/PHASE2_START_HERE.md:26-28` [doc], `docs/DECISIONS.md:189-190` item 7 [doc]); the two measurements that gate
 the build are 24 h of shadow and the landing test (`docs/DECISIONS.md:55-58` [doc]). Each row below is a number the bot's own files must make
 computable, with n and a coin-clustered SE where it is a mean (`CLAUDE.md:271-272` [doc]).
 
 | criterion | what the bot emits | how it is computed | pass rule (declared) |
 |---|---|---|---|
 | **replay-clean** (24 h) | `decisions_<stamp>.jsonl` (one line per trigger: join key, `first_seen_stream`, tier-1/tier-2 fields, class, decision + reason, `intent_id`, `unsigned_hash`, every exit tick with the curve state read — `streams.md:328-330` [doc]) + the frame files | replay the same 24 h of frames `--pace fast` and `--pace slot`; diff against the live decision log | byte-identical decision logs (signatures excluded: the throw-away key is per run); first divergence reported otherwise (`streams.md:317-320` [doc]) |
-| **decisions vs study replay** | the same log, keyed (lane, m, s, lead_u, lead_txi) (`streams.md:283`, `:287-290` [doc]) | join to the scorer's rows for the same hours (the scorer must be running with `--record-triggers`, v1-capable); compare recognised-as-trigger, `class`/`hot`, fill arithmetic (`positions[k].vs/vt` after our size), exit tick, `act` against `classes[]` (`FINAL_MATH_ENGINE.json:128-342` `act` flags [measured]) | mismatch count per field with n; the bot's exit base per class equals the engine's (`flip` W, `hold5` C); every mismatch explained or fixed (`docs/BUILD_PLAN.md:23-25` [doc]) |
+| **decisions vs study replay** | the same log, keyed (lane, m, s, lead_u, lead_txi) (`streams.md:283`, `:287-290` [doc]) | join to the scorer's rows for the same hours (the scorer must be running with `--record-triggers`, v1-capable); compare recognised-as-trigger, `class`/`hot`, fill arithmetic (`positions[k].vs/vt` after our size), exit tick, `act` against `classes[]` (`FINAL_MATH_ENGINE.json:128-342` `act` flags [measured]) | mismatch count per field with n; the bot's exit base per class equals the engine's (`flip` W, `hold5` C); every mismatch explained or fixed (`docs/archive/BUILD_PLAN.md:23-25` [doc]) |
 | **curve state vs scorer rows** | per open paper position, per slot: `vs_end_k`, `vt_end_k`, `price_end_k`, `net_lam_k`, `lead_sell_lam_k`, `creator_sell_lam_k` | integer equality against the row (k ≤ 20) and the tail (k = 21..90) of the joined trigger (`docs/ARCHITECTURE.md:108-111` [doc]: "must compute identical numbers") | mismatches 0 on windows without a gap; every gap-touched window voided on both sides |
-| **pre-confirmation hit rate** | per listed-wallet trigger seen on the backbone (ground truth): whether a `preconfSubscribe` message with the same signature arrived, `recv_ns` delta, slot, `tx_index`; plus preconf messages that never landed | `hit = preconf_seen / triggers_total`, by hour and by trigger lane; latency distribution ms before/after the backbone | reported, not gated: it is the number the design depends on (`docs/BUILD_PLAN.md:66-70`, `docs/DECISIONS.md:63` [doc]); also `credits/h` of the feed |
+| **pre-confirmation hit rate** | per listed-wallet trigger seen on the backbone (ground truth): whether a `preconfSubscribe` message with the same signature arrived, `recv_ns` delta, slot, `tx_index`; plus preconf messages that never landed | `hit = preconf_seen / triggers_total`, by hour and by trigger lane; latency distribution ms before/after the backbone | reported, not gated: it is the number the design depends on (`docs/archive/BUILD_PLAN.md:66-70`, `docs/DECISIONS.md:63` [doc]); also `credits/h` of the feed |
 | **paired exit arms** | per paper position, the P&L per SOL of every arm on the same fills and slots: plain flip, hold5, flow(cap 10), one-green-deferral, his ladder (`docs/PROGRAM_AND_BOT_DESIGN.md:576-578` [doc]), each priced gross and under the three landing-cost scenarios (`docs/DECISIONS.md:125-128` [doc]) | paired difference arm − acting base, mean and CR1 coin-clustered SE (`research/docs/study_final/results/studylib.py:75-84` `paired`, cluster = mint [measured]); n, discordant, both halves of the shadow period | adoption only if ≥ +2 clustered SE on ≥ 2,000 paired triggers, positive in both halves, ≥ 0 after landing costs at his median level (`docs/DECISIONS.md:170-177` #37, `docs/PROGRAM_AND_BOT_DESIGN.md:395-398` [doc]); otherwise the arm stays paper |
 | **engine keys shadow must fill** | per BUY: `1 − fill / t_quote`; per SELL tick: `1 − realised_net / projected_net`; per failed first tick: the slot-to-slot drop of the net payout | the distributions of `program/SPEC.md:797-799` [doc], quantile declared by the engine owner before looking | the keys are written by the engine owner, not by the bot (`program/SPEC.md:1324-1329` [doc]) |
 | **detector health** | discards per terminal per hour (`docs/DECISIONS.md:201-208` #41 [doc]); unknown-layout share | against the recorded baseline (Axiom 59.7%, direct 15.3%, Padre 11.9%, GMGN 3.3%, mobile 2.4% of hot buys) | an alarm fires when a terminal's discard rate rises above baseline |
 
 ## 8. (h) Portability to the Frankfurt box, and restart / resume
 
-**The box** [doc, `docs/BUILD_PLAN.md:44-54`]: Frankfurt bare metal or dedicated, 8 dedicated cores with two isolated for the hot thread
+**The box** [doc, `docs/archive/BUILD_PLAN.md:44-54`]: Frankfurt bare metal or dedicated, 8 dedicated cores with two isolated for the hot thread
 (`isolcpus` / `nohz_full`), 32 GB, NVMe, static public IPv4, Ubuntu 24.04, `chrony` or PTP; the scorer runs on the same box in its own cgroup
 with a memory limit (~1 GB, one websocket); node1 is not used (`docs/DECISIONS.md:37-39` [doc]). The laptop compiles and shadow-tests, never
 trades (`:40`). Nothing here is built for the laptop (`CLAUDE.md:262-265` [doc]).
@@ -280,7 +280,7 @@ What must stay portable [design]:
   (`docs/ARCHITECTURE.md:134-135` [doc]); the bot's tree compiles with `--jobs 1` on the laptop (`bot/PHASE2_PLAN.md:4-5` [doc]);
 - the frame files and decision logs are host-independent (header carries host, endpoint, git, list sha — `streams.md:303-305` [doc]) so a
   laptop recording replays on the box and vice versa;
-- the same binary runs shadow on the box before the landing test (`docs/BUILD_PLAN.md:27-31` [doc]); only the `live` feature build sends.
+- the same binary runs shadow on the box before the landing test (`docs/archive/BUILD_PLAN.md:27-31` [doc]); only the `live` feature build sends.
 
 **What is persisted, and where** [design, following the scorer's atomic write `scorer/src/report.rs:1514-1546` [measured]: temp file in the
 same directory, `.<name>.<pid>.<seq>.tmp`, rename over the target]:

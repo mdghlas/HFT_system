@@ -96,3 +96,7 @@ Frankfurt primary, Amsterdam failover. Relay endpoints: Helius Sender `fra-sende
 (tip tiers 0.001 SOL full routing, 0.000005 SOL stake-weighted only), Jito block engines in Frankfurt
 and Amsterdam (8 tip accounts, pick at random; tips do nothing at leaders not running a Jito client —
 most but not all do). Re-measure the 35% ourselves before committing capital.
+
+---
+
+**Status note, 2026-09-27** (appended at the end so no cited line number moves). The premise of §1, that a pre-confirmation-class feed sees transactions 100–400 ms before a processed stream, did not hold from our box: Helius pre-confirmations lead LaserStream by p50 7–9 ms and node1's Tx Stream leads Helius's WebSocket by 4.6 ms (`docs/DECISIONS.md` 70, `bot/BUILD_LOG.md` 2487–2517). Streams are Helius only (decision 73a). The gap to the crowd sits mostly after the lead's buy executes, not in sight (`docs/PLACEMENT_LEVERS.md`).

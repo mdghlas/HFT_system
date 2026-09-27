@@ -4,7 +4,7 @@ Resume file for this phase: this file + `bot/BUILD_LOG.md` (dated lines, newest 
 source of truth; these files are. Machine: 3.7 GB WSL2 laptop, 8 GB swap, `program/svm-tests/memguard.sh 250`
 running; one cargo at a time, `--jobs 1` on the bot (Solana split crates), `--jobs 2` on the scorer; debuginfo off.
 
-## What Phase 2 delivers (CLAUDE.md §6 step 3, `docs/PHASE2_START_HERE.md`, DECISIONS 39–42)
+## What Phase 2 delivers (CLAUDE.md §6 step 3, `docs/archive/PHASE2_START_HERE.md`, DECISIONS 39–42)
 
 1. `bot/` — one Rust crate (lib + bin), **shadow mode only**: it decides and builds, it sends nothing.
    - streams: Enhanced WebSocket `transactionSubscribe` (the plan the user has now), the pre-confirmation client and

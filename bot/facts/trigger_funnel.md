@@ -151,8 +151,8 @@ creators, and nobody has made that budget decision.
   hit rate measured" (`bot/PHASE2_PLAN.md:27`) and `preconfSubscribe` is Professional-only (500 addresses,
   10 credits/message, CLAUDE.md §3.2). The client is already written behind config.
 - **Program deploy — Phase 1 exit / Phase 3 start**, user approval + cold upgrade authority; exit criterion
-  one **0.01 SOL** round trip on mainnet (`docs/BUILD_PLAN.md:15-17`).
-- **VPS same-slot landing test — Phase 3**, budgeted at **~0.01–0.10 SOL** (`docs/BUILD_PLAN.md:27`), gates
+  one **0.01 SOL** round trip on mainnet (`docs/archive/BUILD_PLAN.md:15-17`).
+- **VPS same-slot landing test — Phase 3**, budgeted at **~0.01–0.10 SOL** (`docs/archive/BUILD_PLAN.md:27`), gates
   0.01 → 0.05–0.10 → ≤0.75 per position (CLAUDE.md §3.5). 2 SOL is a hot-key float, not a test size: at the
   target's average all-in landing cost (0.1225 SOL/position) a 1 SOL entry returns +0.016 and only ≥3 SOL
   hot gated buys clear the +8.1 % bar (+0.086) [doc, RECOMMENDATIONS C.6 step 19]. 2 SOL buys the landing

@@ -153,3 +153,4 @@ stamped from the local clock, so subtract 3 h from those.)
   relays, optimized like the target's lane, and our program brought to parity with his. Fixed: memory
   (`streams-helius-only-send-lanes-any-relay`, the wrong Helius-only memory removed, node1 note corrected), DECISIONS 73
   marked + 73a. Work queued in `docs/NEXT_SESSION.md` for when the Fable limit resets. No bot code changed.
+- 2026-09-27 — Cleanup done (snapshot 80c2592, then CLAUDE.md slimmed to 163 lines, 8 docs archived unchanged, status history → docs/STATUS_LOG.md). research/ unchanged.

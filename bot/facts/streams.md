@@ -294,7 +294,7 @@ credit headers in the reply (`target_bodies/credit_measurement.json`); the fetch
 ## 6. Recommendation — the bot's frame recorder and replay source [design, proposed for `bot/SPEC.md`]
 
 **Why raw frames, not rows:** the exit criterion is "24 h replay-clean; decisions match a study-code replay of the same hours" (`bot/PHASE2_PLAN.md` §3,
-`docs/BUILD_PLAN.md:23-25`). Only raw frames let the same bytes run through detector → decision → landing (send disabled) twice with identical results, and
+`docs/archive/BUILD_PLAN.md:23-25`). Only raw frames let the same bytes run through detector → decision → landing (send disabled) twice with identical results, and
 the scorer's rows (§5) cannot be turned back into frames.
 
 **Recorder** — one thread per stream, fed by a bounded channel with `try_send` and a drop counter (the scorer's rule, `ws.rs:786-827`; never on the hot path):

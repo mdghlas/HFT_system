@@ -169,7 +169,7 @@ re-derive on the 223,871 rows already owned. Then, and only then, is the Phase-5
 Inverting that order — building the trigger first, measuring later — is the exact drift
 `docs/DECISIONS.md:17-21` (decision 5) was written to prevent: "Narrow first: pump.fun curve + PumpSwap,
 SOL-quoted. Rejected: copying his full breadth … widen after proof." Same rule in CLAUDE.md §4,
-`docs/BUILD_PLAN.md:39-41` (widening is Phase 5, after the landing test) and `bot/SPEC.md:23` (a Phase-2
+`docs/archive/BUILD_PLAN.md:39-41` (widening is Phase 5, after the landing test) and `bot/SPEC.md:23` (a Phase-2
 non-goal). The pump.fun bot has not yet passed its landing test; opening a second venue before it does is
 not a widening, it is a substitution.
 

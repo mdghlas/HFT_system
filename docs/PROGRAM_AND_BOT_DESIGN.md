@@ -576,3 +576,7 @@ measures — a candidate, not a rule.
 **Shadow runs all of these on paper for every position at once:** plain flip, hold5, flow(cap 10), the layered spec
 with each overlay on, and his ladder — same fills, same slots — so the comparison is paired and the loser is dropped
 by numbers, not by argument.
+
+---
+
+**Status note, 2026-09-27** (appended at the end so no cited line number moves). The program described here (`buy_guarded` with the buy inside the program) was superseded before Phase 1 by `program/SPEC_CORE.md`: a `guard` instruction placed before pump's own top-level `buy_exact_sol_in`, plus `sell_keep` and `sell_keep_amm` (decision 35 and the Phase 1 build). Its measured facts about the target stand; the send-lane and program parity work is queued in `docs/NEXT_SESSION.md`.

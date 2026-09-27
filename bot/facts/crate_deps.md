@@ -15,7 +15,7 @@ docs fetched on 2026-09-19; **[design]** = a proposal made here; **[open]** = no
   (`solana-bpf-loader-program`, `solana-program-runtime`, `solana-sbpf`, `agave-feature-set`, the ark/blst ZK crates —
   `program/svm-tests/build_mollusk.log`), which is what exhausted the VM on 2026-09-17 (`program/BUILD_LOG.md:177-179`). The
   sync test stays in `program/svm-tests` and reads the bot's output files.
-- Machine rules that bind every command below [doc `docs/PHASE2_START_HERE.md:35-36`, `bot/PHASE2_PLAN.md:3-5`]: `--jobs 1` for
+- Machine rules that bind every command below [doc `docs/archive/PHASE2_START_HERE.md:35-36`, `bot/PHASE2_PLAN.md:3-5`]: `--jobs 1` for
   the bot, one cargo at a time, debuginfo off, `program/svm-tests/memguard.sh 250` running (it is: pid 1775 [measured now]).
 
 ## 2. What Phase 1 resolved — exact versions from `program/svm-tests/Cargo.lock` [measured]
@@ -284,7 +284,7 @@ cd /home/mdghlas/HFT_system/bot && cargo fetch 2>&1 | tee logs/fetch.log
 nice -n 10 cargo clippy --jobs 1 --all-targets --all-features 2>&1 | tee logs/clippy.log
 ```
 
-Rules [doc `docs/PHASE2_START_HERE.md:35-36`, pinned memory]: never while the scorer or `program/svm-tests` compiles (they share
+Rules [doc `docs/archive/PHASE2_START_HERE.md:35-36`, pinned memory]: never while the scorer or `program/svm-tests` compiles (they share
 nothing but the registry cache; each has its own `target/`); never `--release` on the laptop except once, with the same
 flags, to measure the binary; if `memguard.log` gains a line, the build was killed — lower nothing, just rerun (cargo resumes
 per crate, as the 2026-09-17 resume did). `/usr/bin/time -v` prints "Maximum resident set size" of the largest child, which
