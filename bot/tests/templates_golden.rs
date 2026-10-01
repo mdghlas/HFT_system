@@ -12,6 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use base64::Engine as _;
+use hft_bot::coin_addrs::CoinAddrs;
 use hft_bot::landing::shadow_keypair;
 use hft_bot::templates::{
     build_amm_sell, build_buy, build_reclaim, build_sell, build_sweep, price_amm_sell, price_buy, price_sell, AmmSellParams,
@@ -154,7 +155,12 @@ fn rebuild_buy(v: &Value, f: &Fixture) -> Rebuilt {
         other => panic!("envelope {other}"),
     };
     let seeds = BTreeSet::new();
+    // step 3D: the coin's addresses come cached from the curve cache in the bot; here they are
+    // derived once from the same ctx — the bytes must not move (the regression gate of D2)
+    let addrs = CoinAddrs::derive(&ctx.mint, Some(ctx.mint_owner), &ctx.creator);
     let params = BuyParams {
+        addrs: &addrs,
+        uva: wire::user_volume_accumulator(&hot.pubkey()),
         sig: signing(&hot),
         envelope,
         lifetime: Lifetime::Nonce(lease),
@@ -223,6 +229,9 @@ fn rebuild_sell(v: &Value, f: &Fixture) -> Rebuilt {
         min_sol_out: priced.min_sol_out,
         budget: budget(inputs),
         tip: tip(inputs),
+        // the vectors are the legacy form (step 3B: the v1 sell is a config choice, not a vector)
+        envelope: EnvelopeKind::Legacy,
+        v1: V1Config { loaded_accounts_data_size_limit: None },
     };
     rebuilt(&build_sell(&params).expect("build_sell"))
 }

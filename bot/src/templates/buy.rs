@@ -22,6 +22,7 @@ use super::{
     advance_nonce_ix, check_deadline, cu_limit_ix, cu_price_ix, finish, tip_ix, token_program_of, Budget, Built,
     Refusal, Role, Signing, Template, TemplateError, Tip, V1Config,
 };
+use crate::coin_addrs::CoinAddrs;
 use crate::types::{EnvelopeKind, Lifetime};
 use crate::wire::{
     self,
@@ -171,6 +172,12 @@ pub struct BuyParams<'a> {
     pub budget: Budget,
     pub tip: Tip,
     pub v1: V1Config,
+    /// the coin's derived addresses, from the curve cache (one derivation per coin at first
+    /// sight, `coin_addrs.rs`, step 3D) — the builder checks them against `curve` and derives
+    /// nothing per copy but the seeded token account
+    pub addrs: &'a CoinAddrs,
+    /// OUR `user_volume_accumulator`, derived once per run (`HotAddrs`)
+    pub uva: Pubkey,
 }
 
 /// The built BUY plus the addresses the book keeps.
@@ -182,8 +189,37 @@ pub struct BuyBuilt {
     pub token_program: Pubkey,
 }
 
-/// Builds and signs one BUY copy (SPEC §6.1, every assert of §6.3).
+/// Builds and signs one BUY copy (SPEC §6.1, every assert of §6.3) — `build_buy_many` with the
+/// one tip of `p`.
 pub fn build_buy(p: &BuyParams<'_>) -> Result<BuyBuilt, TemplateError> {
+    let mut v = build_buy_many(p, std::slice::from_ref(&p.tip))?;
+    v.pop().ok_or(Refusal::NoInstructions.into())
+}
+
+/// One copy's own fees (2026-09-30, step 3A part 3, `burst.rs`): its priority fee — its own
+/// `SetComputeUnitPrice` over the shared CU limit — and its tip transfer, `None` = no tip
+/// instruction at all (the plain path; his "none" copies).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CopyFees {
+    pub priority_fee_lamports: u64,
+    pub tip: Option<Tip>,
+}
+
+/// Builds and signs one copy of the SAME intent per tip (step 3D): the asserts run once, the
+/// seven shared instructions (ix0–ix6) are built once, and each copy adds its own tip transfer
+/// (ix7), compiles and signs.  `p.tip` is not read here — every element of `tips` is a copy, in
+/// order, every copy at `p.budget`'s priority.  The bytes of a copy equal what `build_buy` yields
+/// with that tip (`copies_of_one_intent_equal_single_builds`).
+pub fn build_buy_many(p: &BuyParams<'_>, tips: &[Tip]) -> Result<Vec<BuyBuilt>, TemplateError> {
+    let fees: Vec<CopyFees> = tips.iter().map(|t| CopyFees { priority_fee_lamports: p.budget.priority_fee_lamports, tip: Some(*t) }).collect();
+    build_buy_copies(p, &fees)
+}
+
+/// `build_buy_many` with each copy's OWN fees (the burst): the shared instructions are built
+/// once at `p.budget`; a copy whose priority differs gets its own `SetComputeUnitPrice` (same
+/// index, same role), a copy with `tip: None` has no tip instruction (the map is the others'
+/// without `Role::Tip`).  The CU limit is shared — the engine's one `cu_limit_buy`.
+pub fn build_buy_copies(p: &BuyParams<'_>, copies: &[CopyFees]) -> Result<Vec<BuyBuilt>, TemplateError> {
     // --- asserts (refuse to sign; SPEC §6.3 / templates.md §9)
     if p.min_tokens_out == 0 {
         return Err(Refusal::MinTokensOutZero.into());
@@ -227,19 +263,26 @@ pub fn build_buy(p: &BuyParams<'_>) -> Result<BuyBuilt, TemplateError> {
         ]
     };
 
-    // --- derived addresses (templates.md §5)
+    // --- derived addresses (templates.md §5): the coin's come CACHED (`CoinAddrs`, one
+    // derivation set per coin at first sight) and are checked against the ctx — a stale set
+    // refuses rather than signs; only the per-intent seeded account is derived here (one
+    // sha256, no curve check).  `wire::pda_derivations()` measures this path at zero loops.
+    if !p.addrs.matches(&p.curve.mint, &p.curve.creator, &token_program) {
+        return Err(Refusal::CoinAddrsStale.into());
+    }
     let hot = p.sig.hot.pubkey();
     let seed_str = std::str::from_utf8(&p.seed).map_err(|_| wire::WireError::BadSeed)?;
     let seeded = wire::seeded(&hot, seed_str, &token_program)?;
-    let uva = wire::user_volume_accumulator(&hot);
-    let bonding_curve = wire::bonding_curve(&p.curve.mint);
-    let associated_bonding_curve = wire::ata(&bonding_curve, &token_program, &p.curve.mint);
-    let creator_vault = wire::creator_vault(&p.curve.creator);
-    let bonding_curve_v2 = wire::bonding_curve_v2(&p.curve.mint);
+    let uva = p.uva;
+    let bonding_curve = p.addrs.bonding_curve;
+    let associated_bonding_curve = p.addrs.associated_bonding_curve.ok_or(Refusal::CoinAddrsStale)?;
+    let creator_vault = p.addrs.creator_vault;
+    let bonding_curve_v2 = p.addrs.bonding_curve_v2;
     let space = wire::seeded_space(&token_program);
 
-    // --- instructions (SPEC_CORE §7.1), ix0..ix7 in the legacy form (v1 drops ix1–ix2)
-    let ixs: Vec<(Role, Instruction)> = vec![
+    // --- instructions (SPEC_CORE §7.1), ix0..ix6 shared by every copy, ix7 (the tip) per copy;
+    // the legacy form (v1 drops ix1–ix2)
+    let prefix: Vec<(Role, Instruction)> = vec![
         (Role::AdvanceNonce, advance_nonce_ix(&nonce.account, &hot)),
         (Role::CuLimit, cu_limit_ix(p.budget.cu_limit)),
         (Role::CuPrice, cu_price_ix(p.budget.cu_price_micro_lamports())),
@@ -272,11 +315,24 @@ pub fn build_buy(p: &BuyParams<'_>) -> Result<BuyBuilt, TemplateError> {
                 p.min_tokens_out,
             ),
         ),
-        (Role::Tip, tip_ix(&hot, &p.tip)),
     ];
 
-    let built = finish(&p.sig, Template::Buy, p.envelope, &p.lifetime, Some(p.budget), Some(p.v1), ixs)?;
-    Ok(BuyBuilt { built, seeded, user_volume_accumulator: uva, token_program })
+    let mut out = Vec::with_capacity(copies.len());
+    for c in copies {
+        let mut ixs = prefix.clone();
+        let budget = Budget { cu_limit: p.budget.cu_limit, priority_fee_lamports: c.priority_fee_lamports };
+        if c.priority_fee_lamports != p.budget.priority_fee_lamports {
+            if let Some(slot) = ixs.iter_mut().find(|(r, _)| *r == Role::CuPrice) {
+                slot.1 = cu_price_ix(budget.cu_price_micro_lamports());
+            }
+        }
+        if let Some(tip) = c.tip.as_ref() {
+            ixs.push((Role::Tip, tip_ix(&hot, tip)));
+        }
+        let built = finish(&p.sig, Template::Buy, p.envelope, &p.lifetime, Some(budget), Some(p.v1), ixs)?;
+        out.push(BuyBuilt { built, seeded, user_volume_accumulator: uva, token_program });
+    }
+    Ok(out)
 }
 
 /// `InitializeAccount3`: `12 ‖ owner[32]`, accounts `[account (w), mint (r)]` (`e2e.rs:327-345`).
@@ -366,7 +422,7 @@ mod tests {
         assert!(!c.complete);
         assert_eq!(c.mint_owner, TOKEN22);
         // the BUY's 18-account list does not read is_cashback: a launch ctx builds the BUY
-        let w = World { hot: hot(), global: g, curve: c, seeds: BTreeSet::new() };
+        let w = world_of(g, c);
         let b = build_buy(&params(&w, EnvelopeKind::Legacy)).unwrap();
         assert_eq!(b.built.tx.message.instructions()[6].accounts.len(), 18);
         // a ctx read from the curve is not a seed
@@ -393,7 +449,7 @@ mod tests {
 
         // and it reaches the wire: index 9 of the 18-account buy list is the creator vault
         for (ctx, want) in [(plain, crate::wire::creator_vault(&launcher)), (holder, crate::wire::creator_vault(&hr))] {
-            let w = World { hot: hot(), global: g.clone(), curve: ctx, seeds: BTreeSet::new() };
+            let w = world_of(g.clone(), ctx);
             let b = build_buy(&params(&w, EnvelopeKind::Legacy)).unwrap();
             let m = &b.built.tx.message;
             let buy_ix = &m.instructions()[6];
@@ -410,15 +466,79 @@ mod tests {
         global: Global,
         curve: CurveCtx,
         seeds: BTreeSet<[u8; 12]>,
+        addrs: CoinAddrs,
     }
 
     fn world() -> World {
-        World { hot: hot(), global: global(), curve: curve(), seeds: BTreeSet::new() }
+        world_of(global(), curve())
+    }
+
+    fn world_of(global: Global, curve: CurveCtx) -> World {
+        World { hot: hot(), global, addrs: CoinAddrs::derive(&curve.mint, Some(curve.mint_owner), &curve.creator), curve, seeds: BTreeSet::new() }
+    }
+
+    /// Step 3D: one intent, three tips — every copy of `build_buy_many` is byte-identical to
+    /// the single `build_buy` with that tip (the shared prefix changes nothing), the copies
+    /// differ only where the tip lives, and no PDA loop runs on the build path (the seeded
+    /// account is `create_with_seed`, not a PDA).
+    #[test]
+    fn copies_of_one_intent_equal_single_builds() {
+        let w = world();
+        let tips = [tip(1_100_000), tip(2_000_000), Tip { account: Pubkey::new_from_array([0x77; 32]), lamports: 3_000_000 }];
+        // the params carry our UVA, derived once per run in the bot (`HotAddrs`): built here
+        // before the measured window
+        let p = params(&w, EnvelopeKind::Legacy);
+        let before = crate::wire::pda_derivations();
+        let many = build_buy_many(&p, &tips).unwrap();
+        assert_eq!(crate::wire::pda_derivations(), before, "cached addresses: no PDA loop per intent or per copy");
+        assert_eq!(many.len(), 3);
+        for (i, t) in tips.iter().enumerate() {
+            let mut p = params(&w, EnvelopeKind::Legacy);
+            p.tip = *t;
+            let one = build_buy(&p).unwrap();
+            assert_eq!(many[i].built.wire, one.built.wire, "copy {i}: the same bytes as a single build");
+            assert_eq!(many[i].built.record.map, one.built.record.map);
+            assert_eq!(many[i].seeded, one.seeded);
+        }
+        assert_ne!(many[0].built.wire, many[1].built.wire, "different tips, different bytes");
+        // the seven shared instructions carry the same data in every copy; only ix7 differs
+        for (r, d) in &many[0].built.record.data_by_role {
+            let other = many[2].built.record.data_by_role.iter().find(|(r2, _)| r2 == r).map(|(_, d2)| d2).unwrap();
+            if *r == Role::Tip {
+                assert_ne!(d, other);
+            } else {
+                assert_eq!(d, other, "{r:?}");
+            }
+        }
+        // v1 too
+        let v1 = build_buy_many(&params(&w, EnvelopeKind::V1), &tips[..2]).unwrap();
+        assert_eq!(v1[1].built.wire, { let mut p = params(&w, EnvelopeKind::V1); p.tip = tips[1]; build_buy(&p).unwrap().built.wire });
+    }
+
+    /// A `CoinAddrs` set for another creator, another mint or without the curve token account
+    /// is refused before anything is signed.
+    #[test]
+    fn stale_addrs_are_refused() {
+        let w = world();
+        let moved = w.addrs.with_creator(&Pubkey::new_from_array([0x55; 32]));
+        let mut p = params(&w, EnvelopeKind::Legacy);
+        p.addrs = &moved;
+        assert_eq!(build_buy(&p).unwrap_err(), Refusal::CoinAddrsStale.into());
+        let other_mint = CoinAddrs::derive(&Pubkey::new_from_array([0x56; 32]), Some(w.curve.mint_owner), &w.curve.creator);
+        p.addrs = &other_mint;
+        assert_eq!(build_buy(&p).unwrap_err(), Refusal::CoinAddrsStale.into());
+        let no_program = CoinAddrs::derive(&w.curve.mint, None, &w.curve.creator);
+        p.addrs = &no_program;
+        assert_eq!(build_buy(&p).unwrap_err(), Refusal::CoinAddrsStale.into());
+        p.addrs = &w.addrs;
+        assert!(build_buy(&p).is_ok());
     }
 
     fn params<'a>(w: &'a World, envelope: EnvelopeKind) -> BuyParams<'a> {
         let sig = signing(&w.hot);
         BuyParams {
+            addrs: &w.addrs,
+            uva: crate::wire::user_volume_accumulator(&w.hot.pubkey()),
             sig,
             envelope,
             lifetime: Lifetime::Nonce(nonce_lease(&sig.hot.pubkey())),
@@ -460,15 +580,31 @@ mod tests {
         assert!(b.built.record.provisional, "the test signing is provisional (shadow)");
     }
 
+    /// The v1 BUY (SENT since step 3B, `landing.envelope`): the two ComputeBudget instructions
+    /// are gone, the CU limit, the absolute priority fee and the loaded-data limit sit in the
+    /// message config, the wire is 1,072 B (`cu.md:114`) against the legacy 1,097, and a build
+    /// without the limit is refused.
     #[test]
     fn v1_sets_loaded_data_limit() {
         let w = world();
-        let ok = build_buy(&params(&w, EnvelopeKind::V1)).unwrap();
+        let mut p = params(&w, EnvelopeKind::V1);
+        p.budget = Budget { cu_limit: 105_000, priority_fee_lamports: 1_800_000 };
+        p.v1 = V1Config { loaded_accounts_data_size_limit: Some(12_943_360) };
+        let ok = build_buy(&p).unwrap();
         assert_eq!(ok.built.unsigned[0], 0x81, "the v1 prefix byte");
         let roles: Vec<Role> = ok.built.record.map.roles.iter().map(|(r, _)| *r).collect();
         assert_eq!(roles, vec![Role::AdvanceNonce, Role::Guard, Role::CreateSeed, Role::Init3, Role::Buy, Role::Tip]);
         assert_eq!(ok.built.record.map.index_of(Role::Guard), Some(1));
-        let mut p = params(&w, EnvelopeKind::V1);
+        let cfg = ok.built.v1_config().expect("a v1 message carries its config");
+        assert_eq!((cfg.compute_unit_limit, cfg.priority_fee, cfg.loaded_accounts_data_size_limit), (Some(105_000), Some(1_800_000), Some(12_943_360)));
+        // the harness logged 1,072 for its own v1 build (`cu.md:114`); the bot's wincode wire is
+        // 1,071 (`crate_deps.md:330-331`, SPEC.md:889 — the sync test on the box settles the byte)
+        assert_eq!(ok.built.wire.len(), 1_071, "26 B under the legacy 1,097: two ComputeBudget instructions out, the config in");
+        assert_eq!(ok.built.record.bytes_len, 1_071);
+        let legacy = build_buy(&params(&w, EnvelopeKind::Legacy)).unwrap();
+        assert_eq!(legacy.built.wire.len(), 1_097);
+        assert!(legacy.built.v1_config().is_none());
+        assert_eq!(ok.seeded, legacy.seeded, "the same seeded account either way");
         p.v1 = V1Config { loaded_accounts_data_size_limit: None };
         assert_eq!(build_buy(&p).unwrap_err(), Refusal::V1LoadedDataLimitUnset.into());
     }

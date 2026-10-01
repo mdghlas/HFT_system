@@ -561,11 +561,27 @@ impl PaperBook {
         r1: (u64, u64),
         spec: &ExitSpecPinned,
     ) {
+        self.open_trigger_key(&t.key, creator, class, engine_class, class_ix, r1, spec);
+    }
+
+    /// The same, from the trigger's key alone — all `open_trigger` ever read of the trigger;
+    /// what the paper thread receives (`paper_thread.rs`, step 3D).
+    #[allow(clippy::too_many_arguments)]
+    pub fn open_trigger_key(
+        &mut self,
+        key: &TriggerKey,
+        creator: Pubkey,
+        class: &str,
+        engine_class: Option<&str>,
+        class_ix: usize,
+        r1: (u64, u64),
+        spec: &ExitSpecPinned,
+    ) {
         for size in PAPER_SIZES_LAM {
             let Some(f) = fill(r1.0, r1.1, size) else { continue };
-            let obs = SlotObsBuilder::new(t.key.slot, t.key.lead_txi, t.key.lead, creator, r1.0, r1.1, f.p_entry);
+            let obs = SlotObsBuilder::new(key.slot, key.lead_txi, key.lead, creator, r1.0, r1.1, f.p_entry);
             self.open.push(PaperPosition {
-                key: t.key.clone(),
+                key: key.clone(),
                 creator,
                 class: class.to_string(),
                 engine_class: engine_class.map(String::from),

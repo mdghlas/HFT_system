@@ -994,3 +994,82 @@ fn a_recorder_drop_is_a_gap() {
     assert_eq!(lines[1]["control"]["ev"], "gap");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn kind_9_record_is_skipped_by_the_pipeline() {
+    // a 2026-09-23 recording's WS file holds node1 Tx Stream datagrams as kind 9 (the recorder
+    // routed them there); the kind is retired since 2026-09-30: the record is counted under its
+    // kind and nothing else happens — no frame counter, no parse, no trigger row
+    let user = kp(5);
+    let l = list(&[(user.pubkey(), "wallet", "hot")]);
+    let mut buy = BUY_EXACT_SOL_IN_DISC.to_vec();
+    buy.extend_from_slice(&1_000_000_000u64.to_le_bytes());
+    buy.extend_from_slice(&0u64.to_le_bytes());
+    let tx = legacy(&user, &[], &[ix(PUMP, &pump_accounts(user.pubkey(), 16), &[user.pubkey()], buy)]);
+    let bytes = wire(&tx);
+    let dir = std::env::temp_dir().join(format!("hft_kind9_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut p = Pipeline::new(&dir, "t", ListHandle::new(l)).expect("pipeline");
+    // the datagram as udp.rs re-framed it: a valid pre-confirmation frame under the retired kind
+    let recs = vec![Record::new(kind::RETIRED_NODE1, 1, 1, 100, PreconfFrame::encode(100, 0, 1, &bytes))];
+    let never = std::sync::atomic::AtomicBool::new(false);
+    let c = p.run(&mut VecSource(recs.into()), &never).clone();
+    assert_eq!(kind::RETIRED_NODE1, 9);
+    assert_eq!(c.records, 1);
+    assert_eq!(c.records_by_kind.get(&9), Some(&1), "counted under its kind");
+    assert_eq!((c.frames_preconf, c.envelope_legacy, c.triggers, c.not_listed), (0, 0, 0, 0), "never parsed");
+    let lines = hft_bot::ingest::read_trigger_log(&p.log_path).expect("log");
+    assert!(lines.is_empty(), "no row for a retired kind: {lines:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn second_sighting_writes_a_duplicate_feed_line_with_its_lead() {
+    // step 3C (2026-09-30): the copy consumed FIRST is the one decided, whichever feed brought it;
+    // every later copy of the signature is a `duplicate_feed` row that says which feed was acted
+    // on and how far behind this copy was — the per-trigger pre-confirmation lead the trial only
+    // had as a run-level p50 (decision 70).  Here the pre-confirmation copy arrives at 1.000 ms,
+    // the WebSocket copy (with the trade event) at 10.001 ms, and the WebSocket copy once more
+    // (a reconnect replaying the slot) at 10.500 ms: one decision, two duplicate rows.
+    let user = kp(5);
+    let l = list(&[(user.pubkey(), "wallet", "hot")]);
+    let mut buy = BUY_EXACT_SOL_IN_DISC.to_vec();
+    buy.extend_from_slice(&1_000_000_000u64.to_le_bytes());
+    buy.extend_from_slice(&0u64.to_le_bytes());
+    let tx = legacy(&user, &[], &[ix(PUMP, &pump_accounts(user.pubkey(), 16), &[user.pubkey()], buy)]);
+    let bytes = wire(&tx);
+    // the cross-check compares the decoded 1 SOL against sol_amount + fee + creator_fee (±2 lamports)
+    let ev = trade_event(mint(), user.pubkey(), 985_000_000, 10_000_000, 5_000_000, 30_000_000_000_000, true);
+    // the event's CPI instruction names the pump program by its index in the message keys
+    let pump_idx = view(&tx).keys.iter().position(|k| *k == PUMP).expect("pump among the keys") as u32;
+    let ws = ws_notification(&tx, 101, 5, &[(0, pump_idx, ev)]);
+    let dir = std::env::temp_dir().join(format!("hft_dupfeed_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut p = Pipeline::new(&dir, "t", ListHandle::new(l)).expect("pipeline");
+    let recs = vec![
+        Record::new(kind::PRECONF, 1, 1_000_000, 101, PreconfFrame::encode(101, 5, 1, &bytes)),
+        Record::new(kind::WS_TEXT, 2, 10_001_000, 101, ws.clone().into_bytes()),
+        Record::new(kind::WS_TEXT, 3, 10_500_000, 101, ws.into_bytes()),
+    ];
+    let never = std::sync::atomic::AtomicBool::new(false);
+    let c = p.run(&mut VecSource(recs.into()), &never).clone();
+    assert_eq!(c.triggers, 3, "every sighting is a trigger row");
+    assert_eq!((c.triggers_first_preconf, c.triggers_first_ws, c.triggers_first_laser), (1, 0, 0), "decided once, on the pre-confirmation copy");
+    assert_eq!(c.dup_trigger_feed, 2);
+    assert_eq!(c.dup_events_feed, 1, "the events of the third copy were already applied by the second");
+    let lead = c.feed_lead.get("preconf>ws").expect("the feed pair");
+    assert_eq!((lead.n, lead.negative), (2, 0));
+    assert_eq!(lead.hist.get("le_0010ms"), Some(&2), "9.001 ms and 9.500 ms behind");
+    assert!((lead.max_ms - 9.5).abs() < 1e-9, "{}", lead.max_ms);
+    let lines = hft_bot::ingest::read_trigger_log(&p.log_path).expect("log");
+    assert_eq!(lines.len(), 3);
+    assert_eq!((lines[0]["ev"].as_str(), lines[0]["stream"].as_str()), (Some("trigger"), Some("Preconf")));
+    assert!(lines[0].get("first_seen").is_none() && lines[0].get("feed_lead_ns").is_none(), "the acted row carries no lead");
+    assert_eq!((lines[1]["ev"].as_str(), lines[1]["stream"].as_str()), (Some("duplicate_feed"), Some("Ws")));
+    assert_eq!(lines[1]["first_seen"], "Preconf");
+    assert_eq!(lines[1]["feed_lead_ns"], 9_001_000i64);
+    assert_eq!(lines[1]["sig"], lines[0]["sig"], "the same signature");
+    assert_eq!(lines[1]["xcheck"]["xcheck"], "match", "the event-carrying copy still cross-checks the decoded trigger");
+    assert_eq!((lines[2]["ev"].as_str(), lines[2]["feed_lead_ns"].as_i64()), (Some("duplicate_feed"), Some(9_500_000)));
+    let _ = std::fs::remove_dir_all(&dir);
+}

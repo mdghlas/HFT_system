@@ -105,3 +105,8 @@ its filters; the analysis scripts (`landing_report`, `buyers_ahead_fees`, `rever
   `RESULT_arrival_by_tercile.md`). The lever is arrival on contested leads, not a different list. (An earlier version of
   this line compared his leads' fastest rival at gap 113 with 35 on our list; the 113 excluded him and the 35 counted him,
   so the comparison was invalid and is withdrawn.) Full synthesis: `docs/PLACEMENT_LEVERS.md`.
+- **The run files are gone (2026-09-27).** The files this report was computed from (`bot/out_probe/*`, `bot/out_live/run_1`,
+  `bot/out_shadow/*`, the recorded frames and relay logs) lived only on the old server, whose disk the user reports gone
+  with its replacement. The numbers in this report, in `bot/BUILD_LOG.md` and in `docs/DECISIONS.md` 67–71 are what
+  remains; they can no longer be recomputed. The send-path split planned from them is replaced by fresh probes
+  (`docs/NEXT_SESSION.md` step 2).

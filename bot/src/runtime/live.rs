@@ -31,7 +31,7 @@ use solana_signer::Signer;
 use super::Runtime;
 use crate::engine_json::{EngineKeysPinned, ExitSpecPinned};
 use crate::exit_loop::{CloseOut, CloseStep, CopyStatus, IntentPhase, NonceNow, PosState};
-use crate::landing::{nonce_value_from_account, send_copies, CopyRecord, Intent, RelayTarget};
+use crate::landing::{nonce_value_from_account, send_copies, CopyRecord, Intent, RelayTarget, SendStamps};
 use crate::templates::Template;
 use crate::metrics::Event as MetricsEvent;
 use crate::streams::rpc::{RpcMethod, TokenAccountFilter};
@@ -67,6 +67,10 @@ pub struct SentBuy {
     pub t_quote_p1: u64,
     #[serde(default)]
     pub side_sol_lamports: u64,
+    /// step 3E: the strangers' SOL the per-lead guard projected behind the side wallets
+    /// (0 under the config's `tight`)
+    #[serde(default)]
+    pub strangers_sol_lamports: u64,
     pub exit: ExitSpecPinned,
     pub keys: EngineKeysPinned,
     pub class_ix: usize,
@@ -831,9 +835,9 @@ impl Runtime {
         }
         self.book.use_seed(alloc.seed);
         self.book.next_intent_id = self.landing.next_intent_id;
-        let target = RelayTarget { relay: self.cfg.service_relay.clone(), tip_account: Pubkey::default(), tip_lamports: 0, placeholder: false };
+        let target = RelayTarget { relay: self.cfg.service_relay.clone(), path: self.cfg.service_relay.clone(), region: String::new(), tip_account: Pubkey::default(), tip_lamports: 0, priority_fee_lamports: 0, placeholder: false, tipless: false };
         let copies = vec![(target, built.clone())];
-        if let Err(e) = send_copies(&mut intent, &copies, self.active_sender(), 0, false) {
+        if let Err(e) = send_copies(&mut intent, &copies, self.active_sender(), SendStamps::at(self.cfg.live_clock.mono_ns()), false) {
             self.note_refusal(&format!("send_reclaim:{e:?}"));
             return;
         }
@@ -952,7 +956,7 @@ impl Runtime {
         let ahead = self.cache.buyers_between(&buy.mint, buy.trigger_slot, buy.lead_txi, fill.slot, fill.txi);
         let k_upper = ahead.iter().filter(|(_, _, u)| *u != buy.lead && *u != self.hot.pubkey()).count();
         let buyers_ahead: Vec<serde_json::Value> = ahead.iter().map(|(s, i, u)| serde_json::json!([s, i, u.to_string()])).collect();
-        self.write_live_line(serde_json::json!({
+        let mut landed = serde_json::json!({
             "event": "buy_landed", "intent_id": intent_id, "position_id": id, "sig": sig, "mint": buy.mint.to_string(),
             "lane": format!("{:?}", buy.lane), "lead": buy.lead.to_string(), "lead_txi": buy.lead_txi,
             "trigger_slot": buy.trigger_slot, "fill_slot": fill.slot, "fill_txi": fill.txi, "slots_behind": fill.slot.saturating_sub(buy.trigger_slot),
@@ -963,7 +967,13 @@ impl Runtime {
             "shortfall_p1_bps": if buy.t_quote_p1 > 0 { 10_000i64 - (fill.token_amount as i128 * 10_000 / buy.t_quote_p1 as i128) as i64 } else { 0 },
             "side_sol_lamports": buy.side_sol_lamports,
             "fee": fill.fee, "creator_fee": fill.creator_fee, "hot_delta_lamports": fill.hot_delta_lamports,
-        }));
+        });
+        // step 3E: only when the per-lead guard projected strangers, so a `tight` run's line
+        // is unchanged
+        if buy.strangers_sol_lamports > 0 {
+            landed["strangers_sol_lamports"] = serde_json::json!(buy.strangers_sol_lamports);
+        }
+        self.write_live_line(landed);
     }
 
     /// A landed sale: the position closes (`keep == 0`, the only form the engine uses) with what
@@ -1298,8 +1308,8 @@ impl Runtime {
         }
         self.book.use_seed(alloc.seed);
         self.book.next_intent_id = self.landing.next_intent_id;
-        let target = RelayTarget { relay: self.cfg.service_relay.clone(), tip_account: hot, tip_lamports: 0, placeholder: false };
-        if let Err(e) = send_copies(&mut intent, &[(target, built)], self.active_sender(), 0, false) {
+        let target = RelayTarget { relay: self.cfg.service_relay.clone(), path: self.cfg.service_relay.clone(), region: String::new(), tip_account: hot, tip_lamports: 0, priority_fee_lamports: 0, placeholder: false, tipless: false };
+        if let Err(e) = send_copies(&mut intent, &[(target, built)], self.active_sender(), SendStamps::at(self.cfg.live_clock.mono_ns()), false) {
             self.note_refusal(&format!("send_sweep:{e:?}"));
             return;
         }
@@ -1310,12 +1320,10 @@ impl Runtime {
     }
 
     /// One line per live event into `live_<stamp>.jsonl` (the evidence file of the landing test),
-    /// written like the decision lines — synchronously into a buffered file off the trigger path.
+    /// written like the decision lines: serialised here, written by the writer thread (step 3D).
     pub(crate) fn write_live_line(&mut self, v: serde_json::Value) {
-        use std::io::Write as _;
         if let Ok(s) = serde_json::to_string(&v) {
-            let _ = self.live_lines.write_all(s.as_bytes());
-            let _ = self.live_lines.write_all(b"\n");
+            self.writer.log(crate::writer::LogId::Live, s);
         }
     }
 }

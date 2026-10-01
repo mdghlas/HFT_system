@@ -1,14 +1,18 @@
 //! The live merge (bot/SPEC.md §3.1, §3.4; `bot/facts/streams.md:326`): several live sources
-//! and the follow-list reloader read by ONE consumer thread, in `recv_mono_ns` order — the key
-//! `ReplaySource::pick` uses, so a replay of a run's frames reproduces the run's own
-//! consumption order (the phase-2 replay-clean criterion, SPEC §11).
+//! and the follow-list reloader read by ONE consumer thread.  A head record is emitted the
+//! moment it exists (2026-09-30, `docs/NEXT_SESSION.md` step 3C: no settle hold — a trigger is
+//! acted on when its first copy arrives, from whichever feed); when two heads are present the
+//! older `recv_mono_ns` goes first, the key `ReplaySource::pick` uses.  The one wait left is for
+//! a record the list reloader has armed (`Injector`), sub-millisecond and once per reload.
+//! What the missing hold costs the replay-clean criterion (SPEC §11) is counted, not hidden:
+//! `MergeStats::reordered` (`bot/EXIT_CRITERION.md`).
 //!
 //! `DynamicInclude` lives here too: the pre-confirmation `accountInclude` IS the follow list,
 //! so a reload has to reach the subscription as well as the detector.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use solana_pubkey::Pubkey;
 
@@ -77,11 +81,39 @@ impl TryNextSource for super::laser::LiveLaserSource {
     }
 }
 
-/// How long a head record waits for a source that has none yet, before it is emitted anyway
-/// [design].  Inside a task the stamp and the `try_send` are adjacent (tens of µs), so 500 µs
-/// covers the reordering window; the bound is what keeps a silent feed — the pre-confirmation
-/// one is not continuous (SPEC §3.2) — from stalling the busy one.
-pub const MERGE_SETTLE: Duration = Duration::from_micros(500);
+/// How the consumer waits when no source holds a record [design, 2026-09-30].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IdleWait {
+    /// the hot path on its pinned core (`ops.hot_core`, CLAUDE.md §3.3): spin for `SPIN_FOR`,
+    /// then `yield_now` per round, never a sleep — the old 1 ms sleep (median 0.5 ms) was most
+    /// of the "1.0 ms in-box path" of `docs/PLACEMENT_LEVERS.md` §4
+    Spin,
+    /// no pinned core (the laptop, the tests): `yield_now` for `SPIN_FOR`, then `IDLE_SLEEP` per
+    /// round, so an idle run does not burn a core it shares
+    Yield,
+}
+
+/// How long an idle consumer spins (or yields) before it yields (or sleeps): the backbone
+/// delivers dozens of records a second, so an idle stretch longer than this is a silent feed.
+pub const SPIN_FOR: Duration = Duration::from_micros(200);
+/// The sleep per idle round without a pinned core (`IdleWait::Yield`), after `SPIN_FOR`.
+pub const IDLE_SLEEP: Duration = Duration::from_micros(100);
+
+/// What the merge counts; the pipeline copies it into `counters.json` (`ingest::Counters`).
+#[derive(Debug, Default)]
+pub struct MergeStats {
+    /// records emitted
+    pub emitted: AtomicU64,
+    /// a record emitted with a `recv_mono_ns` older than the newest emitted before it: its
+    /// source stamped it first but pushed it into its channel later (the stamp and the push are
+    /// tens of µs apart inside a task).  Without a hold this is the price of acting at once; the
+    /// count and the worst gap say how often the live order differed from the replay's stamp
+    /// order (`bot/EXIT_CRITERION.md`, replay-clean tolerance)
+    pub reordered: AtomicU64,
+    pub reorder_max_ns: AtomicU64,
+    /// rounds spent waiting for a record the injector had armed (list reloads)
+    pub injector_waits: AtomicU64,
+}
 
 /// A consumer-side record queue merged with the live sources: the follow-list reloader's
 /// kind-6 snapshots (SPEC §3.3 "at start and on every reload") enter the pipeline through it,
@@ -121,36 +153,58 @@ pub fn inject_channel() -> (Injector, InjectRx) {
     (Injector { tx, armed: armed.clone() }, InjectRx { rx, armed })
 }
 
-/// Several live sources read by one consumer thread [design], in **`recv_mono_ns` order** —
-/// the key `ReplaySource::pick` uses (`replay.rs:157-170`), so a replay of a run's frames
-/// reproduces the run's own consumption order.  That is what the phase-2 replay-clean
-/// criterion needs (SPEC §11) and what `facts/streams.md:326` requires ("merge by
-/// `recv_mono_ns` … because dedup-by-signature depends on their relative order"); a
-/// round-robin consumer would order `ws, preconf, ws, …` instead and every `seq`,
-/// `first_seen` and Padre-dedup verdict would differ between the run and its replay.
+/// Several live sources read by one consumer thread [design].  The smallest present head is
+/// emitted at once: when only one source holds a record, that record — no wait for the others
+/// (2026-09-30; before, a head waited `MERGE_SETTLE` = 500 µs for every open source to show a
+/// head, and the consumer slept 1 ms whenever none was waiting).  When several heads are
+/// present the older `recv_mono_ns` goes first, the key `ReplaySource::pick` uses
+/// (`replay.rs`), so live and replay consume in the same order whenever both copies were
+/// already in their channels — and `MergeStats::reordered` counts the times they were not
+/// (`facts/streams.md:326`: "merge by `recv_mono_ns` … because dedup-by-signature depends on
+/// their relative order").
 ///
-/// One record of lookahead per source: the smallest head is emitted once every other open
-/// source holds a head too, else after `MERGE_SETTLE`.  `None` once every live source has
-/// closed and no head is left (the injector alone never keeps the run alive).  The record's
-/// own `stream()` routes it to its recorder; the merged id is `Replay`-neutral `Ws`.
+/// One record of lookahead per source.  `None` once every live source has closed and no head
+/// is left (the injector alone never keeps the run alive).  The record's own `stream()` routes
+/// it to its recorder; the merged id is `Replay`-neutral `Ws`.
 pub struct MergedLive<'a> {
     sources: Vec<&'a mut dyn TryNextSource>,
     inject: Option<InjectRx>,
     /// one slot per source, the injector last when present
     heads: Vec<Option<Record>>,
     closed: Vec<bool>,
-    clock: LiveClock,
+    idle: IdleWait,
+    stats: Arc<MergeStats>,
+    /// the newest `recv_mono_ns` emitted so far (the reorder reference)
+    last_mono: u64,
+    /// when the current idle stretch began; `None` while records flow.  Read only to choose
+    /// between spinning and yielding — never for a decision (SPEC §3.6)
+    idle_since: Option<Instant>,
 }
 
 impl<'a> MergedLive<'a> {
-    /// `clock` must be the one the sources stamp with (`LiveClock` carries its own epoch).
-    pub fn new(sources: Vec<&'a mut dyn TryNextSource>, clock: LiveClock) -> Self {
-        Self::with_injector(sources, clock, None)
+    /// No injector, the laptop's idle policy (the tests).
+    pub fn new(sources: Vec<&'a mut dyn TryNextSource>) -> Self {
+        Self::with_injector(sources, None, IdleWait::Yield)
     }
 
-    pub fn with_injector(sources: Vec<&'a mut dyn TryNextSource>, clock: LiveClock, inject: Option<InjectRx>) -> Self {
+    /// `idle` is `Spin` only when this thread really is pinned to the hot core (`main.rs`).
+    pub fn with_injector(sources: Vec<&'a mut dyn TryNextSource>, inject: Option<InjectRx>, idle: IdleWait) -> Self {
         let n = sources.len() + usize::from(inject.is_some());
-        Self { sources, inject, heads: (0..n).map(|_| None).collect(), closed: vec![false; n], clock }
+        Self {
+            sources,
+            inject,
+            heads: (0..n).map(|_| None).collect(),
+            closed: vec![false; n],
+            idle,
+            stats: Arc::new(MergeStats::default()),
+            last_mono: 0,
+            idle_since: None,
+        }
+    }
+
+    /// The counters, shared with the pipeline (`Pipeline::set_merge_stats`).
+    pub fn stats(&self) -> Arc<MergeStats> {
+        self.stats.clone()
     }
 
     /// Reads one record into an empty slot, without blocking.
@@ -173,14 +227,11 @@ impl<'a> MergedLive<'a> {
         }
     }
 
-    /// `true` while a source that could still deliver an earlier record holds no head.  The
-    /// injector counts only while it is arming a record (one per list reload), so the busy
-    /// path never waits on it.
-    fn awaiting(&self) -> bool {
+    /// `true` while the injector is stamping a record that is not in its channel yet (one per
+    /// list reload).  The live sources never hold the consumer: a head is emitted as soon as
+    /// it exists.
+    fn injector_arming(&self) -> bool {
         let live = self.sources.len();
-        if (0..live).any(|j| !self.closed[j] && self.heads[j].is_none()) {
-            return true;
-        }
         match self.inject.as_ref() {
             Some(inj) if !self.closed[live] && self.heads[live].is_none() => inj.armed.load(Ordering::Acquire),
             _ => false,
@@ -191,6 +242,28 @@ impl<'a> MergedLive<'a> {
     fn live_done(&self) -> bool {
         (0..self.sources.len()).all(|j| self.closed[j])
     }
+
+    fn note_emitted(&mut self, mono: u64) {
+        self.stats.emitted.fetch_add(1, Ordering::Relaxed);
+        if mono < self.last_mono {
+            self.stats.reordered.fetch_add(1, Ordering::Relaxed);
+            self.stats.reorder_max_ns.fetch_max(self.last_mono - mono, Ordering::Relaxed);
+        } else {
+            self.last_mono = mono;
+        }
+    }
+
+    /// One idle round under the policy: spin or yield inside `SPIN_FOR`, then yield or sleep.
+    fn wait_round(&mut self) {
+        let since = *self.idle_since.get_or_insert_with(Instant::now);
+        let early = since.elapsed() < SPIN_FOR;
+        match (self.idle, early) {
+            (IdleWait::Spin, true) => std::hint::spin_loop(),
+            (IdleWait::Spin, false) => std::thread::yield_now(),
+            (IdleWait::Yield, true) => std::thread::yield_now(),
+            (IdleWait::Yield, false) => std::thread::sleep(IDLE_SLEEP),
+        }
+    }
 }
 
 impl Source for MergedLive<'_> {
@@ -200,6 +273,9 @@ impl Source for MergedLive<'_> {
 
     fn next(&mut self) -> Option<Record> {
         loop {
+            // `armed` is read BEFORE the fill: a record the injector is stamping right now may
+            // reach its channel between the fill and the check, and it is then a head already
+            let arming = self.injector_arming();
             for i in 0..self.heads.len() {
                 self.fill(i);
             }
@@ -210,32 +286,36 @@ impl Source for MergedLive<'_> {
                 .filter_map(|(i, h)| h.as_ref().map(|r| (i, r.recv_mono_ns)))
                 .min_by_key(|(_, m)| *m);
             match best {
-                Some((i, mono)) => {
-                    if !self.awaiting() || self.clock.mono_ns().saturating_sub(mono) >= MERGE_SETTLE.as_nanos() as u64 {
-                        return self.heads[i].take();
-                    }
-                    std::thread::sleep(Duration::from_micros(100));
+                Some((i, mono)) if !arming => {
+                    let rec = self.heads[i].take();
+                    self.note_emitted(mono);
+                    self.idle_since = None;
+                    return rec;
+                }
+                Some(_) => {
+                    self.stats.injector_waits.fetch_add(1, Ordering::Relaxed);
+                    self.wait_round();
                 }
                 None => {
                     if self.live_done() {
                         return None;
                     }
-                    std::thread::sleep(Duration::from_millis(1));
+                    self.wait_round();
                 }
             }
         }
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::frame::kind;
     use crate::wire::{PAMM, PUMP};
+    use std::collections::VecDeque;
 
-    /// A scripted source for the merge tests.
-    struct Canned(std::collections::VecDeque<Record>);
+    /// A scripted source that closes when drained.
+    struct Canned(VecDeque<Record>);
 
     impl TryNextSource for Canned {
         fn try_next(&mut self) -> TryNext {
@@ -246,24 +326,142 @@ mod tests {
         }
     }
 
+    /// A scripted source that stays OPEN when drained (a silent feed, like the pre-confirmation
+    /// one between triggers); the test pushes into it between calls and closes it at the end.
+    #[derive(Clone)]
+    struct Open {
+        q: Arc<Mutex<VecDeque<Record>>>,
+        closed: Arc<AtomicBool>,
+    }
+
+    impl Open {
+        fn with(recs: Vec<Record>) -> Self {
+            Self { q: Arc::new(Mutex::new(recs.into())), closed: Arc::new(AtomicBool::new(false)) }
+        }
+        fn push(&self, r: Record) {
+            self.q.lock().unwrap().push_back(r);
+        }
+        fn close(&self) {
+            self.closed.store(true, Ordering::Release);
+        }
+    }
+
+    impl TryNextSource for Open {
+        fn try_next(&mut self) -> TryNext {
+            match self.q.lock().unwrap().pop_front() {
+                Some(r) => TryNext::Record(r),
+                None if self.closed.load(Ordering::Acquire) => TryNext::Closed,
+                None => TryNext::Empty,
+            }
+        }
+    }
+
     fn rec(mono: u64, slot: u64) -> Record {
         Record::new(kind::WS_TEXT, mono, mono, slot, Vec::new())
     }
 
     #[test]
     fn merged_live_emits_in_recv_mono_order() {
-        // the live consumer must order by `recv_mono_ns`, exactly as `ReplaySource::pick`
-        // does: a round-robin consumer would emit 10, 15, 20, 25, … and the replay of the same
-        // frames would emit 10, 12, 15, 18, … — the phase-2 replay diff fails on that alone
-        let mut a = Canned(vec![rec(10, 1), rec(20, 3), rec(30, 5)].into());
-        let mut b = Canned(vec![rec(12, 2), rec(25, 4), rec(31, 6)].into());
-        let sources: Vec<&mut dyn TryNextSource> = vec![&mut a, &mut b];
-        let mut m = MergedLive::new(sources, LiveClock::new());
-        let mut got = Vec::new();
-        while let Some(r) = m.next() {
-            got.push(r.recv_mono_ns);
+        // with both heads present the live consumer orders by `recv_mono_ns`, exactly as
+        // `ReplaySource::pick` does: a round-robin consumer would emit 10, 15, 20, 25, … and the
+        // replay of the same frames would emit 10, 12, 15, 18, … — the phase-2 replay diff fails
+        // on that alone.  The same frames in the other source order give the same answer.
+        for swap in [false, true] {
+            let mut a = Canned(vec![rec(10, 1), rec(20, 3), rec(30, 5)].into());
+            let mut b = Canned(vec![rec(12, 2), rec(25, 4), rec(31, 6)].into());
+            let sources: Vec<&mut dyn TryNextSource> = if swap { vec![&mut b, &mut a] } else { vec![&mut a, &mut b] };
+            let mut m = MergedLive::new(sources);
+            let mut got = Vec::new();
+            while let Some(r) = m.next() {
+                got.push(r.recv_mono_ns);
+            }
+            assert_eq!(got, vec![10, 12, 20, 25, 30, 31]);
+            let s = m.stats();
+            assert_eq!(s.emitted.load(Ordering::Relaxed), 6);
+            assert_eq!(s.reordered.load(Ordering::Relaxed), 0, "in-order emission is not a reorder");
         }
-        assert_eq!(got, vec![10, 12, 20, 25, 30, 31]);
+    }
+
+    #[test]
+    fn merged_live_emits_a_lone_head_without_waiting() {
+        // step 3C: source A holds one record, B is open and silent (the pre-confirmation feed
+        // between triggers), an injector is attached but not arming.  Before 2026-09-30 the head
+        // waited MERGE_SETTLE (500 µs) for B to show one; now it is emitted at once.  The
+        // minimum over 20 tries is what a loaded machine cannot inflate: it must sit far below
+        // the old hold, under both idle policies.
+        for idle in [IdleWait::Yield, IdleWait::Spin] {
+            let mut best = Duration::MAX;
+            for _ in 0..20 {
+                let mut a = Open::with(vec![rec(10, 1)]);
+                let mut b = Open::with(Vec::new());
+                let (_inj, rx) = inject_channel();
+                let sources: Vec<&mut dyn TryNextSource> = vec![&mut a, &mut b];
+                let mut m = MergedLive::with_injector(sources, Some(rx), idle);
+                let t0 = Instant::now();
+                let r = m.next().expect("the lone head");
+                best = best.min(t0.elapsed());
+                assert_eq!(r.recv_mono_ns, 10);
+                assert_eq!(m.stats().injector_waits.load(Ordering::Relaxed), 0, "an unarmed injector never holds a head");
+            }
+            assert!(best < Duration::from_micros(200), "{idle:?}: a lone head took {best:?} at best; the 500 µs hold is back");
+        }
+    }
+
+    #[test]
+    fn merged_live_counts_a_reordered_head() {
+        // A's record (stamp 10) is emitted while B is silent; B then delivers a record stamped 5
+        // (stamped earlier, pushed later).  It is emitted — never dropped or held — and counted
+        // as a reorder with its gap, the tolerance the replay-clean criterion carries
+        let a = Open::with(vec![rec(10, 1)]);
+        let b = Open::with(Vec::new());
+        let (mut a_src, mut b_src) = (a.clone(), b.clone());
+        let sources: Vec<&mut dyn TryNextSource> = vec![&mut a_src, &mut b_src];
+        let mut m = MergedLive::new(sources);
+        assert_eq!(m.next().map(|r| r.recv_mono_ns), Some(10));
+        b.push(rec(5, 1));
+        assert_eq!(m.next().map(|r| r.recv_mono_ns), Some(5), "the late-pushed older record is still emitted");
+        let s = m.stats();
+        assert_eq!(s.reordered.load(Ordering::Relaxed), 1);
+        assert_eq!(s.reorder_max_ns.load(Ordering::Relaxed), 5);
+        // the newest stamp stays the reference: 20 is in order, a later 7 is another reorder
+        a.push(rec(20, 2));
+        assert_eq!(m.next().map(|r| r.recv_mono_ns), Some(20));
+        b.push(rec(7, 2));
+        assert_eq!(m.next().map(|r| r.recv_mono_ns), Some(7));
+        assert_eq!(s.reordered.load(Ordering::Relaxed), 2);
+        assert_eq!(s.reorder_max_ns.load(Ordering::Relaxed), 13, "20 − 7 is the worst gap now");
+        a.close();
+        b.close();
+        assert!(m.next().is_none());
+        assert_eq!(s.emitted.load(Ordering::Relaxed), 4);
+    }
+
+    #[test]
+    fn merged_live_waits_only_for_an_armed_injector() {
+        // the one wait left: a list snapshot the reloader has ARMED (stamped, not yet pushed)
+        // sorts before a frame stamped later, so the frame waits for it — and no longer.  The
+        // reloader thread signals once it is inside `push_with` (armed and stamped), then holds
+        // the push for 2 ms; the consumer's first record must be the snapshot.
+        let (inj, rx) = inject_channel();
+        let clock = LiveClock::new();
+        let mut a = Open::with(vec![rec(u64::MAX - 1, 1)]);
+        let sources: Vec<&mut dyn TryNextSource> = vec![&mut a];
+        let mut m = MergedLive::with_injector(sources, Some(rx), IdleWait::Yield);
+        let (armed_tx, armed_rx) = std::sync::mpsc::channel();
+        let reloader = std::thread::spawn(move || {
+            inj.push_with(&clock, |u, mono| {
+                armed_tx.send(()).expect("the consumer is waiting");
+                std::thread::sleep(Duration::from_millis(2));
+                Record::new(kind::LIST, u, mono, 0, b"snapshot".to_vec())
+            })
+        });
+        armed_rx.recv().expect("armed");
+        let first = m.next().expect("a record");
+        assert_eq!(first.kind, kind::LIST, "the frame waited for the armed snapshot");
+        assert!(reloader.join().expect("reloader"), "the push succeeded");
+        assert!(m.stats().injector_waits.load(Ordering::Relaxed) > 0, "the wait was for the injector");
+        let second = m.next().expect("the frame");
+        assert_eq!(second.kind, kind::WS_TEXT);
     }
 
     #[test]
@@ -274,7 +472,7 @@ mod tests {
         assert!(inj.push_with(&clock, |u, m| Record::new(kind::LIST, u, m, 0, b"snapshot".to_vec())));
         let mut a = Canned(vec![rec(u64::MAX, 1)].into());
         let sources: Vec<&mut dyn TryNextSource> = vec![&mut a];
-        let mut m = MergedLive::with_injector(sources, clock, Some(rx));
+        let mut m = MergedLive::with_injector(sources, Some(rx), IdleWait::Yield);
         let first = m.next().expect("a record");
         assert_eq!(first.kind, kind::LIST, "the earlier stamp comes first");
         let second = m.next().expect("the frame");
@@ -291,5 +489,4 @@ mod tests {
         assert_ne!(d.version(), v0, "a list change must end the preconf session");
         assert_eq!(d.addrs(), vec![PUMP, PAMM]);
     }
-
 }

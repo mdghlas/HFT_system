@@ -66,7 +66,7 @@ def main():
                 r = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            if r.get('ev') != 'trigger' or not r.get('sig'):
+            if r.get('ev') not in ('trigger', 'duplicate_feed') or not r.get('sig'):  # duplicate_feed = the second feed's copy (bot, 2026-09-30)
                 continue
             t = trig.setdefault(r['sig'], {'slot': r.get('slot'), 'mint': r.get('mint'), 'lead': r.get('lead'), 'side': r.get('side'), 'lane': r.get('lane'), 'first': {}})
             st = r.get('stream') or r.get('first_seen')

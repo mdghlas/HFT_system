@@ -20,6 +20,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use solana_pubkey::Pubkey;
 
+use crate::coin_addrs::CoinAddrs;
 use crate::decide::CurveState;
 use crate::detector::Trigger;
 use crate::engine_json::{EngineKeysPinned, ExitSpecPinned};
@@ -52,10 +53,15 @@ pub struct CurveCache {
     /// the slot before it — a fill in S+1 counts the trigger slot's later buyers too
     slot_buyers_prev: HashMap<Pubkey, Vec<(u32, Pubkey)>>,
     slot_buyers_prev_slot: u64,
-    /// bonding-curve PDA → mint for every cached coin (one derivation per insert): the `curves`
-    /// account stream names the PDA, not the mint (2026-09-22, intent 178: a BUY failed 2006
-    /// because the creator moved between the launch and the trigger with no trade in between)
+    /// bonding-curve PDA → mint for every cached coin: the `curves` account stream names the
+    /// PDA, not the mint (2026-09-22, intent 178: a BUY failed 2006 because the creator moved
+    /// between the launch and the trigger with no trade in between).  Read off `addrs`.
     pda_to_mint: HashMap<Pubkey, Pubkey>,
+    /// the coin's derived addresses, ONE derivation set per coin at first sight (step 3D,
+    /// `coin_addrs.rs`): the BUY builder reads them instead of running five PDA loops per copy
+    /// on the decision thread; `creator_vault` follows the stored creator and is re-derived
+    /// when it moves (`apply`, `follow_account`)
+    addrs: HashMap<Pubkey, CoinAddrs>,
 }
 
 impl CurveCache {
@@ -72,6 +78,23 @@ impl CurveCache {
         self.map.get(mint)
     }
 
+    /// The coin's derived addresses, as current as its `CurveState` (the two move together).
+    pub fn addrs(&self, mint: &Pubkey) -> Option<&CoinAddrs> {
+        self.addrs.get(mint)
+    }
+
+    /// Re-derives what changed — the vault when the creator moved, the curve token account when
+    /// the token program was learnt — and nothing when nothing changed (no PDA loop then).
+    fn refresh_addrs(&mut self, mint: &Pubkey, creator: &Pubkey, token_program: Option<Pubkey>) {
+        if let Some(a) = self.addrs.get_mut(mint) {
+            let mut n = a.with_creator(creator);
+            if let Some(tp) = token_program {
+                n = n.with_token_program(tp);
+            }
+            *a = n;
+        }
+    }
+
     /// The creator and the complete flag as the bonding-curve ACCOUNT stores them (the `curves`
     /// filter / a read) — the account is the truth the events only echo; `MigrateBondingCurveCreator`
     /// moves the creator between two trades (2026-09-22).  Returns `(creator changed, complete)`.
@@ -81,7 +104,11 @@ impl CurveCache {
                 let moved = s.creator != creator;
                 s.creator = creator;
                 s.complete = s.complete || complete;
-                (moved, s.complete)
+                let done = s.complete;
+                if moved {
+                    self.refresh_addrs(mint, &creator, None);
+                }
+                (moved, done)
             }
             None => (false, complete),
         }
@@ -163,16 +190,24 @@ impl CurveCache {
     }
 
     fn insert(&mut self, mint: Pubkey, state: CurveState) {
+        let (creator, token_program) = (state.creator, state.token_program);
         if self.map.insert(mint, state).is_none() {
-            self.pda_to_mint.insert(crate::wire::bonding_curve(&mint), mint);
+            // first sight: the one derivation set of this coin's life (step 3D)
+            let a = CoinAddrs::derive(&mint, token_program, &creator);
+            self.pda_to_mint.insert(a.bonding_curve, mint);
+            self.addrs.insert(mint, a);
             self.order.push_back(mint);
             while self.order.len() > CURVE_CACHE_CAP {
                 if let Some(old) = self.order.pop_front() {
                     self.map.remove(&old);
-                    self.pda_to_mint.remove(&crate::wire::bonding_curve(&old));
+                    if let Some(a) = self.addrs.remove(&old) {
+                        self.pda_to_mint.remove(&a.bonding_curve);
+                    }
                     self.evictions += 1;
                 }
             }
+        } else {
+            self.refresh_addrs(&mint, &creator, token_program);
         }
     }
 
@@ -237,6 +272,7 @@ impl CurveCache {
                         s.vt = t.virtual_token_reserves;
                         s.real_sol = t.real_sol_reserves;
                         s.real_token = t.real_token_reserves;
+                        let moved = s.creator != t.creator;
                         s.creator = t.creator; // the stored creator; `launcher` is set at creation only
                         s.fee_bps = t.fee_basis_points;
                         s.creator_fee_bps = t.creator_fee_basis_points;
@@ -250,6 +286,9 @@ impl CurveCache {
                         s.last_slot = slot;
                         s.last_txi = txi;
                         s.stale = false;
+                        if moved {
+                            self.refresh_addrs(&t.mint, &t.creator, None);
+                        }
                     }
                     None => {
                         // a coin created before we subscribed: everything but `create_slot` is

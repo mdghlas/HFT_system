@@ -6,8 +6,6 @@
 //! slot, its bytes) or from the list snapshot the records carry (kind 6) — never from the OS
 //! clock — so a fast replay and a paced replay write byte-identical logs.
 
-use std::fs::File;
-use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -35,7 +33,9 @@ pub struct Pipeline {
     pub detector: Detector,
     pub clock: SlotClock,
     pub counters: Counters,
-    log: BufWriter<File>,
+    /// `triggers_<stamp>.jsonl` is written by this writer thread, never by the consumer
+    /// (decision) thread — step 3D, `writer.rs` (`LogId::Triggers`)
+    writer: crate::writer::Writer,
     pub log_path: PathBuf,
     seq: u64,
     /// one recorder per live stream, indexed by `StreamId::index`; empty on replay
@@ -52,6 +52,9 @@ pub struct Pipeline {
     next_sweep_ns: u64,
     /// the live sources' stats, for the status line's per-stream silence and last error (§9.2)
     stream_stats: Vec<(StreamId, Arc<crate::streams::ws::WsStats>)>,
+    /// the live merge's counters (`streams::merge::MergeStats`), copied into `counters` at every
+    /// status tick and at the end; `None` on replay
+    merge_stats: Option<Arc<crate::streams::merge::MergeStats>>,
     /// the last transport error already put on the socket as `Event::Error` (§9.1)
     last_error_sent: String,
     /// step 3: the decision engine, the book and the exit loops.  `None` = step 2's
@@ -59,10 +62,11 @@ pub struct Pipeline {
     pub runtime: Option<Runtime>,
     /// 2026-09-22 (pre-flight audit): one trigger arrives on up to three feeds (pre-confirmation,
     /// WebSocket, LaserStream).  `seen_triggers` makes the DECISION happen once per signature —
-    /// whichever feed delivers it first (the pre-confirmation, by design) — and `seen_events`
+    /// on the copy consumed first, whichever feed brought it (step 3C, 2026-09-30) — and remembers
+    /// which feed and when, so the later copy's row says how far behind it was; `seen_events`
     /// applies a transaction's pump events to the curve cache and the book once, from the first
     /// feed that carries events (the pre-confirmation carries none).
-    seen_triggers: SigRing,
+    seen_triggers: SigMap<Sighting>,
     seen_events: SigRing,
     started_unix_ns: u64,
     /// the credit meter, so the minute line reports what the run is spending (§3.5, §9.2)
@@ -81,17 +85,18 @@ impl Pipeline {
     pub fn new(out_dir: &Path, stamp: &str, list: ListHandle) -> std::io::Result<Self> {
         std::fs::create_dir_all(out_dir)?;
         let log_path = out_dir.join(format!("triggers_{stamp}.jsonl"));
-        let log = BufWriter::with_capacity(1 << 16, File::create(&log_path)?);
+        let writer = crate::writer::Writer::start();
+        writer.attach_log(crate::writer::LogId::Triggers, &log_path)?;
         let list_path = list.snapshot().path.clone();
         Ok(Self {
             list,
             detector: Detector::new(),
             clock: SlotClock::new(),
             counters: Counters::default(),
-            log,
+            writer,
             log_path,
             seq: 0,
-            recorders: vec![None; 6],
+            recorders: vec![None; StreamId::ALL.len()],
             list_path,
             status_every_ns: 60_000_000_000,
             next_status_ns: 0,
@@ -100,9 +105,10 @@ impl Pipeline {
             sweep_every_ns: 60_000_000_000,
             next_sweep_ns: 0,
             stream_stats: Vec::new(),
+            merge_stats: None,
             last_error_sent: String::new(),
             runtime: None,
-            seen_triggers: SigRing::new(SIG_RING_CAP),
+            seen_triggers: SigMap::new(SIG_RING_CAP),
             seen_events: SigRing::new(SIG_RING_CAP),
             started_unix_ns: 0,
             meter: None,
@@ -161,6 +167,19 @@ impl Pipeline {
         self.recorders[stream.index()] = Some(handle);
     }
 
+    /// The live merge's counters (`MergedLive::stats`), read into `counters` (§9.2, SPEC §11).
+    pub fn set_merge_stats(&mut self, stats: Arc<crate::streams::merge::MergeStats>) {
+        self.merge_stats = Some(stats);
+    }
+
+    fn sync_merge_stats(&mut self) {
+        if let Some(m) = self.merge_stats.as_ref() {
+            self.counters.merge_reordered = m.reordered.load(Ordering::Relaxed);
+            self.counters.merge_reorder_max_ns = m.reorder_max_ns.load(Ordering::Relaxed);
+            self.counters.merge_injector_waits = m.injector_waits.load(Ordering::Relaxed);
+        }
+    }
+
     /// Pushes a record to its stream's recorder (the WS recorder when that stream has none).
     pub fn record(&self, rec: Record) {
         let idx = rec.stream().index();
@@ -200,8 +219,12 @@ impl Pipeline {
         // the last, still-open hour is closed and judged like any other (SPEC §11)
         self.drift.finish();
         self.drain_drift();
-        let _ = self.log.flush();
+        // every queued trigger row is on the disk before the counters are read (the writer
+        // thread flushes; this waits for it)
+        self.writer.sync();
+        self.counters.trigger_log_dropped = self.writer.errors.log_dropped();
         self.sync_alt();
+        self.sync_merge_stats();
         self.counters.recorder_dropped = self.recorder_dropped();
         self.counters.list_len = self.list.snapshot().len();
         self.counters.list_sha256 = self.list.snapshot().sha256_hex();
@@ -222,10 +245,10 @@ impl Pipeline {
         Ok(p)
     }
 
+    /// One trigger row: serialised here, written by the writer thread (step 3D).
     fn emit(&mut self, line: &TriggerLine) {
         if let Ok(s) = serde_json::to_string(line) {
-            let _ = self.log.write_all(s.as_bytes());
-            let _ = self.log.write_all(b"\n");
+            self.writer.log(crate::writer::LogId::Triggers, s);
         }
     }
 
@@ -245,8 +268,7 @@ impl Pipeline {
         self.clock.tick(rec.recv_unix_ns, rec.recv_mono_ns);
         match rec.kind {
             kind::WS_TEXT => self.on_ws_text(rec),
-            kind::PRECONF => self.on_preconf(rec, StreamId::Preconf),
-            kind::NODE1 => self.on_preconf(rec, StreamId::Node1),
+            kind::PRECONF => self.on_preconf(rec),
             #[cfg(feature = "laserstream")]
             kind::LASER => self.on_laser(rec),
             kind::CONTROL => self.on_control(rec, source_id),
@@ -256,7 +278,7 @@ impl Pipeline {
                 // point and the §11 replay-clean criterion still holds (DECISIONS 46(f), 48)
                 self.install_alt_from_rpc(&rec.payload);
                 if let Some(rt) = self.runtime.as_mut() {
-                    rt.on_rpc_record(&rec.payload);
+                    rt.on_rpc_record(&rec.payload, rec.recv_unix_ns);
                 }
             }
             kind::CLOCK => {
@@ -265,6 +287,8 @@ impl Pipeline {
                     self.clock.tick(m.unix_ns, m.mono_ns);
                 }
             }
+            // every other kind is counted in `records_by_kind` and skipped: the retired kind 9
+            // (node1's Tx Stream, in the 2026-09-23 recordings' WS files) replays cleanly this way
             _ => {}
         }
         self.maybe_status(rec.recv_unix_ns);
@@ -284,6 +308,7 @@ impl Pipeline {
             Control::Pong { .. } => "pong",
             Control::Reconnect { .. } => "reconnect",
             Control::Silence { .. } => "silence",
+            Control::LeaderRegions { .. } => "leader_regions",
         };
         Counters::bump(&mut self.counters.controls, name.to_string());
         match &ev {
@@ -309,6 +334,13 @@ impl Pipeline {
                 self.counters.stall_ticks += 1;
                 if let Some(rt) = self.runtime.as_mut() {
                     rt.tick_boundary(rec.recv_unix_ns);
+                }
+            }
+            // the leader → region map (step 3A part 3): the record is what installs it, live and
+            // on replay alike, so the region a copy went to is reproducible from the frames
+            Control::LeaderRegions { generated_at, regions } => {
+                if let Some(rt) = self.runtime.as_mut() {
+                    rt.on_leader_regions(generated_at, regions);
                 }
             }
             _ => {}
@@ -403,14 +435,10 @@ impl Pipeline {
         }
     }
 
-    fn on_preconf(&mut self, rec: &Record, stream: StreamId) {
-        if stream == StreamId::Node1 {
-            self.counters.frames_node1 += 1;
-            self.counters.bytes_node1 += rec.payload.len() as u64;
-        } else {
-            self.counters.frames_preconf += 1;
-            self.counters.bytes_preconf += rec.payload.len() as u64;
-        }
+    fn on_preconf(&mut self, rec: &Record) {
+        let stream = StreamId::Preconf;
+        self.counters.frames_preconf += 1;
+        self.counters.bytes_preconf += rec.payload.len() as u64;
         let f = match PreconfFrame::parse(&rec.payload) {
             Ok(f) => f,
             Err(_) => {
@@ -712,28 +740,42 @@ impl Pipeline {
                 let want = if t.key.lane == Lane::C { Role2::Creator } else { Role2::Wallet };
                 let role = list.get_role(&t.key.lead, want).or_else(|| list.get(&t.key.lead)).map(|e| e.role);
                 let seq = self.next_seq();
-                let mut line = TriggerLine::new(seq, if t.side == Side::Sell { "listed_sell" } else { "trigger" }, ctx.first_seen, rec).with_trigger(&t, role);
+                // one DECISION per signature, on the copy consumed first — whichever feed brought
+                // it (step 3C, 2026-09-30; `docs/NEXT_SESSION.md`).  A later copy (the
+                // LaserStream copy of a pre-confirmation sighting, p50 7–9 ms behind, decision
+                // 70) is logged as `duplicate_feed` with how far behind it was, never decided.
+                let earlier = self.seen_triggers.insert_or_get(&view.signature, Sighting { stream: ctx.first_seen, recv_mono_ns: rec.recv_mono_ns }).copied();
+                let ev = if earlier.is_some() {
+                    "duplicate_feed"
+                } else if t.side == Side::Sell {
+                    "listed_sell"
+                } else {
+                    "trigger"
+                };
+                let mut line = TriggerLine::new(seq, ev, ctx.first_seen, rec).with_trigger(&t, role);
                 line.sig = sig_text;
                 line.xcheck = xcheck;
+                if let Some(first) = earlier {
+                    // both stamps are the run clock's ns since start: they fit an i64
+                    let lead_ns = rec.recv_mono_ns as i64 - first.recv_mono_ns as i64;
+                    line.first_seen = Some(first.stream);
+                    line.feed_lead_ns = Some(lead_ns);
+                    self.counters.dup_trigger_feed += 1;
+                    self.counters.note_feed_lead(first.stream, ctx.first_seen, lead_ns);
+                }
                 self.emit(&line);
-                // step 3: decide, build, open the paper position (SPEC §5, §6, §7.1)
-                let now_slot = self.clock.now_slot();
-                let list_age_s = rec.recv_unix_ns.saturating_sub(list.loaded_unix_ns) / 1_000_000_000;
-                let sig_for_row = line.sig.clone();
-                // the same trigger on a second feed (the LaserStream copy of a pre-confirmation
-                // sighting, ~1 slot later) is NOT a second trade: decided once per signature
-                if self.seen_triggers.insert(&view.signature) {
+                if earlier.is_none() {
                     match ctx.first_seen {
                         StreamId::Preconf => self.counters.triggers_first_preconf += 1,
-                        StreamId::Node1 => self.counters.triggers_first_node1 += 1,
                         StreamId::Laser => self.counters.triggers_first_laser += 1,
                         _ => self.counters.triggers_first_ws += 1,
                     }
+                    // step 3: decide, build, open the paper position (SPEC §5, §6, §7.1)
+                    let now_slot = self.clock.now_slot();
+                    let list_age_s = rec.recv_unix_ns.saturating_sub(list.loaded_unix_ns) / 1_000_000_000;
                     if let Some(rt) = self.runtime.as_mut() {
-                        rt.on_trigger(&t, &list, now_slot, list_age_s, &sig_for_row);
+                        rt.on_trigger(&t, &list, now_slot, list_age_s, &line.sig);
                     }
-                } else {
-                    self.counters.dup_trigger_feed += 1;
                 }
             }
             Outcome::Discard { terminal, why } => {
@@ -903,6 +945,14 @@ impl Pipeline {
         if self.runtime.is_some() {
             self.maybe_checkpoint(unix_ns);
             self.maybe_sweep(unix_ns);
+            // the slot-leader window for the burst's leader-region path (step 3A part 3): asked on
+            // the record clock every `landing.slot_leaders_refresh_s`, answered as a kind-5 record
+            let now_slot = self.clock.now_slot();
+            if let Some(rt) = self.runtime.as_mut() {
+                rt.maybe_ask_slot_leaders(unix_ns, now_slot);
+                // the priority-fee estimate (step 3B): the same cadence rule, its own timer
+                rt.maybe_ask_fee_estimate(unix_ns);
+            }
         }
         if self.next_status_ns == 0 {
             self.next_status_ns = unix_ns + self.status_every_ns;
@@ -913,6 +963,7 @@ impl Pipeline {
         }
         self.next_status_ns = unix_ns + self.status_every_ns;
         self.sync_alt();
+        self.sync_merge_stats();
         if self.started_unix_ns == 0 {
             self.started_unix_ns = self.counters.first_unix_ns;
         }
@@ -938,7 +989,8 @@ impl Pipeline {
                 rt.writer.line(line);
                 let _ = rt.metrics.push(ev);
             }
-            let _ = self.log.flush();
+            self.writer.flush();
+            self.counters.trigger_log_dropped = self.writer.errors.log_dropped();
             return;
         }
         let c = &self.counters;
@@ -1033,6 +1085,51 @@ mod status;
 /// returns `true` when the signature was NOT seen before.  Keyed on the 64-byte signature.
 pub const SIG_RING_CAP: usize = 65_536;
 
+/// Where and when a signature's first copy was consumed (`Pipeline::seen_triggers`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Sighting {
+    pub stream: StreamId,
+    pub recv_mono_ns: u64,
+}
+
+/// A bounded signature → value map with `SigRing`'s eviction; it keeps the FIRST value stored
+/// for a signature (the sighting that was acted on) and hands it back on every later copy.
+pub struct SigMap<V> {
+    map: std::collections::HashMap<[u8; 64], V>,
+    order: std::collections::VecDeque<[u8; 64]>,
+    cap: usize,
+}
+
+impl<V> SigMap<V> {
+    pub fn new(cap: usize) -> Self {
+        Self { map: std::collections::HashMap::with_capacity(cap.min(1 << 20)), order: std::collections::VecDeque::with_capacity(cap.min(1 << 20)), cap: cap.max(16) }
+    }
+
+    /// `None` = the signature is new and `v` is now stored; `Some(first)` = seen before, `v` is
+    /// dropped and the stored value is returned.
+    pub fn insert_or_get(&mut self, sig: &[u8; 64], v: V) -> Option<&V> {
+        if self.map.contains_key(sig) {
+            return self.map.get(sig);
+        }
+        self.map.insert(*sig, v);
+        self.order.push_back(*sig);
+        while self.order.len() > self.cap {
+            if let Some(old) = self.order.pop_front() {
+                self.map.remove(&old);
+            }
+        }
+        None
+    }
+
+    pub fn len(&self) -> usize {
+        self.map.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.map.is_empty()
+    }
+}
+
 pub struct SigRing {
     set: std::collections::HashSet<[u8; 64]>,
     order: std::collections::VecDeque<[u8; 64]>,
@@ -1084,5 +1181,25 @@ mod sig_ring_tests {
         assert_eq!(r.len(), 16, "bounded");
         s[0] = 0;
         assert!(r.insert(&s), "evicted long ago → new again (harmless: a trigger is never that old)");
+    }
+
+    #[test]
+    fn a_sig_map_keeps_the_first_sighting_and_is_bounded() {
+        use super::{SigMap, Sighting};
+        use crate::types::StreamId;
+        let mut m: SigMap<Sighting> = SigMap::new(16);
+        let mut s = [0u8; 64];
+        let first = Sighting { stream: StreamId::Preconf, recv_mono_ns: 1_000 };
+        assert_eq!(m.insert_or_get(&s, first), None, "new: stored");
+        let later = Sighting { stream: StreamId::Laser, recv_mono_ns: 9_000_000 };
+        assert_eq!(m.insert_or_get(&s, later), Some(&first), "the second feed's copy gets the FIRST sighting back");
+        assert_eq!(m.insert_or_get(&s, later), Some(&first), "and so does a third");
+        for i in 1..=40u8 {
+            s[0] = i;
+            assert_eq!(m.insert_or_get(&s, later), None);
+        }
+        assert_eq!(m.len(), 16, "bounded");
+        s[0] = 0;
+        assert_eq!(m.insert_or_get(&s, later), None, "evicted long ago → new again");
     }
 }

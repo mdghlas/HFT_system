@@ -1,6 +1,6 @@
 //! JSON-RPC reads with the credit meter (bot/SPEC.md §0, §3.2, §3.5, §9.7).
 //!
-//! **Closed method set**: `RpcMethod` is the only thing the client can POST — eight read methods,
+//! **Closed method set**: `RpcMethod` is the only thing the client can POST — ten read methods,
 //! no free-form string exists (SPEC §0).  `sendTransaction`, `simulateTransaction` and
 //! `sendBundle` are not variants and cannot be added without a code change that the
 //! `no_relay_strings` test would catch.  Every transport error passes `redact()` before it is
@@ -45,6 +45,15 @@ pub enum RpcMethod {
     /// the blockhash lane's lifetime (sells, SWEEP) when the LaserStream `blocks_meta` feed is
     /// behind or absent — a read, never a send (live mode, 2026-09-21)
     GetLatestBlockhash,
+    /// the identities of the next `limit` slot leaders from `start_slot` (VENDOR_FACTS 6.2; the
+    /// RPC's cap is 5,000) — the burst's leader-region path (2026-09-30, `leader_map.rs`)
+    GetSlotLeaders { start_slot: u64, limit: u16 },
+    /// Helius `getPriorityFeeEstimate` for `account_keys` over the last `lookback_slots` slots,
+    /// all six levels (`fee_rule.rs`, step 3B): asked from the ops tick every
+    /// `landing.fee_estimate_poll_ms` while the engine's rule is on — never on the trigger path.
+    /// A Helius-only method (`helius-priority-fees.md`: `params: [{accountKeys, options:
+    /// {includeAllPriorityFeeLevels, lookbackSlots 1..=150}}]`, µlamports per CU).
+    GetPriorityFeeEstimate { account_keys: Vec<Pubkey>, lookback_slots: u16 },
 }
 
 /// `getTokenAccountsByOwner`'s second parameter: one of the two filters the RPC accepts.
@@ -54,8 +63,8 @@ pub enum TokenAccountFilter {
     Program(Pubkey),
 }
 
-/// The eight method names, and nothing else (`rpc_method_enum_is_closed`).
-pub const METHOD_NAMES: [&str; 8] = [
+/// The ten method names, and nothing else (`rpc_method_enum_is_closed`).
+pub const METHOD_NAMES: [&str; 10] = [
     "getAccountInfo",
     "getMultipleAccounts",
     "getSignatureStatuses",
@@ -64,6 +73,8 @@ pub const METHOD_NAMES: [&str; 8] = [
     "getTokenAccountsByOwner",
     "getBalance",
     "getLatestBlockhash",
+    "getSlotLeaders",
+    "getPriorityFeeEstimate",
 ];
 
 impl RpcMethod {
@@ -77,6 +88,8 @@ impl RpcMethod {
             RpcMethod::GetTokenAccountsByOwner { .. } => METHOD_NAMES[5],
             RpcMethod::GetBalance { .. } => METHOD_NAMES[6],
             RpcMethod::GetLatestBlockhash => METHOD_NAMES[7],
+            RpcMethod::GetSlotLeaders { .. } => METHOD_NAMES[8],
+            RpcMethod::GetPriorityFeeEstimate { .. } => METHOD_NAMES[9],
         }
     }
 
@@ -114,6 +127,11 @@ impl RpcMethod {
             }
             RpcMethod::GetBalance { pubkey } => json!([pubkey.to_string(), {"commitment": "processed"}]),
             RpcMethod::GetLatestBlockhash => json!([{"commitment": "processed"}]),
+            RpcMethod::GetSlotLeaders { start_slot, limit } => json!([start_slot, limit]),
+            RpcMethod::GetPriorityFeeEstimate { account_keys, lookback_slots } => {
+                let keys: Vec<String> = account_keys.iter().map(|k| k.to_string()).collect();
+                json!([{"accountKeys": keys, "options": {"includeAllPriorityFeeLevels": true, "lookbackSlots": lookback_slots}}])
+            }
         }
     }
 
@@ -123,7 +141,8 @@ impl RpcMethod {
     }
 
     /// Credits per call: 1 for every read (`streams.md:14`; `getTokenAccountsByOwner` /
-    /// `getBalance` [open], 1 assumed — SPEC §3.2).
+    /// `getBalance` [open], 1 assumed — SPEC §3.2; `getPriorityFeeEstimate` [open], 1 assumed:
+    /// Helius's pricing page could not be fetched on 2026-09-30, re-check before a live run).
     pub const fn credits(&self) -> u64 {
         1
     }
@@ -369,6 +388,8 @@ impl RpcClient {
         match method {
             RpcMethod::GetSignatureStatuses { signatures } if signatures.len() > 256 => return Err(RpcError::TooMany(signatures.len())),
             RpcMethod::GetMultipleAccounts { pubkeys } if pubkeys.len() > 100 => return Err(RpcError::TooMany(pubkeys.len())),
+            RpcMethod::GetSlotLeaders { limit, .. } if *limit == 0 || *limit > 5_000 => return Err(RpcError::TooMany(*limit as usize)),
+            RpcMethod::GetPriorityFeeEstimate { lookback_slots, .. } if *lookback_slots == 0 || *lookback_slots > 150 => return Err(RpcError::TooMany(*lookback_slots as usize)),
             _ => {}
         }
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
@@ -452,9 +473,17 @@ mod tests {
             RpcMethod::GetTokenAccountsByOwner { owner: Pubkey::default(), filter: TokenAccountFilter::Program(Pubkey::default()) },
             RpcMethod::GetBalance { pubkey: Pubkey::default() },
             RpcMethod::GetLatestBlockhash,
+            RpcMethod::GetSlotLeaders { start_slot: 1_000, limit: 200 },
+            RpcMethod::GetPriorityFeeEstimate { account_keys: vec![Pubkey::default()], lookback_slots: 150 },
         ];
         let names: Vec<&str> = all.iter().map(|m| m.name()).collect();
         assert_eq!(names, METHOD_NAMES.to_vec());
+        assert_eq!(RpcMethod::GetSlotLeaders { start_slot: 1_000, limit: 200 }.params(), serde_json::json!([1000, 200]));
+        // step 3B: the Helius shape, all levels, the lookback the engine asked for
+        let fee = all[9].params();
+        assert_eq!(fee[0]["accountKeys"][0], Pubkey::default().to_string());
+        assert_eq!(fee[0]["options"]["includeAllPriorityFeeLevels"], Value::Bool(true));
+        assert_eq!(fee[0]["options"]["lookbackSlots"], Value::Number(150.into()));
         // the sweep's read is parsed and filtered by program; the by-mint form keeps its shape
         assert_eq!(all[5].params()[1]["programId"], Pubkey::default().to_string());
         assert_eq!(all[5].params()[2]["encoding"], "jsonParsed");

@@ -7,14 +7,17 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use solana_pubkey::Pubkey;
 
-use super::{ata, hex32, shadow_blockhash, AccountAtSlot, CopyLine, IntentLine, Runtime, PUMP_PROGRAMDATA_BYTES, V1_LOADED_DATA_MARGIN};
+use super::{ata, hex32, shadow_blockhash, AccountAtSlot, CopyLine, IntentLine, Runtime, V1_RECORD_LOADED_DATA_FALLBACK};
+use crate::fee_rule::FeeDecision;
+use crate::coin_addrs::CoinAddrs;
 use crate::decide::CurveState;
 use crate::detector::Trigger;
-use crate::landing::{relay_targets, send_copies};
+use crate::burst::burst_targets;
+use crate::landing::{relay_targets, send_copies, SendStamps};
 use crate::metrics::Event as MetricsEvent;
 use crate::templates::{
-    build_buy, build_sell, price_buy_with_side, price_sell, Budget, BuyParams, CurveCtx, GuardArgs, Recipients, SellAllowance, SellKind, SellParams,
-    Signing, Template, TrackedAccounts, V1Config,
+    build_buy, build_buy_copies, build_sell, price_buy_with_reference, price_sell, Budget, BuyParams, CopyFees, CurveCtx, GuardArgs, Recipients, SellAllowance,
+    SellKind, SellParams, Signing, Template, Tip, TrackedAccounts, V1Config,
 };
 use crate::types::{EnvelopeKind, Lane, Lifetime};
 use crate::wire::layout::Fees;
@@ -32,7 +35,8 @@ pub(crate) struct SynthAccounts {
 
 impl Runtime {
     /// Builds, signs and "sends" one BUY, then opens the paper position (§6.1, §6.3, §7.1).
-    pub(crate) fn build_buy(&mut self, t: &Trigger, curve: &CurveState, plan: &crate::decide::IntentPlan, now_slot: u64, side_sol_lamports: u64) -> Option<u64> {
+    pub(crate) fn build_buy(&mut self, t: &Trigger, curve: &CurveState, plan: &crate::decide::IntentPlan, now_slot: u64, reference: crate::guard_rule::GuardReference) -> Option<u64> {
+        let side_sol_lamports = reference.side_sol_lamports;
         let Some(global) = self.global.clone() else {
             self.note_refusal("no_global");
             return None;
@@ -95,8 +99,10 @@ impl Runtime {
         };
         // the lead's typical side-wallet volume is projected behind the trigger before the floor:
         // a fill behind the lead and its side wallets (the study's position 1) passes; a larger
-        // crowd still reverts (2026-09-22, the A/B probes: the plain floor rejected all of them)
-        let (pricing, t_quote_p1) = match price_buy_with_side(curve.r0(), trigger_buy, side_sol_lamports, plan.size_lamports, fees, plan.keys.buy_slippage_bps) {
+        // crowd still reverts (2026-09-22, the A/B probes: the plain floor rejected all of them).
+        // Step 3E: then the strangers the per-lead rule admits (`guard_rule.rs`); both are 0
+        // under the config's `tight`, which is `price_buy` to the byte.
+        let (pricing, t_quote_p1) = match price_buy_with_reference(curve.r0(), trigger_buy, side_sol_lamports, reference.strangers_sol_lamports, plan.size_lamports, fees, plan.keys.buy_slippage_bps) {
             Ok(p) => p,
             Err(e) => {
                 self.landing.abort(&alloc);
@@ -125,49 +131,99 @@ impl Runtime {
         };
         let recipients = Recipients::rotate(&global, alloc.id);
         let rent_lamports = rent.exempt_minimum(wire::seeded_space(&token_program));
-        let budget = Budget { cu_limit: plan.keys.cu_limit_buy, priority_fee_lamports: plan.keys.priority_fee.0 };
-        let targets = relay_targets(&self.cfg.relays, &self.cfg.tip_accounts, self.cfg.tip_placeholder, &plan.keys.tips, Template::Buy, alloc.id);
-        let mut copies: Vec<(crate::landing::RelayTarget, crate::templates::Built)> = Vec::with_capacity(targets.len());
-        let mut seeded = Pubkey::default();
-        for target in targets {
-            let params = BuyParams {
-                sig: Signing {
-                    hot: &self.hot,
-                    executor: self.cfg.executor,
-                    intent_id: alloc.id,
-                    provisional: plan.keys.provisional,
-                    shadow: self.cfg.shadow,
-                },
-                envelope: EnvelopeKind::Legacy,
-                lifetime: Lifetime::Nonce(alloc.nonce.expect("a BUY leases a nonce")),
-                seed: alloc.seed,
-                seeds_used: &self.landing.seeds_used,
-                bot_slot: now_slot.max(t.key.slot),
-                deadline_slot: plan.deadline_slot,
-                guard,
-                curve: &ctx,
-                global: &global,
-                recipients,
-                sol_in: plan.size_lamports,
-                t_quote: pricing.t_quote,
-                min_tokens_out: pricing.min_tokens_out,
-                rent_lamports,
-                budget,
-                tip: crate::templates::Tip { account: target.tip_account, lamports: target.tip_lamports },
-                v1: V1Config { loaded_accounts_data_size_limit: None },
-            };
-            match build_buy(&params) {
-                Ok(b) => {
-                    seeded = b.seeded;
-                    copies.push((target, b.built));
-                }
-                Err(e) => {
-                    self.landing.abort(&alloc);
-                    self.note_refusal(&format!("build_buy:{e:?}"));
-                    return None;
-                }
-            }
+        // step 3B (2026-09-30): the envelope (`landing.envelope`) and, for v1, the engine's
+        // loaded-data limit for the coin's token program — a v1 copy without the key is refused
+        // here (and by the builder), never sent at the 64 MiB default it exists to replace
+        let envelope = self.cfg.buy_envelope;
+        let loaded_limit = plan.keys.loaded_data_limit_buy.and_then(|l| l.for_program(&token_program));
+        if envelope == EnvelopeKind::V1 && loaded_limit.is_none() {
+            self.landing.abort(&alloc);
+            self.note_refusal("v1_loaded_data_limit_missing");
+            return None;
         }
+        // step 3B: the priority — the engine's rung, or the fee rule's output while the rule is
+        // on (`fee_rule.rs`: the last estimate record aged at the trigger's record stamp, the
+        // lead's contention hint; the rung is its floor, the engine's cap its ceiling)
+        let rung = plan.keys.priority_fee.0;
+        let rule_on = self.engine.landing.priority_fee_rule.as_ref().filter(|r| r.enabled);
+        let fee = match rule_on {
+            Some(rule) => {
+                let estimate = self.fee_estimate.map(|e| (e, e.age_ms(t.recv_unix_ns)));
+                self.counters.fee_rule_applied += 1;
+                rule.buy_fee(rung, plan.keys.cu_limit_buy, estimate, plan.contention)
+            }
+            None => FeeDecision::rung(rung),
+        };
+        let rule_rung = rule_on.map(|_| fee.lamports);
+        let budget = Budget { cu_limit: plan.keys.cu_limit_buy, priority_fee_lamports: fee.lamports };
+        // step 3A part 3 (2026-09-30, `burst.rs`): with the burst, one target per engine path —
+        // its own lane, tip and priority, the Sender region of the slot's leader where the path
+        // says so; without it, one copy per engine relay at the rung, as before
+        let targets = match self.cfg.burst.as_ref() {
+            Some(burst) => {
+                let leader = self.leader_region_for(t.key.slot);
+                let b = burst_targets(burst, &self.cfg.tip_accounts, self.cfg.tip_placeholder, alloc.id, leader, rule_rung);
+                self.counters.leader_region_used += u64::from(b.leader_used);
+                self.counters.leader_region_fallback += u64::from(b.leader_fallback);
+                self.counters.leader_region_dropped += u64::from(b.leader_dropped);
+                b.targets
+            }
+            None => relay_targets(&self.cfg.relays, &self.cfg.tip_accounts, self.cfg.tip_placeholder, &plan.keys.tips, Template::Buy, alloc.id, fee.lamports),
+        };
+        // step 3D: the coin's addresses were derived when it entered the cache; a lane-C launch
+        // has no entry yet (its `CreateEvent` is applied after this decision), so its set is
+        // derived here once for every copy; a set the cache holds for another creator or token
+        // program is refreshed (counted by `wire::pda_derivations`, never per copy)
+        let addrs = match self.cache.addrs(&t.key.mint) {
+            Some(a) if a.matches(&t.key.mint, &curve.creator, &token_program) => *a,
+            Some(a) => a.with_creator(&curve.creator).with_token_program(token_program),
+            None => CoinAddrs::derive(&t.key.mint, Some(token_program), &curve.creator),
+        };
+        let params = BuyParams {
+            sig: Signing {
+                hot: &self.hot,
+                executor: self.cfg.executor,
+                intent_id: alloc.id,
+                provisional: plan.keys.provisional,
+                shadow: self.cfg.shadow,
+            },
+            envelope,
+            lifetime: Lifetime::Nonce(alloc.nonce.expect("a BUY leases a nonce")),
+            seed: alloc.seed,
+            seeds_used: &self.landing.seeds_used,
+            bot_slot: now_slot.max(t.key.slot),
+            deadline_slot: plan.deadline_slot,
+            guard,
+            curve: &ctx,
+            global: &global,
+            recipients,
+            sol_in: plan.size_lamports,
+            t_quote: pricing.t_quote,
+            min_tokens_out: pricing.min_tokens_out,
+            rent_lamports,
+            budget,
+            // not read by `build_buy_many`: one tip per relay target below
+            tip: Tip { account: self.cfg.tip_placeholder, lamports: 0 },
+            v1: V1Config { loaded_accounts_data_size_limit: loaded_limit },
+            addrs: &addrs,
+            uva: self.hot_addrs.user_volume_accumulator,
+        };
+        // one intent, one shared instruction list, one signed copy per target — each with its
+        // own priority and its tip (none on a tipless path)
+        let fees: Vec<CopyFees> = targets
+            .iter()
+            .map(|target| CopyFees { priority_fee_lamports: target.priority_fee_lamports, tip: (!target.tipless).then_some(Tip { account: target.tip_account, lamports: target.tip_lamports }) })
+            .collect();
+        let built = match build_buy_copies(&params, &fees) {
+            Ok(b) => b,
+            Err(e) => {
+                self.landing.abort(&alloc);
+                self.note_refusal(&format!("build_buy:{e:?}"));
+                return None;
+            }
+        };
+        let seeded = built.first().map(|b| b.seeded).unwrap_or_default();
+        let copies: Vec<(crate::landing::RelayTarget, crate::templates::Built)> = targets.into_iter().zip(built.into_iter().map(|b| b.built)).collect();
         let Some((_, first)) = copies.first() else {
             self.landing.abort(&alloc);
             self.note_refusal("no_relay");
@@ -180,15 +236,19 @@ impl Runtime {
         }
         self.book.use_seed(alloc.seed);
         self.book.next_intent_id = self.landing.next_intent_id;
-        // SPEC §7.6 (SPEC.md:522-524) and §10.6 `intent_checkpointed_before_send`: **the intent is
+        // SPEC §7.6 (SPEC.md:522-524) and §10.6 `intent_journaled_before_send`: **the intent is
         // in the book as `Built`, with its nonce `InFlight`, BEFORE the first copy is sent**, so a
         // crash between the send and the next checkpoint can never free a nonce still in flight
         // (§7.3 step 2 decides it at restart).  The copy signatures are known from the built
         // bytes, so the record is complete before the send; only the phase moves afterwards.
-        let copy_sigs: Vec<String> = intent.copies.iter().map(|c| bs58::encode(c.sig).into_string()).collect();
+        // Fixed 2026-09-30 (step 3D): this read `intent.copies`, which `send_copies` fills only
+        // AFTER the send, so the pre-send record carried no signatures at all; they come from the
+        // signed copies themselves now.
+        let copy_sigs: Vec<String> = copies.iter().map(|(_, b)| copy_signature(b)).collect();
         // DECISIONS 56(a): the off-chain millisecond budget — measured on every act, gated live.
-        // The ONE wall-time read on the send path, taken before the intent enters the book so a
+        // A wall-time read on the send path, taken before the intent enters the book so a
         // refusal leaves nothing behind; the decision above is untouched by it (replay-safe).
+        // The only other one is the send stamp below, also after the decision.
         let age_ms = self.cfg.live_clock.stamp().1.saturating_sub(t.recv_mono_ns) / 1_000_000;
         *self.counters.trigger_age_ms_hist.entry(age_bucket(age_ms)).or_insert(0) += 1;
         if !self.cfg.shadow {
@@ -214,24 +274,43 @@ impl Runtime {
             phase: crate::exit_loop::IntentPhase::Built,
             paper: true,
         });
-        self.queue_book_write();
-        let sent = send_copies(&mut intent, &copies, self.active_sender(), t.recv_mono_ns, self.cfg.shadow);
+        // step 3D: one journal line instead of the whole-book snapshot (`runtime/journal.rs`);
+        // queued before the send, exactly as the snapshot was
+        self.journal_intent(bix);
+        // step 3A (2026-09-30): the copy record carries the trigger's receive stamp AND the
+        // hand-off stamp, both on the live clock, so receive→send is on the record; the relay
+        // log adds the wire and reply stamps per copy (`relay.rs`).  Not read by any decision
+        // and not in the intents line, so a replay stays byte-identical.
+        let stamps = SendStamps { trigger_recv_mono_ns: t.recv_mono_ns, send_mono_ns: self.cfg.live_clock.mono_ns() };
+        let sent = send_copies(&mut intent, &copies, self.active_sender(), stamps, self.cfg.shadow);
         if let Err(e) = sent {
+            // nothing was sent or recorded (`send_copies`): the nonce lease goes back to the pool
+            // and the journaled `built` intent is closed as dead, journaled again so a restart
+            // folds the final phase — found 2026-09-30 when `DuplicateSignature` made this path
+            // reachable: before, the lease stayed in flight and four refusals emptied the pool
             self.note_refusal(&format!("send_copies:{e:?}"));
+            self.landing.abort(&alloc);
+            if let Some(b) = self.book.intents.get_mut(bix) {
+                b.phase = crate::exit_loop::IntentPhase::Dead { why: format!("refused before the send: {e:?}") };
+            }
+            self.journal_intent(bix);
             return None;
         }
         self.counters.intents_built += 1;
         *self.counters.intents_by_template.entry("buy".into()).or_insert(0) += 1;
+        self.counters.buys_v1 += u64::from(envelope == EnvelopeKind::V1);
         if let Some(b) = self.book.intents.get_mut(bix) {
             // §7.1: the paper verdict opens the position in the trigger's own slot; live, the
             // phase is `Sent` until the chain rules (below)
             b.phase = if self.cfg.shadow { crate::exit_loop::IntentPhase::Opened { slot: t.key.slot } } else { crate::exit_loop::IntentPhase::Sent };
         }
         self.counters.copies_recorded += intent.copies.len() as u64;
-        self.write_intent_line(&intent, &copies[0].1, t.key.slot, plan.deadline_slot, pricing.t_quote, None, plan.keys.provisional, &synth, clamped_from);
+        self.write_intent_line(&intent, &copies[0].1, t.key.slot, plan.deadline_slot, pricing.t_quote, None, plan.keys.provisional, &synth, clamped_from, Some(&fee));
         // §6.1: the v1 form as a SECOND `TemplateRecord` for every Nth intent — recorded, never
-        // sent, so the step-4 sync test can settle the v1 wire length without doubling the build
-        if self.cfg.v1_record_every > 0 && alloc.id.is_multiple_of(self.cfg.v1_record_every) {
+        // sent, so the step-4 sync test can settle the v1 wire length without doubling the build.
+        // Only when the sent form is legacy (step 3B: a v1 run's intents are v1 already); its
+        // limit is the engine's key, or the harness's 64 MiB for a record that prices nothing.
+        if self.cfg.v1_record_every > 0 && envelope == EnvelopeKind::Legacy && alloc.id.is_multiple_of(self.cfg.v1_record_every) {
             let (target, _) = &copies[0];
             let params = BuyParams {
                 sig: Signing { hot: &self.hot, executor: self.cfg.executor, intent_id: alloc.id, provisional: plan.keys.provisional, shadow: self.cfg.shadow },
@@ -250,15 +329,17 @@ impl Runtime {
                 min_tokens_out: pricing.min_tokens_out,
                 rent_lamports,
                 budget,
-                tip: crate::templates::Tip { account: target.tip_account, lamports: target.tip_lamports },
-                v1: V1Config { loaded_accounts_data_size_limit: Some(PUMP_PROGRAMDATA_BYTES + V1_LOADED_DATA_MARGIN) },
+                tip: Tip { account: target.tip_account, lamports: target.tip_lamports },
+                v1: V1Config { loaded_accounts_data_size_limit: Some(loaded_limit.unwrap_or(V1_RECORD_LOADED_DATA_FALLBACK)) },
+                addrs: &addrs,
+                uva: self.hot_addrs.user_volume_accumulator,
             };
             match build_buy(&params) {
                 Ok(b) => {
                     self.counters.v1_records += 1;
                     let mut v1_intent = intent.clone();
                     v1_intent.record = b.built.record.clone();
-                    self.write_intent_line(&v1_intent, &b.built, t.key.slot, plan.deadline_slot, pricing.t_quote, None, plan.keys.provisional, &synth, clamped_from);
+                    self.write_intent_line(&v1_intent, &b.built, t.key.slot, plan.deadline_slot, pricing.t_quote, None, plan.keys.provisional, &synth, clamped_from, Some(&fee));
                 }
                 Err(e) => self.note_refusal(&format!("build_buy_v1:{e:?}")),
             }
@@ -286,6 +367,7 @@ impl Runtime {
                     t_quote: pricing.t_quote,
                     t_quote_p1,
                     side_sol_lamports,
+                    strangers_sol_lamports: reference.strangers_sol_lamports,
                     exit: plan.exit.clone(),
                     keys: plan.keys,
                     class_ix: plan.class_ix,
@@ -400,9 +482,18 @@ impl Runtime {
         let (Some(curve), Some(global)) = (self.cache.get(&intent.mint), self.global.as_ref()) else {
             return out;
         };
+        // the mint: `supply` is the curve's own `token_total_supply`, 6 decimals (`layout.rs`)
+        let token_program = curve.token_program.unwrap_or(wire::TOKEN);
+        // step 3D: the coin's addresses from the cache (derived once at first sight); derived
+        // here only when the cache's set is for another creator or token program
+        let addrs = match self.cache.addrs(&intent.mint) {
+            Some(a) if a.matches(&intent.mint, &curve.creator, &token_program) => *a,
+            Some(a) => a.with_creator(&curve.creator).with_token_program(token_program),
+            None => CoinAddrs::derive(&intent.mint, Some(token_program), &curve.creator),
+        };
         // the curve is rent-exempt at its own size; the exact lamports are not known to the bot
         // (it never reads the account), so the live rent is used and the source says synth
-        let (curve_pda, _) = Pubkey::find_program_address(&[b"bonding-curve", intent.mint.as_ref()], &wire::PUMP);
+        let curve_pda = addrs.bonding_curve;
         let mut state = curve.clone();
         if let Some((vs1, vt1)) = want_reserves {
             // the virtual and the real reserves move by the SAME deltas on pump (the two differ by
@@ -427,8 +518,6 @@ impl Runtime {
                 source: "synth",
             },
         );
-        // the mint: `supply` is the curve's own `token_total_supply`, 6 decimals (`layout.rs`)
-        let token_program = curve.token_program.unwrap_or(wire::TOKEN);
         put(
             &mut out,
             intent.mint,
@@ -437,11 +526,11 @@ impl Runtime {
         );
         // the ABC holds the curve's `real_token_reserves` (that IS the curve's token side)
         let space = wire::seeded_space(&token_program) as usize;
-        let abc = wire::ata(&curve_pda, &token_program, &intent.mint);
+        let abc = addrs.associated_bonding_curve.unwrap_or_else(|| wire::ata(&curve_pda, &token_program, &intent.mint));
         put(&mut out, abc, token_program, crate::wire::layout::TokenAccount::encode(&intent.mint, &curve_pda, curve.real_token, space));
         // the creator vault: a system-owned PDA that only RECEIVES the creator fee — its balance
         // is not known to the bot and does not enter any quote, so it is seeded rent-exempt empty
-        let (vault, _) = Pubkey::find_program_address(&[b"creator-vault", curve.creator.as_ref()], &wire::PUMP);
+        let vault = addrs.creator_vault;
         out.insert(
             vault.to_string(),
             AccountAtSlot { owner: wire::SYSTEM.to_string(), lamports: exempt(0), data_base64: String::new(), source: "synth" },
@@ -464,9 +553,12 @@ impl Runtime {
         provisional: bool,
         synth: &SynthAccounts,
         size_clamped_from: Option<u64>,
+        fee: Option<&FeeDecision>,
     ) {
         use base64::Engine as _;
         let accounts_at_slot = self.accounts_at_slot(intent, synth);
+        // step 3B: the fee fields appear only while the rule is on (`source != "rung"`)
+        let fee = fee.filter(|d| d.source != "rung");
         let line = IntentLine {
             intent_id: intent.id,
             template: format!("{:?}", intent.template).to_lowercase(),
@@ -492,10 +584,17 @@ impl Runtime {
                     tip_account: c.tip_account,
                     tip_lamports: c.tip_lamports,
                     tip_account_placeholder: c.tip_account_placeholder,
+                    path: c.path.clone(),
+                    region: c.region.clone(),
+                    priority_fee_lamports: c.priority_fee_lamports,
                 })
                 .collect(),
             provisional,
             paper: true,
+            fee_source: fee.map(|d| d.source.to_string()),
+            estimate_micro_per_cu: fee.and_then(|d| d.estimate_micro_per_cu),
+            estimate_age_ms: fee.and_then(|d| d.estimate_age_ms),
+            contention_tercile: fee.and_then(|d| d.tercile).map(|t| t.as_str().to_string()),
             accounts_at_slot,
         };
         self.emit_intent(&line);
@@ -584,8 +683,17 @@ impl Runtime {
         };
         let recipients = Recipients::rotate(&global, alloc.id);
         let budget = Budget { cu_limit: p.keys.cu_limit_sell, priority_fee_lamports: p.keys.priority_fee.1 };
+        // step 3B: the sell's envelope (`landing.sell_envelope`, legacy by default) and, for v1,
+        // the engine's `loaded_data_limit_sell` for the coin's token program — refused without it
+        let sell_envelope = self.cfg.sell_envelope;
+        let sell_loaded_limit = p.keys.loaded_data_limit_sell.and_then(|l| l.for_program(&p.token_program));
+        if sell_envelope == EnvelopeKind::V1 && sell_loaded_limit.is_none() {
+            self.landing.abort(&alloc);
+            self.note_refusal("v1_loaded_data_limit_missing_sell");
+            return None;
+        }
         let blockhash = live_blockhash.unwrap_or_else(|| shadow_blockhash(self.cfg.run_id, slot, alloc.id));
-        let targets = relay_targets(&self.cfg.relays, &self.cfg.tip_accounts, self.cfg.tip_placeholder, &p.keys.tips, Template::Sell, alloc.id);
+        let targets = relay_targets(&self.cfg.relays, &self.cfg.tip_accounts, self.cfg.tip_placeholder, &p.keys.tips, Template::Sell, alloc.id, p.keys.priority_fee.1);
         let mut copies = Vec::with_capacity(targets.len());
         for target in targets {
             let params = SellParams {
@@ -599,6 +707,8 @@ impl Runtime {
                 min_sol_out: pricing.min_sol_out,
                 budget,
                 tip: crate::templates::Tip { account: target.tip_account, lamports: target.tip_lamports },
+                envelope: sell_envelope,
+                v1: V1Config { loaded_accounts_data_size_limit: sell_loaded_limit },
             };
             match build_sell(&params) {
                 Ok(b) => copies.push((target, b)),
@@ -618,8 +728,8 @@ impl Runtime {
         self.book.use_seed(alloc.seed);
         self.book.next_intent_id = self.landing.next_intent_id;
         // §7.6: in the book before the send, exactly as the BUY (the SELL leases no nonce, so the
-        // seed is what a restart must not reuse)
-        let copy_sigs: Vec<String> = intent.copies.iter().map(|c| bs58::encode(c.sig).into_string()).collect();
+        // seed is what a restart must not reuse); the signatures from the signed copies (2026-09-30)
+        let copy_sigs: Vec<String> = copies.iter().map(|(_, b)| copy_signature(b)).collect();
         let bix = self.book.intents.len();
         self.book.intents.push(crate::book::BookIntent {
             id: alloc.id,
@@ -633,8 +743,11 @@ impl Runtime {
             phase: crate::exit_loop::IntentPhase::Built,
             paper: self.cfg.shadow,
         });
-        self.queue_book_write();
-        if let Err(e) = send_copies(&mut intent, &copies, self.active_sender(), 0, self.cfg.shadow) {
+        // step 3D: the journal line, queued before the send (`runtime/journal.rs`)
+        self.journal_intent(bix);
+        // a sell has no trigger stamp; the hand-off stamp is the live clock's (step 3A)
+        let stamps = SendStamps::at(self.cfg.live_clock.mono_ns());
+        if let Err(e) = send_copies(&mut intent, &copies, self.active_sender(), stamps, self.cfg.shadow) {
             self.note_refusal(&format!("send_copies:{e:?}"));
             return None;
         }
@@ -648,7 +761,7 @@ impl Runtime {
             p.sell.sends += 1;
         }
         let built = copies[0].1.clone();
-        self.write_intent_line(&intent, &built, slot, 0, tokens.min(u64::MAX as u128) as u64, Some(position_id), p.keys.provisional, &synth, None);
+        self.write_intent_line(&intent, &built, slot, 0, tokens.min(u64::MAX as u128) as u64, Some(position_id), p.keys.provisional, &synth, None, None);
         // live: the sale is on the wire; the chain rules on it (`live.rs`)
         if !self.cfg.shadow {
             let sigs: Vec<String> = intent.copies.iter().map(|c| bs58::encode(c.sig).into_string()).collect();
@@ -709,6 +822,11 @@ pub fn encode_bonding_curve(c: &CurveState, token_total_supply: u64) -> Vec<u8> 
     d[123] = 0;
     d[124] = 0;
     d
+}
+
+/// The base58 signature of a signed copy — what the relay and the chain will call it.
+fn copy_signature(b: &crate::templates::Built) -> String {
+    b.tx.signatures.first().map(|s| bs58::encode(s.as_ref()).into_string()).unwrap_or_default()
 }
 
 /// The histogram bucket of a trigger age (DECISIONS 56(a)): fine below 100 ms, where the budget

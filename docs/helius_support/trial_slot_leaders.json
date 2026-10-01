@@ -1,0 +1,2706 @@
+{
+ "written": "2026-10-01T13:27:14Z",
+ "buy_copies": 252,
+ "unique_slots": 252,
+ "leaders_known": 252,
+ "by_region": {
+  "ams": {
+   "copies": 59,
+   "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)": 34,
+   "reverted: guard Custom 211 at ix3 (deadline slot passed)": 3,
+   "reverted: Custom 2006 at ix6": 4,
+   "success": 18
+  },
+  "lon": {
+   "copies": 27,
+   "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)": 23,
+   "success": 4
+  },
+  "slc": {
+   "copies": 10,
+   "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)": 5,
+   "success": 5
+  },
+  "sg": {
+   "copies": 14,
+   "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)": 9,
+   "success": 4,
+   "reverted: Custom 2006 at ix6": 1
+  },
+  "fra": {
+   "copies": 107,
+   "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)": 69,
+   "reverted: guard Custom 211 at ix3 (deadline slot passed)": 1,
+   "success": 34,
+   "reverted: Custom 2006 at ix6": 3
+  },
+  "ewr": {
+   "copies": 25,
+   "reverted: Custom 2006 at ix6": 1,
+   "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)": 14,
+   "success": 10
+  },
+  "tyo": {
+   "copies": 9,
+   "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)": 5,
+   "reverted: Custom 2006 at ix6": 1,
+   "reverted: guard Custom 211 at ix3 (deadline slot passed)": 1,
+   "success": 2
+  },
+  "unknown": {
+   "copies": 1,
+   "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)": 1
+  }
+ },
+ "index_gap_by_region": {
+  "sg": [
+   1067
+  ],
+  "fra": [
+   137,
+   232,
+   277,
+   470,
+   822
+  ],
+  "lon": [
+   65,
+   323
+  ],
+  "ams": [
+   189,
+   250,
+   827
+  ],
+  "slc": [
+   386
+  ],
+  "ewr": [
+   1165
+  ]
+ },
+ "places": [
+  [
+   "Frankfurt am Main,DE",
+   95
+  ],
+  [
+   "Amsterdam,NL",
+   50
+  ],
+  [
+   "London,GB",
+   24
+  ],
+  [
+   "Singapore,SG",
+   12
+  ],
+  [
+   "Ashburn,US",
+   11
+  ],
+  [
+   "Tokyo,JP",
+   9
+  ],
+  [
+   "\u0160iauliai,LT",
+   9
+  ],
+  [
+   "Newark,US",
+   7
+  ],
+  [
+   "Lelystad,NL",
+   7
+  ],
+  [
+   "Los Angeles,US",
+   5
+  ],
+  [
+   "Kent,US",
+   4
+  ],
+  [
+   "New York City,US",
+   3
+  ],
+  [
+   "Offenbach,DE",
+   2
+  ],
+  [
+   "Tung Chung,HK",
+   2
+  ],
+  [
+   "Montr\u00e9al,CA",
+   2
+  ],
+  [
+   "Ogden,US",
+   1
+  ],
+  [
+   "Eschborn,DE",
+   1
+  ],
+  [
+   "S\u00e3o Paulo,BR",
+   1
+  ],
+  [
+   "Stockholm,SE",
+   1
+  ],
+  [
+   "Pittsburgh,US",
+   1
+  ],
+  [
+   "Woerden,NL",
+   1
+  ],
+  [
+   "Crumlin,IE",
+   1
+  ],
+  [
+   "Sevilla,ES",
+   1
+  ],
+  [
+   null,
+   1
+  ],
+  [
+   "Bexley,GB",
+   1
+  ]
+ ],
+ "rows": [
+  {
+   "signature": "5mKQYDuoq4eDYPYwEiYmjhRpo5tEGLTsfNAcsPNnkhKbiFjp3w1MamNLGDUkvQygQwvQa5cWo7wMft5naxPZKEsG",
+   "slot": 449392825,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "EkvdKhULbMFqjKBKotAzGi3kwMvMpYNDKJXXQQmi6C1f",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5PwPW2PLFBjdp54Ej8uAQG3phMNe8YFfNK6bG69JQz7jgYmhSU76PWtbHWr9G9pEsAsVbDrq7nV6yzbH4VXu3KpF",
+   "slot": 449392804,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "CAo1dCGYrB6NhHh5xb1cGjUiu86iyCfMTENxgHumSve4",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3pbaUJ4RN5sJpL8uL5vEUeugaFyopeAeWTLjEo5G1q5L5TPavC1UiDPfbPd5PYCQDrEVmwpN24NScqc7mZxZLLEF",
+   "slot": 449392786,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "5Cchr1XGEg7dbBXByV5NY2ad8jfxAM7HA3x8D56rq9Ux",
+   "region": "slc",
+   "place": "Kent,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3xzqXjZuzkTDRdZoB9wt4ZEfeBUMrALoPS5vP4UxX9qex2Z5mk2RN9pbsELEqTU2vtAhiUep4nWyGE4PwSx7YHDt",
+   "slot": 449392703,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "7qGNnXKW1e3DsqEaSxwxMdBTFsrK73XtWTmkGitRyMQc",
+   "region": "sg",
+   "place": "Singapore,SG",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2CBzp315QyZMyPXHhZfbCAFUqZZVbLCcc4CQsciiRwvGRebQW6KyJV5mDhXjePziDhRfsxRW3GN3HMuaMqHH5KXL",
+   "slot": 449392672,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "CTDGxTK789ZvhgyHZHtSnxTtysbyY1mrywXEJiYYqXxC",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5qf1q8NpgLdEuFpWeEhkQSZsBQpeYDZgLrorZcyjumksnEo3SMqZia4HELZjzXBbYQGnLNRwM32bqbb6mAKBSD1",
+   "slot": 449392668,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "CQdLgwkmmHF8DE6t4sguXMTXWDxq3oLh3xfekDTmow12",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2ZKBP9HP9c58GkGs8MD9GvMKVcxsxmzAMVdwW7NYFSBmbVUuAiArEkUWSmEEDCGxZZKsJoQ2JHfyDP4JisLPUFom",
+   "slot": 449392151,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "22rU5yUmdVThrkoPieVNphqEyAtMQKmZxjwcD8v4bJDU",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5zY38u2uWD5982gHMmTyoRfvhppEMKWhNXNbpzxFAfFEnvLCqfF1RTzAWfxWjMPEhDXK27FYsGRD71kDsq6ceAH7",
+   "slot": 449392008,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "mythxvB89eT3C1TKwwhsvdHfYq2aoCt2es8vLoDFYyk",
+   "region": "sg",
+   "place": "Singapore,SG",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5nrcwbiwz5GXrhPNTRb5Eq2qq1yXr2ABaYD56pC5x7tb4NDLXh6Fy4LgtkDpLXkNFUomzJJYZtEKmRs7npeCeht6",
+   "slot": 449391931,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "9UM8wQ8F5oMiRcP5YdqD6Lr4krpBWCD8LtgQYoisJd9i",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "63Hz14LfSKhxQFMJBPNopAbZA1auZZttXnT4KmMZC9rKmkikLENs6gNLsq3FCEatRg3WkzLckBXwCxMyLPL95dzH",
+   "slot": 449391705,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "Awes4Tr6TX8JDzEhCZY2QVNimT6iD1zWHzf1vNyGvpLM",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "24QwDJLTHeA1AvTFfU3yRSayqBYxbXngb25AJW3in8jZAN7TNA5umY2JfH8zYucQC36vJzBtbatzzevprDCuR51Q",
+   "slot": 449391487,
+   "outcome": "reverted: guard Custom 211 at ix3 (deadline slot passed)",
+   "leader": "6WgdYhhGE53WrZ7ywJA15hBVkw7CRbQ8yDBBTwmBtAHN",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2i6yQcuwJPZhk1MDh3vDXA8ePRuJ8Nevk8WG2joiETc8RYquGcRCJuuuyULMn2m7c5hGTJnRXY62F54sDrrwz7qf",
+   "slot": 449391484,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "6WgdYhhGE53WrZ7ywJA15hBVkw7CRbQ8yDBBTwmBtAHN",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2xpP981YXxS9ZehJbT9cn675UoXso8UgZMyZM3gtq4kfm9hccf55y7QghdmN1BBNXxMmJCwmJYaniEUEpHjkQcYC",
+   "slot": 449391480,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "CAo1dCGYrB6NhHh5xb1cGjUiu86iyCfMTENxgHumSve4",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4xoc3dG1rUyvAdhuUEFtj2y1HdXvkCyYbMw28dkcQT8eUoPQp3wEWYhx4ZQwxHDBYjKTkot44q8yVPXFjv6tPGby",
+   "slot": 449391187,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "Fc6NNdS2j3EmrWbU6Uqt6wsKB5ef72NjaWfNxKYbULGD",
+   "region": "sg",
+   "place": "Singapore,SG",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4MWhtZ85UwRKba1CPbeZRYkihZ5xXscEqomBntMMp5MWkZecwUYNgAaq38i6s5W233pa8wpBJBPgpYYES6KhpS8M",
+   "slot": 449391068,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "8gDfqHXZ5ektqQQrLrCGtSzYRwkWQrm3ANnAvQCt2LoM",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5SpJ3XAfrFuQ1rMDCw9DWHp3i61zERvX7Vjhjy5fFpTdBKPM7DLrvnAoUgJHMVVhzNL3uHhkZuDFtvZDuwz8Zouw",
+   "slot": 449390982,
+   "outcome": "reverted: Custom 2006 at ix6",
+   "leader": "DRpbCBMxVnDK7maPM5tGv6MvB3v1sRMC86PZ8okm21hy",
+   "region": "ewr",
+   "place": "Ashburn,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "8HSR2NQcgWJMtHHyGs2yfNygWtRgbD2tKyaoKySLP6W2MvdJUVsoHFTT1hDtMGsj3CwFTjG67AJFwJPLKBQAhKz",
+   "slot": 449390786,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "C8Bey3LKVJHVqN6xPTeW8WJfUgFQAeGNBpT4Rp99JP1k",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4L1zL1ULVnG4XBsgSZrRqG8DY3z92EwsQBoocVTftj1EmagnPYtkkx2tioMFrPBMCKSdHZft3urXmctaKtWMm4Rk",
+   "slot": 449390334,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "87CcUxpyR72ZyfaZirj86mqkbk5uuU2EfnwTegVMLJL5",
+   "region": "ewr",
+   "place": "Newark,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "43yPvts2vTU9mHU3xPnbAGEE759MsdynxjNHcEV9Rfpnkwr6Q86u7LYhdntPmgvJU7ZDer1HfC8Dq1ZmGyQSXfjF",
+   "slot": 449390279,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "DRpbCBMxVnDK7maPM5tGv6MvB3v1sRMC86PZ8okm21hy",
+   "region": "ewr",
+   "place": "Ashburn,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2LkGH2qTS5FsTS7D5SAcnh8Szns7Hs2o5jKA2QLTN2bUfD2RD18DJbbEobdnSfbMXMmp88FqfPLu1VHifkVQGYxp",
+   "slot": 449389970,
+   "outcome": "reverted: guard Custom 211 at ix3 (deadline slot passed)",
+   "leader": "5pPRHniefFjkiaArbGX3Y8NUysJmQ9tMZg3FrFGwHzSm",
+   "region": "ams",
+   "place": "Lelystad,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3Fp8bWK5YtrC1qTrWECoL77sTwvJurFUpN4ib89Nyjkkm7FcWxLHdyqnxd4GU278nkFDr7zrtZTZAfSw9hTpB1FN",
+   "slot": 449389521,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "A1vqhA2fS6K7CvHsJKX1ACcHJFEmyRg4KuR5pctHANy4",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "27MzbdrMCqWXCTxPG7sRb8dN5i6TxKehG9yL4WrGKyvxxdS8vpmv3i7o6UjWsJooKqN6nNUT4gCd8VAvnjkQUE3z",
+   "slot": 449389519,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "GEM1N1UE3C8BB8EaaEPrcFvT3iLMVrurknjW5AYjUReR",
+   "region": "ewr",
+   "place": "Newark,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "mKoLnqnb9G9xx8WG9Z32c3vCP9Tve4grEyF9KrYFvDYEXrMx3T6UzWawdcpFs1THvVDqiQzMu8npEc5oiiAScHZ",
+   "slot": 449389483,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "HTeRsa3gm3CGrizMoCrtWj4uBZ1NKYcGqh8jfBu2u3Jo",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2V8Z1prLKv312xehnoS1vWBa8uQos8gmUmhFwvaUdFAzsGcuuyZt1ZYD1mpdV6Xo6ixnuveYfv7Xgw8kbVX3Yg4k",
+   "slot": 449389463,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "8gDfqHXZ5ektqQQrLrCGtSzYRwkWQrm3ANnAvQCt2LoM",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2UEfiLmRuS3ninHcVmpSoXi8szrfHZVh8cbXsajpxYQfXueSjqutYD7q89KoVAG9yhDd4M8cRJ634h91UXhHzgjg",
+   "slot": 449389428,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "AiDoLWFKzNxSXKeZ4zym2TEPkg6F4kQ3YBA8WhANVPEq",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "44etpyd13k1TbTve96ojoKALjDzenAu9usmGRfo8RdPsgT1s9j1vcJNFVDLBSvwbNpbSvNyXoptpJq16Rd6SXZKL",
+   "slot": 449389421,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "CAo1dCGYrB6NhHh5xb1cGjUiu86iyCfMTENxgHumSve4",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "vLA46KrY88RYLvG72u7tsD4YNnDoaD1EKZs7BX5otGytc6MN9Z5Py2eQVHxqwLjwvBL658VkantiwaeiBDbSDpb",
+   "slot": 449389349,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "EUcJwf7jXskRE6NZBtFPVH2EedNvNYko8LL2WT62XctB",
+   "region": "fra",
+   "place": "Offenbach,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3sgkbAuE85F13phXhQdJpDArm7bfqzUi3mipF2kLGgDDeq4DzcSYMWJzq9XzsMunY1n5yZPHQAdJyy8ErL2aVyHy",
+   "slot": 449389344,
+   "outcome": "success",
+   "leader": "DRpbCBMxVnDK7maPM5tGv6MvB3v1sRMC86PZ8okm21hy",
+   "region": "ewr",
+   "place": "Ashburn,US",
+   "index_gap": null,
+   "rivals_between": 1
+  },
+  {
+   "signature": "4Edeb5QXNV6das2aMTUEvoSzzdMYntvuWZsCbT5N7vJUypo9LbNe9ivt2EsR48q1bFamt6f5wwPqHgo6oddYLPoa",
+   "slot": 449389338,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "C8Bey3LKVJHVqN6xPTeW8WJfUgFQAeGNBpT4Rp99JP1k",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3EnKcErcd6sPM5stGszSwZstXD1X2TfMtugB3fKaiZvTQq4g3ZKAcfVy7QBTTPGZrTxXk3dnEkuwg6JihGFNZ2YJ",
+   "slot": 449389335,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "2GUnfxZavKoPfS9s3VSEjaWDzB3vNf5RojUhprCS1rSx",
+   "region": "tyo",
+   "place": "Tokyo,JP",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "Ph1EN7pE2iiW72LaysFuPsFBoYZU6EENeihxenu2i5rNSEjyw1zE9bxF3UDb2k1nV1FoRpXrA7sJ2X29CpBcYVV",
+   "slot": 449389327,
+   "outcome": "success",
+   "leader": "Awes4Tr6TX8JDzEhCZY2QVNimT6iD1zWHzf1vNyGvpLM",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5heeP43qHowcSpZezxnP8iXfgKwPjckVw66eCQJFNWX251StWm6aioTj6szTpbDkeWD5Mge6r3YeynxQnacuvAGo",
+   "slot": 449389322,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "3RXKQBRv7xKTQeNdLSPhCiD4QcUfxEQ12rtgUkMf5LnS",
+   "region": "fra",
+   "place": "\u0160iauliai,LT",
+   "index_gap": null,
+   "rivals_between": 4
+  },
+  {
+   "signature": "5LWwo8J7sQJbxUVYLN8Cw88FXWUggRV1HVPE8mh9BowtqjGWfQQvoG4ZFn9cj7krHq79m5e4dqk9g5x6Ar89Wzpu",
+   "slot": 449389237,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "C8Bey3LKVJHVqN6xPTeW8WJfUgFQAeGNBpT4Rp99JP1k",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "549ACFSrCv8zsugzM8KkWfiDgmjPCYJVZsUiz633C3di2E7KvgJAgm5ajN4GP2GCjUuAFAF6WVnkAsz6UdSNKp68",
+   "slot": 449389231,
+   "outcome": "success",
+   "leader": "hy1oMaD3ViyJ8i6w1xjP79zAWBBaRd1zWdTW8zYXnwu",
+   "region": "sg",
+   "place": "Singapore,SG",
+   "index_gap": 1067,
+   "rivals_between": 2
+  },
+  {
+   "signature": "3M7D3tNCBnnNaTFb4616XGZxYaLA8xZ9dLoJLNsYe98qJWJMk8jWrjVGvcui9DWHp2J8w6FPCgBAdKHkJ6oJmBvo",
+   "slot": 449389230,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "hy1oMaD3ViyJ8i6w1xjP79zAWBBaRd1zWdTW8zYXnwu",
+   "region": "sg",
+   "place": "Singapore,SG",
+   "index_gap": null,
+   "rivals_between": 0
+  },
+  {
+   "signature": "5ZLfYtJ2vzpkdVSBYbkNZb2oZT3MeJaxCobSs44mDpbAy1SK3aD7HQoULpSzYhNxNKMKosU72P5LMWYdgBeme9Av",
+   "slot": 449389213,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "6yFGGAgYpBxgYPuHW4rv7hJmhKrUiXKyHkpVGaYtKrwE",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "KMgWoHtL4cgD96ehKS2Pt7iz78DzQmfanzrCaVhjcK4SKz2jGgw8MtZebEdSMeU28yqUVZKdCdgn2S65vjxQomA",
+   "slot": 449389150,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "siidBVew9gpXxjM1y5spQiAyx1dyFrg9m6YjoxrYWbi",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "41jmPjbB839qjnc1peRaQPUhH8UHQiBj9AYWovJL85i53sJqVyVqhXq4NCcvogEVLjrLwBf657vZk1c9fTGrXuvW",
+   "slot": 449389111,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "GoeW4aFK4dGoekJySgUynWDxBZiQJqm8GDAF4H53tDK9",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3SNgmxVkGtM2nrcuGgWgJ1gfTxf8JZJKdyTusP6LvnA1gf9m1HugTjcD8q7UjP2mDbfCp59FBh3i31RpSGXJHbax",
+   "slot": 449388649,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "EkvdKhULbMFqjKBKotAzGi3kwMvMpYNDKJXXQQmi6C1f",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4DmFYAeaFDhrxdwNqL81muxRB6btCxh3bNACq58etHbV8vk7KwC83J4fuZXhpLTB1D1ARgaBdeM4zV8ekmjZZUoN",
+   "slot": 449388314,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "9jxgosAfHgHzwnxsHw4RAZYaLVokMbnYtmiZBreynGFP",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4aMihMdWC4UTKqrVY7uYQLuhskRxTiN196CHdQiF7Rp6bqzUgg12ZDqiicJCA1L2fRArq8UEFt9xMGyxHp8xsCr4",
+   "slot": 449388290,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "JD549HsbJHeEKKUrKgg4Fj2iyv2RGjsV7NTZjZUrHybB",
+   "region": "ewr",
+   "place": "New York City,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5ySiDWVMEyzzrQ9QDs3hw3Qrqh7iptEErAkgLShoq8xB6ZaV3pgQ1ujKuZZywbgzCdZ2JBeQ2KoN7PNWMC9HLi3K",
+   "slot": 449388177,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "7tqeaFKsg2K9xKnQWe61w71AtCZVMQvG4hbFAiFAngYw",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5nK99xTfAww3vaVsoAvC6fLpJukMiagXnKDftYp3fTSaC39eHMDDa5JEf1bzeF4YZC99Koacomf44mYKNuA9DMb3",
+   "slot": 449388175,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "Cogent51kHgGLHr7zpkpRjGYFXM57LgjHjDdqXd4ypdA",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "JRXR8fZLQ3w1jHAykFcmJXxjotFp6W1wRwnyVGhqZf1oNdrHpJxnQyC5GoYbu8Zc4KT8Ujiv1ntQkXwdLa4L8xL",
+   "slot": 449388172,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "Cogent51kHgGLHr7zpkpRjGYFXM57LgjHjDdqXd4ypdA",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": 2
+  },
+  {
+   "signature": "dGPGK8gbVioHvG3Q5G4XDJV6zH9bcHaVWUEFkCrhFCPJpBTk545D9GgQw66HjSShwCdib4FL6NTUvXVjjyNtHTW",
+   "slot": 449388024,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "6y7V8dL673XFzm9QyC5vvh3itWkp7wztahBd2yDqsyrK",
+   "region": "fra",
+   "place": "\u0160iauliai,LT",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5GfEYaFRvKYFz1EUMY5QnDBKiYcbC8Q6KBC88Z4DuQgaxJtQpfLXBWzjkzczfDhVeRBFr9mFvLrYfRTCnj4X5d3j",
+   "slot": 449387918,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "Fd7btgySsrjuo25CJCj7oE7VPMyezDhnx7pZkj2v69Nk",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5DBcWQyhCf3v1zAxftCH6QddhFcpRELZJxWhs7E1xP911MSGcLDzSirhYmqaVMcUVxVotMAR3a9givKdGpxgG83s",
+   "slot": 449387816,
+   "outcome": "success",
+   "leader": "A9mvukTd77EbRoBX4ydSCFQHdu5bsRFkNXTTRstA8FAC",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": 822,
+   "rivals_between": 2
+  },
+  {
+   "signature": "41H8RJG56XNMBEHGoRHfN4LDgY2bmaVpYvLfs1hkWLFh9QtFLBP14b6AxH3DaesYEns2NHRRwJBtaMoULRM53uPq",
+   "slot": 449387802,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "DrifTrN923QaouP89UxkQzFGbumKPCnfkNYQRwmZxatz",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "42tyboUtVgsEpG9HxTDQkpVqzK9cwbQEVBQzBKK4LBawkecN2WTNg74EKfn6yH2MyctAP19vsXz3bnkBHwkCb8Cm",
+   "slot": 449387669,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "5DYpYgKgHV5aswMXBLp3UfJnbbzzFnGiJPpcxVAm56bG",
+   "region": "fra",
+   "place": "\u0160iauliai,LT",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2zwBHzvNns4xj5m2hjYbnYvf3NT5XjMxqUiDHA7hXPkMDbR3khz6cNpVJWrwt6yokaMJ9EY7cwQ8o7zzvGZpf3ai",
+   "slot": 449387562,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "shftkxnsXmqAkmLgz9Mn7bNB5Fr6mKgFc58kFHfVikj",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "32dxaSWaXcQCDDrzua1mArdKh1NhqLjz7dARJHVoawDQFjoGKTbRzdNm7EH98gr58jhubxtt22nPxB38wJKi6crc",
+   "slot": 449387436,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "93Q99nhdKjuSe6WNXgMBbC3s8QVQEAoHKt91PNRkUkMn",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2X4ZsBUrcwCRggLCLVtMSaAydtpsM2nvVcbRRNvQnK2pjiCQPH39SP9QFaGTuVv48zpQc2etKRLi8pkZ28gkA1wM",
+   "slot": 449387211,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "A1vqhA2fS6K7CvHsJKX1ACcHJFEmyRg4KuR5pctHANy4",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5mXUukysXJLeuyXhniuoeYakzJh5bnv3sSAPe3TkMFfkY2obyyj1kaXPAXt7iMZyHo3vpnGvKf1qDZ4jjTH8CSNR",
+   "slot": 449387189,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "Awes4Tr6TX8JDzEhCZY2QVNimT6iD1zWHzf1vNyGvpLM",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5ZS67DrYNppKm7ogwE8AUmycozLocCNP1QGtuBThR8MJSYhpK39kY9p6NfW4iQ9W6Wfm6ZrKGxcGp73pLr281xeV",
+   "slot": 449387090,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "CAo1dCGYrB6NhHh5xb1cGjUiu86iyCfMTENxgHumSve4",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4Ma82w7ihMewKFN1ofqeYXfHEugxFkxDyk8mNmAv6tdoHjbCHyHQQxMQreJo9RYMwCjdFhKqbaQ1JFbH4hpW3qUg",
+   "slot": 449387089,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "CAo1dCGYrB6NhHh5xb1cGjUiu86iyCfMTENxgHumSve4",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": 323,
+   "rivals_between": 6
+  },
+  {
+   "signature": "3wyo2s2xx8gQ6WCkYER2RPcj4rLTmCsFLHruTDXYNkmat1Ra7NaH3CxRgaL8Ni8jUScsbNUroMPaotUeFeANNnrd",
+   "slot": 449386668,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "C8Bey3LKVJHVqN6xPTeW8WJfUgFQAeGNBpT4Rp99JP1k",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2tXy2ejGqTyr4FU8xSzd2yRqu84yrYnR5zYx5kc1kkuZpKAf37oy9HGybkGwaPkm6XuKPh67LxaAn6PhKAoh3ZMw",
+   "slot": 449386638,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "Fd7btgySsrjuo25CJCj7oE7VPMyezDhnx7pZkj2v69Nk",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5hidQoSGmqt173pTLPJr8vy7btXWBAJ18no3XHKpiP5Gvnx4v8PwzWPQZW6G4EreeZsQRgoGHz2s9KcZSeJpYtte",
+   "slot": 449386516,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "5tfcGyf3NQFcufDigvbRt9kWoVN2KPEkBRUY3UaC3Zwm",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2dBKzNtgfsyz9CX6WtPpVtviPMBmkVyZ4KVJyPMib1qNtHT1dyxPaXuUqX5PMokdnNjdGNpMteTdUN91E9MgU6je",
+   "slot": 449386381,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "5zuNci3TV79w6zLoJZzbZujMvkVZb2FcSPhgv9aT24AK",
+   "region": "sg",
+   "place": "Singapore,SG",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "y4vbzRhpo6hUTGL4qBVyqCy8qh1r7MRvxop9A7rozs8C6zCi5GBtyy2C961z8B6kG81wRnZDUQi9YLsjqnVugaH",
+   "slot": 449386218,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "3cZSHGfNdaULpFAvGbWbxpVwzXB4gHdk8NFucPNR5pgA",
+   "region": "slc",
+   "place": "Ogden,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2vwHCjZCfDw1rFo6eNHJhLoVhDp5x15T8ttkpbPCg1B6qG6ij6YxrvTCJFpt4cMLppPUKFgq2H1yAYpeLVpQjkh5",
+   "slot": 449382344,
+   "outcome": "success",
+   "leader": "HEL1USMZKAL2odpNBj2oCjffnFGaYwmbGmyewGv1e2TU",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2fwr4KfeG2zzhcVgUJs2NVW3MP6avL9YWbNeAfiDxARdrY2rKeNkgXsA8819Pe1qBo6YxHiNqc78DhLoaDVbkher",
+   "slot": 449382225,
+   "outcome": "success",
+   "leader": "Gv9gguvrAkgQtB5g5a3Un7trcHCxLYsk8vSojLmQMsWV",
+   "region": "ewr",
+   "place": "Newark,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3noGskjPRFzoJksmscf8xd9RdjR3Yq6rsFoZopMS4yc3vF2G44b4aUjHHKLrrq2pK5AnYgbJVghwPqpxrrNwP4kq",
+   "slot": 449382125,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "JUPiTERrZqgf1jUyR7dSkhMx4Kn2qJyekWsg3LT1h4b",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2N2DmfGQAXov6BhmQk4cNRjDxqt8hRwduzpQmbnC6MKvbTExN2LUiGXZNgpiFaGo8W1ZPNSPvNkA4XkFKkduUXzf",
+   "slot": 449381986,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "9eGrDohdNTAo61DRHyfMuqKWXqYnA3i254Wiszxe8FoY",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4NGd9uz9pjP5Grf1AMg1jW1HdsJwNerH82P7HxSGeTuEyZdYPqRynrP4VXWVPDraCzDm5UbMAyDfuLww7DC9AVnU",
+   "slot": 449381781,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "FLwV8tm3pL8pZj6d927VASzPrgW51Gf4nRJuTewrfega",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "jvnp3jiAHKNd825GM4ZgToTkU7vx1yw1eTeyZPah1fEQYq5Zoiti9NzQPXmkSPfpqT4Uah8MH3HJ1Ge3gT6QNvk",
+   "slot": 449381774,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "HEL1USMZKAL2odpNBj2oCjffnFGaYwmbGmyewGv1e2TU",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3f9C7rZhm16rkZaNoL6ASpwvf6nG6jaxEfdhgBiVUfW9bjuJneiYBxyejCJepZau9ruj61FYkyX9sYTCWaceHAL3",
+   "slot": 449381723,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "BSVckjdW2f8kcXPGcrPPtV9kUDBZ8w8PjrrGVnxgEdwq",
+   "region": "fra",
+   "place": "\u0160iauliai,LT",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4SxxYftkJYcVtQd5avNFj5XRqGbCrEH9BFcQMgnjYtFWFxKNC81owcoux2ZvLzZ5FY32YmuBRCscm2y8ykbbgjJJ",
+   "slot": 449381482,
+   "outcome": "success",
+   "leader": "ANC1u9sY36q3mi2MyVhtz71un8yLgTsFBUuyLcSPzKsk",
+   "region": "fra",
+   "place": "Eschborn,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5vVWBJZ4MvLHoRYMMRwZ55zuv9Ciy41gSs36XdEZrFRMomR8sGDVZ2Q8WnvRXHSqBEcRt5tx1XpNUgvjvN4h128t",
+   "slot": 449381433,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "FBKFWadXZJahGtFitAsBvbqh5968gLY7dMBBJUoUjeNi",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5E18VoEFNx1YKcFxNo6uLdTTETKw3UKPFn7z1utJxd2kco5nBpNdXGLtKbwgwZ6mdohECtS4yZ2GyENSYrpD1U74",
+   "slot": 449381364,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "3WDh9HgusCujDmXCVhophLrHvoKHQd1Sd4uFHz1Awo35",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3cSKDspvrqNt87nNPE8jbNWRzxuuyfJEeJUZ33rEiLYEGeoEyzvTHUwL4EaiLKVKWFZX5BzMVBPckbLXuAV413yX",
+   "slot": 449381187,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "CQdLgwkmmHF8DE6t4sguXMTXWDxq3oLh3xfekDTmow12",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "63zQDrjSKsUZmu5h8jDakPsMv8pLjsWb3k1BbcyLDkBsFkjHy4m9gYLaDx65iN5QCvkmWhX3zUFYstehzZGV5yJM",
+   "slot": 449380975,
+   "outcome": "reverted: Custom 2006 at ix6",
+   "leader": "LA1NEzryoih6CQW3gwQqJQffK2mKgnXcjSQZSRpM3wc",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "hAhcQfiGnrMqKqeNk4readNa4TQAdi8hpEG2V1KAd9NQekaeEa6ynLrZNFpbYmKBBB2x7MU3we6t9YL663XpQGv",
+   "slot": 449380896,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "EkvdKhULbMFqjKBKotAzGi3kwMvMpYNDKJXXQQmi6C1f",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2VtHrnT4Wb88cBqgrCn8DFGE7JutAb2bWptag1GRyLGizUD1MUA1igGoZKjUoE7Njf1C5Q3urudFfBKuTbmxkkSk",
+   "slot": 449380483,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "9rkJMARqK6VBkcxGfKBAwnA44gPAfGxPbPsfsggFNDSQ",
+   "region": "slc",
+   "place": "Los Angeles,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2QLpZi67aRmn1u1VdAAtMCpa8NgvQ3LJUC4V6UMZhfeZUrgfyDEuALEpJWqyG3GsiwBP6arxSPYcJScYEHHYpqC4",
+   "slot": 449380121,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "Fd7btgySsrjuo25CJCj7oE7VPMyezDhnx7pZkj2v69Nk",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3KiWWYrBmg1mmV12Hr5YQSCN3bxs25vkinHtJa78QEbJ7tq2m1iLxqu5fbSPWQcawTVNuGDRSLB2eVBxMgGrzZZs",
+   "slot": 449380116,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "6aDs9tUm2gErcPn2c1TZnp5cu2bQV9BzyuwW4baWQYd4",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "uzKbumvzDvCxTJJiNBUrBcmSs2hiAcREptfKnm5HjQe52wAZwMK8wf3SMqCbmD4ZJMQLm6SdrLYXNgN2HqWqzKU",
+   "slot": 449379992,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "FoXyHJXdQGK2eHoTjSAzHq4hzxWdJvpGgyzrtPS9eAk",
+   "region": "ewr",
+   "place": "S\u00e3o Paulo,BR",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4N4cwDj92D9rXcPxtGPq5xxegJDyvjxrCQwcbtDY9KAhdamZbAzy96NXJxjHg7WcMKcFnswZiDbG9MfcUfcaWGZp",
+   "slot": 449379928,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "SaGAgdkowooXBrHihpmE8gsjf1dUG7n5SqnyJxYFnXJ",
+   "region": "ewr",
+   "place": "Ashburn,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2x1R7i3j8ahivT8sxkxTTgZwSyNcwreR1UG9m8yv25ZryjTVY9XPkqVkv2EwSBFrZfNuiVRa2b53X8wHsdaYYnnP",
+   "slot": 449379835,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "4XspXDcJy3DWZsVdaXrt8pE1xhcLpXDKkhj9XyjmWWNy",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3rJQfryHLFcNYWBQMSSaAizdadF2gizBVmnE9mGcme6L41YYvsLjNQzu25bXmUBPyoByNYr6vXwkCthRPBFm6e5c",
+   "slot": 449379763,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "4NwpynvugnHvyLzr5h9Y7mw44saGJXDNoBjm6wgMiYDr",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "ac2ipyDd4rdSXWP3NP32kGYxycPiRSEJt9TZMpKe3pQLmckoGDHATDUPhf5baycgGp3M5n8ocUgfbwaeL7CAarv",
+   "slot": 449379664,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "FbYX2uN573G5WsgiPdHU6fS5PNUyjdXfGfpZNkYUuT4k",
+   "region": "ams",
+   "place": "Stockholm,SE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4yiJjRdGZZ4drw5jEyvUebZ15p3rh9W15endwVWp96sDpbZpD6RYnrh5PhwFV84cHu8JxaZHiKEDWF4vcu6oGPYF",
+   "slot": 449379532,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "Fc6NNdS2j3EmrWbU6Uqt6wsKB5ef72NjaWfNxKYbULGD",
+   "region": "sg",
+   "place": "Singapore,SG",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "gyLRfmCTkepSF1Yj9zdMfrcJ8Br7qN68bMUBhAGrqAwgXZPkuSXwNwFNQ1uJXQ1Bsr8ai3GGqiqJdywakXWpn3X",
+   "slot": 449379517,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "5ZqveVffQPiUbkjBg4KD9kib1MKHLqiFno4ke9jSq9qk",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "GGxrKF6qnX2dKxXYDsg6NAVKLuzvT44NtQg1UKSTFD6x8oCahfozwpj5zdC9w73CEM1SkdSnMwLGW3VEveNbBco",
+   "slot": 449379478,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "9jxgosAfHgHzwnxsHw4RAZYaLVokMbnYtmiZBreynGFP",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "8X4gJhQj7YP1ixSZZXvyoWdZZe1fczAnaLyw5KWKFAYzebfke3HgrFButNqx1KKbAnS6ffQsep9LQQzSu87PqMC",
+   "slot": 449379370,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "shftkxnsXmqAkmLgz9Mn7bNB5Fr6mKgFc58kFHfVikj",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2KF7nYM1gF7RmP3sr3LtLkZ55qhgSzD6qupY9pCPopxPyDJ9UEPN7gAq7vRqiSTgjcUhRvBcfGcKh5NpPYdYu9f1",
+   "slot": 449379174,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "CAo1dCGYrB6NhHh5xb1cGjUiu86iyCfMTENxgHumSve4",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2uixmeJKuyAXt6N1XQJ72Zg3TH2R2gizyb2etxkzo1JFZs2MWSfUXmBkfD5mpm43U8DvG559yui3zypWWcKJYmQt",
+   "slot": 449379119,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "4VrjyXQT61WFSjuG3ehgqZUK1jqvYqB46veQbXLotq3n",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "vQS7ub8ydFwTdoZkd1S2xxJTCduCzfwtwsRTeaeaks6ouhiU4UXsjyjiWYhVRjxeUZB3peYywG5PeM8RY4R9DP4",
+   "slot": 449378924,
+   "outcome": "reverted: Custom 2006 at ix6",
+   "leader": "6aDs9tUm2gErcPn2c1TZnp5cu2bQV9BzyuwW4baWQYd4",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2DTvuqfM2uRyv4gKMGDqPhbaZG2fAEkKEBT6zNbe2vFJPqQJPnDuccVi4va4PbfTehGgRdVqESFCxzvXRF1aTmKj",
+   "slot": 449378861,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "HEL1USMZKAL2odpNBj2oCjffnFGaYwmbGmyewGv1e2TU",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "331JCyjTixNoAmWTFS8Go6yWfT1kiVJGWDfFYfGFgmjCY3Zft2fWkXhNv1A41zmoVyEzU6kRLkM7EaCTtDjMNgnP",
+   "slot": 449378688,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "87CcUxpyR72ZyfaZirj86mqkbk5uuU2EfnwTegVMLJL5",
+   "region": "ewr",
+   "place": "Newark,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5HX9mgi1KXtJDftwJ9dVX2fJbd4N5VER8uDF4fX7RZ4yFHH2wryESutQtqcMqW2rvcuZfGDhhx6zc5K773xsNdxv",
+   "slot": 449378506,
+   "outcome": "success",
+   "leader": "BtsmiEEvnSuUnKxqXj2PZRYpPJAc7C34mGz8gtJ1DAaH",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": 65,
+   "rivals_between": 0
+  },
+  {
+   "signature": "5p3HnreyscaBMcphQwVu3zchuLHeHQT3WhrryU4H8wrM6LSSShGKFAp26YmymTipDG81w4PzrAfxhE6dLrhbDMiv",
+   "slot": 449378328,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "Awes4Tr6TX8JDzEhCZY2QVNimT6iD1zWHzf1vNyGvpLM",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "9xdyyeYt96G8c7CShtn45ippTV69omvGAh2hXNZoGzDQ6KWhLfkjXvR7GxCCbwd6PqoKTG5SKkEJNDEGA7KriJd",
+   "slot": 449378238,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "C8Bey3LKVJHVqN6xPTeW8WJfUgFQAeGNBpT4Rp99JP1k",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2fFT3nHsmzKvVS5yXDRXM3BkGECqoVjcT8eMP2uxmhDCf4Uh74WgXR3FWh23HxkZuWqxGmL8kGLYffothtt6oJaH",
+   "slot": 449378208,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "6ptuwW4rg5A3wP9hNKxeymG3QhSagugPd3grnMTGJwWG",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "32dMRJhw9KvdHCB37g56voBU1epwe9STJzqdbNm59Gih528DKb23tG5yZEc4ehfJqq2USsLpsAGrQLMwhMSfjeQG",
+   "slot": 449378203,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "HEL1USMZKAL2odpNBj2oCjffnFGaYwmbGmyewGv1e2TU",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "48w11K4rdArqpftxagDa7YgRgTdiKFZRPMsj8qg6TJPtVnCUvuMXUwZJdw9ZyXnVBiApU2Eq9udX8jV8yym1U8wS",
+   "slot": 449378191,
+   "outcome": "success",
+   "leader": "22rU5yUmdVThrkoPieVNphqEyAtMQKmZxjwcD8v4bJDU",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": 0
+  },
+  {
+   "signature": "3txTHisMXCQzfsVywCwPKi2KCBnBpJ1HFzMmFZxGJ2qAFbNseEA72ULLvTv5rUamU6wtbCeMh8UDrPtVPoUpp96Q",
+   "slot": 449378162,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "vu1sGn2f1Xim6voHNLt4nLn38zNkYdLasU7hEr1TC2D",
+   "region": "fra",
+   "place": "Offenbach,DE",
+   "index_gap": 232,
+   "rivals_between": 6
+  },
+  {
+   "signature": "z2K4pZQe3eMjp4cQjgcMzcK14HweFXFMEEi6EEnBQvMxJBwtT2rRQqp2KPmWmoUSUddHTmFPGBYZzTG9h8NaaRc",
+   "slot": 449377906,
+   "outcome": "reverted: Custom 2006 at ix6",
+   "leader": "DUND26mEDfFeaPsVof3YvbXDRvpuQX7HMUJrLgEWzYw4",
+   "region": "tyo",
+   "place": "Tokyo,JP",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5ZU8GMAvB6CmBeUh9FsLBpxhLL17U9w6LQLUpg7SvGH4g4W46i5f9RVzbjA3RUv9bm4jYz62acyT4Vbm1GhyWo8n",
+   "slot": 449373375,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "GYx8kpp7SsRwtQEEsGQjAxb4hFMMmT91kFJuDeky3YGQ",
+   "region": "tyo",
+   "place": "Tokyo,JP",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "54k2FP3K1ZxGgWDudTvNmAZnizE561Xjq2ZbpZhpg7NFfJu4SVMGBsBc2Cj7YiZB3qaCucaAEERwibg7dxiaDTmX",
+   "slot": 449373311,
+   "outcome": "success",
+   "leader": "EXckihF3qmguH5znjhfzLvHsbk2E3nEW2DqNh4MMnDMm",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3MfDm9qk3pX48XGC3QCnRL7aci6t3kKtxLBetCefncCy95TCynfHWU2eAF3drxYPKQh4p3htX42vXeop3Ks4y9vy",
+   "slot": 449373304,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "E1r4Psq84tHfQ6aPTvvDka4U3u8zPVD7gEUrH25RdxHL",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2McHBM1HSh3cPsvaUjLZTU9FTZZbq6HHhZmGjBpNuUzbLH4438V5VALdvFHRCSyu5dq5iVDYWqWz2YQkKKEaUha4",
+   "slot": 449372461,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "9UM8wQ8F5oMiRcP5YdqD6Lr4krpBWCD8LtgQYoisJd9i",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "29Xez6m7JLJ8G5gztx3tUqtr1ARNpXKZTp5WySFZGqBTFRx5VRaC5KLWKSZqSe7qjtA6bNB2ZUeSrkCmsKnbefPd",
+   "slot": 449372228,
+   "outcome": "reverted: Custom 2006 at ix6",
+   "leader": "E1r4Psq84tHfQ6aPTvvDka4U3u8zPVD7gEUrH25RdxHL",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5hS1CYDEXEGCMUCFM55fQLB7Uw85CAC3X4zt41kuUBku1j2FEuwBw7SKv8wpT5i1gcYFYkjjqnyrvA3sFTs1vHpa",
+   "slot": 449372100,
+   "outcome": "success",
+   "leader": "gVALrRd3xq4D62KJNGDCpMMGz976w2x1Vo79mSNn4bh",
+   "region": "sg",
+   "place": "Tung Chung,HK",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4EEHLAweyP4VXCCsjZVda3xQ6Nw41wmURmsYEfhcJs5dD7sxfF2T6jBjvSgL1T7vwzfsmbTYutomUTonKnTwfHNw",
+   "slot": 449372012,
+   "outcome": "success",
+   "leader": "popscoyTKVksa4TyTXw488b3vvFxM7qQEyTBeMQopKu",
+   "region": "ewr",
+   "place": "Pittsburgh,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2JmbbGm8N5h8sZYGbXM71X4u198Vmzawnnc2QsQdVyXtgkLn57jvR2vcGkUzQW6XAetFoV3Bu5NDtt49Xz2bzWTc",
+   "slot": 449371924,
+   "outcome": "success",
+   "leader": "BkoS26vBuaXnSowACdChi4WKid8UwmuPNhEJWa8KsLHd",
+   "region": "slc",
+   "place": "Los Angeles,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4N8654XiAUqYBmSTLKywh4AFXLR2RFiVg4qkt55mp6m3SL9FUpPAaDeqhmeLqTX6R1cRydivGLmW7hFjwLysiJFr",
+   "slot": 449371915,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "9W3QTgBhkU4Bwg6cwnDJo6eGZ9BtZafSdu1Lo9JmWws7",
+   "region": "tyo",
+   "place": "Tokyo,JP",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3i3Fi3PXMjndWdfTAC73QKMjeFz24fFk7zjmBW6dZtA2ntrdBTCmW2zG2uqNhgv5mHLoous2yCTAPe6tasS3Vy5S",
+   "slot": 449371778,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "2VKu11f8zc3huqDQUN6WJTFpX32PgHpXXjf72P6YvYMd",
+   "region": "fra",
+   "place": "\u0160iauliai,LT",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "48i8g16gRcijct3vghB3aZKAHSR9fHCykyPWYsBKKJTjHLhnPrpvBeVRBin72y8f7eGyXMuisQKPvxFq7ddNqEuP",
+   "slot": 449371568,
+   "outcome": "success",
+   "leader": "AicQr2zCWBLiBwt2r6o7iTemmtyE7q5pTKyuuupbXEQA",
+   "region": "ewr",
+   "place": "Newark,US",
+   "index_gap": null,
+   "rivals_between": 0
+  },
+  {
+   "signature": "4Rze3mJaGvo6YaroNYDWeWvJkakDMJHmNCebDqWxJmTLdT2su4NcmpgFTqUa58iaapCaYurvacHDM8vCR7F2eXMr",
+   "slot": 449371543,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "GYx8kpp7SsRwtQEEsGQjAxb4hFMMmT91kFJuDeky3YGQ",
+   "region": "tyo",
+   "place": "Tokyo,JP",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2TfwVXuffUARBxuf9nxgvJhPzbUkJ2beT9HPBiSyNWwAFr8HTgdG4GSeCejLYpg3vyWECSn9kCY1kqqZZr2SeZwK",
+   "slot": 449371494,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "Fd7btgySsrjuo25CJCj7oE7VPMyezDhnx7pZkj2v69Nk",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2S6bcjXLofRH3y5Ck5FFKNKwqv2Rp2XXLJaDUjwCb461eNSfJ7CoaaPju9fqdQi4xWp18vNB4cUYEXPYnNPHgBJs",
+   "slot": 449371459,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "9jxgosAfHgHzwnxsHw4RAZYaLVokMbnYtmiZBreynGFP",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": 6
+  },
+  {
+   "signature": "43ChYMvfq6KH8vaTkMBtheKrNMD6iNaPr3ys6oBvp8pn1Wm9UNEG7GySsLunp5cQ2WzR6wJ2VchRdHbGo3VaoA3M",
+   "slot": 449371166,
+   "outcome": "success",
+   "leader": "Df16xM2XWzTXEGYxFBXtwXRhCdE6hwBbxS162TyS4r65",
+   "region": "ams",
+   "place": "Woerden,NL",
+   "index_gap": null,
+   "rivals_between": 3
+  },
+  {
+   "signature": "PHxMwHU6UiEcZPnY5mbZNFCYtqMGFKY3dUwVe7riQSqxYHGGTiBosXFVpgjbrGF9jnVbPyfjFWzzViDsx96Ya32",
+   "slot": 449370731,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "LeDbQ99QT342j9S5YdyXLrsq2Gu3T3dMGajExdAuE3V",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4mXjLNymCSMZuS4JF36sbupadWmTXW3dvA5EhXxiBPQ3cKTeRLFVKX54T3mfkygGhnmVvwuJ6R5qwE1ajcoKBqhC",
+   "slot": 449370625,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "FBKFWadXZJahGtFitAsBvbqh5968gLY7dMBBJUoUjeNi",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2CNU33SYbyPs3iF8JttApNpKoqZ9d7a1WTRQJobiEMEDdnWZVWZsSbBihb2zBYFBye7QmPo533LRXntvJ5eP2oBd",
+   "slot": 449368825,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "E1r4Psq84tHfQ6aPTvvDka4U3u8zPVD7gEUrH25RdxHL",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5LPCF8PqX4qFNUgKzXQuCYxbA6Ji4BQtRa6J2cve9x1Gsk3BUCE7fuUZwbU7pfFk3yGzFTxNR6dbUjKVGTGetbMM",
+   "slot": 449368055,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "FNKgX9dYUhYQFRTM9bkeKoRpsyEtZGNMxbdQLDzfqB8a",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "28CskweZGR9hMVFBgg3LbNLRdwYyTDUg2QF92GLnaBWaEbMQmc42CY7itpcy6oxqjdF9TC2g3P45XYBaTMkgYqAL",
+   "slot": 449367669,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "Awes4Tr6TX8JDzEhCZY2QVNimT6iD1zWHzf1vNyGvpLM",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2rPquLkGL4Xdz9M2z3u1o6ffdXjdezmnN5Ffj8yXmc2RBCqUWgzJAJQE3o1trJ7eCTB9x8Pbw7YLv7HNCvn4ybik",
+   "slot": 449367563,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "Fd7btgySsrjuo25CJCj7oE7VPMyezDhnx7pZkj2v69Nk",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "hF9ikDdmY8HgMsAyCW4coBXQiXck7gnGZwzxiFwSD79SXaAg6LuWUZt93czEQzzZa3ACuZAFayJyehRV2erj4et",
+   "slot": 449367487,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "FBKFWadXZJahGtFitAsBvbqh5968gLY7dMBBJUoUjeNi",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4cSkScquDTM1EnWQoCCVqWHRdrFBD5hCVqD4SDS9eo8GNb3naQvYLd9sEVwHS3hTAhSiiCnxDYwAmeYqjUmjwV8z",
+   "slot": 449367482,
+   "outcome": "reverted: Custom 2006 at ix6",
+   "leader": "Ste1115xFGdAYK5jaWA3dEFcUc1S5jEbVvD8e327zty",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "tTLyUXbqW3U3N7fRidWeim1bBPPRndigo71ssyiPuwn3LwtVDUJ41sbuwaQwAhbsAPbgGPwH2cDqW1v1aG3kQ2Y",
+   "slot": 449367443,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "GnC339vkyXRm1jRX69dt9mapPPu2LbzXfSDoxc91qta6",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "413wyKiFQk1vUN5X28su6vMxU3kbnEZLEkELf336iEGe35ACbsoEmna4m6VhEmGNADh2KRWEMg3gzVCKQKpYve6U",
+   "slot": 449367296,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "krakeNd6ednDPEXxHAmoBs1qKVM8kLg79PvWF2mhXV1",
+   "region": "lon",
+   "place": "Crumlin,IE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5eesRehe5jCwx31xbmD2GBXcYvS2y6VcRgJKaLnxsCFT6oGCpfMoJnnwzDj71MRcrYk8L58DfBCWqkwNa6PCGSXv",
+   "slot": 449367146,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "GnC339vkyXRm1jRX69dt9mapPPu2LbzXfSDoxc91qta6",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5dKhERHcux5ktGXjhDVUWZuAQWaXa15Ax9cn1fHTKKmpwmiDpQDwAHqPrmdbZm583iRAeUzQFckHmRU9ogrbrczA",
+   "slot": 449367059,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "HEL1USMZKAL2odpNBj2oCjffnFGaYwmbGmyewGv1e2TU",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3F7Q32zgDgCaDszcPdTunbdkHnwgceR4bKAuC2qjDhE6XnSFqZxSW4YrPHtVVaUSF3g6k83UoSW65nV91frKoT59",
+   "slot": 449366887,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "FBKFWadXZJahGtFitAsBvbqh5968gLY7dMBBJUoUjeNi",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "49bY6hSsr3UrLmmA4zCPadF38ULgjwezbgDunYrm3uTwA1wozZY94xqjbjq3FNNFdVVh4KreekR63q48q33XTAPY",
+   "slot": 449365961,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "BUv44cVtsdvU9z2BfFGk6s5JZZWrmVnq5qCaii5ARyyB",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5kRUjfxvADUPXzw83AUbCAhZrBZVFR3kuA1SEYCKXjenaE174e7dj7HHRhXJmCdyqVfJPsZa3eDMbJL5sfhDBzPt",
+   "slot": 449365942,
+   "outcome": "success",
+   "leader": "XkCriyrNwS3G4rzAXtG5B1nnvb5Ka1JtCku93VqeKAr",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "ViVRmieDNTdmbkQwG4twnDVebPYaeGaA8xUjWKTC4ehSn378oNwUQJAFkcK9BTP6koY2NP2nmwC5eeA9S1krn62",
+   "slot": 449365882,
+   "outcome": "reverted: Custom 2006 at ix6",
+   "leader": "JUPiTERrZqgf1jUyR7dSkhMx4Kn2qJyekWsg3LT1h4b",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5xEurSdYvzwSjWzEPR8bboMCFyC1pBMhFHpjDHsDdtW1Lm3rUa3AJmqtrcsMZ39n6PAUGmGQWcoDKCubUFC3nZoG",
+   "slot": 449365878,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "7PdKhpKz7T39vZHFL1UfcYNDsLvay6hp4KPQq1aUckFf",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5o7qKB8jiScBfxB2GpfBjTXgov5QMsVu1dociMhiuRedNYaU7zqkVLiv9zzMjgD1aRiNdzX3AcKAZ7FwbKCDYA92",
+   "slot": 449365863,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "JUPiTERrZqgf1jUyR7dSkhMx4Kn2qJyekWsg3LT1h4b",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "qkF9s5fZQJ6pfRamJDV8tdjPahWFVXiJos5fecNoH8jw22NGwQrY6tYrMojhCFy3ccVrNhhjRGjgbT1RPJwv6jG",
+   "slot": 449365826,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "EvnRmnMrd69kFdbLMxWkTn1icZ7DCceRhvmb2SJXqDo4",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "65yaQkpUzoKvk4hhvxoiC2Htag5z2T7Y25HYeopjrXggYckNvfYQqK9oGEzJGnS6rieXMdKeWTnHEFjpGLip6xS7",
+   "slot": 449365812,
+   "outcome": "success",
+   "leader": "Aw5wEMXhbygFLR7jHtHpih8QvxVBGAMTqsQ2SjWPk1ex",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "mgdBWPaBDTk4iFodtjp8K9fRmsXaBqod7bezGY9FcSDcneyuKpKbJvpxJ1nfavREWsGUm6F6jXDNwBQCC3Rbmj2",
+   "slot": 449365779,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "22rU5yUmdVThrkoPieVNphqEyAtMQKmZxjwcD8v4bJDU",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": 189,
+   "rivals_between": 3
+  },
+  {
+   "signature": "oAQ7ZNqZXu4J6QAiPMRLUN8qxLKtKZSF8TZJv7khpQqQ9kRdWJQVZfW2AZhkekvxG7W13bvD3bLbp9mQ9uzakZ4",
+   "slot": 449365680,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "EvnRmnMrd69kFdbLMxWkTn1icZ7DCceRhvmb2SJXqDo4",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3P5Sazg5SoYB2A9W6qPdrDdrc6sMQUYEdUP2wcVubRvWshPDZPqqeZQ2Hv4Gf9VuSwsNxpYVHAhHkBdnc7sQ839e",
+   "slot": 449362321,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "9eGrDohdNTAo61DRHyfMuqKWXqYnA3i254Wiszxe8FoY",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2uaQchK5TDhKRhHQarSxokYkdC2CLVvBwZGWMQcSp5z8Za6T9TYXuor9J1zC1nJT7vKCSL5dm7rjVwEwLLef1NL6",
+   "slot": 449362216,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "A1vqhA2fS6K7CvHsJKX1ACcHJFEmyRg4KuR5pctHANy4",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "N65yU4MLhNPT9TUHfZadKQUB4cJ98T568B3vHBBhZ9nV2ajnGYT95dAGYNU84CqB9qwUQzvEFTzSucqYJ7AU7q7",
+   "slot": 449362102,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "5essVpBYvocZkQnkrWsMDfRPwtp4BeihJRaweKLR4dRn",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "fiNc4L4nXGbE8apB27P9ZjcgaA8yNjz85EFY2gm6nNgBimb3XVqRwSUW4tFL7RimybfNVqd3nk9wmcz7VmhivPr",
+   "slot": 449361919,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "9eGrDohdNTAo61DRHyfMuqKWXqYnA3i254Wiszxe8FoY",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "nu3vU9KecF2YAuXMo6PjuLGVeHRjTap4ge2RvCWz54SkF9VGdrwHYpNvqiwzcsM8Fe3YCVWnJLmJKFpodJAiGBP",
+   "slot": 449361911,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "AEHqTB2RtJjegsR2ePjvoJSm6AA5pnYKWVbcsn6kqTBD",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2UJ2NnGK7t5PftmrXqutwmNtueedjHtYrWqjpc1fyd1ryrw3iGuXBeSN9aKspp4svJWezipTMA57qGFfpqyNajYX",
+   "slot": 449361895,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "RoYFUUD7QD9aQ34UCMcwfye8dC5YvJeXz2J3mmoy5S4",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "b2Jgg8Y3o8JQSbx6fWKfbYEkvhhacrSor15cR5Neb8jCJSnvGT1HBM1ttfjmrDK6MXgsHhPpJWjvSQcNYkoN6EV",
+   "slot": 449361777,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "FBKFWadXZJahGtFitAsBvbqh5968gLY7dMBBJUoUjeNi",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2ntJ8EVnM26g4Byhy2Txhpi7hjpPcDYiZMXeDdhMz4xtn5WLXs97esoq6aTTj6htbS6gxvGceisbdY5JwhTtPjnM",
+   "slot": 449361720,
+   "outcome": "reverted: Custom 2006 at ix6",
+   "leader": "BUv44cVtsdvU9z2BfFGk6s5JZZWrmVnq5qCaii5ARyyB",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3Q4fa6ZGbMV9UvutA3yoQZKUjCxNqMfGsuKm53ruECY7RXSTFCL7tGCWnK94W5PcN9d6AY7k3ndDJTKnfYfNywbd",
+   "slot": 449361601,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "3B2mGaZoFwzAnWCoZ4EAKdps4FbYbDKQ48jo8u1XWynU",
+   "region": "lon",
+   "place": "Sevilla,ES",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2aNYS4U5jnTRwjhGuhHgdWU2A3EQog7HkLiAHbbcGv2pUDf1WoE2kmH4P5SmJLubPojEtEtDxsc3FYhrscBUqimX",
+   "slot": 449361014,
+   "outcome": "reverted: Custom 2006 at ix6",
+   "leader": "GBQ2GvTzmjXMu97dr7WUnLKYTNim1aoZsYS53KYXAAAA",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4VZNwuZiYuX3oTibBmiKJWfvoJBaNGyQRFr7Y9tqsSmcw1vGJKSBnA54bAzoPGQJHWgpHo3ZQMMhmfnCo64cz9jm",
+   "slot": 449360884,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "EvnRmnMrd69kFdbLMxWkTn1icZ7DCceRhvmb2SJXqDo4",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5FSVpEeym82nDyGp8rC61gJv4QBrV3b3SqnVS58XdpAUYBzt6aTyFyufEMdWwYQ3jvAsTbZCV3KyJbaFY3verzT3",
+   "slot": 449360869,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "Fd7btgySsrjuo25CJCj7oE7VPMyezDhnx7pZkj2v69Nk",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "qpFXP1gC9NvVwjW4FnANmfyJbRqzCrLuMzRyrkT3QexD4Y7DBGdgJwJDYSYZJsfwYRbBiMWq3niQJ4fQNH2ggtU",
+   "slot": 449360442,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "ALp2GdA1eJV8vZHMHazCtTxNXe3BLUSco9LDASgjDs8R",
+   "region": "ams",
+   "place": "Lelystad,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3CtQ8eSh5hiEfrRhGZ9VwxsKYLLAQJcruFRCB2fLPYdaYiiznyT5EQNY52dC4VnracZuPBpkeJnWS5kkbfgMM3it",
+   "slot": 449360307,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "Fd7btgySsrjuo25CJCj7oE7VPMyezDhnx7pZkj2v69Nk",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4mjrTizJdnhC6snNVh8pza38yPM6jaL2K5dj1ac9esB5pidwuUdeRTFG7VxNJgxKK6nAVba7LCFVorcDGwxob7aY",
+   "slot": 449360159,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "Fd7btgySsrjuo25CJCj7oE7VPMyezDhnx7pZkj2v69Nk",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4K9ydFWM59UFkwBMNY3AYUmLNmPzJ6Qb9kdNdYVNCdSki3MnRdaxwjAiFpfMx5NMDQpnd12ZnR37Kt1YLatKrvd7",
+   "slot": 449360071,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "C8Bey3LKVJHVqN6xPTeW8WJfUgFQAeGNBpT4Rp99JP1k",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2zX3HtUfpcoWMwNtc2tjFz3VpRVuH3eLKjz99pPmtoirU6fE12W8MNSLsuojXzgxhjbmRPLu57GBaSATtXyWzJT6",
+   "slot": 449360060,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "DRpbCBMxVnDK7maPM5tGv6MvB3v1sRMC86PZ8okm21hy",
+   "region": "ewr",
+   "place": "Ashburn,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5ZwXMWZmtmPRcyFJZYJgPUTbUZ1hQtGbUGxpGmpKwJBEp3HGEjF1fCtA4z8YPGz6G92e52LD7qwT998d1SYp3n95",
+   "slot": 449360036,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "9rkJMARqK6VBkcxGfKBAwnA44gPAfGxPbPsfsggFNDSQ",
+   "region": "slc",
+   "place": "Los Angeles,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2NXFPgJ4GKzaDk43MCr9t91CNbUMrTqcQzw4oNxpjo9pvdnxi9Uy6wtju5tatRVtoi78p7kn4mZfhWMVumrJms7S",
+   "slot": 449360031,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "2m1A2WM1vte7RWz5xTTw4i1SiXmngVtXhqFERaUjoAAb",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5kPc1y5627b16kASaAcbJeCtGsfN6uB4nBi4xbXr417NS8amppQFN1vK16Y3KVQistsT9raZkjBtFFc5m6YBxz6D",
+   "slot": 449359884,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "9UM8wQ8F5oMiRcP5YdqD6Lr4krpBWCD8LtgQYoisJd9i",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4bFNfNGoncmaZq1UeZamD7sxaZkZ4hPgNXcDHfffZuNdM3j94z63irxWZPKZqeSKK4M6RwR2sjrD3a15RP52u5ri",
+   "slot": 449359870,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "GoeW4aFK4dGoekJySgUynWDxBZiQJqm8GDAF4H53tDK9",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5p2QGJ5szFmCBEpSJXJCPCM1SckjT5NUzJzmhPocwNWXLBmDsmcAAUjmGrv12KF6fTs1hBopNovbokCv4DsSHWzy",
+   "slot": 449359858,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "mineL1YNwcRnxN93B2sX6q22R11WfRqxnY4NBV8KfFY",
+   "region": "ewr",
+   "place": "Newark,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "mM5p7urNTpdvKcKY7YY8NKp7geLhhCgo6vZy2QuCD5zSAFAN59FAG6nwJvDooeVnHqmrrijdbd65KGYvsdu2iwf",
+   "slot": 449359631,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "JD549HsbJHeEKKUrKgg4Fj2iyv2RGjsV7NTZjZUrHybB",
+   "region": "ewr",
+   "place": "New York City,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3FisACp2eJnZ9wwRcy5Gt4urpuzEn41VvxjQq3swMoiQfJbYhVJgnyRiT3sTCjzw8Z2oT1pfopsgtpziPPvqgERH",
+   "slot": 449359531,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "E1r4Psq84tHfQ6aPTvvDka4U3u8zPVD7gEUrH25RdxHL",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2Q2DEBTvgDjgu9tQ9Fb83koHsCeBJHQt3QJ3i7xx2WcbZUZXohfY3MqEqdSGshycfR8FJ7ENZ8JQodYEYByqav2n",
+   "slot": 449359517,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "HEL1USMZKAL2odpNBj2oCjffnFGaYwmbGmyewGv1e2TU",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3gdwBLP1EFXjjRXMuTQZAtf6wV8qj4Sc3LS75BuHw32yQhg3gzxZ2cAE62uDDphzDs57yrnSQWYhtjaFym7ygbz3",
+   "slot": 449359412,
+   "outcome": "reverted: guard Custom 211 at ix3 (deadline slot passed)",
+   "leader": "7CR3Jq4ny2tsr3DX3DvyjoU8TYs776MGkU6nLMWjAqCT",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "61fCfHVGLZkU9BkZ6phkifUBeTzry3AnS2o9LAz3T6XEVZue1fa3mvguhKHWUy6gRpxGp47Cb99GTU3s1fJNaFsY",
+   "slot": 449359379,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "38zm5bBgDaNRSQBDUAL72kMH3RsX4UKmZiNmmrjuTq8W",
+   "region": "sg",
+   "place": "Singapore,SG",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2yttSbkxwpcWYFCiRMVJTGgyJcwRtDVjcS49YZLHzNweJJGhbn8Ug97iRYTGJrzo7M9HbgLp1jshPbEcDeWNmh4o",
+   "slot": 449359362,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "RAuSNo4DRjo83uGhdgg4fPqYBVszi1KsrQGpqcPHK1D",
+   "region": "sg",
+   "place": "Singapore,SG",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3H49izy4NQYVzkbrdM2ZwnixRuH8NMa9tb6T8haQ8NTZbFqQ4M8N2hhknKTWhzfXQ4B5CW4aGvLspzEcNLfpXT8c",
+   "slot": 449359333,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "DRpbCBMxVnDK7maPM5tGv6MvB3v1sRMC86PZ8okm21hy",
+   "region": "ewr",
+   "place": "Ashburn,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "33SpjqA73DD2xrMhB7yYSP3pQbyoSEqmbr24PGuiW5YCbMxEM7Zj5jtDVE9XqChM4irodaCv7s92SKnZZoMpXwuE",
+   "slot": 449359313,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "8tjFeSApQ85ThoQXT28acfF2KUfQr3TvTdirSkzNnYC7",
+   "region": "ewr",
+   "place": "Montr\u00e9al,CA",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "52moyGFHxeES7JSNnyWHS44C9gW6yoAigcZ7Y4JgbobHNJzgpsUo1P3K5eqogaaGi8cUrL8XnVtmGVdyr37YqzJ2",
+   "slot": 449359251,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "76rcGHdPvgs8G1XrzCXUTWtwgT59AFDvpB4VbTS2TBBJ",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4RVUgQxDdMrLog91bZHSodwaS8byr2upyyDr5S42c8BQLg1kVFP4cEjmq3hVotzGkrhjVgftop8gb77WXw5avhAA",
+   "slot": 449359229,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "5pPRHniefFjkiaArbGX3Y8NUysJmQ9tMZg3FrFGwHzSm",
+   "region": "ams",
+   "place": "Lelystad,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5V3Rm3DHm5PrJf7z7k6zGqaGw8fN61swTqMxdYbCvKEQM1zuxhrtsMpFdckCZ4YJUhysJtpzJ4uj9cv3Qnh9gjfm",
+   "slot": 449359226,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "Fd7btgySsrjuo25CJCj7oE7VPMyezDhnx7pZkj2v69Nk",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3pazE8JvAXihNJeAaRKFcbky7ybH25a7QHHeAEQW5wxDvagbCyMK2URXFqJfJQMRAo2ehzoGzrXv7kCKGtdLKBXN",
+   "slot": 449359083,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "BJvrWSfonXnS2Km8iA9KLY6D6vS3GcsaUwUNPFBumTca",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "52iwhuW6tvB23JUEAmVWxyAQnTNjBS5w63jPxrTVttf2F4dAw6hqPFSDEservhhrExGJKyVHGzSNbg1ov3gnU4dK",
+   "slot": 449256594,
+   "outcome": "success",
+   "leader": "5Cchr1XGEg7dbBXByV5NY2ad8jfxAM7HA3x8D56rq9Ux",
+   "region": "slc",
+   "place": "Kent,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4VkaMHhe7rkyBZikznF59NQW2b8eQccFnSLv4KvxisUx3PAoy3x8DBAsP3L1KDVcBqjG7br4nJUU2EyfFi2UQoiX",
+   "slot": 449256586,
+   "outcome": "success",
+   "leader": "9jxgosAfHgHzwnxsHw4RAZYaLVokMbnYtmiZBreynGFP",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5oUZT45fzXKHTs6KxQdwHSXH8mQAYwECfq5yLxFoPJw3uWweeXM1xE5A7gdeQszUtK8br1D3iJhnvgbSffPRKbjr",
+   "slot": 449256527,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "Ha1iade1AH3B12K9SccfWoPdFtQKKQsj2ZyWwxcjqJJU",
+   "region": "tyo",
+   "place": "Tokyo,JP",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "UXKVSfozxW8nWTcBcHrM2RX3K8kddn5RiMYRT2G5jmR6WY8JTbPTWk1rzymsiWBVbYFeDXVJhPuuJzKwodcRQg3",
+   "slot": 449256524,
+   "outcome": "reverted: guard Custom 211 at ix3 (deadline slot passed)",
+   "leader": "Ha1iade1AH3B12K9SccfWoPdFtQKKQsj2ZyWwxcjqJJU",
+   "region": "tyo",
+   "place": "Tokyo,JP",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4V2i31kqAjQf2uZLjh2cPEwv9pzLwVaVGW1Pz4YgV3yrsraE6n9tGar2UPjKsmBmG85r62f52xXftH67Kyjwxtp4",
+   "slot": 449256503,
+   "outcome": "success",
+   "leader": "Fd7btgySsrjuo25CJCj7oE7VPMyezDhnx7pZkj2v69Nk",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "27gKdyxJH4JXmhyKhpajgn9ewUZBb262cMkS5rmVnjhgGGtNYYS1fh3Y9AMCHfdvLhHNgv2xAfd3qABSqmZhEXrm",
+   "slot": 449256343,
+   "outcome": "success",
+   "leader": "HpcB5Qg8Y9E73dUkot5e8HkgAJbExsYeUzniY4bCuKac",
+   "region": "fra",
+   "place": "\u0160iauliai,LT",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2Ah2nFfyTWnHu99QsWZAjakNLraSau37tsxbQ63b33RC8q7D1LgyoxTARHBgfk46CuMi9J4CMZnpSCB4SBTFNhgo",
+   "slot": 449256287,
+   "outcome": "success",
+   "leader": "GBQ2GvTzmjXMu97dr7WUnLKYTNim1aoZsYS53KYXAAAA",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4iwiHifLVcqUJzb7BAc2fjEW1rV1YGK3G1eBzvExbYS72H4yQEdiKCV6xrm5DqebSZsjDfcahkW8Z7TJKYbobosJ",
+   "slot": 449256143,
+   "outcome": "success",
+   "leader": "BFmqBsaGjeYA7gHpReKmnVkRyhqiMmHoR9ttv1crWmzy",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3tUZVb3VWP8363SMejrwwainoLtmbSQ5dkt4F3fQPpDfC4CktHSHBqDet4jAdJwGEncEjC69DDRTfvY6GsYp8mo6",
+   "slot": 449256097,
+   "outcome": "success",
+   "leader": "Fd7btgySsrjuo25CJCj7oE7VPMyezDhnx7pZkj2v69Nk",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "vq2QeCgtuaBvCtoWUNBKtRWuqJZ6ysMwxVevWVrUZQ9a19EFLsSN3uSSAvdzpQzNnL5bk2cNAQwQkAygvb3hWof",
+   "slot": 449255520,
+   "outcome": "success",
+   "leader": "ACvL73V4GNnxPVfZ7K89jCrYurLyzpEuE9qirjvh2Xmi",
+   "region": "ams",
+   "place": "Lelystad,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "zeLMSngGKUV9zHU4tEP1cKYJztf36WxkhbAyTdauGD9M47exrg59VHCB3KGRem4KWv7iAm9ZLmB39pGtqZPcLJk",
+   "slot": 449255391,
+   "outcome": "success",
+   "leader": "Fd7btgySsrjuo25CJCj7oE7VPMyezDhnx7pZkj2v69Nk",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5AWoSyXptTtgcBfpWjMaFEsdjUjTJkJQ7gcDNkdusbQ8X3tv2vvV4GG1mA1dtDFkeWBHmHy2MBeQr1jR5pUqXFMy",
+   "slot": 449255154,
+   "outcome": "reverted: Custom 2006 at ix6",
+   "leader": "FyrwfMaomErzqrFUXMjCJ7mA4u81DsiDdrzC3MJD6d4j",
+   "region": "sg",
+   "place": "Tung Chung,HK",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5ZaYzUbFrp5pxyjfTyWUUGYXbbvM6WYzuLp5URFS6XnhzuRK4XX8LXm4w7isUmrw454C9bVs5pNAScpTTApHCkf",
+   "slot": 449255141,
+   "outcome": "success",
+   "leader": "9rkJMARqK6VBkcxGfKBAwnA44gPAfGxPbPsfsggFNDSQ",
+   "region": "slc",
+   "place": "Los Angeles,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4idMUTK7M9MbLMGFNgosz4AF7yDqirkHxmoRX7ZgqWW9AvEFvFpqPTsws7SAtP31BqK7y5bCH7WYHwyqEme6b475",
+   "slot": 449255126,
+   "outcome": "success",
+   "leader": "anza1rXDVhy1NfVNtsbT3kSBh2jgB1BGZUKuUibSAJd",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3fWKqWTdvW73HhcukeFzHW5TCQKgYq3DBJRRwVutYKidC9AX9DMB4KLf7RhARRv2TCTW4AcGXxGdyPP4nrjkqprY",
+   "slot": 449255109,
+   "outcome": "success",
+   "leader": "Fd7btgySsrjuo25CJCj7oE7VPMyezDhnx7pZkj2v69Nk",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "46FKJdneb53o4aNp9sCUCzKpoz2ZP6iLyANVswoVR9ieJKweW4S1My5YH1LqnbQJyKvXSrxmF5pKnUS8oxxT9iYz",
+   "slot": 449255058,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "E5UXkzUxqEXpeDf3WsrMZHTs2ZSSBpAz7G4hpGwgRGDT",
+   "region": "unknown",
+   "place": null,
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2FC3HuDxm81rhVFLkrZDTWFoFRuijmnFxpR6j9Mf3Ve8UezMugzY5zXqdghZ6MfkJy3fURKBmkRZN1qqpoWfaHcq",
+   "slot": 449254727,
+   "outcome": "success",
+   "leader": "AqyRvpjjSN6jWYPxijoJwhmKwJFk6fRYDh9fQZHcJ2o7",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4U6ikkHMkSPxZVa6aqVBw3rRrbEq6QqhLnR76UQ7mCzPBsUDzbt1dvJ791pBaVVyXJhxau83PNh24eUu6m6Y8the",
+   "slot": 449254186,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "FBKFWadXZJahGtFitAsBvbqh5968gLY7dMBBJUoUjeNi",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4cSGQuyvyTkGaBKo9XhTfBSdazZKcZcRpwKo2JSoEXCDrwfvFNR1BBXTjahnVwr9MSG6bTQpT6ZHyyGRYbFEaqGg",
+   "slot": 449254002,
+   "outcome": "success",
+   "leader": "Fd7btgySsrjuo25CJCj7oE7VPMyezDhnx7pZkj2v69Nk",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4Kg83HoEJ4VDWRkfy46A9546v3cjWrC35dsSzzbN1tBVMrQCivvcyamiqb5vaidWw7FcuRxEcrR1m7p7qBTt6a8",
+   "slot": 449253922,
+   "outcome": "success",
+   "leader": "DRpbCBMxVnDK7maPM5tGv6MvB3v1sRMC86PZ8okm21hy",
+   "region": "ewr",
+   "place": "Ashburn,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3nNXQxvnfE4i1y6jvwUSgyLGNkPmEyeScdNSYoZhFGEGRV6xfBEdNkLWpHXaA4VLwbQ1nbFD9w9TCXFeZCCsHbcB",
+   "slot": 449253919,
+   "outcome": "success",
+   "leader": "shftkxnsXmqAkmLgz9Mn7bNB5Fr6mKgFc58kFHfVikj",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4emXof8rYdRCUSMcVPmyWFd8UerygHHTDbPxNtuAfGkDZTCTCeUMBchnzgw7pmamJksxSrX3HMSbJHek8qmuBmgj",
+   "slot": 449253901,
+   "outcome": "success",
+   "leader": "9eGrDohdNTAo61DRHyfMuqKWXqYnA3i254Wiszxe8FoY",
+   "region": "lon",
+   "place": "London,GB",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5JsHDbUG8kSgZVbjvPVvdq6wf31FUwFYuMMt6vmZdSGL892v6fa25hJwcdyKBefjYkVrBtvGn2t7P7jzWf5n2uw6",
+   "slot": 449253795,
+   "outcome": "success",
+   "leader": "HSDTxfgrqY8ZK88Q5Fx2DdX7zxMDqXgxJKgErTBSLoQJ",
+   "region": "tyo",
+   "place": "Tokyo,JP",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2b6ktPQgBsyub2apqt1xSZe34kfkA6qAyJFRJmZbrccP7A6xB8isbZSthKiZ4gg1Z7sbgqdZut3Qd6N8EHYGhosi",
+   "slot": 449253722,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "Certusm1sa411sMpV9FPqU5dXAYhmmhygvxJ23S6hJ24",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4ApBHedZxKdiGqSzybTSYQfEjUo3Su6DaFASSGJCt8yUrN3j51LodesRxSEVA9AdY4xAVEvqjMftvdy9pPMkUgU5",
+   "slot": 449253523,
+   "outcome": "success",
+   "leader": "EvnRmnMrd69kFdbLMxWkTn1icZ7DCceRhvmb2SJXqDo4",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5nXjdSSdTBNpxqzFaq4QJsanesDEAQjD1z5YFDRwgi6SnEmx7jnmPpTKR3MZcGccgiUZX1HvYKFDkvFC5CKTEXKD",
+   "slot": 449253295,
+   "outcome": "success",
+   "leader": "76rcGHdPvgs8G1XrzCXUTWtwgT59AFDvpB4VbTS2TBBJ",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "No5wjwMELdRSuhKsAhaLH24vRho11LwaXm8Uy3Tx3D7zwuVSdvKufq9jQKRUBzbCJ1ayGpFQMNPodwTcsrpuk6k",
+   "slot": 449253147,
+   "outcome": "success",
+   "leader": "EvnRmnMrd69kFdbLMxWkTn1icZ7DCceRhvmb2SJXqDo4",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": 137,
+   "rivals_between": 3
+  },
+  {
+   "signature": "2t9Dqf9kDPAj1LwTmWLPTjFrbp2ZTFV2BNFoBFyjcox9GPdcEpxzechg1vTHCQyL9qSGt3BzSXmp1RX7CENfBLGm",
+   "slot": 449252767,
+   "outcome": "success",
+   "leader": "DrifTrN923QaouP89UxkQzFGbumKPCnfkNYQRwmZxatz",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2YCEYCCAvuBQBuWY8ykqyi4x7kBHuZ94cqeErRaerpUzZhg8d8RdVfj62QwrYv2gC1jDnsLnFKhvnJ3wyGiX1dWX",
+   "slot": 449252545,
+   "outcome": "success",
+   "leader": "GnC339vkyXRm1jRX69dt9mapPPu2LbzXfSDoxc91qta6",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "D88evVtBHQaqnoM39pQhBmn5qQQBp2D53doUhzwyr2VQCQPew1ktSZsdBkeH21DMqGmiW7LNAbmFDwbTsY62Hsa",
+   "slot": 449252229,
+   "outcome": "success",
+   "leader": "BJvrWSfonXnS2Km8iA9KLY6D6vS3GcsaUwUNPFBumTca",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "51mrZrHxhw7vRkr8NqXv9JDvis8JDDeWpE11nLNni31p6ouNhdoYDsm2UBBvatFbjswVS6Lech8cfoqz2jAZ3rn9",
+   "slot": 449252209,
+   "outcome": "success",
+   "leader": "AsMpvJ3DZ2Ydu1WTRMAyMH4QjSLiUG39rKzfzvtE1bWr",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2aGQ7NFhKioffeoGz38pqfufLzxSFdr9jf1NUhj4gJEhkTNsm6XbRJAmEj7DppQWxE4o1zsjsQTgoxPe9x7rRT5c",
+   "slot": 449252179,
+   "outcome": "success",
+   "leader": "3iSQtPgkZBqKVK1CNxcxZoKggAkWiDrE22cXeT38bKsE",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3fj6kT3NuVuE494WFuqUs42dUKMVBtqdHVcX9ZeytkxpEmGQtfweXFq1iHyMrZz6paJbrxDzhiXTXfUY38gCquVF",
+   "slot": 449251045,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "5Cchr1XGEg7dbBXByV5NY2ad8jfxAM7HA3x8D56rq9Ux",
+   "region": "slc",
+   "place": "Kent,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3XMaBearxZEf1dvh1cPrmzXk1KRxVJsFCPDLKfQNGeyoMqve539V2PgLB7rosoqZGt6Z7U4ujtecEpVLXBswtTZA",
+   "slot": 449250955,
+   "outcome": "success",
+   "leader": "DRpbCBMxVnDK7maPM5tGv6MvB3v1sRMC86PZ8okm21hy",
+   "region": "ewr",
+   "place": "Ashburn,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "dAMijHffDhkvQ9dqFhGhNAtSdA4NDUfnfZVrCTDkqqy63GQSw65HTWjdZHqjap9CGiA45QpVr4CDqYpaLATv6j9",
+   "slot": 449250776,
+   "outcome": "success",
+   "leader": "FGiEdzde7Fco2WLpNQMat299hUVoykJdaA5hxdmCzHiS",
+   "region": "ewr",
+   "place": "New York City,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4zjKj5HZ6evraPtuyE2aG9HV1pzSNfJCmER2WegBfpNVgP8zGfLAG5zjGznPa6zMpoCxCteofViZ7pXysMm7QNt8",
+   "slot": 449250494,
+   "outcome": "success",
+   "leader": "GSTampk6BJRKSDkzhaMM49R7qRx98MTPYYWvKbp83XKc",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4hANbrVqx75uJcacXhiboi6zqh47ezaoZa2zh29wXBQD4NZxYCu2SgiTbXW4k5cdqP18k67VNcQA9kam1Bhkm3jn",
+   "slot": 449250451,
+   "outcome": "success",
+   "leader": "Fd7btgySsrjuo25CJCj7oE7VPMyezDhnx7pZkj2v69Nk",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3PhnrVcQhH9d4vF59YYrm2jbMCNvLveNRJ6UpqpTHNbsEYn53LZxewWz2od1DgrRUHnAPQfsTT4dDTdiDS73zp7C",
+   "slot": 449249835,
+   "outcome": "success",
+   "leader": "2Mob8FJkb8chZY5pTBMpKfLwgZAQHE5i9jAC5zbASitD",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2QcXgbrk8x19cUvr5D7CwMVE7MMb18t4vK26eWj4akoVExhGfqQSrc4LhbCUrTaQnTSAV1acHSE6unNn1ZdQPNHN",
+   "slot": 449249677,
+   "outcome": "success",
+   "leader": "JUPiTERrZqgf1jUyR7dSkhMx4Kn2qJyekWsg3LT1h4b",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "XbWR6nChzuZhz3gQcTnewJi6CWaEVXEcLjgxEk3cFbtQgbAmDKR5WcLUcCKMQSWuV2kg59jos39bs2Eb4mx31gw",
+   "slot": 449249479,
+   "outcome": "success",
+   "leader": "HpcB5Qg8Y9E73dUkot5e8HkgAJbExsYeUzniY4bCuKac",
+   "region": "fra",
+   "place": "\u0160iauliai,LT",
+   "index_gap": null,
+   "rivals_between": 2
+  },
+  {
+   "signature": "1qX1RoW3c1X9FgDtNTw9YJ3jhZSpvfb1NjEAWnEvgEb5xWQMGThJQ3dWRMNP9jTyimydaomHwBdPJm9x8X15VeG",
+   "slot": 449248197,
+   "outcome": "success",
+   "leader": "HnfPZDrbJFooiP9vvgWrjx3baXVNAZCgisT58gyMCgML",
+   "region": "sg",
+   "place": "Singapore,SG",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2Un6KiaEA3SFUoW3aDeKWT4VQF6qiTYf7w3xDJ5Xqm6WLUDP1DYtQVZ2oC2eBrAr1dqeMdt9wZ8VdvGxAWUWQrAN",
+   "slot": 449248135,
+   "outcome": "success",
+   "leader": "EvnRmnMrd69kFdbLMxWkTn1icZ7DCceRhvmb2SJXqDo4",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3Gw8YJ4ZKUzxvSWvxnuaHFu12ZBVa2z7p9VPvjGdQjqA9Vmtvpv1GMQMAao9Ru9LzRm4eEK8iJJPfAzk8EYQWxn8",
+   "slot": 449248087,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "A1vqhA2fS6K7CvHsJKX1ACcHJFEmyRg4KuR5pctHANy4",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3MjAnrxYDksrtAaK9wZrDJw1qboaHzba8idLtVUtLXL1mCRnTSrHw2Wb29Qw7GUSt5RBSK2EDZtogs6hjWfavV8k",
+   "slot": 449247991,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "FLwV8tm3pL8pZj6d927VASzPrgW51Gf4nRJuTewrfega",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "DPfr7JR6PzNdARnCQXWfko3x5VvHwgAhwKcSNhM7pqPCVURkFRLFfvD7FeiyAMNcCSH3cALURohfDd58ruqeAHU",
+   "slot": 449247761,
+   "outcome": "success",
+   "leader": "9iFPQbP1jGkj67sXg6YLLGRUBVEDMcapdS6jmCZSnz8R",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5ZjNt312geV4sMM8dS4nxsieZ2Go367DKrbk9Nh74i6sS7BhcZtL87qzWbJRfVikrwB7bGdTE7BxLcoBYpif6oxG",
+   "slot": 449247742,
+   "outcome": "success",
+   "leader": "73hojLdq1vZDSxeVQEqVFJ4iwLngdvEJPEpEHkSdv6BZ",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "35hcGuDdBzchStvWZ8o1HZ1dvHE1FaMuuqKe3YYYscXLKPEKRiK2aqMxLccVqqKuAPrcz4CD4r4cTmYUL9UuPsJN",
+   "slot": 449247506,
+   "outcome": "success",
+   "leader": "9rkJMARqK6VBkcxGfKBAwnA44gPAfGxPbPsfsggFNDSQ",
+   "region": "slc",
+   "place": "Los Angeles,US",
+   "index_gap": 386,
+   "rivals_between": 5
+  },
+  {
+   "signature": "5GsmNAvEZZ1HUBfL8zNtpbsSxX2k6U6xjVKDWNWVN6VDAsUQNspzdMYM5RaqJaCLwQ1qEzLQvHYaFWH8hUKXGEuo",
+   "slot": 449247075,
+   "outcome": "success",
+   "leader": "5DYpYgKgHV5aswMXBLp3UfJnbbzzFnGiJPpcxVAm56bG",
+   "region": "fra",
+   "place": "\u0160iauliai,LT",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "Dnc897cSGj6ZTm9PUnWvoKws3my65j3exTh7nW98kvghttHdr5Ajt6b6qSyJjUhFnL7LQXzc2B37KEgWuX95wYG",
+   "slot": 449246970,
+   "outcome": "success",
+   "leader": "2DTXh3ruMU2SeWanqr4yeg5GR47V99Jq3wUdStQfda3V",
+   "region": "tyo",
+   "place": "Tokyo,JP",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2tLZoAWMSx7g9CoUYukp9MSGqKcANuuSED2CfS21BnBKy61RaDSsGr7WyJJeY9L7g6j1usHytgJw2uo6uXMvp54X",
+   "slot": 449246692,
+   "outcome": "success",
+   "leader": "8gDfqHXZ5ektqQQrLrCGtSzYRwkWQrm3ANnAvQCt2LoM",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4ZQYcCrFryd4qmptihXdcaEiC9Csk5gtTPb1N1LWdc7BoahSbTQeLwJc7jJ2zF41jcGjrHU4F1sTz7aHHiasoz4k",
+   "slot": 449246293,
+   "outcome": "success",
+   "leader": "HEL1USMZKAL2odpNBj2oCjffnFGaYwmbGmyewGv1e2TU",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2NMwVJfjTAj1AtdexvDoteRbjpztnSHKEK81yCg7fe2zBXPLc7XYXYRdu93y1L4WtWMfcNmCHju8qreV8YP3F2aN",
+   "slot": 449246225,
+   "outcome": "success",
+   "leader": "8uJiHDJ1b7UDQ4KFsQGJXK9nUCkokdKRJymg1Wy9nxvM",
+   "region": "fra",
+   "place": "\u0160iauliai,LT",
+   "index_gap": 470,
+   "rivals_between": 1
+  },
+  {
+   "signature": "3egYNV59HKjqNCSDRqyTUC3VnXvXadG15cMWLLSMK9vSspZQsE1sjJgbvAFofKiHxWgxfHSYH5WWwvM2YrCfMJGd",
+   "slot": 449240298,
+   "outcome": "success",
+   "leader": "SSmBEooM7RkmyuXxuKgAhTvhQZ36Z3G2WsmLGJKoQLY",
+   "region": "ewr",
+   "place": "Newark,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "65iLHnDb2WMkMymkKpTccmDoqEk1UBcsm61uUup1o1de5crWbjkBEAoLadvQSpgTMrfr24Zna6bu3SFMmtJBX1BU",
+   "slot": 449240275,
+   "outcome": "success",
+   "leader": "9jxgosAfHgHzwnxsHw4RAZYaLVokMbnYtmiZBreynGFP",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "scyxPA8QKDHXxYEAjPUs6Cw6cLteaZFbK8k3Tw4eQqVUdyiLreVypbR7RSgsKkJok7smLJnjJsvRebTRQeAMzim",
+   "slot": 449240266,
+   "outcome": "success",
+   "leader": "5pPRHniefFjkiaArbGX3Y8NUysJmQ9tMZg3FrFGwHzSm",
+   "region": "ams",
+   "place": "Lelystad,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "LRv9mTXwtuh6DcjrdaxcqXvyCEfjTS9AqaxrKLuuNwvgnQP9cp97Yda9o6KpSpykF4prBa9igNrmmx61ML39TAT",
+   "slot": 449240233,
+   "outcome": "success",
+   "leader": "JUPiTERrZqgf1jUyR7dSkhMx4Kn2qJyekWsg3LT1h4b",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "zN5ME3K8bZk5sL5JHpnG3pSrgWZ9Zp38Qq3xDQ7tYH4u8JT6YzwKPbJ9upyYTxmUEw7YGkpqb75rWn32bjuh8BE",
+   "slot": 449240157,
+   "outcome": "success",
+   "leader": "Awes4Tr6TX8JDzEhCZY2QVNimT6iD1zWHzf1vNyGvpLM",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4ig4ZDRZMm8poxxZB749cQ4F1hch9uvqGEcab4ZC8hH9PYhYo5zK8NyNXhHNkdYA3RWG6voHvp3328Eb6gR2uTkx",
+   "slot": 449240111,
+   "outcome": "success",
+   "leader": "5pPRHniefFjkiaArbGX3Y8NUysJmQ9tMZg3FrFGwHzSm",
+   "region": "ams",
+   "place": "Lelystad,NL",
+   "index_gap": 827,
+   "rivals_between": 6
+  },
+  {
+   "signature": "595tD1GogDz3NiWHcc8NrQvEvBnAHaxBLkwSypgHFQqemPEErKD5Y4ReFLp4hxCUL7AhCjwHyCvWiQpwLC8mhtAt",
+   "slot": 449239990,
+   "outcome": "success",
+   "leader": "DRpbCBMxVnDK7maPM5tGv6MvB3v1sRMC86PZ8okm21hy",
+   "region": "ewr",
+   "place": "Ashburn,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "56rooy1ppPecbzXhcWZLEzdVUhGA6xY5JNheZXAEuw9jRtwsjZDbhUHWt4VvKjt94FEv2eCHzy5G8RGq1roauAoj",
+   "slot": 449239929,
+   "outcome": "success",
+   "leader": "5pPRHniefFjkiaArbGX3Y8NUysJmQ9tMZg3FrFGwHzSm",
+   "region": "ams",
+   "place": "Lelystad,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "zvG6CzueTYyTUUVh6KicgLN6cpQYqDaNLoH13nstyehWsG5wTLVd4RANbAMkHFZQkD2h741max5zJmHgLQ24EcY",
+   "slot": 449239889,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "FzQqaDStQQHs52YKeCnDovwSqvyZBCgs2kJcmvoFZwaS",
+   "region": "sg",
+   "place": "Singapore,SG",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2fARMm9QubKFdBp3iJ3N9HBNDEw892snRvncTZCdCuseYcndne7ZftoaDMEqYcgbT9koyA4tsowt1ZAkCqtAS9cZ",
+   "slot": 449239844,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "Fd7btgySsrjuo25CJCj7oE7VPMyezDhnx7pZkj2v69Nk",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5sgiTqQGEgXpKdamKTSAvc6iamM2Zx2D7ek7rTc87e3rvVxmcrWdTnT6mTwnjLr3zaFQWkRDkQmbC5mdDcsGYXgy",
+   "slot": 449239837,
+   "outcome": "success",
+   "leader": "A1vqhA2fS6K7CvHsJKX1ACcHJFEmyRg4KuR5pctHANy4",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2eosEL37CZGu368jTbHQts35Nj3E5agkcBmtrWjLsdhd6UsSuMLiTsoHazRmr3TnbT8GdMTNJWypsXXpwba4twYf",
+   "slot": 449239832,
+   "outcome": "success",
+   "leader": "8gDfqHXZ5ektqQQrLrCGtSzYRwkWQrm3ANnAvQCt2LoM",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": 277,
+   "rivals_between": 2
+  },
+  {
+   "signature": "5ygUBwxnynG8Se6T53DP2oBc92k5Ek8mPPs2frjmQdwCL6e2zqPSnn7T37TmhZLw27DXnA2rRZEW5bGTghWwSMFh",
+   "slot": 449239823,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "CMPSSdrTnRQBiBGTyFpdCc3VMNuLWYWaSkE8Zh5z6gbd",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5y2xvcMWct85gVXuqzQr2XqHr9JWUvhEVD2H2jMLKLWQSct82tSuMCubjvkGFMa8QLSGiphZy7UM6T95K1NdcUdz",
+   "slot": 449239740,
+   "outcome": "success",
+   "leader": "22rU5yUmdVThrkoPieVNphqEyAtMQKmZxjwcD8v4bJDU",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": 250,
+   "rivals_between": 1
+  },
+  {
+   "signature": "65e1FjyBfzArQhD2VuisCKosKdEPzsEgutK91LuDHEcaBMiCQWo7gAbSwMHUKux5GaBPNcg41HGKfYJE21GqEHq1",
+   "slot": 449238862,
+   "outcome": "success",
+   "leader": "shftkxnsXmqAkmLgz9Mn7bNB5Fr6mKgFc58kFHfVikj",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5BV8EKdhQvCCZfSvsMDb1xL4ZFjKQ1EU4kgteuXP5kqwTPucD5ZB9yHUkU65N4wzPkCwUv5UoymTtU7ixeZbTfST",
+   "slot": 449238362,
+   "outcome": "success",
+   "leader": "GFXVa19rX6iwfs3sLS5UvX9Exu2usRsG4V5MRMDRo23V",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "5tZJ3S3fPC3qQ5T2VdT7CXhvCi1RtNrna2Hq4BFd22hjJBwHJ4MzNcb1n9kwnKkcfQP9UuVmAtDVGN8JV7Brmpk5",
+   "slot": 449238282,
+   "outcome": "success",
+   "leader": "5Cchr1XGEg7dbBXByV5NY2ad8jfxAM7HA3x8D56rq9Ux",
+   "region": "slc",
+   "place": "Kent,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3p5CcULoWQa9fskunuvdgQXPxAAktYw8aSyamEGWY4w9czVRyTPNbZN83jndruTYBy6kZrnB7UqVvQSa1qvCBu2V",
+   "slot": 449238204,
+   "outcome": "success",
+   "leader": "8tjFeSApQ85ThoQXT28acfF2KUfQr3TvTdirSkzNnYC7",
+   "region": "ewr",
+   "place": "Montr\u00e9al,CA",
+   "index_gap": 1165,
+   "rivals_between": 2
+  },
+  {
+   "signature": "3zEdkyXm5XwU1sGddyKHj3DqydeJ1peeTqwgQc78hsXmnE1FM4HAN9a29BrHQdoz2n3XUQZVcn3kCgyvpPfQXHkk",
+   "slot": 449237617,
+   "outcome": "success",
+   "leader": "HnfPZDrbJFooiP9vvgWrjx3baXVNAZCgisT58gyMCgML",
+   "region": "sg",
+   "place": "Singapore,SG",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4FSfEcy2hXVp3yJVpPKApeCvnY4C7HC85Z5ifkJqCx4C7Zq2vC4mMjusbLChvrSzB8TSX3cdUGxvvjDz7dwrseAh",
+   "slot": 449236973,
+   "outcome": "reverted: guard Custom 211 at ix3 (deadline slot passed)",
+   "leader": "GoeW4aFK4dGoekJySgUynWDxBZiQJqm8GDAF4H53tDK9",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2mXeeWKMW7nQrkjKF8MW2WbThs77n4iSdur46Xuc5UVZQAotMMM777KhZTPjqRzZnbqLhJyDXXLyBb8KstMXxRNo",
+   "slot": 449234763,
+   "outcome": "success",
+   "leader": "HH5dA42XF1HxNk1TRpG6LuKfLViMYNdAz5iWrFM4hWFi",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3dEYADHs89iTCTLqZtth74hgZxEG6JXqGU6X8XtPiNx5tcuC3E8zQs4fm9ofamrZpRBGbwWCigddSbDBzNPqsnBe",
+   "slot": 449234761,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "HH5dA42XF1HxNk1TRpG6LuKfLViMYNdAz5iWrFM4hWFi",
+   "region": "ams",
+   "place": "Amsterdam,NL",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "65ZVkotnXbYgs2DYiZH9YwgbcwrQzE4JJeoQddTgSGgamh8v3S6wP1Pyq8ysGa8VKwLZYbSS6kH3eb7DdiDsrSmC",
+   "slot": 449234747,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "HLnodbYkL5PFA8hjAZDkm5pGzV7eLTvcs671AW2L6St9",
+   "region": "ewr",
+   "place": "Ashburn,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "61z8ebsWWHjiTcgh8UBFg1xiwPhYobzChaGyH4LkopzKF2B1KwDXhpeiGA4vANaXNnDCTV6cTTbt9ymJ9MEpCMo5",
+   "slot": 449234701,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "C8Bey3LKVJHVqN6xPTeW8WJfUgFQAeGNBpT4Rp99JP1k",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "38s4orwFya3iDCPk4sZXpWEyJm7nSmfX1gN2NkXRmHwRnrqDSATZEpDX7d6QiqGb7nYcu92WYk1X2m9mHYJ2b1Z6",
+   "slot": 449234478,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "AWcCdYG7Dy6GX45c6QMPbgGwgRZPKcBDT4bXGb3QrVRV",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "4MRKYjzZA64719TkAQoNu6kSAALPDetZUpvCwMbXCfzBQScJstJLstAjFjALCBkW2Dqm7LrU29vidUYcknnVCNpL",
+   "slot": 449234355,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "Awes4Tr6TX8JDzEhCZY2QVNimT6iD1zWHzf1vNyGvpLM",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "2MhMfLPvpmNMXYaMLRWnbgbdt7VytLZMK5tZsZS4ihiWzcEwjxHRqGtkHj4y3UTvwVn2yiVgPhWL86nFCjCdGGZz",
+   "slot": 449233533,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "DRpbCBMxVnDK7maPM5tGv6MvB3v1sRMC86PZ8okm21hy",
+   "region": "ewr",
+   "place": "Ashburn,US",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "23HtCdr1uKHZsLgUAmLV9F4sHk9gv8SVEejLjWy5W46oXAnQbJQehbXN93fznA1dE4hxXLcv3JnTHk3SH4EuTs4h",
+   "slot": 449233223,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "fdzip81euDS8jEZHx5H1mn27zGVMLzkgpQuzYRBfBYG",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3gCoHcLdhkY3Vr3vtHNaaUum6BGLgvZcn1YicoYRcZZi9RJCXH2EhCRwSEaV58XEG52kQ98amTFFvdRtWAeQeXaw",
+   "slot": 449233180,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "Awes4Tr6TX8JDzEhCZY2QVNimT6iD1zWHzf1vNyGvpLM",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "3GUTsPo7zdgEmUZJ9R2xTofRZNSKTEajh3UyZEaZJkcP1SxGYXAPC8cwk5ReYUEuJppqYKkasSpY1LDHy2QtVvBW",
+   "slot": 449232570,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "CMPSSdrTnRQBiBGTyFpdCc3VMNuLWYWaSkE8Zh5z6gbd",
+   "region": "fra",
+   "place": "Frankfurt am Main,DE",
+   "index_gap": null,
+   "rivals_between": null
+  },
+  {
+   "signature": "F42LQx3joDHHUskTAKSihZADTQFV4zrDMn6C1EXzJRkHiFEVmQ8LqXQXXWCjGF3E6ULgsqhWy5bVQ6CKuhxD7kh",
+   "slot": 449232563,
+   "outcome": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "leader": "3ytgyJXpm3teGLwkHqp9h2qqYNpY4Z1QpWAeVpz79gpJ",
+   "region": "lon",
+   "place": "Bexley,GB",
+   "index_gap": null,
+   "rivals_between": null
+  }
+ ]
+}

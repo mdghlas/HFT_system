@@ -28,7 +28,7 @@ Jupiter / GMGNreQc / unlabelled-router decoding, chunked exits as acting rules, 
 
 | shadow MAY | shadow MUST NOT |
 |---|---|
-| subscribe to the WS trigger feed, `preconfSubscribe`, LaserStream, JSON-RPC reads — **only** the variants of the closed `enum RpcMethod { GetAccountInfo, GetMultipleAccounts, GetSignatureStatuses, GetSignaturesForAddress, GetTransaction, GetTokenAccountsByOwner, GetBalance }` (no free-form method string exists in `streams/rpc.rs`) | send any transaction: no `sendTransaction`, `simulateTransaction` or `sendBundle` (the RPC client cannot POST anything but an `RpcMethod` variant), no relay socket; the `Sender` impl compiled into the shadow binary only records |
+| subscribe to the WS trigger feed, `preconfSubscribe`, LaserStream, JSON-RPC reads — **only** the variants of the closed `enum RpcMethod { GetAccountInfo, GetMultipleAccounts, GetSignatureStatuses, GetSignaturesForAddress, GetTransaction, GetTokenAccountsByOwner, GetBalance, GetLatestBlockhash, GetSlotLeaders, GetPriorityFeeEstimate }` (ten reads; no free-form method string exists in `streams/rpc.rs`) | send any transaction: no `sendTransaction`, `simulateTransaction` or `sendBundle` (the RPC client cannot POST anything but an `RpcMethod` variant), no relay socket; the `Sender` impl compiled into the shadow binary only records |
 | decode every envelope, run both tiers, decide, build every template, sign with the throw-away key | hold a funded key: `keys.hot_keypair_path` non-empty while `mode.shadow = true` is a fatal config error (exit 2) |
 | record frames, decisions, intents; replay them; run the paper book and arms | create on-chain state (nonces, accounts); write under `study_archive/` or `research/` |
 | read `HELIUS_API_KEY` from the environment or the one line of `scorer/.env` | log, record or persist the key or any private key bytes |
@@ -170,16 +170,33 @@ pub trait Source: Send { fn id(&self) -> StreamId; fn next(&mut self) -> Option<
 Kinds [design, `bot/facts/streams.md:306-311`]: 1 WS text frame (byte-exact JSON); 2 pre-confirmation binary frame (18-byte prefix
 included); 3 LaserStream `SubscribeUpdate` (prost bytes as received); 4 control event JSON (`connect`, `subscribe_sent`,
 `ack{subscription}`, `close{reason}`, `gap{feeds}`, `drop{count}`, `ping`, `pong`, `reconnect`); 5 RPC pair JSON; 6 follow-list
-snapshot (whole file + sha256); 7 clock mark every second (`slot`, `unix_ns`, `mono_ns`, health). Live sources emit records; the
+snapshot (whole file + sha256); 7 clock mark every second (`slot`, `unix_ns`, `mono_ns`, health); 8 a text frame on the
+pre-confirmation socket (a JSON-RPC reply, never parsed as a notification); 9 **reserved** — node1's Tx Stream datagrams of the
+2026-09-23 hour, retired 2026-09-30: the pipeline counts them under `records_by_kind` and skips them. Live sources emit records; the
 same record goes to the recorder channel and to the parser. Replay reads records. One type, no conversion.
 
+**The live merge** (`streams/merge.rs`, 2026-09-30, `docs/NEXT_SESSION.md` step 3C): one consumer thread reads every live source
+and emits a head record the moment it exists — there is no settle hold any more (the 500 µs `MERGE_SETTLE`, which held every
+LaserStream record while the sparse pre-confirmation feed showed no head, and the 1 ms idle sleep are gone), so a trigger is acted on
+when its first copy arrives, from whichever feed. Two present heads go out in `recv_mono_ns` order, the replay's key; a live emission
+stamped older than the last one is counted (`merge_reordered`, `merge_reorder_max_ns` in `counters.json`) and is the one tolerance
+of the replay-clean criterion (`bot/EXIT_CRITERION.md`). The consumer spins on its pinned core (`IdleWait::Spin`, `ops.hot_core`) and
+yields, then sleeps, without one. The only wait left is for a follow-list snapshot the reloader has armed (`Injector`). The decision
+happens once per signature, on the copy consumed first; every later copy is a `duplicate_feed` row with `first_seen` and
+`feed_lead_ns`, and `counters.feed_lead` bins those leads per feed pair.
+
 ### 3.2 The four live sources
+Streams are Helius-only (the user's decision 73a, 2026-09-27). node1's Tx Stream — a fifth source measured for one hour on
+2026-09-23 (`streams/udp.rs`, stream byte 5, record kind 9) — was removed on 2026-09-30 (step 3C): it arrived 3–9 ms before the
+WebSocket and carried failed transactions with no status (`BUILD_LOG.md` 2026-09-23 01:04Z). node1 remains a **relay** (§6.6,
+`relay/quic.rs`). Its config key `streams.node1_txstream` is refused by name; its old `node1_*.hftf` files are skipped by the replay.
+
 | source | request | notes |
 |---|---|---|
 | WS (shadow's trigger + backbone) | `transactionSubscribe` with `accountInclude: [PUMP, PAMM]`, `vote:false`, `failed:false`, `commitment: processed`, `encoding: base64`, `transactionDetails: full`, **`maxSupportedTransactionVersion: 1`** (JSON integer) [measured: `bot/facts/streams.md:21-36`] | one frame serves both roles: the wire bytes go to the detector as if pre-confirmation (no meta read), the meta's inner instructions feed the book (§7). Ping every 30 s; silence warn 20 s / reconnect 60 s; backoff 1 s → 30 s (`streams.md:71-77`) |
 | preconf | `preconfSubscribe { includeBam: false, failed: false, regionInclude: ["fra","ams"], accountInclude: <list ≤ 500> }` [helius: `streams.md:106-126`] | `includeBam: false` [design]: BAM bills twice and carries no status; measure Helius-only first. List change = second subscribe, then unsubscribe the old id (`streams.md:156-159`; whether one connection holds two is [open] — fall back to unsubscribe-then-subscribe on `-32602`). With `failed:false` and `includeBam:false` every frame has status 1 (`streams.md:120-121`: either `failed` value excludes unknown status); a frame with status ≠ 1 is counted `preconf_status_unexpected` and dropped. **Liveness**: the feed is not continuous, so data silence never triggers a reconnect or a `gap`; only a missing pong (ping 30 s, no pong in 60 s) does [design] |
 | LaserStream (feature) | `SubscribeRequest { transactions: {"pump": {vote: false, failed: false, account_include: [PUMP, PAMM, nonce accounts...]}}, slots: {"clock": {filter_by_commitment: true}}, commitment: Processed }`; ping sent separately, never in the first request [helius: `streams.md:199-217`] | `yellowstone-grpc-client 13.5` [design, `bot/facts/crate_deps.md:133-138`: one tonic]; reconnect with `from_slot = last seen slot` within 24 h; `failed: true` second filter on `[hot]` when live [design: see our own failed copies] |
-| RPC (always compiled) | the `RpcMethod` enum of §0: `getAccountInfo`, `getMultipleAccounts` (base64), `getSignatureStatuses` (≤ 256), `getSignaturesForAddress`, `getTransaction(maxSupportedTransactionVersion: 1)`, `getTokenAccountsByOwner`, `getBalance` [helius: `streams.md:236-250`] | never on the hot path; metered at 1 credit each (`streams.md:14`; `getTokenAccountsByOwner` / `getBalance` pricing [open], 1 assumed); every call recorded as kind 5; every transport error passes `redact()` (§9.7) before any log or record |
+| RPC (always compiled) | the `RpcMethod` enum of §0, ten reads: `getAccountInfo`, `getMultipleAccounts` (base64), `getSignatureStatuses` (≤ 256), `getSignaturesForAddress`, `getTransaction(maxSupportedTransactionVersion: 1)`, `getTokenAccountsByOwner`, `getBalance` [helius: `streams.md:236-250`], `getLatestBlockhash` (the live sell lane's blockhash, `runtime/live.rs`, and the start-up reads in `main`), `getSlotLeaders` (`leader_map.rs`: the slot-leader window, asked from the ops tick every `landing.slot_leaders_refresh_s` while a burst path follows the leader, answered as a kind-5 record, never on the trigger path), `getPriorityFeeEstimate` (`fee_rule.rs`: asked from the ops tick every `landing.fee_estimate_poll_ms` while the engine's fee rule is on with the estimate source, kind-5, never on the trigger path) | never on the hot path; metered at 1 credit each (`streams.md:14`; `getTokenAccountsByOwner` / `getBalance` / `getPriorityFeeEstimate` pricing [open], 1 assumed — `streams/rpc.rs:143`, re-check before a live run); every call recorded as kind 5; every transport error passes `redact()` (§9.7) before any log or record |
 
 ### 3.3 Recorder file format
 `frames/<stream>_<YYYYmmddTHHMMSS>Z.hftf`, plain while open, gzipped on the hourly rotation, swept to `record_keep` (48) per stream
@@ -202,7 +219,8 @@ pretends coverage (`runtime_and_safety.md:34`).
 
 ### 3.5 Credit accounting
 Per stream, counted on every received byte or message [measured: `bot/facts/runtime_and_safety.md:93-101`]: preconf `messages × 10`;
-WS `bytes × 20 / 1e6 + connections`; LaserStream `bytes × 20 / 1e6`; RPC `calls × 1`. Lifetime totals carried across restarts
+WS `bytes × 20 / 1e6 + connections`; LaserStream `bytes × 20 / 1e6`; RPC `calls × 1` (`getTokenAccountsByOwner`, `getBalance` and
+`getPriorityFeeEstimate` at their Helius price [open], 1 assumed — `streams/rpc.rs:143`; re-check before a live run). Lifetime totals carried across restarts
 (`meter.json`) and a rolling 24 h ring per stream. One meter, two thresholds: `credit_budget` (config, lifetime, both modes: the
 scorer's semantics, process exits after the book is written); `min(engine risk.credits_per_day, config)` vs the 24 h ring (live only)
 unsubscribes the entry feeds and stops new intents, exits keep running, and the backbone is unsubscribed once no position is open
@@ -407,9 +425,24 @@ build (no curve yet). `space/owner` from the mint's owner (182/`TOKEN22`, 165/`T
 hourly), **never a constant**. CU limits from the pinned keys (provisional 105,000 / 81,000 / 127,000 = SPEC_CORE §6 × 1.33 when absent).
 `CuPrice` is micro-lamports per CU: `ceil(priority_fee_lamports × 1e6 / cu_limit)` from the engine's absolute value (0 today,
 `list_and_engine.md:217`); v1 carries the absolute value itself in `TransactionConfig { cu_limit, priority_fee, loaded_accounts_data_size_limit }`
-[measured: `templates.md:39-45`], the last **always set** = loaded account + programdata sizes + 10,240 (pump's programdata alone
-10,485,715 B). Phase 2 builds the legacy form for every intent and the v1 form as a second `TemplateRecord` for **every 50th intent**
-(recorded, never sent) [design: enough for the sync test to settle the v1 wire length, `crate_deps.md:69-73`, without doubling the build].
+[measured: `templates.md:39-45`], the last **always set** — since 2026-09-30 (step 3B, DECISIONS 80) from the engine's
+`landing.loaded_data_limit_buy` / `_sell` per token program, measured by `bot/scripts/analysis/loaded_data_size.py` on our landed
+transactions (Token-2022 12,943,360 B, legacy Token 11,665,408), never a constant. **The envelope is a config choice**
+(`landing.envelope`, default `v1`, for buys; `landing.sell_envelope`, default `legacy`, for curve sells; the AMM sell stays legacy):
+a v1 run on an engine without the key is refused at start by name (`EngineConfig::check_envelopes`), and the builder refuses the
+copy. The v1 second `TemplateRecord` for **every 50th intent** (recorded, never sent) is kept only when the sent form is legacy
+[design: enough for the sync test to settle the v1 wire length, `crate_deps.md:69-73`, without doubling the build]. CU limits are
+1.33 × the harness's measured use (105,000 / 81,000 / 127,000, `cu_limit_note` in the engine). The buy's priority is the engine's
+rung, or — while `landing.priority_fee_rule` is on (off in every shipped file) — `clamp(rung, base × premium[tercile], cap)` with
+the base from Helius's fee estimate for the pump program polled off the hot path as a kind-5 record (`fee_rule.rs`). **The buy's
+slippage floor is set on a reference price the config chooses** (`landing.guard_rule`, step 3E, 2026-09-30, DECISIONS 81): `tight`
+(the default, every shipped config) is the trigger alone — today's floor to the byte; `per_lead` is the engine's `landing.guard_rule`
+block (`guard_rule.rs`, priced by `price_buy_with_reference`): the lead's side wallets from the registry's `side_sol_p50`, capped,
+then — on the most-contested third of leads only — one stranger at the lead's `expected_g_sol_p50`, capped, projected on the
+reserves before the quote and the floor. A `per_lead` config on an engine without the block is refused at start by name
+(`EngineConfig::check_guard_mode`, run, replay and `check-config`); a lead without a contention hint is never widened; and
+`per_lead` is not to be set on a run that spends SOL before the archive replay matches the study's P2 rows (`bot/BUILD_LOG.md`
+2026-09-30). The decision line gains `strangers_sol_lamports`, `strangers_admitted`, `guard_tercile` only under `per_lead`.
 
 ### 6.2 Pricing (integer, `u128`) [measured: `templates.md:178-218`]
 `min_tokens_out`: `R1` from the trigger's projected buy; `t_quote = buy_quote(spendable, vs1, vt1, protocol_bps, creator_bps)`
@@ -458,6 +491,63 @@ Relays and tips: `landing.relays` (`["helius_sender_fra", "jito_fra"]`) and `tip
 from the engine [measured: `list_and_engine.md:216-218`]; one copy per relay per intent; the tip account per relay comes from the config
 `relays` object (`tip_accounts: [...]`, rotated by `intent_id`), **empty in this tree** ([open], `templates.md:386`) — shadow uses a config
 placeholder pubkey and records `tip_account_placeholder: true`. Sell copies: one per relay per send.
+
+**The live sender and its log** (`src/relay/`, the `live` feature only; dispatch rebuilt 2026-09-30, step 3A part 1, DECISIONS 77).
+`send` is one non-blocking push into the lane's tokio queue, callable from the pinned thread; the lane's worker gives every copy its
+own task (at most `LaneCfg::in_flight` = 8 per lane on the wire at once — a copy beyond that is dropped and counted `in_flight_full`,
+like a rate-limited one, never queued behind stuck sends), so the copies of one intent leave together instead of each waiting for the
+previous copy's reply. The relay runs on its own thread and runtime (`relay-rt`), not on the runtime LaserStream decodes on. Every copy
+writes one line to `relay_log_<stamp>.jsonl`: `accepted`, `status`, `error`, `retries`, `queue_wait_us`, `rtt_us`, the three moments
+`queued` / `wire` / `reply` as `*_mono_ns` (the process's monotonic clock, the base every trigger's `recv_mono_ns` is on) and
+`*_unix_ns` (UTC, for the vendor), plus the copy record's `trigger_recv_mono_ns` and `sent_mono_ns`. On HTTP the wire stamp is the
+hand-off to reqwest, taken immediately before the POST (a cold connection's TCP/TLS handshake sits inside `rtt_us`); on QUIC it is the
+moment before `write_all` on the stream. node1: one connection shared by the lane's tasks; a copy that finds it closed makes a fresh
+one and re-sends once inside its own task (`retries: 1`); a failed connect fails the copy at once and shuts a gate (1 s doubling to
+30 s, reset by a success) that later copies read without sleeping. `CopyRecord.sent_mono_ns` is the hot path's hand-off stamp and
+`trigger_recv_mono_ns` the trigger's (`landing::SendStamps`, taken by the caller, never inside `landing`); neither is in the intents
+line, so replays stay byte-identical.
+
+**Warm lanes** (2026-09-30, step 3A part 2, `src/relay/warm.rs`, DECISIONS 78). Between jobs each lane's worker keeps its transport
+warm, as its own task — never awaited in the loop, at most one in flight, never on the hot thread. An HTTP lane with
+`relays.<name>.ping_path` (Helius Sender: `/ping`, its own guidance) requests it once at start, so the connection is open before the
+first intent, and whenever the lane has been idle for `warm_after_ms` (default 5,000 — Helius: "gaps longer than 5 seconds"; a send
+restarts the idle clock); the pooled connections are never dropped from our side (`pool_idle_timeout(None)`, `SO_KEEPALIVE` every
+`tcp_keepalive_s`, HTTP/1.1 only), and a ping takes no token from the lane's rate bucket. Jito gets no application ping: every call
+documented on the block-engine host counts against its 1 request/s/IP and a copy inside the second after a ping would be refused —
+a lost copy against the 3–8 ms a cold handshake costs; the keys (`ping_method: HEAD`) exist for the day a probe shows otherwise.
+node1's QUIC connection carries quinn's keep-alive (`quic_keep_alive_ms` 2,000 under `quic_idle_timeout_ms` 30,000; the config
+refuses a keep-alive at or above half the idle timeout) and is made at start and re-made in the background whenever it is missing,
+under the same gate the copies read. Every warm action that touched the network is a `kind: "ping"` line in `relay_log`
+(`intent_id` 0, empty `sig`, `rtt_us` = the ping's round trip, or the connect + auth time on QUIC — a cold lane's first ping carries
+the handshake, the rest are the path's round trip; lines written before 2026-09-30 have no `kind` and read as copies) and is counted
+per lane: `pings`, `ping_failures`, `ping_skipped` (a warm action due while the previous was still out), `mean_ping_rtt_us`,
+`last_ping_rtt_us`.
+
+**The buy burst** (2026-09-30, step 3A part 3, `src/burst.rs`, `src/leader_map.rs`, `src/relay/wire.rs`, DECISIONS 79). With
+`landing.burst_buys` on, a BUY is one signed copy per path of the engine's `landing.burst.buy` table — its relay, variant
+(Sender Max, Sender SWQoS-only, node1 QUIC, a Jito bundle, the plain tipless RPC send), region (a Sender code, or `leader`),
+tip and priority (`max(floor, rung × multiplier)`, the rung being `landing.priority_fee_lamports.buy`) — all under the intent's
+one nonce, so at most one lands and the intent's cost is the largest single path's tip + priority, bounded by the table's
+`max_bid_lamports` (0.01 SOL). The table is parsed with the engine (a malformed one is fatal), resolved against the config's
+relays and the providers' published minimums at start (`BurstPlan::resolve`; a live run with the burst on and no table, a
+missing relay, endpoint or minimum is refused before anything is sent), and turned into one `RelayTarget` per path per intent
+(`burst_targets`, in the table's order = the send order). Copies now differ in their tip AND their `SetComputeUnitPrice`
+(`templates::build_buy_copies`, per-copy `CopyFees`); a plain path's copy has no tip instruction at all, and `check_copy` accepts
+its map — the intent's without `Role::Tip` — only for a `tipless` target, checks every copy's CU price against its target's
+priority (`PriorityMismatch`), and keeps the tip check. Lanes are keyed by lane name: the relay's own, `<relay>/swqos` (the
+endpoint with `?swqos_only=true`), `<relay>/bundle` (`bundle_endpoint`, `sendBundle` with `[[tx_b64], {"encoding": "base64"}]`),
+and the regional `helius_sender_<region>` relays. The leader-region path goes to the lane of the region of the leader of
+`trigger slot + landing.leader_slot_offset`: the identity → region map is `bot/scripts/ops/leader_regions.py`'s file
+(`landing.leader_map_path`), read by `main` and pushed into the stream as a kind-4 `Control::LeaderRegions` record (installed
+from the record, live and on replay); the slot → identity window is `getSlotLeaders` every `slot_leaders_refresh_s`
+(a kind-5 record, shadow included); their join is one `Vec<Option<Region>>` indexed by slot. No lane for that region, no window
+or no map: the copy falls back to its own relay, and is dropped when that is the lane the fixed fra copy already uses (one
+signature otherwise); the three outcomes are counted. `CopyRecord`, `ShadowSendRecord` and the intents line's copies carry
+`path`, `region`, `priority_fee_lamports` (appended; old lines parse). Sells are unchanged: one copy per `landing.relays` entry.
+Step 3B (2026-09-30): a v1 copy's fee is checked against its message config (no `SetComputeUnitPrice` to read;
+`PriorityMismatch` otherwise) and unset limits refuse the copy (`V1LimitsUnset`); with the fee rule on, the burst's paths are
+re-priced at the rule's fee by their own multipliers and floors (`burst_targets(…, rung)`), and the intent line carries
+`fee_source`, `estimate_micro_per_cu`, `estimate_age_ms`, `contention_tercile` (absent while the rule is off).
 
 ### 6.7 The nonce pool model
 `nonces.json` holds `{ pubkey, value: [u8;32], state: Free | InFlight(intent_id) | Reclaiming(intent_id), synthetic: bool }`. Live: 2–8 real
@@ -535,9 +625,18 @@ the shadow key (must find nothing; anything found raises alarm 4 like a funded s
 
 ### 7.6 Persistence
 `book.json` (positions, intents, `next_intent_id`, seeds used), `nonces.json`, `meter.json`, written atomically (temp + rename,
-`scorer/src/report.rs:1514-1546` [measured]) on every change and every `ops.book_checkpoint_interval`; re-read at start (§9.6). **An intent
-is checkpointed as `Built` with its nonce `InFlight` before the first copy is sent**, so a crash between send and the next checkpoint
-can never free a nonce still in flight (§7.3 step 2 decides it at restart). A restart never assumes continuity.
+`scorer/src/report.rs:1514-1546` [measured]) at every `ops.book_checkpoint_interval`, at shutdown and at every live chain verdict;
+re-read at start (§9.6). **An intent is on its way to the disk as `Built` with its nonce `InFlight` before the first copy is sent**,
+so a crash between send and the next checkpoint can never free a nonce still in flight (§7.3 step 2 decides it at restart). A restart
+never assumes continuity. **Since 2026-09-30 (step 3D, `runtime/journal.rs`)** that pre-send record is one line appended to
+`<out_dir>/book_journal.jsonl` (`seq`, `run_id`, `next_intent_id`, the `BookIntent` with its seed, nonce and copy signatures, the
+leased nonce slot) — written by the writer thread with `write_all` + `sync_data`, queued before the send — instead of a whole-book
+snapshot serialised on the decision thread per send. Every checkpoint writes the full snapshot and then queues the journal's
+truncation; the writer's FIFO puts the snapshot on the disk first. At start the snapshot is loaded, then every journal line whose
+intent id is not below the snapshot's `next_intent_id` is folded onto it (the intent as `Built`, its seed used, the id advanced);
+a torn last line is tolerated and counted (`journal_torn_tail`), a torn earlier line refuses the start like a `book.json` that
+does not parse. The four newline-JSON logs (`triggers_*`, `decisions_*`, `intents_*`, `live_*`) are the writer thread's too; a
+log line is dropped and counted when its queue is full (`log_lines_dropped`, `trigger_log_dropped`), money state never is.
 
 ## 8. Exit engine and the paper arms (`paper.rs`)
 
@@ -618,9 +717,27 @@ time, and the same after scenario B. The adoption rules are §11.
    `validate()` (each rule a named unit test): **`!cfg!(feature = "live") && !mode.shadow` → fatal, exit 2**
    (`non_shadow_config_refused_in_default_build`); `shadow = true` requires `hot_keypair_path == ""` and `nonce_pool == []`; `shadow = false`
    requires `engine.keys_missing` empty at load; `keys.shadow_seed` present; `streams.max_supported_transaction_version == 1`; every path
-   creatable; `relays` names ⊆ `landing.relays`; the `risk` block and every cap key present (no defaults). The API key only from
-   `HELIUS_API_KEY` or `./.env` / `scorer/.env`. `config_effective.json` (key and seed redacted) written at start.
-6. **Start-up order** [design, `runtime_and_safety.md:296-306`]: config → engine JSON (complete-key check → `keys_missing`) → follow list
+   creatable; `relays` names ⊆ `landing.relays` ∪ the engine's `landing.burst` relay names (`burst::BurstTable::relay_names`: each path's
+   relay and the seven regional Sender names when a path follows the leader) ∪ `landing.service_relay` (`validate_relays_with`,
+   `burst_relays_are_allowed_beside_the_engine_list_and_the_keys_are_bounded`, 2026-09-30); the `risk` block and every cap key present
+   (no defaults). The API key only from `HELIUS_API_KEY` or `./.env` / `scorer/.env`. `config_effective.json` (key and seed redacted)
+   written at start. Rule groups added 2026-09-30, each with its named test: the warm-up keys (`RelayCfg::validate_warm`: `ping_path`
+   starts with `/`, `ping_method` GET | HEAD, `warm_after_ms` ≥ 1,000, `quic_keep_alive_ms` under half of `quic_idle_timeout_ms` —
+   `relay_warm_keys_parse_default_and_are_bounded`); the burst keys (`leader_slot_offset` ≤ 64, `slot_leaders_refresh_s` ≥ 5,
+   `slot_leaders_limit` 1..=5000, a non-empty `leader_map_path`, `fee_estimate_poll_ms` ≥ 500 —
+   `burst_relays_are_allowed_beside_the_engine_list_and_the_keys_are_bounded`); the envelopes (`landing.envelope` / `sell_envelope` ∈
+   {legacy, v1}, v0 unnameable, **legacy the default and the shipped value since the 2026-09-30 review**; a live run that selects v1
+   needs `relays.<name>.accepts_v1: true` (with `accepts_v1_source`) on every lane's relay, refused by name in
+   `relay::wire::lanes_from_config` otherwise — `a_v1_envelope_needs_every_lane_relay_to_record_accepts_v1`); the guard rule
+   (`landing.guard_rule` ∈ {tight, per_lead}, tight the default; the deleted `side_volume_from_registry` / `side_volume_cap_sol` refused by
+   name — `guard_rule_defaults_tight_and_the_old_side_volume_keys_are_refused`); the shipped configs (every `config*.json` under the crate
+   parses, none selects v1, none carries a nonce pool — the pool is filled on the server after `create_nonces.sh`, the 2026-09-22
+   accounts being closed — `config_with_node1_key_is_refused`); `keys._comment` is free text for the operator.
+6. **Start-up order** [design, `runtime_and_safety.md:296-306`]: config → engine JSON (complete-key check → `keys_missing`) →
+   `check_envelopes` / `check_guard_mode` / `BurstPlan::resolve` (2026-09-30, fatal by name: a v1 envelope on an engine without its
+   loaded-data key, `per_lead` on an engine without its `guard_rule` block, a burst path whose relay, endpoint, minimum or tip list is
+   missing) → the leader map file (`landing.leader_map_path`, pushed as a `Control::LeaderRegions` record; reloaded on change) → live only:
+   `relay::wire::lanes_from_config` (every lane's endpoint, protocol and key; a v1 lane whose relay lacks `accepts_v1` refused by name) → follow list
    (> 500 entries: keep the top 500 by file order, warn; **a reload that fails to parse keeps the last good snapshot, alarm 4, counted;
    a snapshot older than `list.max_age_s` (default 2 h [design: two report rounds]) stops new BUYs until a good reload — fail-closed**) →
    `book.json`, `nonces.json`, `meter.json` → kill files → chain reconciliation of every open intent (§7.3) and the orphan sweep (§7.5) →
@@ -694,7 +811,9 @@ Every module has unit tests; named cases are binding. Fixtures under `bot/tests/
    (`amm_short_1sWP…`), `buy_quote_matches_fixture_fill` (2,262,561,876,534 on `curve_DVL2…`, `templates.md:189`), `amm_quote_matches_3236443770`.
 6. **`landing`**: `shadow_sender_records_and_opens_no_socket` (no `TcpStream` in the default build: a `cfg` test asserts the `live` feature is
    off and greps the binary's strings for no relay host and none of `sendTransaction` / `simulateTransaction` / `sendBundle`),
-   `rpc_method_enum_is_closed`, `one_nonce_one_seed_per_intent`, `intent_checkpointed_before_send`, `copies_one_per_relay`, `synthetic_nonce_advances`.
+   `rpc_method_enum_is_closed`, `one_nonce_one_seed_per_intent`, `intent_journaled_before_send` (renamed 2026-09-30 from
+   `intent_checkpointed_before_send`: the pre-send record is one journal line, `runtime::tests`), `copies_one_per_relay`, `synthetic_nonce_advances`,
+   `a_batch_with_two_copies_of_one_signature_is_refused` (2026-09-30 review: two copies of one signature are one transaction; refused before the send).
 7. **`exit_loop`**: one test per §7.4 transition: `stay_before_tick`, `scheduled_sell_at_tick`, `lead_sell_interrupt_k0_after_fill_only`
    (sent at s+1's first frame), `creator_sell_interrupt`, `gap_over_open_position_sells_unless_balances_hold`, `timeout_is_a_sell_not_a_cutoff`,
    `n6003_widens_allowance_capped`, `fast_to_slow_after_max_attempts`, `failed_copy_cap_forces_slow`, `send3_confirmed_uses_fallback` (send 3,
@@ -732,6 +851,52 @@ Every module has unit tests; named cases are binding. Fixtures under `bot/tests/
     of the same hours on `(lane, m, s, lead_u, lead_txi)` and reports per field: recognised-as-trigger, class vs `hot`/`class`, `positions["0"].vs/vt`
     vs the bot's `R1`, exit tick, `act`, and the §11 integer vector equality; plus `--paired` (§8.4) and `--diff a b` (replay-clean).
 13. **`bot/EXIT_CRITERION.md`**: the implementer writes it from §11 verbatim, before the first shadow run, with the run's start stamp.
+14. **2026-09-30 — steps 3A–3E of `docs/NEXT_SESSION.md` and the review of that date** (binding from this date; the BUILD_LOG entries of the
+    date carry the same names with what each asserts):
+    - 3C, feeds (DECISIONS 75): `streams::merge::tests::{merged_live_emits_a_lone_head_without_waiting, merged_live_counts_a_reordered_head,
+      merged_live_waits_only_for_an_armed_injector, merged_live_emits_in_recv_mono_order}`, `stream_id_indexes_are_dense_and_five`,
+      `config::tests::config_with_node1_key_is_refused` (every `config*.json` by glob since the review), `replay_skips_a_retired_stream_file`,
+      `a_sig_map_keeps_the_first_sighting_and_is_bounded`; `tests/detector.rs`: `kind_9_record_is_skipped_by_the_pipeline`,
+      `second_sighting_writes_a_duplicate_feed_line_with_its_lead`.
+    - 3D, the decision thread (76): `coin_addrs::{coin_addrs_equal_the_wire_derivations, a_moved_creator_recomputes_only_the_vault}`;
+      `writer::{writer_log_jobs_keep_per_file_order, writer_append_then_snapshot_then_truncate_in_fifo_order,
+      writer_reopens_the_journal_without_losing_lines, writer_keeps_the_journal_when_the_snapshot_before_the_truncation_failed (review: the
+      crash rule survives a failed snapshot)}`; `paper_thread::{paper_thread_reproduces_the_inline_book, a_full_paper_channel_censors_and_never_blocks}`;
+      `runtime::journal::{journal_folds_onto_the_snapshot_at_restart, a_torn_last_line_is_tolerated_a_torn_middle_line_refuses}`;
+      `templates::buy::{copies_of_one_intent_equal_single_builds, stale_addrs_are_refused}`; `runtime::tests::{intent_journaled_before_send,
+      no_snapshot_on_the_trigger_path, checkpoint_truncates_the_journal_after_the_snapshot, journal_recovers_a_sent_intent_at_restart,
+      build_buy_derives_no_pda_with_cached_addrs}`.
+    - 3A part 1, dispatch (77): `relay::tests::{send_is_non_blocking_and_names_its_failures, two_copies_on_one_lane_overlap_and_stamps_are_ordered,
+      in_flight_bound_drops_the_extra_copy_at_once, rejected_and_transport_failures_are_told_apart, quic_send_retries_once_on_a_closed_connection,
+      quic_retry_is_bounded_and_only_for_a_closed_connection, conn_gate_backs_off_without_sleeping, uuid_parses_canonical_and_bare_forms,
+      bucket_drops_beyond_the_rate_and_refills}`; `landing::tests::send_copies_stamps_the_send_not_the_trigger`.
+    - 3A part 2, warm connections (78): `relay::warm::tests::{ping_url_is_the_endpoint_host_plus_the_path, warm_cfg_from_the_config_defaults_derives_and_refuses}`;
+      `relay::tests::{sender_lane_pings_at_start_and_after_idle_on_one_connection, a_ping_never_delays_a_job_and_pings_do_not_pile_up,
+      a_busy_lane_does_not_ping, quic_warm_connects_only_without_a_connection_and_respects_the_gate}`; `config::tests::relay_warm_keys_parse_default_and_are_bounded`.
+    - 3A part 3, the burst and the leader region (79): `leader_map::tests::{regions_parse_and_name_their_lanes,
+      leader_map_parses_the_file_and_skips_what_it_cannot_place, slot_regions_index_by_slot_and_are_none_outside_the_window,
+      the_reloader_pushes_only_a_changed_readable_file}`; `burst::tests::{table_parses_and_prices_every_path_against_the_rung, burst_bid_over_bar_is_refused,
+      table_shape_rules_refuse_what_cannot_be_sent, plan_resolves_lanes_and_enforces_the_floors_live,
+      burst_targets_one_per_path_with_its_own_fee_and_the_leader_region (identical regional tip lists since the review: the leader copy's own
+      account, no two copies with one (tip account, tip, priority), dropped on a one-entry list)}`; `landing::tests::{six_burst_copies_share_the_nonce_and_seed_and_carry_their_own_fees,
+      old_intent_lines_without_path_still_parse, a_batch_with_two_copies_of_one_signature_is_refused (review)}`;
+      `engine_json::tests::engine_without_burst_loads_and_the_shipped_tables_hold_their_bar`; `config::tests::burst_relays_are_allowed_beside_the_engine_list_and_the_keys_are_bounded`;
+      `relay::tests::{bundle_lane_posts_send_bundle_shape (one rate bucket per relay since the review: a sell on `jito_fra` inside the bundle's
+      second is `rate_limited`, the bucket refills), swqos_lane_url_carries_query}`; `relay::wire::tests::{lanes_from_config_names_every_lane_once_with_its_method_and_endpoint,
+      a_v1_envelope_needs_every_lane_relay_to_record_accepts_v1 (review)}`; `streams::rpc::rpc_method_enum_is_closed` (ten);
+      `streams::recorder::recorder_roundtrip_all_kinds` (a `Control::LeaderRegions` record since the review);
+      `runtime::tests::{the_leader_copy_follows_the_slot_leader_window_joined_with_the_map, a_refused_batch_returns_the_nonce_and_closes_the_intent}` (review).
+    - 3B, the transaction (80): `fee_rule::tests::{fee_rule_off_is_the_rung_exactly, fee_rule_premium_by_tercile_and_unknown_is_low,
+      fee_rule_reads_a_fresh_estimate_and_ignores_a_stale_one, fee_rule_clamps_to_the_rung_and_the_cap, fee_rule_parse_refuses_bad_keys}`;
+      `engine_json::tests::{cu_limits_are_1_33_of_the_harness_measurement, loaded_data_limits_and_fee_rule_load_and_fail_closed}`;
+      `templates::sell::tests::v1_sell_drops_the_budget_instructions_and_refuses_without_the_limit`; `templates::buy::tests::v1_sets_loaded_data_limit`;
+      `landing::tests::v1_burst_copies_carry_their_own_priority_in_the_config`; `list::tests::bot_hints_contention_parsed_and_absent_is_none`;
+      `runtime::tests::{a_v1_buy_builds_with_the_engine_limits_and_refuses_without_them, the_fee_rule_off_bids_the_rung_and_on_reads_the_estimate_record}`.
+    - 3E, the per-lead guard (81): `guard_rule::tests::{absent_and_bare_blocks_are_the_tight_guard, tercile_from_share_by_bounds_and_the_explicit_hint_wins,
+      reference_admits_one_stranger_only_on_high_and_caps_both_sides, parse_refuses_bad_keys}`; `templates::tests::{strangers_zero_is_price_buy_with_side,
+      one_stranger_is_admitted_only_where_the_rule_says}`; `engine_json::tests::guard_rule_loads_in_every_file_and_absent_is_tight`;
+      `config::tests::guard_rule_defaults_tight_and_the_old_side_volume_keys_are_refused`; `list::tests::bot_hints_expected_g_parsed_as_lamports`;
+      `runtime::tests::{guard_rule_tight_builds_todays_bytes, guard_rule_per_lead_widens_only_high}`.
 
 ## 11. Exit criterion for Phase 2 (declared now, before any shadow run)
 

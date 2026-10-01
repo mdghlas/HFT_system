@@ -144,6 +144,25 @@ the statistic). The side-wallet set is not in the follow list: `k` counts every 
 (conservative). A pre-confirmation frame ahead of LaserStream opens a slot's boundary on partial observations of the
 slot before (harmless for the flip; the protect rule can be a slot late).
 
+## 12. The buy burst and the leader map (2026-09-30, not yet run on any box)
+
+`bot/config.burst.json` is the live burst config (DECISIONS 79): six paths per BUY under one nonce, the fees from the engine's
+`landing.burst` table (L1). Before its first run: (0) the nonce accounts — every live-shaped config ships with an empty
+`keys.nonce_pool` since 2026-09-30 (the 2026-09-22 accounts are closed; a live run refuses an empty pool): on the new server,
+with the new hot key, `deploy/scripts/create_nonces.sh 4` (dry) then `--yes`, and copy the pubkeys from
+`~/.config/hft/keys/nonces/pool.json` into `keys.nonce_pool` of the config; (0b) the envelope stays `legacy` until the per-lane
+v1 probe (a stale-nonce copy through every lane, no SOL) has filled `relays.<name>.accepts_v1` / `accepts_v1_source` — a v1
+config through a lane without the key is refused at start by name; (1) `cp deploy/systemd/hft-leader-regions.{service,timer} /etc/systemd/system/`,
+`systemctl enable --now hft-leader-regions.timer`, then `systemctl start hft-leader-regions.service` once and check
+`bot/out_burst/leader_regions.json` exists and `bot/logs_burst/leader_regions.log` says how many identities were placed
+(`IPINFO_TOKEN` in `scorer/.env` raises the free tier's lookup cap; without it the first days map fewer validators and the
+leader copy falls back to fra more often — counted as `leader_region_fallback` in `counters.json`); (2) `hft-bot check-config
+bot/config.burst.json` prints the resolved plan (`burst: 6 paths at rung 1800000 …`) or names the missing relay, endpoint or
+minimum; (3) a shadow run of the same config with `mode.shadow: true` (six copy lines per intent, one nonce, distinct
+signatures, `region` filled where the map placed the leader); (4) the SVM harness on a recorded intents line; (5) live only on
+the user's go (CLAUDE.md §7). Jito's 1 request/s/IP is shared by the sells' lane and the bundle lane — one rate bucket per relay
+in the bot since 2026-09-30, so a sell inside a burst's second is refused `rate_limited` in `relay_log` rather than 429'd.
+
 ## 11. Isolated core — done
 
 `isolcpus=7 nohz_full=7 rcu_nocbs=7` is in the kernel line (rebooted 2026-09-21 16:33Z); `ops.hot_core = 7`,

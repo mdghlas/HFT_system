@@ -56,6 +56,8 @@
     }
   },
   "landing": {
+    "envelope": "legacy",
+    "sell_envelope": "legacy",
     "shadow_tip_placeholder": "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
     "cu_limit_sweep": 50000,
     "nonce_pool_size": 4,

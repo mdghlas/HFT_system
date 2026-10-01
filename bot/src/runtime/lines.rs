@@ -63,6 +63,16 @@ pub struct DecisionLine {
     /// key (`types::join_txi`: unknown → 0, `scorer/src/decode.rs:873-874`), so this flag is the
     /// only place the unknown case is visible — the §11 join prints it as `missing_txi`.
     pub txi_known: bool,
+    /// step 3E (2026-09-30): what the per-lead guard projected — written only while the
+    /// config's `landing.guard_rule` is `per_lead`, so a `tight` run writes the same line as
+    /// before.  The strangers' SOL projected behind the side wallets, how many the rule admitted
+    /// for the lead's tercile, and that tercile (`unknown` when the lead carries no hint).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub strangers_sol_lamports: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub strangers_admitted: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub guard_tercile: Option<String>,
 }
 
 /// One line of `intents_<stamp>.jsonl` (SPEC §10.11; `accounts_at_slot` is step 4's sync-test
@@ -100,6 +110,18 @@ pub struct IntentLine {
     /// source).  Empty on a template the sync test does not replay.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub accounts_at_slot: BTreeMap<String, AccountAtSlot>,
+    /// step 3B (2026-09-30): how the BUY's priority was priced — written only while the engine's
+    /// `landing.priority_fee_rule` is on, so a run with the rule off writes the same line as
+    /// before.  `fee_source` = `estimate` / `flat_premium`; the estimate's µlamports per CU and
+    /// its age at the trigger; the lead's contention tercile the premium used.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fee_source: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub estimate_micro_per_cu: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub estimate_age_ms: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contention_tercile: Option<String>,
 }
 
 /// One account of `IntentLine::accounts_at_slot` (SPEC §10.11, fixture-shaped like
@@ -121,4 +143,10 @@ pub struct CopyLine {
     pub tip_account: Pubkey,
     pub tip_lamports: u64,
     pub tip_account_placeholder: bool,
+    /// 2026-09-30 (step 3A part 3, `burst.rs`): the burst path this copy is (a sell's is its
+    /// relay), the Sender region it went to (`""` when not chosen by region) and its own priority
+    /// fee — appended, so lines written before this date differ only by their absence
+    pub path: String,
+    pub region: String,
+    pub priority_fee_lamports: u64,
 }

@@ -52,20 +52,23 @@ pub enum StreamId {
     Laser,
     Rpc,
     Replay,
-    /// node1's Tx Stream (UDP: `u64 LE slot ‖ bincode(VersionedTransaction)` per datagram, filtered to
-    /// ≤ 200 accounts at node1's side) — a raw-transaction lane like the pre-confirmations (2026-09-23)
-    Node1,
 }
 
+/// Stream bytes that `.hftf` files once carried and that no `StreamId` maps to any more: 5 was
+/// node1's Tx Stream (`Node1`, 2026-09-23, retired 2026-09-30 — streams are Helius-only, DECISIONS
+/// 73a; node1 stays a relay).  Never reused: an old file with this prefix is skipped by the replay
+/// (`streams/replay.rs`), not misread as another stream.  Record kind 9 is reserved the same way
+/// (`frame::kind`).
+pub const RETIRED_STREAM_BYTES: [u8; 1] = [5];
+
 impl StreamId {
-    /// Every variant, in the order `clock::SlotClock` indexes them.
-    pub const ALL: [StreamId; 6] = [
+    /// Every variant, in the order `clock::SlotClock` indexes them (`index()` is the position).
+    pub const ALL: [StreamId; 5] = [
         StreamId::Ws,
         StreamId::Preconf,
         StreamId::Laser,
         StreamId::Rpc,
         StreamId::Replay,
-        StreamId::Node1,
     ];
 
     /// The lowercase name on the status line and in the counters (`Debug` prints `Ws`).
@@ -76,10 +79,11 @@ impl StreamId {
             StreamId::Laser => "laser",
             StreamId::Rpc => "rpc",
             StreamId::Replay => "replay",
-            StreamId::Node1 => "node1",
         }
     }
 
+    /// The position in `ALL`, the recorder's stream byte and the clock's slot (5 is retired, see
+    /// `RETIRED_STREAM_BYTES`).
     pub const fn index(self) -> usize {
         match self {
             StreamId::Ws => 0,
@@ -87,8 +91,25 @@ impl StreamId {
             StreamId::Laser => 2,
             StreamId::Rpc => 3,
             StreamId::Replay => 4,
-            StreamId::Node1 => 5,
         }
+    }
+}
+
+#[cfg(test)]
+mod stream_id_tests {
+    use super::*;
+
+    #[test]
+    fn stream_id_indexes_are_dense_and_five() {
+        // the recorder's stream byte, the clock's slot and the pipeline's recorder slot are all
+        // `index()`: it must be the position in `ALL`, with no hole and no reuse of the retired byte
+        assert_eq!(StreamId::ALL.len(), 5, "node1's Tx Stream is gone (2026-09-30)");
+        for (i, s) in StreamId::ALL.iter().enumerate() {
+            assert_eq!(s.index(), i, "{s:?}");
+            assert!(!RETIRED_STREAM_BYTES.contains(&(i as u8)), "{s:?} sits on a retired byte");
+        }
+        assert_eq!(RETIRED_STREAM_BYTES, [5]);
+        assert!(serde_json::from_str::<StreamId>("\"Node1\"").is_err(), "the old name no longer parses; the replay skips such files");
     }
 }
 

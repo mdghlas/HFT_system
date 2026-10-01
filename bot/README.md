@@ -2,8 +2,8 @@
 
 Built in Phase 2 in shadow mode, enabled in Phase 4. Rust, tokio, one pinned hot thread.
 
-Stages (from `../docs/ARCHITECTURE.md` §2–§8): ingest (pre-confirmation, optional node1, LaserStream,
-backfill) → two-tier detector → decision engine → landing engine (multicast to relays) → position book
+Stages (from `../docs/ARCHITECTURE.md` §2–§8): ingest (pre-confirmation, LaserStream,
+backfill — Helius-only since decision 73a; node1 is a relay, not a feed) → two-tier detector → decision engine → landing engine (multicast to relays) → position book
 and curve state → exit engine (shared `ExitSpec` code with the scorer) → risk → metrics over a bounded,
 lossy channel to a Unix socket.
 
@@ -39,8 +39,9 @@ hft-bot run --duration-s N --out DIR            # the same thing by hand (0 = un
 What the run does, per trigger: decide (SPEC §5's ten steps, every threshold from the engine JSON), build and **sign**
 the SPEC_CORE templates, hand them to `ShadowSender` — which records and opens no socket — open the paper position at
 the trigger's own slot, and run the layered exit evaluator at every slot boundary.  It writes `decisions_<stamp>.jsonl`,
-`intents_<stamp>.jsonl` (signed bytes, index map, expected fill), `book.json`, `nonces.json`, `meter.json`,
-`config_effective.json` (key and seed redacted), the frames, and a `metrics` Unix socket at `<out_dir>/hft-bot.sock`.
+`intents_<stamp>.jsonl` (signed bytes, index map, expected fill), `book.json`, `nonces.json`, `book_journal.jsonl` (the
+intents sent since the last checkpoint, SPEC §7.6), `meter.json`, `config_effective.json` (key and seed redacted), the frames,
+and a `metrics` Unix socket at `<out_dir>/hft-bot.sock`.
 `<out_dir>/KILL` stops new intents, `<out_dir>/HALT` also stops the sells.
 
 Two facts worth knowing before reading the numbers: **the decision path makes no per-trigger RPC** — the curve-state

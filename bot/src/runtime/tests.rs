@@ -52,10 +52,16 @@ fn a_runtime(dir: &std::path::Path) -> Runtime {
         service_relay: "helius_rpc".into(),
         sell_verdict_slots: 12,
         reclaim_grace_slots: 2,
-        side_volume_from_registry: false,
-        side_volume_cap_lamports: 5_000_000_000,
+        guard_mode: crate::guard_rule::GuardMode::Tight,
         reclaim_wait_slots: 8,
         cu_limit_sweep: 50_000,
+        burst: None,
+        leader_slot_offset: 1,
+        slot_leaders_refresh_s: 30,
+        slot_leaders_limit: 200,
+        buy_envelope: crate::types::EnvelopeKind::Legacy,
+        sell_envelope: crate::types::EnvelopeKind::Legacy,
+        fee_estimate_poll_ms: 2_000,
         run_id: 7,
         live_clock: crate::streams::LiveClock::new(),
     };
@@ -207,6 +213,10 @@ fn a_hot_trigger_opens_and_flips_a_paper_position() {
     assert!(intents.contains("\"envelope\":\"v1\""), "the v1 form is recorded, never sent");
     assert!(intents.contains("\"paper\":true"));
     assert!(dir.join("book.json").exists() && dir.join("nonces.json").exists());
+    // step 3D: the journal was truncated after the shutdown's snapshot
+    assert_eq!(std::fs::read_to_string(dir.join(crate::runtime::journal::JOURNAL_FILE)).expect("journal"), "");
+    assert_eq!(rt.counters.paper_dropped, 0);
+    assert_eq!(rt.counters.log_lines_dropped, 0);
     // §6.7: the paper landing advanced the synthetic nonce, so the pool of 4 is whole again —
     // without it the fifth BUY of a run would be `Skip(NoNonce)` for ever
     assert_eq!(rt.counters.nonces_advanced, 1);
@@ -293,13 +303,13 @@ fn funded_shadow_key_alarms_not_fatal() {
         "method": "getBalance", "params": [shadow.to_string(), {"commitment": "processed"}],
         "response": {"jsonrpc": "2.0", "id": 1, "result": {"context": {"slot": 1}, "value": 0}}, "latency_ms": 1
     });
-    rt.on_rpc_record(zero.to_string().as_bytes());
+    rt.on_rpc_record(zero.to_string().as_bytes(), 0);
     assert!(!rt.shadow_key_funded, "an empty key is the normal case");
     let funded = serde_json::json!({
         "method": "getBalance", "params": [shadow.to_string(), {"commitment": "processed"}],
         "response": {"jsonrpc": "2.0", "id": 2, "result": {"context": {"slot": 2}, "value": 12345}}, "latency_ms": 1
     });
-    rt.on_rpc_record(funded.to_string().as_bytes());
+    rt.on_rpc_record(funded.to_string().as_bytes(), 0);
     assert!(rt.shadow_key_funded, "the balance is seen");
     // not fatal: the runtime keeps deciding and the flag rides on the status
     let (mint, lead) = (pk(1), pk(4));
@@ -352,26 +362,153 @@ fn a_runtime_with_one_position(dir: &std::path::Path) -> (Runtime, Pubkey, Pubke
     (rt, mint, lead)
 }
 
-/// SPEC §7.6 (SPEC.md:522-524) / §10.6: **the intent is in the book, checkpointed, BEFORE the
-/// first copy is sent**.  The proof is the on-disk book: the checkpoint queued before the send
-/// carries the intent with phase `built`, while the in-memory book has already moved it to
-/// `opened` — which can only happen if the write was enqueued first.
+/// SPEC §7.6 (SPEC.md:522-524) / §10.6: **the intent is on its way to the disk as `Built`, BEFORE
+/// the first copy is sent** — since step 3D as one journal line (`runtime/journal.rs`), not a
+/// whole-book snapshot.  The proof is the on-disk journal: the line queued before the send carries
+/// the intent with phase `built`, its seed, its nonce and both copy signatures, while the
+/// in-memory book has already moved it to `opened` — which can only happen if the append was
+/// enqueued first.  `book.json` need not exist yet: no checkpoint ran.
 #[test]
-fn intent_checkpointed_before_send() {
-    let dir = std::env::temp_dir().join(format!("hft-rt-ckpt-{}", std::process::id()));
+fn intent_journaled_before_send() {
+    let dir = std::env::temp_dir().join(format!("hft-rt-journal-{}", std::process::id()));
     let (mut rt, _mint, _lead) = a_runtime_with_one_position(&dir);
     assert_eq!(rt.counters.intents_built, 1);
     assert_eq!(rt.sender.len(), 2, "the copies were recorded — the send happened");
     // in memory the phase has moved on
     assert!(matches!(rt.book.intents[0].phase, crate::exit_loop::IntentPhase::Opened { .. }));
     let id = rt.book.intents[0].id;
+    let nonce = rt.book.intents[0].nonce.expect("a BUY leases a nonce");
+    assert_eq!(rt.counters.journal_appends, 1);
     rt.writer.finish();
-    let text = std::fs::read_to_string(dir.join("book.json")).expect("book.json was written before the send");
+    assert!(!dir.join("book.json").exists(), "no snapshot was queued on the trigger path");
+    let text = std::fs::read_to_string(dir.join(crate::runtime::journal::JOURNAL_FILE)).expect("the journal was written before the send");
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines.len(), 1, "one intent, one line");
+    let line: crate::runtime::journal::JournalLine = serde_json::from_str(lines[0]).expect("the line parses");
+    assert_eq!(line.intent.id, id);
+    assert_eq!(line.intent.phase, crate::exit_loop::IntentPhase::Built, "the line taken BEFORE the send must show `built`");
+    assert_eq!(line.intent.seed.len(), 12, "and its seed, which a restart must not reuse");
+    assert_eq!(line.intent.nonce, Some(nonce));
+    assert_eq!(line.intent.copy_sigs.len(), 2, "every copy's signature is known before the send");
+    assert_eq!(line.next_intent_id, id + 1);
+    let slot = line.nonce_slot.expect("the leased slot rides along");
+    assert_eq!((slot.pubkey, slot.state), (nonce, crate::landing::NonceState::InFlight(id)));
+    // the plan's size bound: a five-copy line stays under a kilobyte; this two-copy one is
+    // measured here so a growth of the record is noticed
+    assert!(lines[0].len() < 1_024, "the journal line is {} bytes", lines[0].len());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Step 3D: the trigger path queues no whole-book snapshot any more — only the journal append.
+#[test]
+fn no_snapshot_on_the_trigger_path() {
+    let dir = std::env::temp_dir().join(format!("hft-rt-nosnap-{}", std::process::id()));
+    let (rt, _mint, _lead) = a_runtime_with_one_position(&dir);
+    assert_eq!(rt.counters.book_snapshots, 0, "the whole-book write left the trigger path");
+    assert_eq!(rt.counters.journal_appends, 1);
+    assert_eq!(rt.counters.log_lines_dropped, 0);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The checkpoint writes the snapshot and THEN empties the journal (the writer's FIFO): after it
+/// the intent is in `book.json` and the journal file exists, empty.
+#[test]
+fn checkpoint_truncates_the_journal_after_the_snapshot() {
+    let dir = std::env::temp_dir().join(format!("hft-rt-truncate-{}", std::process::id()));
+    let (mut rt, _mint, _lead) = a_runtime_with_one_position(&dir);
+    let id = rt.book.intents[0].id;
+    rt.checkpoint();
+    assert_eq!(rt.counters.book_snapshots, 1);
+    rt.writer.finish();
+    let text = std::fs::read_to_string(dir.join("book.json")).expect("the checkpoint's snapshot");
     let v: serde_json::Value = serde_json::from_str(&text).expect("book.json parses");
-    let ints = v["intents"].as_array().expect("intents");
-    let mine = ints.iter().find(|i| i["id"] == id).expect("the intent id is on disk");
-    assert_eq!(mine["phase"], "built", "the snapshot taken BEFORE the send must show `built`");
-    assert!(!mine["seed"].as_str().unwrap_or("").is_empty(), "and its seed, which a restart must not reuse");
+    assert!(v["intents"].as_array().unwrap().iter().any(|i| i["id"] == id), "the intent is in the snapshot");
+    let journal = std::fs::read_to_string(dir.join(crate::runtime::journal::JOURNAL_FILE)).expect("the journal file stays");
+    assert!(journal.is_empty(), "truncated after the snapshot landed: {journal:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The crash rule end to end: a run acts, its journal line lands, and the process ends WITHOUT a
+/// checkpoint.  The next run on the same `out_dir` folds the line: the intent is in its book as
+/// `built`, the seed is used, the next intent id is past it — and the journal is emptied by the
+/// first checkpoint once the snapshot carries it.
+#[test]
+fn journal_recovers_a_sent_intent_at_restart() {
+    let dir = std::env::temp_dir().join(format!("hft-rt-restart-{}", std::process::id()));
+    let (id, seed) = {
+        let (rt, _mint, _lead) = a_runtime_with_one_position(&dir);
+        let b = &rt.book.intents[0];
+        (b.id, b.seed.clone())
+        // dropped here without `finish_writes`: the writer joins on drop (the append is on the
+        // disk), no snapshot was ever written
+    };
+    assert!(!dir.join("book.json").exists());
+    let mut rt = a_runtime(&dir);
+    assert_eq!(rt.counters.journal_folded_at_start, 1, "the sent intent came back from the journal");
+    assert_eq!(rt.counters.journal_torn_tail, 0);
+    let back = rt.book.intents.iter().find(|b| b.id == id).expect("the intent is in the book");
+    assert_eq!(back.phase, crate::exit_loop::IntentPhase::Built);
+    assert_eq!(back.seed, seed);
+    assert!(rt.book.seeds_used.contains(seed.as_bytes()), "its seed is used");
+    assert_eq!(rt.book.next_intent_id, id + 1);
+    assert_eq!(rt.landing.next_intent_id, id + 1, "the next BUY gets a fresh id and seed");
+    // the first checkpoint moves it into the snapshot and empties the journal
+    rt.checkpoint();
+    rt.writer.finish();
+    let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(dir.join("book.json")).unwrap()).unwrap();
+    assert!(v["intents"].as_array().unwrap().iter().any(|i| i["id"] == id && i["seed"] == seed));
+    assert!(std::fs::read_to_string(dir.join(crate::runtime::journal::JOURNAL_FILE)).unwrap().is_empty());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Step 3D (D2): for a coin the cache has seen, the whole trigger path — decide, build every
+/// copy, sign, record, open the paper position — runs NO program-derived-address loop: the
+/// coin's addresses were derived once when its `CreateEvent` entered the cache, ours once at
+/// start.  `wire::pda_derivations()` counts this thread's loops.  Without the lead's token
+/// account on the trigger the guard derives that one ATA and nothing else.
+#[test]
+fn build_buy_derives_no_pda_with_cached_addrs() {
+    let dir = std::env::temp_dir().join(format!("hft-rt-nopda-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("mkdir");
+    let mut rt = a_runtime(&dir);
+    let lead = pk(4);
+    let list = a_list(lead, "hot");
+    let act = |rt: &mut Runtime, mint: Pubkey, slot: u64, lead_token_account: Option<Pubkey>| -> u64 {
+        let create = crate::wire::events::Create {
+            name: "t".into(),
+            symbol: "T".into(),
+            mint,
+            bonding_curve: wire::bonding_curve(&mint),
+            user: pk(9),
+            creator: pk(9),
+            timestamp: 0,
+            virtual_token_reserves: 1_073_000_000_000_000,
+            virtual_sol_reserves: 30_000_000_000,
+            real_token_reserves: 793_100_000_000_000,
+            token_total_supply: 1_000_000_000_000_000,
+            token_program: wire::TOKEN,
+            is_mayhem_mode: Some(false),
+            is_cashback_enabled: Some(false),
+            quote_mint: None,
+            virtual_quote_reserves: None,
+            extra_u64: None,
+            is_holder_reward: Some(false),
+            bytes_unread: 0,
+        };
+        rt.apply_events(slot, 1, &[(0, PumpEvent::Create(create))]);
+        rt.apply_events(slot + 1, 1, &[(0, PumpEvent::Trade(a_trade(mint, pk(5), true, 1_000_000_000, 31_000_000_000, 1_040_000_000_000_000)))]);
+        assert!(rt.cache.addrs(&mint).is_some(), "the create derived the coin's addresses");
+        let mut t = a_trigger(mint, lead, slot + 2, 2_000_000_000);
+        t.lead_token_account = lead_token_account;
+        let before = wire::pda_derivations();
+        let d = rt.on_trigger(&t, &list, slot + 2, 0, "sig");
+        assert!(d.is_act(), "the buy must act: {:?}", rt.counters.build_refusals);
+        wire::pda_derivations() - before
+    };
+    assert_eq!(act(&mut rt, pk(0xA1), 1_000, Some(pk(6))), 0, "a cached coin: no PDA loop between the trigger and the send");
+    assert_eq!(rt.counters.copies_recorded, 2, "two copies were signed off the one shared instruction list");
+    assert!(act(&mut rt, pk(0xA2), 2_000, None) <= 1, "without the lead's token account only the guard's ATA is derived");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -647,10 +784,16 @@ fn the_millisecond_gate_measures_in_shadow_and_refuses_live() {
             service_relay: "helius_rpc".into(),
             sell_verdict_slots: 12,
             reclaim_grace_slots: 2,
-        side_volume_from_registry: false,
-        side_volume_cap_lamports: 5_000_000_000,
+        guard_mode: crate::guard_rule::GuardMode::Tight,
             reclaim_wait_slots: 8,
             cu_limit_sweep: 50_000,
+            burst: None,
+            leader_slot_offset: 1,
+            slot_leaders_refresh_s: 30,
+            slot_leaders_limit: 200,
+        buy_envelope: crate::types::EnvelopeKind::Legacy,
+        sell_envelope: crate::types::EnvelopeKind::Legacy,
+        fee_estimate_poll_ms: 2_000,
             run_id: 7,
             live_clock: crate::streams::LiveClock::new(),
         };
@@ -734,10 +877,16 @@ fn live_mode_books_from_the_chain_not_from_the_send() {
             service_relay: "helius_rpc".into(),
             sell_verdict_slots: 12,
             reclaim_grace_slots: 2,
-        side_volume_from_registry: false,
-        side_volume_cap_lamports: 5_000_000_000,
+        guard_mode: crate::guard_rule::GuardMode::Tight,
             reclaim_wait_slots: 8,
             cu_limit_sweep: 50_000,
+            burst: None,
+            leader_slot_offset: 1,
+            slot_leaders_refresh_s: 30,
+            slot_leaders_limit: 200,
+        buy_envelope: crate::types::EnvelopeKind::Legacy,
+        sell_envelope: crate::types::EnvelopeKind::Legacy,
+        fee_estimate_poll_ms: 2_000,
             run_id: 7,
             live_clock: crate::streams::LiveClock::new(),
         };
@@ -896,6 +1045,8 @@ fn live_mode_books_from_the_chain_not_from_the_send() {
     assert_eq!(rt.landing.nonces.slot_of(&sent3.nonce.unwrap().account).unwrap().value, [0x44; 32]);
     assert_eq!(rt.landing.nonces.slot_of(&sent3.nonce.unwrap().account).unwrap().state, crate::landing::NonceState::Free);
     rt.checkpoint();
+    // the live log is the writer thread's (step 3D): the checkpoint queued its flush, wait for it
+    rt.writer.sync();
     let live_lines = std::fs::read_to_string(&rt.live_path).expect("live lines");
     assert!(live_lines.contains("\"buy_landed\"") && live_lines.contains("\"sell_landed\""));
     // the landing statistic's raw material rides on the buy line: the fill slot's earlier buyers
@@ -940,10 +1091,16 @@ fn live_late_sell_verdicts_close_once() {
         service_relay: "helius_rpc".into(),
         sell_verdict_slots: 4,
         reclaim_grace_slots: 2,
-        side_volume_from_registry: false,
-        side_volume_cap_lamports: 5_000_000_000,
+        guard_mode: crate::guard_rule::GuardMode::Tight,
         reclaim_wait_slots: 8,
         cu_limit_sweep: 50_000,
+        burst: None,
+        leader_slot_offset: 1,
+        slot_leaders_refresh_s: 30,
+        slot_leaders_limit: 200,
+        buy_envelope: crate::types::EnvelopeKind::Legacy,
+        sell_envelope: crate::types::EnvelopeKind::Legacy,
+        fee_estimate_poll_ms: 2_000,
         run_id: 7,
         live_clock: crate::streams::LiveClock::new(),
     };
@@ -1056,10 +1213,16 @@ fn live_runtime_with_a_position(tag: &str) -> (Runtime, std::sync::mpsc::Receive
         service_relay: "helius_rpc".into(),
         sell_verdict_slots: 4,
         reclaim_grace_slots: 2,
-        side_volume_from_registry: false,
-        side_volume_cap_lamports: 5_000_000_000,
+        guard_mode: crate::guard_rule::GuardMode::Tight,
         reclaim_wait_slots: 8,
         cu_limit_sweep: 50_000,
+        burst: None,
+        leader_slot_offset: 1,
+        slot_leaders_refresh_s: 30,
+        slot_leaders_limit: 200,
+        buy_envelope: crate::types::EnvelopeKind::Legacy,
+        sell_envelope: crate::types::EnvelopeKind::Legacy,
+        fee_estimate_poll_ms: 2_000,
         run_id: 7,
         live_clock: crate::streams::LiveClock::new(),
     };
@@ -1165,7 +1328,8 @@ fn live_poll_reads_codes_and_a_moved_creator_is_re_read() {
     assert_eq!(rt.book.positions[0].sell.sends, 2);
     let again = rt.live.sent.iter().find(|s| matches!(s.kind, crate::runtime::SentKind::Sell { .. })).expect("sell 2").intent_id;
     let vault = wire::creator_vault(&new_creator).to_string();
-    { use std::io::Write as _; rt.intents.flush().unwrap(); }
+    // the intents log is the writer thread's (step 3D): flush it and wait
+    rt.writer.sync();
     let line = std::fs::read_to_string(&rt.intents_path).unwrap();
     let last = line.lines().rev().find(|l| l.contains(&format!("\"intent_id\":{again}"))).expect("the second sell's intent line");
     assert!(last.contains(&vault), "the second sell carries creator_vault(new creator)");
@@ -1191,5 +1355,463 @@ fn live_curve_account_completion_pauses_the_position() {
     assert!(rt.cache.get(&mint).unwrap().complete);
     rt.on_slot_boundary(1_005, 5_000);
     assert_eq!(rt.book.positions[0].sell.sends, 0, "no curve sell goes out on a completed curve");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+// ================================================================== step 3B (2026-09-30): the v1 envelope, the fee rule
+
+/// The create + first trade that make `mint` a known coin at `slot` (the same fixture the other
+/// tests seed by hand).
+fn seed_coin(rt: &mut Runtime, mint: Pubkey, slot: u64) {
+    let create = crate::wire::events::Create {
+        name: "t".into(),
+        symbol: "T".into(),
+        mint,
+        bonding_curve: wire::bonding_curve(&mint),
+        user: pk(9),
+        creator: pk(9),
+        timestamp: 0,
+        virtual_token_reserves: 1_073_000_000_000_000,
+        virtual_sol_reserves: 30_000_000_000,
+        real_token_reserves: 793_100_000_000_000,
+        token_total_supply: 1_000_000_000_000_000,
+        token_program: wire::TOKEN,
+        is_mayhem_mode: Some(false),
+        is_cashback_enabled: Some(false),
+        quote_mint: None,
+        virtual_quote_reserves: None,
+        extra_u64: None,
+        is_holder_reward: Some(false),
+        bytes_unread: 0,
+    };
+    rt.apply_events(slot, 1, &[(0, PumpEvent::Create(create))]);
+    rt.apply_events(slot + 1, 1, &[(0, PumpEvent::Trade(a_trade(mint, pk(5), true, 1_000_000_000, 31_000_000_000, 1_040_000_000_000_000)))]);
+}
+
+/// A shadow runtime on a given engine with a given buy envelope (the shipped `a_runtime` is
+/// legacy on the research engine, which carries no loaded-data key).
+fn a_runtime_on(dir: &std::path::Path, engine: EngineConfig, buy_envelope: crate::types::EnvelopeKind) -> Runtime {
+    let mut rt = a_runtime(dir);
+    let mut cfg = rt.cfg.clone();
+    cfg.buy_envelope = buy_envelope;
+    let hot = crate::landing::shadow_keypair(&[0x5A; 32]);
+    let _ = std::fs::remove_dir_all(dir);
+    std::fs::create_dir_all(dir).expect("mkdir");
+    rt = Runtime::new(dir, "t", Arc::new(engine), cfg, hot, MetricsTx::disabled(), Arc::new(AtomicU8::new(0))).expect("runtime");
+    rt.global = Some(crate::templates::test_support::test_support_global());
+    rt.rent = Some(Rent { lamports_per_byte_year: 3_480, exemption_threshold: 2.0 });
+    rt
+}
+
+fn engine_v2_text() -> String {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("root");
+    std::fs::read_to_string(root.join("bot/engine/FINAL_MATH_ENGINE_v2.json")).expect("engine v2")
+}
+
+/// A v1 BUY builds from the engine's keys: every copy is a v1 message whose config carries the
+/// engine's CU limit, the copy's own priority and the loaded-data limit of the coin's token
+/// program; no second record is written (the sent form is v1 already); and the same run on an
+/// engine without the key refuses the build by name instead of guessing a limit.
+#[test]
+fn a_v1_buy_builds_with_the_engine_limits_and_refuses_without_them() {
+    let dir = std::env::temp_dir().join(format!("hft-rt-v1-{}", std::process::id()));
+    let v2 = EngineConfig::parse(&engine_v2_text(), std::path::Path::new("<v2>")).expect("v2");
+    let limits = v2.landing.loaded_data_limit_buy.expect("v2 carries the key");
+    let cu = v2.landing.cu_limit_buy.expect("cu");
+    let mut rt = a_runtime_on(&dir, v2, crate::types::EnvelopeKind::V1);
+    let (mint, lead) = (pk(1), pk(4));
+    let list = a_list(lead, "hot");
+    seed_coin(&mut rt, mint, 1_000);
+    let d = rt.on_trigger(&a_trigger(mint, lead, 1_002, 2_000_000_000), &list, 1_002, 0, "sig");
+    assert!(d.is_act(), "{d:?} / {:?}", rt.counters.build_refusals);
+    assert_eq!((rt.counters.intents_built, rt.counters.buys_v1, rt.counters.v1_records), (1, 1, 0), "one v1 intent, no second record");
+    let sent = rt.sender.drain();
+    assert_eq!(sent.len(), 2, "one copy per relay");
+    for s in &sent {
+        // W/hot guards with three accounts: the legacy form is 1,164 B (`cu.md:111`), the v1
+        // form 26 B less (two ComputeBudget instructions out, the config in)
+        assert_eq!(s.bytes_len, 1_138, "the guarded v1 buy's wire");
+    }
+    rt.finish_writes();
+    let intents = std::fs::read_to_string(&rt.intents_path).expect("intents");
+    assert_eq!(intents.lines().count(), 1);
+    let line: serde_json::Value = serde_json::from_str(intents.lines().next().unwrap()).expect("json");
+    assert_eq!(line["envelope"], "v1");
+    assert!(line.get("fee_source").is_none(), "the rule is off: no fee fields on the line");
+    let roles: Vec<String> = line["index_map"].as_array().unwrap().iter().map(|p| p[0].as_str().unwrap().to_string()).collect();
+    assert_eq!(roles, vec!["AdvanceNonce", "Guard", "CreateSeed", "Init3", "Buy", "Tip"]);
+    // the signed bytes carry the config the engine wrote: the coin is a legacy-Token coin
+    use base64::Engine as _;
+    let wire = base64::engine::general_purpose::STANDARD.decode(line["signed_tx_base64"].as_str().unwrap()).expect("b64");
+    let view = crate::envelope::TxView::parse(&wire).expect("a v1 wire parses");
+    assert_eq!(view.envelope, crate::types::EnvelopeKind::V1);
+    let cfg = view.v1_config.expect("config");
+    assert_eq!((cfg.compute_unit_limit, cfg.loaded_accounts_data_size_limit), (Some(cu), Some(limits.token)));
+    assert_eq!(cfg.priority_fee, Some(rt.engine.landing.priority_fee.0), "the rung, as the rule is off");
+    let _ = std::fs::remove_dir_all(&dir);
+    // the research engine has no loaded-data key: a v1 run refuses the build, by name, and
+    // leaves nothing behind (the nonce and seed go back)
+    let dir2 = std::env::temp_dir().join(format!("hft-rt-v1-nokey-{}", std::process::id()));
+    let mut rt2 = a_runtime_on(&dir2, engine(), crate::types::EnvelopeKind::V1);
+    assert!(rt2.engine.landing.loaded_data_limit_buy.is_none());
+    assert!(rt2.engine.check_envelopes(crate::types::EnvelopeKind::V1, crate::types::EnvelopeKind::Legacy).is_err(), "main refuses the start");
+    seed_coin(&mut rt2, mint, 1_000);
+    let d = rt2.on_trigger(&a_trigger(mint, lead, 1_002, 2_000_000_000), &list, 1_002, 0, "sig");
+    assert!(!d.is_act() || rt2.counters.intents_built == 0, "no intent without the key: {d:?}");
+    assert_eq!(rt2.counters.build_refusals.get("v1_loaded_data_limit_missing"), Some(&1), "{:?}", rt2.counters.build_refusals);
+    assert_eq!(rt2.landing.nonces.free_count(), 4, "the nonce came back");
+    let _ = std::fs::remove_dir_all(&dir2);
+}
+
+/// The fee rule: OFF (every shipped file) bids the rung and writes no fee field; ON with the
+/// estimate source it asks `getPriorityFeeEstimate` on the ops tick (one job per poll
+/// interval), reads the reply as a kind-5 record, prices the next buy from it (estimate ×
+/// CU limit × the lead's premium, clamped to the rung and the cap), ignores a stale estimate,
+/// and writes how it priced on the intent line.
+#[test]
+fn the_fee_rule_off_bids_the_rung_and_on_reads_the_estimate_record() {
+    let dir = std::env::temp_dir().join(format!("hft-rt-feerule-{}", std::process::id()));
+    let mut v: serde_json::Value = serde_json::from_str(&engine_v2_text()).expect("json");
+    v["landing"]["priority_fee_lamports"]["buy"] = serde_json::json!(1_800_000);
+    let off = EngineConfig::parse(&v.to_string(), std::path::Path::new("<off>")).expect("off");
+    let mut rt = a_runtime_on(&dir, off, crate::types::EnvelopeKind::Legacy);
+    let (mint, lead) = (pk(1), pk(4));
+    let list = a_list(lead, "hot");
+    // off: no ask, whatever the tick
+    let (tx, rx) = std::sync::mpsc::sync_channel::<crate::streams::rpc::RpcMethod>(8);
+    rt.chain_reads = Some(tx);
+    rt.maybe_ask_fee_estimate(10_000_000_000);
+    assert!(rx.try_recv().is_err(), "the rule is off: nothing asked");
+    seed_coin(&mut rt, mint, 1_000);
+    assert!(rt.on_trigger(&a_trigger(mint, lead, 1_002, 2_000_000_000), &list, 1_002, 0, "sig").is_act());
+    let sent = rt.sender.drain();
+    assert!(sent.iter().all(|s| s.priority_fee_lamports == 1_800_000), "off: the rung on every copy");
+    assert_eq!(rt.counters.fee_rule_applied, 0);
+    let _ = std::fs::remove_dir_all(&dir);
+
+    // on, with the estimate source
+    v["landing"]["priority_fee_rule"]["enabled"] = serde_json::json!(true);
+    let on = EngineConfig::parse(&v.to_string(), std::path::Path::new("<on>")).expect("on");
+    assert!(on.landing.priority_fee_rule.as_ref().unwrap().polls_estimate());
+    let dir = std::env::temp_dir().join(format!("hft-rt-feerule-on-{}", std::process::id()));
+    let mut rt = a_runtime_on(&dir, on, crate::types::EnvelopeKind::Legacy);
+    let (tx, rx) = std::sync::mpsc::sync_channel::<crate::streams::rpc::RpcMethod>(8);
+    rt.chain_reads = Some(tx);
+    // the ops tick asks once per poll interval (2 s in the test config): three ticks, two asks
+    rt.maybe_ask_fee_estimate(10_000_000_000);
+    rt.maybe_ask_fee_estimate(10_500_000_000);
+    rt.maybe_ask_fee_estimate(12_100_000_000);
+    let asked: Vec<crate::streams::rpc::RpcMethod> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+    assert_eq!(asked.len(), 2, "{asked:?}");
+    assert!(matches!(&asked[0], crate::streams::rpc::RpcMethod::GetPriorityFeeEstimate { account_keys, lookback_slots: 150 } if account_keys.len() == 1 && account_keys[0] == wire::PUMP));
+    // the reply arrives as a kind-5 record at record time 12.2 s: high = 30M µlamports/CU
+    let reply = serde_json::json!({"method": "getPriorityFeeEstimate", "params": [{}], "response": {"result": {"priorityFeeEstimate": 1.0, "priorityFeeLevels": {"min": 0.0, "low": 1.0, "medium": 2.0, "high": 30000000.0, "veryHigh": 5.0, "unsafeMax": 6.0}}}, "latency_ms": 3});
+    rt.on_rpc_record(reply.to_string().as_bytes(), 12_200_000_000);
+    assert_eq!(rt.counters.fee_estimate_updates, 1);
+    assert_eq!(rt.fee_estimate.map(|e| e.micro_per_cu), Some(30_000_000));
+    // an error reply leaves the last estimate standing
+    rt.on_rpc_record(serde_json::json!({"method": "getPriorityFeeEstimate", "params": [{}], "response": {"error": "x"}, "latency_ms": 3}).to_string().as_bytes(), 12_300_000_000);
+    assert_eq!((rt.counters.fee_estimate_updates, rt.fee_estimate.map(|e| e.micro_per_cu)), (1, Some(30_000_000)));
+    seed_coin(&mut rt, mint, 1_000);
+    // a trigger 1 s after the reply: fresh → 30M × 105,000 / 1e6 = 3.15M lamports × low 1.0
+    let mut t = a_trigger(mint, lead, 1_002, 2_000_000_000);
+    t.recv_unix_ns = 13_200_000_000;
+    assert!(rt.on_trigger(&t, &list, 1_002, 0, "sig").is_act(), "{:?}", rt.counters.build_refusals);
+    let sent = rt.sender.drain();
+    assert_eq!(sent.len(), 2);
+    assert!(sent.iter().all(|s| s.priority_fee_lamports == 3_150_000), "{:?}", sent.iter().map(|s| s.priority_fee_lamports).collect::<Vec<_>>());
+    assert_eq!(rt.counters.fee_rule_applied, 1);
+    // a lead whose hint says `high`: × 2.5 = 7.875M, under the 8.8M cap
+    let lead_high = pk(0x44);
+    let hinted = serde_json::json!({"entries": [{"address": lead_high.to_string(), "role": "wallet", "class": "hot", "group": "g", "status": "listed", "bot_hints": {"contention_tercile": "high", "contention_share": 0.95}}]}).to_string();
+    let list_high = ListSnapshot::parse(hinted, std::path::Path::new("<t>"), 0).expect("list");
+    let mint2 = pk(2);
+    seed_coin(&mut rt, mint2, 1_000);
+    let mut t2 = a_trigger(mint2, lead_high, 1_002, 2_000_000_000);
+    t2.recv_unix_ns = 13_300_000_000;
+    assert!(rt.on_trigger(&t2, &list_high, 1_002, 0, "sig2").is_act(), "{:?}", rt.counters.build_refusals);
+    let sent = rt.sender.drain();
+    assert!(sent.iter().all(|s| s.priority_fee_lamports == 7_875_000), "{:?}", sent.iter().map(|s| s.priority_fee_lamports).collect::<Vec<_>>());
+    // a trigger 5 s after the reply: stale (max age 3 s) → the rung × low 1.0 = 1.8M
+    let mint3 = pk(3);
+    seed_coin(&mut rt, mint3, 1_000);
+    let mut t3 = a_trigger(mint3, lead, 1_002, 2_000_000_000);
+    t3.recv_unix_ns = 17_300_000_000;
+    assert!(rt.on_trigger(&t3, &list, 1_002, 0, "sig3").is_act(), "{:?}", rt.counters.build_refusals);
+    let sent = rt.sender.drain();
+    assert!(sent.iter().all(|s| s.priority_fee_lamports == 1_800_000), "{:?}", sent.iter().map(|s| s.priority_fee_lamports).collect::<Vec<_>>());
+    rt.finish_writes();
+    let intents = std::fs::read_to_string(&rt.intents_path).expect("intents");
+    let all: Vec<serde_json::Value> = intents.lines().map(|l| serde_json::from_str(l).expect("json")).collect();
+    // intent 0 also has its every-50th v1 second record (legacy runs keep it): four lines, the
+    // three sent forms carry the fee fields, the record repeats intent 0's
+    assert_eq!(all.len(), 4, "{all:?}");
+    assert_eq!(all[1]["envelope"], "v1");
+    assert_eq!(all[1]["fee_source"], all[0]["fee_source"]);
+    let lines: Vec<&serde_json::Value> = all.iter().filter(|l| l["envelope"] == "legacy").collect();
+    assert_eq!(lines.len(), 3);
+    assert_eq!((lines[0]["fee_source"].as_str(), lines[0]["estimate_micro_per_cu"].as_u64(), lines[0]["estimate_age_ms"].as_u64(), lines[0]["contention_tercile"].as_str()), (Some("estimate"), Some(30_000_000), Some(1_000), Some("low")));
+    assert_eq!((lines[1]["fee_source"].as_str(), lines[1]["contention_tercile"].as_str()), (Some("estimate"), Some("high")));
+    assert_eq!((lines[2]["fee_source"].as_str(), lines[2]["estimate_micro_per_cu"].as_u64(), lines[2]["contention_tercile"].as_str()), (Some("flat_premium"), None, Some("low")));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A list whose one lead carries every hint the per-lead guard can read (the scorer's
+/// `contention_tercile`, `contention_share`, `expected_g_sol_p50`) plus, when given, a registry
+/// side volume — the inputs `per_lead` prices on and `tight` must ignore.
+fn hinted_list(lead: Pubkey, tercile: Option<&str>, g_sol: Option<f64>, side_sol_lamports: Option<u64>) -> std::sync::Arc<ListSnapshot> {
+    let mut hints = serde_json::Map::new();
+    if let Some(t) = tercile {
+        hints.insert("contention_tercile".into(), serde_json::json!(t));
+        hints.insert("contention_share".into(), serde_json::json!(0.95));
+    }
+    if let Some(g) = g_sol {
+        hints.insert("expected_g_sol_p50".into(), serde_json::json!(g));
+    }
+    let text = serde_json::json!({"entries": [{"address": lead.to_string(), "role": "wallet", "class": "hot", "group": "g", "status": "listed", "bot_hints": hints}]}).to_string();
+    let mut s = ListSnapshot::parse(text, std::path::Path::new("<t>"), 0).expect("list");
+    if let Some(v) = side_sol_lamports {
+        std::sync::Arc::get_mut(&mut s).expect("fresh").side_sol_lamports.insert(lead, v);
+    }
+    s
+}
+
+/// One shadow runtime on `engine_text` with the given guard mode, one hot trigger of 2 SOL on
+/// a fresh coin, and what it wrote: the decision line, the intent line (the sent form only).
+fn one_guarded_buy(tag: &str, engine_text: &str, mode: crate::guard_rule::GuardMode, list: &std::sync::Arc<ListSnapshot>, lead: Pubkey) -> (serde_json::Value, serde_json::Value) {
+    let dir = std::env::temp_dir().join(format!("hft-rt-guard-{tag}-{}", std::process::id()));
+    let engine = EngineConfig::parse(engine_text, std::path::Path::new("<e>")).expect("engine");
+    let mut rt = a_runtime_on(&dir, engine, crate::types::EnvelopeKind::Legacy);
+    rt.cfg.guard_mode = mode;
+    let mint = pk(1);
+    seed_coin(&mut rt, mint, 1_000);
+    let d = rt.on_trigger(&a_trigger(mint, lead, 1_002, 2_000_000_000), list, 1_002, 0, "sig");
+    assert!(d.is_act(), "{tag}: {d:?} / {:?}", rt.counters.build_refusals);
+    assert_eq!(rt.counters.intents_built, 1, "{tag}");
+    rt.finish_writes();
+    let decisions = std::fs::read_to_string(&rt.decisions_path).expect("decisions");
+    let decision: serde_json::Value = decisions.lines().map(|l| serde_json::from_str(l).expect("json")).find(|v: &serde_json::Value| v["ev"] == "decision").expect("a decision line");
+    let intents = std::fs::read_to_string(&rt.intents_path).expect("intents");
+    let intent: serde_json::Value = intents.lines().map(|l| serde_json::from_str(l).expect("json")).find(|v: &serde_json::Value| v["envelope"] == "legacy").expect("the sent form");
+    let _ = std::fs::remove_dir_all(&dir);
+    (decision, intent)
+}
+
+/// Step 3E: `tight` (every shipped config) is today's guard to the byte — the same unsigned
+/// message and expected fill whether the lead carries every hint and a registry side volume or
+/// nothing at all, no guard field on the decision line, `side_sol_lamports` 0 — and `per_lead`
+/// on an engine whose block is bare (the tight defaults) builds those same bytes, only now the
+/// decision line says what the rule read.
+#[test]
+fn guard_rule_tight_builds_todays_bytes() {
+    use crate::guard_rule::GuardMode;
+    let lead = pk(4);
+    let v2 = engine_v2_text();
+    let hinted = hinted_list(lead, Some("high"), Some(3.0), Some(2_000_000_000));
+    let plain = a_list(lead, "hot");
+    let (d_hinted, i_hinted) = one_guarded_buy("tight-hinted", &v2, GuardMode::Tight, &hinted, lead);
+    let (d_plain, i_plain) = one_guarded_buy("tight-plain", &v2, GuardMode::Tight, &plain, lead);
+    assert_eq!(i_hinted["unsigned_hash"], i_plain["unsigned_hash"], "tight ignores the hints and the registry");
+    assert_eq!(i_hinted["expected_fill"], i_plain["expected_fill"]);
+    assert!(i_hinted["expected_fill"].as_u64().unwrap() > 0);
+    for d in [&d_hinted, &d_plain] {
+        assert_eq!(d["side_sol_lamports"], 0, "{d}");
+        assert!(d.get("strangers_sol_lamports").is_none() && d.get("strangers_admitted").is_none() && d.get("guard_tercile").is_none(), "tight writes no guard field: {d}");
+    }
+    // per_lead on a bare block: the same bytes, the rule's reading on the line
+    let mut bare: serde_json::Value = serde_json::from_str(&v2).expect("json");
+    bare["landing"]["guard_rule"] = serde_json::json!({"derivation": "test: bare block = the tight defaults"});
+    let (d_bare, i_bare) = one_guarded_buy("per-lead-bare", &bare.to_string(), GuardMode::PerLead, &hinted, lead);
+    assert_eq!(i_bare["unsigned_hash"], i_hinted["unsigned_hash"], "the defaults reproduce the tight guard exactly");
+    assert_eq!((d_bare["side_sol_lamports"].as_u64(), d_bare["strangers_sol_lamports"].as_u64(), d_bare["strangers_admitted"].as_u64(), d_bare["guard_tercile"].as_str()), (Some(0), Some(0), Some(0), Some("high")));
+}
+
+/// Step 3E: `per_lead` on the shipped block prices a high-tercile lead behind its side wallets
+/// and one stranger of its expected inflow (a lower fill than tight, both recorded on the
+/// decision line); a low lead gets its side wallets only; a lead with no hint and no registry
+/// row prices exactly as tight — the rule widens only where it says.
+#[test]
+fn guard_rule_per_lead_widens_only_high() {
+    use crate::guard_rule::GuardMode;
+    let lead = pk(4);
+    let v2 = engine_v2_text();
+    let e = EngineConfig::parse(&v2, std::path::Path::new("<v2>")).expect("v2");
+    assert!(e.check_guard_mode(GuardMode::PerLead).is_ok(), "the shipped file carries the block");
+    let (_, i_tight) = one_guarded_buy("pl-tight", &v2, GuardMode::Tight, &a_list(lead, "hot"), lead);
+    let fill_tight = i_tight["expected_fill"].as_u64().unwrap();
+    // high: side 2 SOL + one stranger of 3 SOL
+    let high = hinted_list(lead, Some("high"), Some(3.0), Some(2_000_000_000));
+    let (d_high, i_high) = one_guarded_buy("pl-high", &v2, GuardMode::PerLead, &high, lead);
+    let fill_high = i_high["expected_fill"].as_u64().unwrap();
+    assert!(fill_high < fill_tight, "5 SOL projected behind the trigger lowers the quote: {fill_high} vs {fill_tight}");
+    assert_eq!((d_high["side_sol_lamports"].as_u64(), d_high["strangers_sol_lamports"].as_u64(), d_high["strangers_admitted"].as_u64(), d_high["guard_tercile"].as_str()), (Some(2_000_000_000), Some(3_000_000_000), Some(1), Some("high")));
+    assert_ne!(i_high["unsigned_hash"], i_tight["unsigned_hash"]);
+    // low: the same hints, side wallets only
+    let low = hinted_list(lead, Some("low"), Some(3.0), Some(2_000_000_000));
+    let (d_low, i_low) = one_guarded_buy("pl-low", &v2, GuardMode::PerLead, &low, lead);
+    let fill_low = i_low["expected_fill"].as_u64().unwrap();
+    assert!(fill_high < fill_low && fill_low < fill_tight, "{fill_high} < {fill_low} < {fill_tight}");
+    assert_eq!((d_low["side_sol_lamports"].as_u64(), d_low["strangers_sol_lamports"].as_u64(), d_low["strangers_admitted"].as_u64(), d_low["guard_tercile"].as_str()), (Some(2_000_000_000), Some(0), Some(0), Some("low")));
+    // the share alone, through the engine's bounds (0.95 ≥ 0.80 → high)
+    let mut by_share = hinted_list(lead, Some("high"), Some(3.0), Some(2_000_000_000));
+    {
+        let s = std::sync::Arc::get_mut(&mut by_share).expect("fresh");
+        s.entries[0].contention_tercile = None;
+    }
+    let (d_share, i_share) = one_guarded_buy("pl-share", &v2, GuardMode::PerLead, &by_share, lead);
+    assert_eq!(i_share["unsigned_hash"], i_high["unsigned_hash"], "the share through the bounds prices like the explicit tercile");
+    assert_eq!(d_share["guard_tercile"].as_str(), Some("high"));
+    // a high lead without a size hint: one stranger admitted, 0 SOL projected — side only
+    let no_size = hinted_list(lead, Some("high"), None, Some(2_000_000_000));
+    let (d_ns, i_ns) = one_guarded_buy("pl-nosize", &v2, GuardMode::PerLead, &no_size, lead);
+    assert_eq!(i_ns["unsigned_hash"], i_low["unsigned_hash"]);
+    assert_eq!((d_ns["strangers_sol_lamports"].as_u64(), d_ns["strangers_admitted"].as_u64()), (Some(0), Some(1)));
+    // no hint, no registry row: exactly tight, and the line says the tercile is unknown
+    let (d_none, i_none) = one_guarded_buy("pl-none", &v2, GuardMode::PerLead, &a_list(lead, "hot"), lead);
+    assert_eq!(i_none["unsigned_hash"], i_tight["unsigned_hash"], "nothing measured: never widened");
+    assert_eq!((d_none["side_sol_lamports"].as_u64(), d_none["strangers_sol_lamports"].as_u64(), d_none["strangers_admitted"].as_u64(), d_none["guard_tercile"].as_str()), (Some(0), Some(0), Some(0), Some("unknown")));
+}
+
+/// Step 3A part 3 end to end at the runtime level (2026-09-30 review; the pieces are tested in
+/// `leader_map.rs` and `burst.rs`): the ops tick asks `getSlotLeaders` (a kind-5 ask), a
+/// `Control::LeaderRegions` record installs the map (the serde shape a replay reads back), the
+/// reply joins it into `slot_regions`, and an acted trigger's leader copy goes to the leader's
+/// regional lane — with the shipped config's identical regional tip lists, under its own
+/// signature.  A leader the map does not place falls back to fra, where the fixed fra copy
+/// already goes: the copy is dropped and both facts are counted.
+#[test]
+fn the_leader_copy_follows_the_slot_leader_window_joined_with_the_map() {
+    let dir = std::env::temp_dir().join(format!("hft-rt-leader-{}", std::process::id()));
+    let v2 = EngineConfig::parse(&engine_v2_text(), std::path::Path::new("<v2>")).expect("v2");
+    let table = v2.landing.burst.clone().expect("v2 carries landing.burst");
+    let mut relays: BTreeMap<String, crate::config::RelayCfg> = BTreeMap::new();
+    for n in table.relay_names() {
+        relays.insert(n, crate::config::RelayCfg::default());
+    }
+    let plan = crate::burst::BurstPlan::resolve(&table, v2.landing.priority_fee.0, &relays, false).expect("a shadow plan");
+    assert!(plan.region_lanes[crate::leader_map::Region::Tyo.index()].is_some());
+    let mut rt = a_runtime(&dir);
+    let mut cfg = rt.cfg.clone();
+    cfg.burst = Some(Arc::new(plan));
+    // as `config.burst.json`: every regional Sender relay carries the SAME tip list
+    let sender_list = vec![pk(0x11), pk(0x12), pk(0x13)];
+    for r in crate::leader_map::Region::ALL {
+        cfg.tip_accounts.insert(r.sender_relay(), sender_list.clone());
+    }
+    cfg.tip_accounts.insert("jito_fra".into(), vec![pk(0x21)]);
+    cfg.tip_accounts.insert("node1_fra".into(), vec![pk(0x22)]);
+    let hot = crate::landing::shadow_keypair(&[0x5A; 32]);
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("mkdir");
+    rt = Runtime::new(&dir, "t", Arc::new(v2), cfg, hot, MetricsTx::disabled(), Arc::new(AtomicU8::new(0))).expect("runtime");
+    rt.global = Some(crate::templates::test_support::test_support_global());
+    rt.rent = Some(Rent { lamports_per_byte_year: 3_480, exemption_threshold: 2.0 });
+    // the ops tick asks for the window: one kind-5 ask per refresh interval, 200 slots ahead
+    let (tx, rx) = std::sync::mpsc::sync_channel::<crate::streams::rpc::RpcMethod>(8);
+    rt.chain_reads = Some(tx);
+    rt.maybe_ask_slot_leaders(10_000_000_000, 1_000);
+    rt.maybe_ask_slot_leaders(10_500_000_000, 1_001);
+    let asked: Vec<crate::streams::rpc::RpcMethod> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+    assert_eq!(asked.len(), 1, "one ask per refresh interval: {asked:?}");
+    assert!(matches!(asked[0], crate::streams::rpc::RpcMethod::GetSlotLeaders { start_slot: 1_000, limit: 200 }), "{asked:?}");
+    // the map arrives as the kind-4 control record `main` pushes: the leader of slot 1,003 sits
+    // in Tokyo; a line that is not a pubkey is skipped, not fatal
+    let (tyo_leader, unplaced) = (pk(0xA1), pk(0xA2));
+    let rec = crate::frame::Record::control(1, 1, &crate::frame::Control::LeaderRegions { generated_at: "2026-09-30T00:00:00Z".into(), regions: vec![(tyo_leader.to_string(), "tyo".into()), ("not-a-key".into(), "fra".into())] });
+    match rec.as_control() {
+        Some(crate::frame::Control::LeaderRegions { generated_at, regions }) => rt.on_leader_regions(&generated_at, &regions),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(rt.counters.leader_map_updates, 1);
+    // the reply, a kind-5 record: 200 leaders from slot 1,000; index 3 (slot 1,003 = the
+    // trigger's slot 1,002 + `leader_slot_offset` 1) is the Tokyo leader
+    let mut leaders: Vec<String> = vec![unplaced.to_string(); 200];
+    leaders[3] = tyo_leader.to_string();
+    let reply = serde_json::json!({"method": "getSlotLeaders", "params": [1000, 200], "response": {"result": leaders}, "latency_ms": 3});
+    rt.on_rpc_record(reply.to_string().as_bytes(), 10_100_000_000);
+    assert_eq!(rt.counters.slot_leaders_updates, 1);
+    assert_eq!(rt.leader_region_for(1_002), Some(crate::leader_map::Region::Tyo));
+    assert_eq!(rt.leader_region_for(1_003), None, "slot 1,004's leader is not placed");
+    assert_eq!(rt.leader_region_for(5_000), None, "outside the window");
+    // an acted trigger at slot 1,002: six copies, the leader copy on the tyo lane, and under
+    // the shared list its tip account differs from the fixed fra copy's — six signatures
+    let (mint, lead) = (pk(1), pk(4));
+    let list = a_list(lead, "hot");
+    seed_coin(&mut rt, mint, 1_000);
+    assert!(rt.on_trigger(&a_trigger(mint, lead, 1_002, 2_000_000_000), &list, 1_002, 0, "sig").is_act(), "{:?}", rt.counters.build_refusals);
+    let sent = rt.sender.drain();
+    assert_eq!(sent.len(), 6, "{:?}", sent.iter().map(|s| s.path.clone()).collect::<Vec<_>>());
+    let leader_copy = sent.iter().find(|s| s.path == "sender_max_leader").expect("the leader copy");
+    let fra_copy = sent.iter().find(|s| s.path == "sender_max_fra").expect("the fixed fra copy");
+    assert_eq!((leader_copy.relay.as_str(), leader_copy.region.as_str()), ("helius_sender_tyo", "tyo"));
+    assert_eq!((fra_copy.relay.as_str(), fra_copy.region.as_str()), ("helius_sender_fra", "fra"));
+    assert_ne!(leader_copy.tip_account, fra_copy.tip_account, "the leader copy stepped past the fra copy's account");
+    assert!(sender_list.contains(&leader_copy.tip_account) && sender_list.contains(&fra_copy.tip_account), "both Helius tip accounts");
+    assert_eq!((leader_copy.tip_lamports, leader_copy.priority_fee_lamports), (fra_copy.tip_lamports, fra_copy.priority_fee_lamports), "the same Helius tip amount and priority");
+    assert_eq!(sent.iter().map(|s| s.sig).collect::<std::collections::BTreeSet<[u8; 64]>>().len(), 6, "six signatures");
+    assert_eq!((rt.counters.leader_region_used, rt.counters.leader_region_fallback, rt.counters.leader_region_dropped), (1, 0, 0));
+    // a trigger whose next slot's leader is unplaced: fallback to fra, where the fixed fra copy
+    // goes — the leader copy is dropped, five copies, both facts counted
+    let mint2 = pk(2);
+    seed_coin(&mut rt, mint2, 1_050);
+    assert!(rt.on_trigger(&a_trigger(mint2, lead, 1_052, 2_000_000_000), &list, 1_052, 0, "sig2").is_act(), "{:?}", rt.counters.build_refusals);
+    let sent = rt.sender.drain();
+    assert_eq!(sent.len(), 5);
+    assert!(sent.iter().all(|s| s.path != "sender_max_leader"));
+    assert_eq!((rt.counters.leader_region_used, rt.counters.leader_region_fallback, rt.counters.leader_region_dropped), (1, 1, 1));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A batch `send_copies` refuses (2026-09-30 review: two fixed Sender Max paths on a one-entry
+/// tip list sign the same bytes — `DuplicateSignature`) sends and records nothing, is counted by
+/// name, returns the nonce lease to the pool and closes the journaled intent as dead, so a run
+/// whose table is wrong cannot empty its nonce pool one refusal at a time.
+#[test]
+fn a_refused_batch_returns_the_nonce_and_closes_the_intent() {
+    let dir = std::env::temp_dir().join(format!("hft-rt-refused-{}", std::process::id()));
+    let v2 = EngineConfig::parse(&engine_v2_text(), std::path::Path::new("<v2>")).expect("v2");
+    let table = crate::burst::BurstTable::parse(&serde_json::json!({
+        "buy": [
+            {"path": "sender_max_a", "relay": "helius_sender_fra", "variant": "sender_max", "region": "fra", "tip_lamports": 1100000, "priority_multiplier": 1.0, "priority_floor_lamports": 10000},
+            {"path": "sender_max_b", "relay": "helius_sender_fra", "variant": "sender_max", "region": "fra", "tip_lamports": 1100000, "priority_multiplier": 1.0, "priority_floor_lamports": 10000}
+        ],
+        "max_bid_lamports": 10000000, "derivation": "test: two fixed paths that sign the same bytes"
+    }))
+    .expect("table");
+    let mut relays: BTreeMap<String, crate::config::RelayCfg> = BTreeMap::new();
+    relays.insert("helius_sender_fra".into(), crate::config::RelayCfg::default());
+    let plan = crate::burst::BurstPlan::resolve(&table, v2.landing.priority_fee.0, &relays, false).expect("a shadow plan");
+    let mut rt = a_runtime(&dir);
+    let mut cfg = rt.cfg.clone();
+    cfg.burst = Some(Arc::new(plan));
+    cfg.tip_accounts.insert("helius_sender_fra".into(), vec![pk(0x11)]);
+    let hot = crate::landing::shadow_keypair(&[0x5A; 32]);
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("mkdir");
+    rt = Runtime::new(&dir, "t", Arc::new(v2), cfg, hot, MetricsTx::disabled(), Arc::new(AtomicU8::new(0))).expect("runtime");
+    rt.global = Some(crate::templates::test_support::test_support_global());
+    rt.rent = Some(Rent { lamports_per_byte_year: 3_480, exemption_threshold: 2.0 });
+    let lead = pk(4);
+    let list = a_list(lead, "hot");
+    let free = |rt: &Runtime| rt.landing.nonces.slots.iter().filter(|s| s.state == crate::landing::NonceState::Free).count();
+    assert_eq!(free(&rt), 4);
+    for i in 0..5u8 {
+        let mint = pk(0x30 + i);
+        seed_coin(&mut rt, mint, 1_000);
+        // the decision acts (the verdict is the engine's); the BUILD refuses the batch
+        let d = rt.on_trigger(&a_trigger(mint, lead, 1_002, 2_000_000_000), &list, 1_002, 0, "sig");
+        assert!(d.is_act(), "{d:?}");
+        assert!(rt.sender.is_empty(), "nothing recorded");
+        assert_eq!(rt.counters.intents_built, 0);
+        assert_eq!(free(&rt), 4, "the nonce lease came back (refusal {i})");
+    }
+    assert_eq!(rt.counters.build_refusals.get("send_copies:DuplicateSignature { relay: \"helius_sender_fra\" }"), Some(&5), "{:?}", rt.counters.build_refusals);
+    assert_eq!(rt.counters.intents_built, 0);
+    assert!(rt.book.intents.iter().all(|b| matches!(b.phase, crate::exit_loop::IntentPhase::Dead { .. })), "every journaled intent is closed");
+    // the journal holds the final phase for a restart
+    rt.writer.finish();
+    let text = std::fs::read_to_string(dir.join(crate::runtime::journal::JOURNAL_FILE)).expect("journal");
+    let last: crate::runtime::journal::JournalLine = serde_json::from_str(text.lines().last().unwrap()).expect("the last line parses");
+    assert!(matches!(last.intent.phase, crate::exit_loop::IntentPhase::Dead { .. }), "{:?}", last.intent.phase);
     let _ = std::fs::remove_dir_all(&dir);
 }

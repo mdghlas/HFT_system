@@ -29,7 +29,7 @@ use crate::types::{EnvelopeKind, Lifetime};
 use crate::wire::{self, layout::Fees, quote, WireError, MAX_DEADLINE_HORIZON, MTU};
 
 pub use amm::{build_amm_sell, AmmSellParams, PoolCtx, PoolPolicy};
-pub use buy::{build_buy, BuyBuilt, BuyParams, CurveCtx, GuardArgs, Recipients, TrackedAccounts};
+pub use buy::{build_buy, build_buy_copies, build_buy_many, BuyBuilt, BuyParams, CopyFees, CurveCtx, GuardArgs, Recipients, TrackedAccounts};
 pub use sell::{build_sell, SellKind, SellParams};
 
 // ------------------------------------------------------------------ §2 types
@@ -115,6 +115,18 @@ pub struct Built {
     /// `tx.message.serialize()` — what the signature covers (= the harness's `unsigned_message_hex`)
     pub unsigned: Vec<u8>,
     pub record: TemplateRecord,
+}
+
+impl Built {
+    /// The v1 message's `TransactionConfig` (CU limit, priority fee in lamports, loaded-data
+    /// limit) — `None` on a legacy envelope, whose budget sits in its two ComputeBudget
+    /// instructions.  Read by the copy check (`landing::check_copy`) and the tests.
+    pub fn v1_config(&self) -> Option<&v1::TransactionConfig> {
+        match &self.tx.message {
+            VersionedMessage::V1(m) => Some(&m.config),
+            _ => None,
+        }
+    }
 }
 
 // ------------------------------------------------------------------ shared inputs
@@ -217,6 +229,10 @@ pub enum Refusal {
     /// `PoolPolicy::AllowNonCanonical` outside shadow: live sells only the canonical pool
     /// (SPEC_CORE §5; the policy exists for the harness's short fixture pool alone)
     NonCanonicalPolicyOutsideShadow,
+    /// the cached `CoinAddrs` handed to the BUY builder are not the coin's for this creator
+    /// and token program (a stale cache entry): refuse rather than sign against the wrong
+    /// vault or curve token account (step 3D, `coin_addrs.rs`)
+    CoinAddrsStale,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -435,13 +451,26 @@ pub struct BuyPricing {
 /// and only a larger crowd reverts.  `side_sol_in = 0` is exactly `price_buy`.  The position-1
 /// quote without the side volume is returned beside it (`t_quote_p1`) for the landing report.
 pub fn price_buy_with_side(r0: (u128, u128), trigger: TriggerBuy, side_sol_in: u64, spendable: u64, fees: Fees, buy_slippage_bps: Option<u32>) -> Result<(BuyPricing, u64), TemplateError> {
+    price_buy_with_reference(r0, trigger, side_sol_in, 0, spendable, fees, buy_slippage_bps)
+}
+
+/// `price_buy_with_side` plus the strangers the per-lead guard rule admits ahead of us (step 3E,
+/// 2026-09-30, `guard_rule.rs`): after the lead's side wallets, `strangers_sol_in` lamports of
+/// other buyers are projected on the reserves too, and the quote and the floor are set behind
+/// them — so a fill behind the lead, its side wallets AND that many strangers (the study's
+/// position 2 where the rule admits one) passes, and only a larger crowd reverts.
+/// `strangers_sol_in = 0` is exactly `price_buy_with_side`; both `0` is exactly `price_buy`
+/// (today's tight guard).  The position-1 quote without either is returned beside it.
+pub fn price_buy_with_reference(r0: (u128, u128), trigger: TriggerBuy, side_sol_in: u64, strangers_sol_in: u64, spendable: u64, fees: Fees, buy_slippage_bps: Option<u32>) -> Result<(BuyPricing, u64), TemplateError> {
     let p1 = price_buy(r0, trigger, spendable, fees, buy_slippage_bps)?;
-    if side_sol_in == 0 {
+    if side_sol_in == 0 && strangers_sol_in == 0 {
         return Ok((p1, p1.t_quote));
     }
     let (p, c) = (fees.protocol_bps as u128, fees.creator_bps as u128);
-    // the side wallets buy AFTER the trigger: project their SOL on R1, then price ours on that
-    let r1s = quote::project_exact_sol_in(p1.r1.0, p1.r1.1, side_sol_in as u128, p, c).unwrap_or(p1.r1);
+    // the side wallets buy AFTER the trigger: project their SOL on R1, then the admitted
+    // strangers' SOL on that (a zero step leaves the reserves as they are), then price ours
+    let r1s = if side_sol_in == 0 { p1.r1 } else { quote::project_exact_sol_in(p1.r1.0, p1.r1.1, side_sol_in as u128, p, c).unwrap_or(p1.r1) };
+    let r1s = if strangers_sol_in == 0 { r1s } else { quote::project_exact_sol_in(r1s.0, r1s.1, strangers_sol_in as u128, p, c).unwrap_or(r1s) };
     let q = quote::buy_quote(spendable as u128, r1s.0, r1s.1, p, c).ok_or(Refusal::SolInZero)?;
     let bps = buy_slippage_bps.unwrap_or(0);
     let min_tokens_out = quote::floor_allowance(q.tokens, bps as u128);
@@ -739,6 +768,63 @@ mod tests {
         // side volume 0 is price_buy
         let (zero, _) = price_buy_with_side(r0, trig, 0, 10_000_000, fees, Some(300)).unwrap();
         assert_eq!(zero, plain);
+    }
+
+    /// Step 3E: no strangers projected is `price_buy_with_side` to the byte, with and without
+    /// side volume; nothing projected at all is `price_buy` (today's tight guard).
+    #[test]
+    fn strangers_zero_is_price_buy_with_side() {
+        let fees = Fees { lp_bps: 0, protocol_bps: 95, creator_bps: 30 };
+        let r0 = (30_000_000_000u128, 1_073_000_000_000_000u128);
+        let trig = TriggerBuy::ExactSolIn(1_000_000_000);
+        for side in [0u64, 2_000_000_000] {
+            let a = price_buy_with_side(r0, trig, side, 10_000_000, fees, Some(300)).unwrap();
+            let b = price_buy_with_reference(r0, trig, side, 0, 10_000_000, fees, Some(300)).unwrap();
+            assert_eq!(a, b, "side {side}");
+        }
+        let plain = price_buy(r0, trig, 10_000_000, fees, Some(300)).unwrap();
+        let (tight, p1) = price_buy_with_reference(r0, trig, 0, 0, 10_000_000, fees, Some(300)).unwrap();
+        assert_eq!((tight, p1), (plain, plain.t_quote));
+        // strangers without side volume: the same projection as side volume of that size (one
+        // exact-SOL buy on R1 either way)
+        let (as_side, _) = price_buy_with_side(r0, trig, 1_500_000_000, 10_000_000, fees, Some(300)).unwrap();
+        let (as_stranger, _) = price_buy_with_reference(r0, trig, 0, 1_500_000_000, 10_000_000, fees, Some(300)).unwrap();
+        assert_eq!(as_side, as_stranger);
+    }
+
+    /// Step 3E: on a lead where the rule admits one stranger, a fill behind the lead, its side
+    /// wallets and one stranger of the projected size clears the floor (today's side-only floor
+    /// would reject that very fill), and a fill behind two such strangers still reverts; where
+    /// the rule admits none (low, mid, unknown) the floor is today's.
+    #[test]
+    fn one_stranger_is_admitted_only_where_the_rule_says() {
+        use crate::guard_rule::{GuardRule, LeadHints};
+        let fees = Fees { lp_bps: 0, protocol_bps: 95, creator_bps: 30 };
+        let r0 = (30_000_000_000u128, 1_073_000_000_000_000u128);
+        let trig = TriggerBuy::ExactSolIn(1_000_000_000);
+        let rule = GuardRule::parse(&crate::guard_rule::tests::shipped_json()).unwrap();
+        let (side_only, p1) = price_buy_with_side(r0, trig, 2_000_000_000, 10_000_000, fees, Some(300)).unwrap();
+        // high: side 2 SOL from the registry, one stranger at the lead's expected 1.5 SOL inflow
+        let high = rule.reference(&LeadHints { side_sol_registry: Some(2_000_000_000), contention_tercile: Some(crate::fee_rule::Tercile::High), contention_share: None, expected_g_sol_lamports: Some(1_500_000_000) });
+        assert_eq!((high.side_sol_lamports, high.strangers_sol_lamports, high.strangers_admitted), (2_000_000_000, 1_500_000_000, 1));
+        let (with_one, p1b) = price_buy_with_reference(r0, trig, high.side_sol_lamports, high.strangers_sol_lamports, 10_000_000, fees, Some(300)).unwrap();
+        assert_eq!(p1b, p1, "the position-1 quote is reported unchanged");
+        assert!(with_one.min_tokens_out < side_only.min_tokens_out, "the floor moves behind the stranger");
+        // the fill behind lead + side + one 1.5 SOL stranger gets exactly `with_one.t_quote`:
+        // admitted by the new floor, rejected by the side-only floor (1.5 SOL on a 33 SOL curve
+        // is about 8.5% fewer tokens, more than the 300 bps allowance)
+        assert!(with_one.t_quote >= with_one.min_tokens_out);
+        assert!(with_one.t_quote < side_only.min_tokens_out, "today's floor rejects the position-2 fill");
+        // behind two such strangers: fewer tokens than the widened floor — still reverts
+        let (two, _) = price_buy_with_reference(r0, trig, 2_000_000_000, 3_000_000_000, 10_000_000, fees, Some(300)).unwrap();
+        assert!(two.t_quote < with_one.min_tokens_out, "a larger crowd still trips the guard");
+        // low, mid and unknown: nothing admitted, the floor is the side-only one
+        for tercile in [Some(crate::fee_rule::Tercile::Low), Some(crate::fee_rule::Tercile::Mid), None] {
+            let r = rule.reference(&LeadHints { side_sol_registry: Some(2_000_000_000), contention_tercile: tercile, contention_share: None, expected_g_sol_lamports: Some(1_500_000_000) });
+            assert_eq!((r.strangers_sol_lamports, r.strangers_admitted), (0, 0), "{tercile:?}");
+            let (p, _) = price_buy_with_reference(r0, trig, r.side_sol_lamports, r.strangers_sol_lamports, 10_000_000, fees, Some(300)).unwrap();
+            assert_eq!(p, side_only, "{tercile:?}");
+        }
     }
 
     #[test]

@@ -16,8 +16,12 @@
 
 pub mod alt;
 pub mod book;
+/// the buy burst: the engine's per-path fee table and its per-intent targets (step 3A part 3, 2026-09-30)
+pub mod burst;
 pub mod classify;
 pub mod clock;
+/// a coin's derived addresses, once per coin (step 3D, 2026-09-30)
+pub mod coin_addrs;
 pub mod config;
 pub mod decide;
 pub mod detector;
@@ -28,9 +32,16 @@ pub mod exit_loop;
 pub mod frame;
 pub mod ingest;
 pub mod landing;
+/// the leader → Sender-region map and the slot-leader window (step 3A part 3, 2026-09-30)
+pub mod leader_map;
+/// the buy's priority-fee rule (step 3B, 2026-09-30): engine keys, off by default
+pub mod fee_rule;
+pub mod guard_rule;
 pub mod list;
 pub mod metrics;
 pub mod paper;
+/// the paper book on its own thread (step 3D, 2026-09-30)
+pub mod paper_thread;
 /// the relay client — the `live` feature's only network sender (2026-09-21)
 #[cfg(feature = "live")]
 pub mod relay;

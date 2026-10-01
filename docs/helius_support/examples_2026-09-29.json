@@ -1,0 +1,2681 @@
+{
+ "generated": "2026-09-29",
+ "hot_key": "SWATm6pTgm6LVdR4ayqBea8CS5LyXkkzSWBX9xhkfzG",
+ "program": "3yNH6TcwSZkkEhFyA9vJ4KQokHnNw277B1eDyYECe9ii",
+ "window_unix": [
+  1790040600,
+  1790084160
+ ],
+ "n": 22,
+ "chosen_signatures": [
+  "3p5CcULoWQa9fskunuvdgQXPxAAktYw8aSyamEGWY4w9czVRyTPNbZN83jndruTYBy6kZrnB7UqVvQSa1qvCBu2V",
+  "4ig4ZDRZMm8poxxZB749cQ4F1hch9uvqGEcab4ZC8hH9PYhYo5zK8NyNXhHNkdYA3RWG6voHvp3328Eb6gR2uTkx",
+  "35hcGuDdBzchStvWZ8o1HZ1dvHE1FaMuuqKe3YYYscXLKPEKRiK2aqMxLccVqqKuAPrcz4CD4r4cTmYUL9UuPsJN",
+  "43ChYMvfq6KH8vaTkMBtheKrNMD6iNaPr3ys6oBvp8pn1Wm9UNEG7GySsLunp5cQ2WzR6wJ2VchRdHbGo3VaoA3M",
+  "48i8g16gRcijct3vghB3aZKAHSR9fHCykyPWYsBKKJTjHLhnPrpvBeVRBin72y8f7eGyXMuisQKPvxFq7ddNqEuP",
+  "3txTHisMXCQzfsVywCwPKi2KCBnBpJ1HFzMmFZxGJ2qAFbNseEA72ULLvTv5rUamU6wtbCeMh8UDrPtVPoUpp96Q",
+  "5HX9mgi1KXtJDftwJ9dVX2fJbd4N5VER8uDF4fX7RZ4yFHH2wryESutQtqcMqW2rvcuZfGDhhx6zc5K773xsNdxv",
+  "4Ma82w7ihMewKFN1ofqeYXfHEugxFkxDyk8mNmAv6tdoHjbCHyHQQxMQreJo9RYMwCjdFhKqbaQ1JFbH4hpW3qUg",
+  "5DBcWQyhCf3v1zAxftCH6QddhFcpRELZJxWhs7E1xP911MSGcLDzSirhYmqaVMcUVxVotMAR3a9givKdGpxgG83s",
+  "549ACFSrCv8zsugzM8KkWfiDgmjPCYJVZsUiz633C3di2E7KvgJAgm5ajN4GP2GCjUuAFAF6WVnkAsz6UdSNKp68"
+ ],
+ "note": "every field is chain-derived (Helius RPC); no server-side timestamps survive; priority fee = meta.fee - 5000 x signatures; see examples_2026-09-29.md for the method",
+ "examples": [
+  {
+   "our_signature": "3p5CcULoWQa9fskunuvdgQXPxAAktYw8aSyamEGWY4w9czVRyTPNbZN83jndruTYBy6kZrnB7UqVvQSa1qvCBu2V",
+   "our_slot": 449238204,
+   "our_block_index": 1194,
+   "our_block_time_unix": 1790042614,
+   "our_result": "success",
+   "our_tx_version": "legacy",
+   "our_cu_price_micro_lamports": 12857143,
+   "our_cu_limit": 140000,
+   "our_priority_fee_lamports_total": null,
+   "our_fee_lamports": 1805001,
+   "our_priority_fee_lamports": 1800001,
+   "our_tips": [
+    {
+     "account": "4ACfpUFoaSD9bfPdeu6DBt89gB6ENTeHBXCAi87NhDEE",
+     "lamports": 1100000,
+     "relay": "helius-sender"
+    }
+   ],
+   "our_guard": {
+    "index": 3,
+    "opcode": 1,
+    "deadline_slot": 449238205,
+    "tracked_min": 1
+   },
+   "our_buy_arg_sol_in_lamports": 10000000,
+   "mint": "HTiNu87Tq5GCU8Chbrw44XDTKFRafooo4nJ8yj7Ppump",
+   "run": "probes 01:38-03:31Z (0.01 SOL, no guard)",
+   "trigger_wallet_named_by_our_guard": "8x2xqyMJ4cwkKQqp7N2b4Xbx2tekFh3A6s1mMdr3u9di",
+   "trigger_source": "our guard's tracked wallet",
+   "trigger": {
+    "signature": "3z1Qdur8zVfeSFdoUjVHyG2zEbAE3r9DvqfxwMhZwf8zXuhPn8USgSexjtaof3ipoxvALMUxiy2rttdNEguEVGzE",
+    "wallet": "8x2xqyMJ4cwkKQqp7N2b4Xbx2tekFh3A6s1mMdr3u9di",
+    "role": "wallet [scorer-09-21]",
+    "slot": 449238204,
+    "block_index": 29,
+    "block_time_unix": 1790042614,
+    "sol_amount_lamports": 1303703703,
+    "cu_price_micro_lamports": null,
+    "priority_fee_lamports": 46116,
+    "price_equiv_micro_lamports_per_cu": 307440,
+    "cu_limit": 150000,
+    "tx_version": 1,
+    "tips": [
+     {
+      "account": "CH5jhgNAb15UypNJxCUYU3RYK2FBkeojE5SCsrvTgAdD",
+      "lamports": 3953884,
+      "relay": "unlabelled"
+     }
+    ]
+   },
+   "index_gap_ours_minus_trigger": 1165,
+   "rivals_between_count": 2,
+   "rivals_between_distinct_users": 2,
+   "rivals_median_cu_price_micro_lamports": null,
+   "rivals_priced": 0,
+   "rivals_price_unreadable": 2,
+   "rivals_median_priority_fee_lamports": 2773058,
+   "rivals_median_price_equiv_micro_lamports_per_cu": 37547826,
+   "rivals_paying_less_priority_than_us": 1,
+   "target_wallet_among_rivals": false,
+   "rivals": [
+    {
+     "idx": 30,
+     "signature": "31xoSH4eZaveZnWwitoVGaff8SCj9mq4qEhJ5HU4Tz9hy6DaxaHrYdpBiMdsy54CNxeA8Bj6qUzAEgaYnHWe8BaS",
+     "user": "BTf4A2exGK9BCVDNzy65b9dUzXgMqB4weVkvTMFQsadd",
+     "sol_lamports": 1303703703,
+     "cu_price_micro": null,
+     "cu_limit": 150000,
+     "version": 1,
+     "fee_lamports": 51116,
+     "priority_lamports": 46116,
+     "price_equiv_micro": 307440,
+     "tips": [
+      {
+       "account": "8d5jPhXwjEa9cPkQG2aFHw5cwE6KjytnPFJbmH1RgN1M",
+       "lamports": 3953884,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 1001,
+     "signature": "4wm7tN7V62siQEnDmaMBb1m96nssjaJFuHz3yTLNFRDzqieRxJNXkodxXx6AYbB6fd3hrZdDmrncrMqEMXyi7tXG",
+     "user": "GuJtPr2zG1uCzAufr2UaBVT8PyWq9t4GvNuCGBnf2tPY",
+     "sol_lamports": 493827159,
+     "cu_price_micro": null,
+     "cu_limit": 73541,
+     "version": 1,
+     "fee_lamports": 5505000,
+     "priority_lamports": 5500000,
+     "price_equiv_micro": 74788213,
+     "tips": [
+      {
+       "account": "D2L6yPZ2FmmmTKPgzaMKdhu6EWZcTpLy1Vhx8uvZe7NZ",
+       "lamports": 1501122,
+       "relay": "helius-sender"
+      }
+     ],
+     "block": "same"
+    }
+   ],
+   "successful_buyers_of_mint_before_us_in_our_block": 4,
+   "successful_buys_of_mint_in_our_block": 6,
+   "block_tx_count": 1463
+  },
+  {
+   "our_signature": "5y2xvcMWct85gVXuqzQr2XqHr9JWUvhEVD2H2jMLKLWQSct82tSuMCubjvkGFMa8QLSGiphZy7UM6T95K1NdcUdz",
+   "our_slot": 449239740,
+   "our_block_index": 947,
+   "our_block_time_unix": 1790043021,
+   "our_result": "success",
+   "our_tx_version": "legacy",
+   "our_cu_price_micro_lamports": 12857143,
+   "our_cu_limit": 140000,
+   "our_priority_fee_lamports_total": null,
+   "our_fee_lamports": 1805001,
+   "our_priority_fee_lamports": 1800001,
+   "our_tips": [
+    {
+     "account": "4TQLFNWK8AovT1gFvda5jfw2oJeRMKEmw7aH6MGBJ3or",
+     "lamports": 1100000,
+     "relay": "helius-sender"
+    }
+   ],
+   "our_guard": {
+    "index": 3,
+    "opcode": 1,
+    "deadline_slot": 449239741,
+    "tracked_min": 1
+   },
+   "our_buy_arg_sol_in_lamports": 10000000,
+   "mint": "5WXtp1JRYrfLtNzAgjJWNWSWxuLdLxByJktNeAXsg5h4",
+   "run": "probes 01:38-03:31Z (0.01 SOL, no guard)",
+   "trigger_wallet_named_by_our_guard": "8x2xqyMJ4cwkKQqp7N2b4Xbx2tekFh3A6s1mMdr3u9di",
+   "trigger_source": "our guard's tracked wallet",
+   "trigger": {
+    "signature": "2enVLg2eGaK5GsQB1t2jTktcRAnFhvUsNvwDWZ1CnbsGqW5K83miurxQQzf4zHc9aToSz2FZN9tGAPwBcKtUiDW",
+    "wallet": "8x2xqyMJ4cwkKQqp7N2b4Xbx2tekFh3A6s1mMdr3u9di",
+    "role": "wallet [scorer-09-21]",
+    "slot": 449239740,
+    "block_index": 697,
+    "block_time_unix": 1790043021,
+    "sol_amount_lamports": 1629629629,
+    "cu_price_micro_lamports": null,
+    "priority_fee_lamports": 89400,
+    "price_equiv_micro_lamports_per_cu": 596000,
+    "cu_limit": 150000,
+    "tx_version": 1,
+    "tips": [
+     {
+      "account": "H9bSW2VTrRU7LuT5Zo5XEx3uuGhLDTeAJdEUxQX39314",
+      "lamports": 3910600,
+      "relay": "unlabelled"
+     }
+    ]
+   },
+   "index_gap_ours_minus_trigger": 250,
+   "rivals_between_count": 1,
+   "rivals_between_distinct_users": 1,
+   "rivals_median_cu_price_micro_lamports": null,
+   "rivals_priced": 0,
+   "rivals_price_unreadable": 1,
+   "rivals_median_priority_fee_lamports": 89400,
+   "rivals_median_price_equiv_micro_lamports_per_cu": 596000,
+   "rivals_paying_less_priority_than_us": 1,
+   "target_wallet_among_rivals": false,
+   "rivals": [
+    {
+     "idx": 701,
+     "signature": "5hhDP7VW7GpSxYpjm3Bm4zBDXeiABt54Q4xTxcHtbr1pc86h837RBxbZwjJyHx17QAQxFUBW7BrpKGPxLFr4LY9D",
+     "user": "BTf4A2exGK9BCVDNzy65b9dUzXgMqB4weVkvTMFQsadd",
+     "sol_lamports": 1629629629,
+     "cu_price_micro": null,
+     "cu_limit": 150000,
+     "version": 1,
+     "fee_lamports": 94400,
+     "priority_lamports": 89400,
+     "price_equiv_micro": 596000,
+     "tips": [
+      {
+       "account": "H9bSW2VTrRU7LuT5Zo5XEx3uuGhLDTeAJdEUxQX39314",
+       "lamports": 3910600,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    }
+   ],
+   "successful_buyers_of_mint_before_us_in_our_block": 3,
+   "successful_buys_of_mint_in_our_block": 4,
+   "block_tx_count": 1353
+  },
+  {
+   "our_signature": "2eosEL37CZGu368jTbHQts35Nj3E5agkcBmtrWjLsdhd6UsSuMLiTsoHazRmr3TnbT8GdMTNJWypsXXpwba4twYf",
+   "our_slot": 449239832,
+   "our_block_index": 601,
+   "our_block_time_unix": 1790043046,
+   "our_result": "success",
+   "our_tx_version": "legacy",
+   "our_cu_price_micro_lamports": 12857143,
+   "our_cu_limit": 140000,
+   "our_priority_fee_lamports_total": null,
+   "our_fee_lamports": 1805001,
+   "our_priority_fee_lamports": 1800001,
+   "our_tips": [
+    {
+     "account": "9bnz4RShgq1hAnLnZbP8kbgBg1kEmcJBYQq3gQbmnSta",
+     "lamports": 1100000,
+     "relay": "helius-sender"
+    }
+   ],
+   "our_guard": {
+    "index": 3,
+    "opcode": 1,
+    "deadline_slot": 449239833,
+    "tracked_min": 1
+   },
+   "our_buy_arg_sol_in_lamports": 10000000,
+   "mint": "Ecc4AH3eLD1xeSMFD8wVJBm7g2BLqaLBHZvpefzh4uJa",
+   "run": "probes 01:38-03:31Z (0.01 SOL, no guard)",
+   "trigger_wallet_named_by_our_guard": "12g4eKXzL6PBBVqWaftSRNQEprz8uBRRgPccRLS9SHnF",
+   "trigger_source": "our guard's tracked wallet",
+   "trigger": {
+    "signature": "5KvcmKnATXaEj2Yi1KVR3MWeCCuCYhrDeP9wy3KsxSwfPbLeaeBW14vMea3WzTumsyMFiSJHYxzLN14VzhYiQb1y",
+    "wallet": "12g4eKXzL6PBBVqWaftSRNQEprz8uBRRgPccRLS9SHnF",
+    "role": "wallet [list-09-16, scorer-09-21]",
+    "slot": 449239832,
+    "block_index": 324,
+    "block_time_unix": 1790043046,
+    "sol_amount_lamports": 1752638062,
+    "cu_price_micro_lamports": null,
+    "priority_fee_lamports": 84400,
+    "price_equiv_micro_lamports_per_cu": 562667,
+    "cu_limit": 150000,
+    "tx_version": 1,
+    "tips": [
+     {
+      "account": "46qnt5Lg1uPk6qkgMuuMisxACzwHVv4P2Nuv3wELCqk3",
+      "lamports": 8315600,
+      "relay": "unlabelled"
+     }
+    ]
+   },
+   "index_gap_ours_minus_trigger": 277,
+   "rivals_between_count": 2,
+   "rivals_between_distinct_users": 2,
+   "rivals_median_cu_price_micro_lamports": null,
+   "rivals_priced": 0,
+   "rivals_price_unreadable": 2,
+   "rivals_median_priority_fee_lamports": 84400,
+   "rivals_median_price_equiv_micro_lamports_per_cu": 562667,
+   "rivals_paying_less_priority_than_us": 2,
+   "target_wallet_among_rivals": false,
+   "rivals": [
+    {
+     "idx": 358,
+     "signature": "5tS2w1rGgxqLUAuZDti5nY72kk2rkc4gJKunxAeUYG72gx1SrD18PSVioHadJppNkXfB83iiUH1PSqN8dbyMtYuk",
+     "user": "CKcWAvvDYr2H3Wj3ACr5zRynrYRSzir2zE5bTf8wiUmT",
+     "sol_lamports": 1960136964,
+     "cu_price_micro": null,
+     "cu_limit": 150000,
+     "version": 1,
+     "fee_lamports": 89400,
+     "priority_lamports": 84400,
+     "price_equiv_micro": 562667,
+     "tips": [
+      {
+       "account": "2qDoKXbts4ePAv5NVhHZLuG7eFqB1ik58Nsb9aDArecj",
+       "lamports": 8315600,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 359,
+     "signature": "SRU4bzH5842cscFHUgMEeAVZtewBvgcTMdsKvnciqi9ZhyQ6NctNBDtCknNhHt962gQMfUyqE67inVGVMH5YXD5",
+     "user": "AyNWXhor6D98TJhMaaJfzX8hV2f93hPSbnMww3UCCHPn",
+     "sol_lamports": 2153891640,
+     "cu_price_micro": null,
+     "cu_limit": 150000,
+     "version": 1,
+     "fee_lamports": 89400,
+     "priority_lamports": 84400,
+     "price_equiv_micro": 562667,
+     "tips": [
+      {
+       "account": "7KKNPiFyi3b3VSM81sNEwHPxUGVZJHCTucqoh7rAABw4",
+       "lamports": 8315600,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    }
+   ],
+   "successful_buyers_of_mint_before_us_in_our_block": 3,
+   "successful_buys_of_mint_in_our_block": 5,
+   "block_tx_count": 1409
+  },
+  {
+   "our_signature": "4ig4ZDRZMm8poxxZB749cQ4F1hch9uvqGEcab4ZC8hH9PYhYo5zK8NyNXhHNkdYA3RWG6voHvp3328Eb6gR2uTkx",
+   "our_slot": 449240111,
+   "our_block_index": 1113,
+   "our_block_time_unix": 1790043122,
+   "our_result": "success",
+   "our_tx_version": "legacy",
+   "our_cu_price_micro_lamports": 12857143,
+   "our_cu_limit": 140000,
+   "our_priority_fee_lamports_total": null,
+   "our_fee_lamports": 1805001,
+   "our_priority_fee_lamports": 1800001,
+   "our_tips": [
+    {
+     "account": "5VY91ws6B2hMmBFRsXkoAAdsPHBJwRfBht4DXox3xkwn",
+     "lamports": 1100000,
+     "relay": "helius-sender"
+    }
+   ],
+   "our_guard": {
+    "index": 3,
+    "opcode": 1,
+    "deadline_slot": 449240112,
+    "tracked_min": 0
+   },
+   "our_buy_arg_sol_in_lamports": 10000000,
+   "mint": "H32uBmWcSJCZiCXD3VJpUyth2rYnFvHyTUeaJPetu9ek",
+   "run": "probes 01:38-03:31Z (0.01 SOL, no guard)",
+   "trigger_wallet_named_by_our_guard": null,
+   "trigger_source": "follow-list match",
+   "trigger": {
+    "signature": "5KM6WsaCJQSsqS7WZksH2swfnJuK7924aFwZGZmAFdxHMHDoPXcN1u34QogYe6Uzi6zDb73RK9mUb8dt5QeUctXD",
+    "wallet": "B32QbbdDAyhvUQzjcaM5j6ZVKwjCxAwGH5Xgvb9SJqnC",
+    "role": "creator [list-09-16, scorer-09-21]",
+    "slot": 449240111,
+    "block_index": 286,
+    "block_time_unix": 1790043122,
+    "sol_amount_lamports": 5000000000,
+    "cu_price_micro_lamports": 3333333,
+    "priority_fee_lamports": 1000000,
+    "price_equiv_micro_lamports_per_cu": 3333333,
+    "cu_limit": 300000,
+    "tx_version": 0,
+    "tips": [
+     {
+      "account": "devAAvkxwyogNgy4z7R3n1ADUvJkmzy4qszDF6UiAcM",
+      "lamports": 17500000,
+      "relay": "unlabelled"
+     },
+     {
+      "account": "3BCEvuLSfJHrDfcq9ebqarD6PZfWSvFBDaZGzZ9u9pzN",
+      "lamports": 17500000,
+      "relay": "unlabelled"
+     },
+     {
+      "account": "ASTRaoF93eYt73TYvwtsv6fMWHWbGmMUZfVZPo3CRU9C",
+      "lamports": 1000000,
+      "relay": "unlabelled"
+     }
+    ]
+   },
+   "index_gap_ours_minus_trigger": 827,
+   "rivals_between_count": 6,
+   "rivals_between_distinct_users": 6,
+   "rivals_median_cu_price_micro_lamports": 2277883,
+   "rivals_priced": 4,
+   "rivals_price_unreadable": 2,
+   "rivals_median_priority_fee_lamports": 112464,
+   "rivals_median_price_equiv_micro_lamports_per_cu": 1239721,
+   "rivals_paying_less_priority_than_us": 6,
+   "target_wallet_among_rivals": true,
+   "rivals": [
+    {
+     "idx": 287,
+     "signature": "3YvpFNPy1MHCJoKqGD1LL4EQuFg7E6i8qhSXFE1CXagTGPhj5XHwGr2q8RLP3bGDAbAmNoPAdxTmXPw1jkf1DXLa",
+     "user": "2cyhXkDU8h59UmCimUJW1uPk8oHsZoyUbyB7XuVEmXry",
+     "sol_lamports": 1700000000,
+     "cu_price_micro": 3333333,
+     "cu_limit": 300000,
+     "version": 0,
+     "fee_lamports": 1005000,
+     "priority_lamports": 1000000,
+     "price_equiv_micro": 3333333,
+     "tips": [
+      {
+       "account": "devAAvkxwyogNgy4z7R3n1ADUvJkmzy4qszDF6UiAcM",
+       "lamports": 5950000,
+       "relay": "unlabelled"
+      },
+      {
+       "account": "3BCEvuLSfJHrDfcq9ebqarD6PZfWSvFBDaZGzZ9u9pzN",
+       "lamports": 5949999,
+       "relay": "unlabelled"
+      },
+      {
+       "account": "ASTRaoF93eYt73TYvwtsv6fMWHWbGmMUZfVZPo3CRU9C",
+       "lamports": 1000000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 288,
+     "signature": "5cAg4rgphq1ho9wh3qYrd5k2VpxcsTz3nk6LFDU2bvCruLQzMpDx8khqZtqFw5SbDJwRJpCwtLp2m5K3hdSniJkA",
+     "user": "7E4iMy954ZK1JNseXNofZPZ99d1KLXtNCHL2UtCNLtmv",
+     "sol_lamports": 1700000000,
+     "cu_price_micro": 3333333,
+     "cu_limit": 300000,
+     "version": 0,
+     "fee_lamports": 1005000,
+     "priority_lamports": 1000000,
+     "price_equiv_micro": 3333333,
+     "tips": [
+      {
+       "account": "devAAvkxwyogNgy4z7R3n1ADUvJkmzy4qszDF6UiAcM",
+       "lamports": 5950000,
+       "relay": "unlabelled"
+      },
+      {
+       "account": "3BCEvuLSfJHrDfcq9ebqarD6PZfWSvFBDaZGzZ9u9pzN",
+       "lamports": 5949999,
+       "relay": "unlabelled"
+      },
+      {
+       "account": "ASTRaoF93eYt73TYvwtsv6fMWHWbGmMUZfVZPo3CRU9C",
+       "lamports": 1000000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 312,
+     "signature": "66dVc64tjBFCRpNvB7R8iGwqP5L1qiT8T461bztvyTRTf7fkw9cYPC53Acu8MLevR89MqSNp7GUu2xwftWknzDJi",
+     "user": "2CQgjcdNEo7WtbQLpJTAVcC3Ga61pNvRDTgP5grzctFG",
+     "sol_lamports": 1800000000,
+     "cu_price_micro": null,
+     "cu_limit": 100990,
+     "version": 1,
+     "fee_lamports": 5000,
+     "priority_lamports": 0,
+     "price_equiv_micro": 0,
+     "tips": [
+      {
+       "account": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL",
+       "lamports": 51120000,
+       "relay": "jito"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 1071,
+     "signature": "4DuEZUs6uDihRivzA2nPpWNMWkWBJhXmaTS5iYru32EqZ5DSbfa11MyFAoA5z1LsT4UkVVQcSXVay9sNNdprmmcP",
+     "user": "ApSqUG7VPy8dr5adZW6CNCcANshz9LgYarvnTYv8tMhM",
+     "sol_lamports": 148148147,
+     "cu_price_micro": null,
+     "cu_limit": 79554,
+     "version": 1,
+     "fee_lamports": 105000,
+     "priority_lamports": 100000,
+     "price_equiv_micro": 1257008,
+     "tips": [
+      {
+       "account": "LandX4wXzvDyWfq1XXn4StRjwPjzqb7je2kqDGLoT9L",
+       "lamports": 100083,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 1105,
+     "signature": "fUmytvfLmuuwJL7gmx3JDjuevr7tuQFyDq8MbTjtp4ZdLijDVcmhxaXHGdeDNww3Hy7PNpj7ndXbHcydvtxa5N6",
+     "user": "8ik9TbDMMm7iXErRA7ohCEGf3X4KjnbBfsJiCCSCFxdX",
+     "sol_lamports": 296296296,
+     "cu_price_micro": 937200,
+     "cu_limit": 120000,
+     "version": 0,
+     "fee_lamports": 117464,
+     "priority_lamports": 112464,
+     "price_equiv_micro": 937200,
+     "tips": [
+      {
+       "account": "4ACfpUFoaSD9bfPdeu6DBt89gB6ENTeHBXCAi87NhDEE",
+       "lamports": 300000,
+       "relay": "helius-sender"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 1112,
+     "signature": "2bbJGMhyNbfBk4VZx25U6uKCfawyX9sfMAaofBBBrzwJZcyeNUUeKFbUXSA8PwvtN9HyEHouBGLzrxTiv23M5cdK",
+     "user": "ADkquSiH1zS6LmGoJxzwE6x44gpE6S3KWLALqNc3sTDs",
+     "sol_lamports": 345679011,
+     "cu_price_micro": 1222434,
+     "cu_limit": 92000,
+     "version": 0,
+     "fee_lamports": 117464,
+     "priority_lamports": 112464,
+     "price_equiv_micro": 1222435,
+     "tips": [
+      {
+       "account": "2q5pghRs6arqVjRvT5gfgWfWcHWmw1ZuCzphgd5KfWGJ",
+       "lamports": 200000,
+       "relay": "helius-sender"
+      }
+     ],
+     "block": "same"
+    }
+   ],
+   "successful_buyers_of_mint_before_us_in_our_block": 7,
+   "successful_buys_of_mint_in_our_block": 8,
+   "block_tx_count": 1156
+  },
+  {
+   "our_signature": "2NMwVJfjTAj1AtdexvDoteRbjpztnSHKEK81yCg7fe2zBXPLc7XYXYRdu93y1L4WtWMfcNmCHju8qreV8YP3F2aN",
+   "our_slot": 449246225,
+   "our_block_index": 1100,
+   "our_block_time_unix": 1790044762,
+   "our_result": "success",
+   "our_tx_version": "legacy",
+   "our_cu_price_micro_lamports": 12857143,
+   "our_cu_limit": 140000,
+   "our_priority_fee_lamports_total": null,
+   "our_fee_lamports": 1805001,
+   "our_priority_fee_lamports": 1800001,
+   "our_tips": [
+    {
+     "account": "D2L6yPZ2FmmmTKPgzaMKdhu6EWZcTpLy1Vhx8uvZe7NZ",
+     "lamports": 1100000,
+     "relay": "helius-sender"
+    }
+   ],
+   "our_guard": {
+    "index": 3,
+    "opcode": 1,
+    "deadline_slot": 449246226,
+    "tracked_min": 1
+   },
+   "our_buy_arg_sol_in_lamports": 10000000,
+   "mint": "A3JuvXs2CDwAiibNorrDWnkJLkpXZcW32KpH17AhRGwQ",
+   "run": "probes 01:38-03:31Z (0.01 SOL, no guard)",
+   "trigger_wallet_named_by_our_guard": "As7HjL7dzzvbRbaD3WCun47robib2kmAKRXMvjHkSMB5",
+   "trigger_source": "our guard's tracked wallet",
+   "trigger": {
+    "signature": "2dkKVo6DwDbfLPur7GoVSqoZ82doyunGepUfym6e1p6RDeG9jrCLUSPwR4udasKZJ24FydtX766C46vRGx9C3ktu",
+    "wallet": "As7HjL7dzzvbRbaD3WCun47robib2kmAKRXMvjHkSMB5",
+    "role": "wallet [list-09-16, scorer-09-21]",
+    "slot": 449246225,
+    "block_index": 630,
+    "block_time_unix": 1790044762,
+    "sol_amount_lamports": 4938271604,
+    "cu_price_micro_lamports": 33333333,
+    "priority_fee_lamports": 10000000,
+    "price_equiv_micro_lamports_per_cu": 33333333,
+    "cu_limit": 300000,
+    "tx_version": 0,
+    "tips": [
+     {
+      "account": "ste11p7e2KLYou5bwtt35H7BM6uMdo4pvioGjJXKFcN",
+      "lamports": 25000000,
+      "relay": "unlabelled"
+     },
+     {
+      "account": "J5XGHmzrRmnYWbmw45DbYkdZAU2bwERFZ11qCDXPvFB5",
+      "lamports": 50000000,
+      "relay": "unlabelled"
+     }
+    ]
+   },
+   "index_gap_ours_minus_trigger": 470,
+   "rivals_between_count": 1,
+   "rivals_between_distinct_users": 1,
+   "rivals_median_cu_price_micro_lamports": 59165373,
+   "rivals_priced": 1,
+   "rivals_price_unreadable": 0,
+   "rivals_median_priority_fee_lamports": 4547924,
+   "rivals_median_price_equiv_micro_lamports_per_cu": 59165374,
+   "rivals_paying_less_priority_than_us": 0,
+   "target_wallet_among_rivals": false,
+   "rivals": [
+    {
+     "idx": 828,
+     "signature": "3pq6Md8KisAd1DDdWF2g7446aCpiPnF8BttmSWob7UKfj99RPejmW4ECo6WYmZrbV91B2NVLSGU9R329w66KbnXK",
+     "user": "FpNMwD26c4m3pKvzwAaN7MYNuzSCuN2v4jySiaWehtPS",
+     "sol_lamports": 493827159,
+     "cu_price_micro": 59165373,
+     "cu_limit": 76868,
+     "version": 0,
+     "fee_lamports": 4552924,
+     "priority_lamports": 4547924,
+     "price_equiv_micro": 59165374,
+     "tips": [
+      {
+       "account": "node1PqAa3BWWzUnTHVbw8NJHC874zn9ngAkXjgWEej",
+       "lamports": 1200000,
+       "relay": "node1"
+      }
+     ],
+     "block": "same"
+    }
+   ],
+   "successful_buyers_of_mint_before_us_in_our_block": 2,
+   "successful_buys_of_mint_in_our_block": 3,
+   "block_tx_count": 1285
+  },
+  {
+   "our_signature": "35hcGuDdBzchStvWZ8o1HZ1dvHE1FaMuuqKe3YYYscXLKPEKRiK2aqMxLccVqqKuAPrcz4CD4r4cTmYUL9UuPsJN",
+   "our_slot": 449247506,
+   "our_block_index": 555,
+   "our_block_time_unix": 1790045108,
+   "our_result": "success",
+   "our_tx_version": "legacy",
+   "our_cu_price_micro_lamports": 12857143,
+   "our_cu_limit": 140000,
+   "our_priority_fee_lamports_total": null,
+   "our_fee_lamports": 1805001,
+   "our_priority_fee_lamports": 1800001,
+   "our_tips": [
+    {
+     "account": "D2L6yPZ2FmmmTKPgzaMKdhu6EWZcTpLy1Vhx8uvZe7NZ",
+     "lamports": 1100000,
+     "relay": "helius-sender"
+    }
+   ],
+   "our_guard": {
+    "index": 3,
+    "opcode": 1,
+    "deadline_slot": 449247507,
+    "tracked_min": 1
+   },
+   "our_buy_arg_sol_in_lamports": 10000000,
+   "mint": "G5LoeJwATtY3AYz9XYY86arGKoQNq48PfPLgA1wct4rn",
+   "run": "probes 01:38-03:31Z (0.01 SOL, no guard)",
+   "trigger_wallet_named_by_our_guard": "5RT3pEAJgn15osD4whsVWfH9UEyMcgAA2TYETiTMv3jM",
+   "trigger_source": "our guard's tracked wallet",
+   "trigger": {
+    "signature": "2DvVwHgqsnygQu2gAikDoUv4ep3AKQFPMqCHbDK5tXxSsW4fTHdZqszzZHgmEzYYH2CcpxRdGd6JxUNaqZ8ixBh9",
+    "wallet": "5RT3pEAJgn15osD4whsVWfH9UEyMcgAA2TYETiTMv3jM",
+    "role": "wallet [list-09-16, scorer-09-21]",
+    "slot": 449247506,
+    "block_index": 169,
+    "block_time_unix": 1790045108,
+    "sol_amount_lamports": 1073001280,
+    "cu_price_micro_lamports": null,
+    "priority_fee_lamports": 50091,
+    "price_equiv_micro_lamports_per_cu": 333940,
+    "cu_limit": 150000,
+    "tx_version": 1,
+    "tips": [
+     {
+      "account": "2qDoKXbts4ePAv5NVhHZLuG7eFqB1ik58Nsb9aDArecj",
+      "lamports": 149909,
+      "relay": "unlabelled"
+     }
+    ]
+   },
+   "index_gap_ours_minus_trigger": 386,
+   "rivals_between_count": 5,
+   "rivals_between_distinct_users": 5,
+   "rivals_median_cu_price_micro_lamports": 526315,
+   "rivals_priced": 3,
+   "rivals_price_unreadable": 2,
+   "rivals_median_priority_fee_lamports": 50091,
+   "rivals_median_price_equiv_micro_lamports_per_cu": 333940,
+   "rivals_paying_less_priority_than_us": 5,
+   "target_wallet_among_rivals": false,
+   "rivals": [
+    {
+     "idx": 287,
+     "signature": "58MDBmHfyjRvSkHbU7qZfjWmyU39rDW8TU8HstKYUFxig4eBdwYsWShcBYfi8FheP1xa3WkFi5fPw16jXnjVKbg",
+     "user": "6QbjsMqLVzpssK6ijwC3YMe7qGLco4L6d6ozkmJaZPEh",
+     "sol_lamports": 1247777421,
+     "cu_price_micro": null,
+     "cu_limit": 150000,
+     "version": 1,
+     "fee_lamports": 55091,
+     "priority_lamports": 50091,
+     "price_equiv_micro": 333940,
+     "tips": [
+      {
+       "account": "J4PeVZhx2496eXjAMpbm7nrCxRBgAUfRDwhZ1YSdzTSE",
+       "lamports": 149909,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 289,
+     "signature": "5qJ5Cd6SPK7Kn52qmT98e9ds6VB2JngCoL2kVsUiyr1fqa5rtfq2aM8dbgNHFAcU4RHcT452eYgn8YY4TB8wJ3kR",
+     "user": "6ToeNPqrKr7G9ezoV4jH6AT5UrMiorT9aiG28vesaxFy",
+     "sol_lamports": 1101443522,
+     "cu_price_micro": null,
+     "cu_limit": 150000,
+     "version": 1,
+     "fee_lamports": 55091,
+     "priority_lamports": 50091,
+     "price_equiv_micro": 333940,
+     "tips": [
+      {
+       "account": "CH5jhgNAb15UypNJxCUYU3RYK2FBkeojE5SCsrvTgAdD",
+       "lamports": 149909,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 491,
+     "signature": "43trAZgiFeFg4TnkEExCqKxKHwLf8hfMJnF1pz3pJHAyQ2DxMUA7qi5axzFQbdYNF5c2TZ4RbJBUaRwYyStyRgEt",
+     "user": "6Zx9wRV4kMQPv9x3atiyqDr1qxT3LfYJYEMJyPxYwT7F",
+     "sol_lamports": 592592592,
+     "cu_price_micro": 526315,
+     "cu_limit": 95000,
+     "version": "legacy",
+     "fee_lamports": 55000,
+     "priority_lamports": 50000,
+     "price_equiv_micro": 526316,
+     "tips": [
+      {
+       "account": "astraEJ2fEj8Xmy6KLG7B3VfbKfsHXhHrNdCQx7iGJK",
+       "lamports": 100000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 518,
+     "signature": "4NSiFxt9bjj58Uh18UeRqGuSz6BDn25JceLTbMa1cSkVLU7dBJXv9jomojFbWWasxBiED7TxABD4DuPnrCfHvnR4",
+     "user": "311BetvUQ2PWt7eNKsWKBYFKDQ78XARikKSd1rp2Hwvy",
+     "sol_lamports": 987654320,
+     "cu_price_micro": 9947385,
+     "cu_limit": 88260,
+     "version": 0,
+     "fee_lamports": 882957,
+     "priority_lamports": 877957,
+     "price_equiv_micro": 9947394,
+     "tips": [
+      {
+       "account": "astra4uejePWneqNaJKuFFA8oonqCE1sqF6b45kDMZm",
+       "lamports": 2696574,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 549,
+     "signature": "3bbxhqbSXU6bJyuaBmxesGLr18MMFbDjLfH7EBtaeaABMSwV2b33pjxSN8T4GZptuBWgo46roJsrvfePV8ipFMfR",
+     "user": "ELxcKrDwPRKcKJNEMkqdUgHRtXhMtQsbT8KbtRh51SCC",
+     "sol_lamports": 83570536,
+     "cu_price_micro": 9090,
+     "cu_limit": 110000,
+     "version": "legacy",
+     "fee_lamports": 6000,
+     "priority_lamports": 1000,
+     "price_equiv_micro": 9091,
+     "tips": [
+      {
+       "account": "nozievPk7HyK1Rqy1MPJwVQ7qQg2QoJGyP71oeDwbsu",
+       "lamports": 1000000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    }
+   ],
+   "successful_buyers_of_mint_before_us_in_our_block": 6,
+   "successful_buys_of_mint_in_our_block": 9,
+   "block_tx_count": 1204
+  },
+  {
+   "our_signature": "XbWR6nChzuZhz3gQcTnewJi6CWaEVXEcLjgxEk3cFbtQgbAmDKR5WcLUcCKMQSWuV2kg59jos39bs2Eb4mx31gw",
+   "our_slot": 449249479,
+   "our_block_index": 163,
+   "our_block_time_unix": 1790045637,
+   "our_result": "success",
+   "our_tx_version": "legacy",
+   "our_cu_price_micro_lamports": 12857143,
+   "our_cu_limit": 140000,
+   "our_priority_fee_lamports_total": null,
+   "our_fee_lamports": 1805001,
+   "our_priority_fee_lamports": 1800001,
+   "our_tips": [
+    {
+     "account": "5VY91ws6B2hMmBFRsXkoAAdsPHBJwRfBht4DXox3xkwn",
+     "lamports": 1100000,
+     "relay": "helius-sender"
+    }
+   ],
+   "our_guard": {
+    "index": 3,
+    "opcode": 1,
+    "deadline_slot": 449249479,
+    "tracked_min": 1
+   },
+   "our_buy_arg_sol_in_lamports": 10000000,
+   "mint": "UwbHWYuTNcMLP9HgYknaHV7w5QVevsWqJthg5BSpump",
+   "run": "probes 01:38-03:31Z (0.01 SOL, no guard)",
+   "trigger_wallet_named_by_our_guard": "G2mgnzpr59vYjKpwU9q5zVfS9yQ9HezMwjuqF7LACvR4",
+   "trigger_source": "our guard's tracked wallet",
+   "trigger": {
+    "signature": "8YeXykjSgV5ED99kjop1aU565mNSEFEUVJ1QLxY7rssHFGAvjXkQb8acyypG1GCjXPyFkejrL1Fmm9o3k4Ey2pM",
+    "wallet": "G2mgnzpr59vYjKpwU9q5zVfS9yQ9HezMwjuqF7LACvR4",
+    "role": null,
+    "slot": 449249478,
+    "block_index": 971,
+    "block_time_unix": 1790045637,
+    "sol_amount_lamports": 941469759,
+    "cu_price_micro_lamports": null,
+    "priority_fee_lamports": 112410,
+    "price_equiv_micro_lamports_per_cu": 749400,
+    "cu_limit": 150000,
+    "tx_version": 1,
+    "tips": [
+     {
+      "account": "46qnt5Lg1uPk6qkgMuuMisxACzwHVv4P2Nuv3wELCqk3",
+      "lamports": 15887590,
+      "relay": "unlabelled"
+     }
+    ]
+   },
+   "index_gap_ours_minus_trigger": "prev block: trigger idx 971 of 1054, ours 163",
+   "rivals_between_count": 2,
+   "rivals_between_distinct_users": 2,
+   "rivals_median_cu_price_micro_lamports": null,
+   "rivals_priced": 0,
+   "rivals_price_unreadable": 2,
+   "rivals_median_priority_fee_lamports": 7750000,
+   "rivals_median_price_equiv_micro_lamports_per_cu": 99260986,
+   "rivals_paying_less_priority_than_us": 0,
+   "target_wallet_among_rivals": false,
+   "rivals": [
+    {
+     "idx": 1043,
+     "signature": "YDFEXqv3XKQ2bT5wf5syrVZg8q4FtF3qVXKzipRKEe68UWrFeQD37cmoNoJhCzPqUNrNvsPXSAYDThDFHq9K74n",
+     "user": "8DZZsi4aWxbn5BBW5XnksoiC5oMZiZZyg8y5PYG7XNQk",
+     "sol_lamports": 987654320,
+     "cu_price_micro": null,
+     "cu_limit": 78077,
+     "version": 1,
+     "fee_lamports": 10005000,
+     "priority_lamports": 10000000,
+     "price_equiv_micro": 128078692,
+     "tips": [
+      {
+       "account": "LandX6RsjjnfaxfYAFTZX1TW9Cgfe9HFStj9nRDd5SK",
+       "lamports": 1101022,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "previous"
+    },
+    {
+     "idx": 1046,
+     "signature": "2Vwn1m4fMp1RCaxnHfN3bCAQGvCbtfiW72FPvASwhfp6887YAdU2J4GTuCN3kvF61Bbi6ZJb1TcBbH2LnUVm2EVx",
+     "user": "Be31LTByeatmLtAGbm1ZGaXnceynQgVvir3ZXd6kgiWn",
+     "sol_lamports": 987654320,
+     "cu_price_micro": null,
+     "cu_limit": 78077,
+     "version": 1,
+     "fee_lamports": 5505000,
+     "priority_lamports": 5500000,
+     "price_equiv_micro": 70443280,
+     "tips": [
+      {
+       "account": "LandX8Gv3UkhjmgKdSEg4F7yG7Z2tiqhNDYDtxazydN",
+       "lamports": 1201022,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "previous"
+    }
+   ],
+   "successful_buyers_of_mint_before_us_in_our_block": 0,
+   "successful_buys_of_mint_in_our_block": 3,
+   "block_tx_count": 1647
+  },
+  {
+   "our_signature": "No5wjwMELdRSuhKsAhaLH24vRho11LwaXm8Uy3Tx3D7zwuVSdvKufq9jQKRUBzbCJ1ayGpFQMNPodwTcsrpuk6k",
+   "our_slot": 449253147,
+   "our_block_index": 1084,
+   "our_block_time_unix": 1790046616,
+   "our_result": "success",
+   "our_tx_version": "legacy",
+   "our_cu_price_micro_lamports": 12857143,
+   "our_cu_limit": 140000,
+   "our_priority_fee_lamports_total": null,
+   "our_fee_lamports": 1805001,
+   "our_priority_fee_lamports": 1800001,
+   "our_tips": [
+    {
+     "account": "4TQLFNWK8AovT1gFvda5jfw2oJeRMKEmw7aH6MGBJ3or",
+     "lamports": 1100000,
+     "relay": "helius-sender"
+    }
+   ],
+   "our_guard": {
+    "index": 3,
+    "opcode": 1,
+    "deadline_slot": 449253148,
+    "tracked_min": 1
+   },
+   "our_buy_arg_sol_in_lamports": 10000000,
+   "mint": "2XvqkaAZDESzYmpxVxrGFcCVXN8fEy5kt44fBTF7pump",
+   "run": "probes 01:38-03:31Z (0.01 SOL, no guard)",
+   "trigger_wallet_named_by_our_guard": "628hz3ELFdmhvQkaK2KK9AqbY9it9UQMFkSrMhaVAGBj",
+   "trigger_source": "our guard's tracked wallet",
+   "trigger": {
+    "signature": "2nsgoTGYUgKgZmDHHmpEEQV71rG2bxPKva6faLfGbGy6m4sPcBMBaf219HLhiiY5rXmZGsoUtCF2JKXW1Yi9MZ3U",
+    "wallet": "628hz3ELFdmhvQkaK2KK9AqbY9it9UQMFkSrMhaVAGBj",
+    "role": null,
+    "slot": 449253147,
+    "block_index": 947,
+    "block_time_unix": 1790046616,
+    "sol_amount_lamports": 977015808,
+    "cu_price_micro_lamports": null,
+    "priority_fee_lamports": 60000,
+    "price_equiv_micro_lamports_per_cu": 400000,
+    "cu_limit": 150000,
+    "tx_version": 1,
+    "tips": [
+     {
+      "account": "HrMfuQdaM2mu3Krx7ZZ7TrTQyVaKra7sFgb7Cds3bif2",
+      "lamports": 1940000,
+      "relay": "unlabelled"
+     }
+    ]
+   },
+   "index_gap_ours_minus_trigger": 137,
+   "rivals_between_count": 3,
+   "rivals_between_distinct_users": 3,
+   "rivals_median_cu_price_micro_lamports": 526315,
+   "rivals_priced": 1,
+   "rivals_price_unreadable": 2,
+   "rivals_median_priority_fee_lamports": 60000,
+   "rivals_median_price_equiv_micro_lamports_per_cu": 400000,
+   "rivals_paying_less_priority_than_us": 3,
+   "target_wallet_among_rivals": false,
+   "rivals": [
+    {
+     "idx": 951,
+     "signature": "3QwuW6zXcrHWzwZTF8iGoS3AbWhPCpTJ6S1gq8nHJdUnneKBhHhE9kyCYfEUV3f1q2vJVk8eruvpWPubfUkUUFGh",
+     "user": "J9CYJkN1eG5jVKKUcU2krXmzRLyNzFiFQJUmiQN8dx5L",
+     "sol_lamports": 1005068171,
+     "cu_price_micro": null,
+     "cu_limit": 150000,
+     "version": 1,
+     "fee_lamports": 65000,
+     "priority_lamports": 60000,
+     "price_equiv_micro": 400000,
+     "tips": [
+      {
+       "account": "CH5jhgNAb15UypNJxCUYU3RYK2FBkeojE5SCsrvTgAdD",
+       "lamports": 1940000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 955,
+     "signature": "2aN9yWKWp2MM9s7iwXgSzWdUYe1ESCVynLbCaZycQ35S1YxkjkHG6DF9aJ634mYWTvtCuskA1rcNy64kxGPYG1kA",
+     "user": "9dvx5REbpj3pj5dMMSN49YUt37Dm2ZfrtutdfWkc9VhG",
+     "sol_lamports": 900897499,
+     "cu_price_micro": null,
+     "cu_limit": 150000,
+     "version": 1,
+     "fee_lamports": 65000,
+     "priority_lamports": 60000,
+     "price_equiv_micro": 400000,
+     "tips": [
+      {
+       "account": "46qnt5Lg1uPk6qkgMuuMisxACzwHVv4P2Nuv3wELCqk3",
+       "lamports": 1940000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 1014,
+     "signature": "2tnVFXnUgkSRY9jqEcUEQcXtFNdzXYp6pB3razYhrr4xE47vcjvLXFSydWtsExvGDfW83N6a12ZqyF5xtZyfMjzx",
+     "user": "LpieurWuRDwZuWRrjpzB4UBa6nuN8auoNeKsLGUukn2",
+     "sol_lamports": 640807047,
+     "cu_price_micro": 526315,
+     "cu_limit": 95000,
+     "version": "legacy",
+     "fee_lamports": 55000,
+     "priority_lamports": 50000,
+     "price_equiv_micro": 526316,
+     "tips": [
+      {
+       "account": "SPeEdva37vW8vRtqgYjprQs1g3965icfVN5Rt7SMAyh",
+       "lamports": 100000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    }
+   ],
+   "successful_buyers_of_mint_before_us_in_our_block": 7,
+   "successful_buys_of_mint_in_our_block": 9,
+   "block_tx_count": 1192
+  },
+  {
+   "our_signature": "mgdBWPaBDTk4iFodtjp8K9fRmsXaBqod7bezGY9FcSDcneyuKpKbJvpxJ1nfavREWsGUm6F6jXDNwBQCC3Rbmj2",
+   "our_slot": 449365779,
+   "our_block_index": 835,
+   "our_block_time_unix": 1790076612,
+   "our_result": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "our_tx_version": "legacy",
+   "our_cu_price_micro_lamports": 12857143,
+   "our_cu_limit": 140000,
+   "our_priority_fee_lamports_total": null,
+   "our_fee_lamports": 1805001,
+   "our_priority_fee_lamports": 1800001,
+   "our_tips": [
+    {
+     "account": "3KCKozbAaF75qEU33jtzozcJ29yJuaLJTy2jFdzUY8bT",
+     "lamports": 1100000,
+     "relay": "helius-sender"
+    }
+   ],
+   "our_guard": {
+    "index": 3,
+    "opcode": 1,
+    "deadline_slot": 449365780,
+    "tracked_min": 0
+   },
+   "our_buy_arg_sol_in_lamports": 10000000,
+   "mint": "F8E2udsokDpnLy2syN1xGrV9Pr91Vr16u7A4ziJyQ6xE",
+   "run": "A/B 2 11:29-11:44Z (0.01 SOL, side-wallet allowance)",
+   "trigger_wallet_named_by_our_guard": null,
+   "trigger_source": "follow-list match",
+   "trigger": {
+    "signature": "3P3gVbbWyRgam5Fdk1NPgNnqkReDZTPKEPJ2RcCcexQQ1YeTpt6SQKsaWNJdz8f2echGCXU4fCuxyF5ukB2Q2f7a",
+    "wallet": "EyY1DMZ6mGCx8BU7n3gPRW6DQnZWxGQC4CTJJLWPxarx",
+    "role": "creator [list-09-16, scorer-09-21]",
+    "slot": 449365779,
+    "block_index": 646,
+    "block_time_unix": 1790076612,
+    "sol_amount_lamports": 3000000000,
+    "cu_price_micro_lamports": 366666,
+    "priority_fee_lamports": 110000,
+    "price_equiv_micro_lamports_per_cu": 366667,
+    "cu_limit": 300000,
+    "tx_version": 0,
+    "tips": [
+     {
+      "account": "j7sAhtFk6aBiGYyGtyC7d8YwpuPtvYVDfvvHh3RroaW",
+      "lamports": 110000,
+      "relay": "unlabelled"
+     }
+    ]
+   },
+   "index_gap_ours_minus_trigger": 189,
+   "rivals_between_count": 3,
+   "rivals_between_distinct_users": 3,
+   "rivals_median_cu_price_micro_lamports": 366666,
+   "rivals_priced": 3,
+   "rivals_price_unreadable": 0,
+   "rivals_median_priority_fee_lamports": 110000,
+   "rivals_median_price_equiv_micro_lamports_per_cu": 366667,
+   "rivals_paying_less_priority_than_us": 2,
+   "target_wallet_among_rivals": false,
+   "rivals": [
+    {
+     "idx": 647,
+     "signature": "4tGyQ7w8uAves9HkFgKb7NBRxssZjbuAwqCCkMymc4hBqa8eQM52aAz2zbdgUcvjmCJ2ub5BJLVmGEnpSewMtt6A",
+     "user": "EUVB1GCACBavJemyDWSMnpgiofGbmDF144HFac3uWn9C",
+     "sol_lamports": 1150000000,
+     "cu_price_micro": 366666,
+     "cu_limit": 300000,
+     "version": 0,
+     "fee_lamports": 115000,
+     "priority_lamports": 110000,
+     "price_equiv_micro": 366667,
+     "tips": [
+      {
+       "account": "nozuC8vx3P1atX8eGNh31YBgTuSNtDa4FpZVKD23kU4",
+       "lamports": 41500000,
+       "relay": "unlabelled"
+      },
+      {
+       "account": "j7sAhtFk6aBiGYyGtyC7d8YwpuPtvYVDfvvHh3RroaW",
+       "lamports": 1000000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 648,
+     "signature": "5hivjvmMHREtNitbXRD6PtiKAMyiWdHLh5U1ZbGSuDN2S1NX8fJTzrtVFVMaUNGedLTBNrybRKmN66LHi3UUzfPy",
+     "user": "EcFA3CsuHnvjynEA9RLha1XhUr75gd2uuVAfUKypdf6h",
+     "sol_lamports": 1050000000,
+     "cu_price_micro": 366666,
+     "cu_limit": 300000,
+     "version": 0,
+     "fee_lamports": 115000,
+     "priority_lamports": 110000,
+     "price_equiv_micro": 366667,
+     "tips": [
+      {
+       "account": "nozuC8vx3P1atX8eGNh31YBgTuSNtDa4FpZVKD23kU4",
+       "lamports": 10500000,
+       "relay": "unlabelled"
+      },
+      {
+       "account": "j7sAhtFk6aBiGYyGtyC7d8YwpuPtvYVDfvvHh3RroaW",
+       "lamports": 1000000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 827,
+     "signature": "5yMcD6vyYhWmREAxkELcM79bNcCTGbAjHCZCXRRaGxBvr6dFytdZQmCxYnHvbUntv2Qku4DGBWqUNBq5DKRy11zV",
+     "user": "C5EMTGGE87SqLyuvhShLDMj2jUBwqBLJAZF6ybK8Jyqw",
+     "sol_lamports": 980191848,
+     "cu_price_micro": 32799990,
+     "cu_limit": 100000,
+     "version": 0,
+     "fee_lamports": 3284999,
+     "priority_lamports": 3279999,
+     "price_equiv_micro": 32799990,
+     "tips": [
+      {
+       "account": "astraZW5GLFefxNPAatceHhYjfA1ciq9gvfEg2S47xk",
+       "lamports": 1020000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    }
+   ],
+   "successful_buyers_of_mint_before_us_in_our_block": 4,
+   "successful_buys_of_mint_in_our_block": 6,
+   "block_tx_count": 1185
+  },
+  {
+   "our_signature": "43ChYMvfq6KH8vaTkMBtheKrNMD6iNaPr3ys6oBvp8pn1Wm9UNEG7GySsLunp5cQ2WzR6wJ2VchRdHbGo3VaoA3M",
+   "our_slot": 449371166,
+   "our_block_index": 589,
+   "our_block_time_unix": 1790078045,
+   "our_result": "success",
+   "our_tx_version": "legacy",
+   "our_cu_price_micro_lamports": 12857143,
+   "our_cu_limit": 140000,
+   "our_priority_fee_lamports_total": null,
+   "our_fee_lamports": 1805001,
+   "our_priority_fee_lamports": 1800001,
+   "our_tips": [
+    {
+     "account": "9bnz4RShgq1hAnLnZbP8kbgBg1kEmcJBYQq3gQbmnSta",
+     "lamports": 1100000,
+     "relay": "helius-sender"
+    }
+   ],
+   "our_guard": {
+    "index": 3,
+    "opcode": 1,
+    "deadline_slot": 449371166,
+    "tracked_min": 0
+   },
+   "our_buy_arg_sol_in_lamports": 1000000000,
+   "mint": "DNX7pn9iEfj5KmwUjct8sTLcFRYLkoZkgMdw8Jpupump",
+   "run": "1-SOL run 11:51-12:08Z (side-wallet allowance)",
+   "trigger_wallet_named_by_our_guard": null,
+   "trigger_source": "follow-list match",
+   "trigger": {
+    "signature": "2rADpCF5fk6HNd6iuvb1pFDovixccgJehuCyAhK6PWheuQjUD765cbJ15Uhx34CixUwch4qZSDJmWG8MiphD1VTp",
+    "wallet": "9ncm3MfxC3b2HYxP8NrijRZSeE36vFfxgJvGRd16Buwi",
+    "role": "creator [list-09-16]",
+    "slot": 449371165,
+    "block_index": 711,
+    "block_time_unix": 1790078045,
+    "sol_amount_lamports": 987654320,
+    "cu_price_micro_lamports": null,
+    "priority_fee_lamports": 0,
+    "price_equiv_micro_lamports_per_cu": 0,
+    "cu_limit": 600000,
+    "tx_version": 1,
+    "tips": [
+     {
+      "account": "ASTzWqJ1irGmrWZAkc1UUfVYbJknsxh7R3Jo4jYZ7Mbd",
+      "lamports": 2500000,
+      "relay": "unlabelled"
+     },
+     {
+      "account": "rapidXMVLw5uBieKHDGvF9k4xSSDXyD2FC5wLTAajaJ",
+      "lamports": 10000000,
+      "relay": "unlabelled"
+     }
+    ]
+   },
+   "index_gap_ours_minus_trigger": "prev block: trigger idx 711 of 930, ours 589",
+   "rivals_between_count": 3,
+   "rivals_between_distinct_users": 3,
+   "rivals_median_cu_price_micro_lamports": 12761904,
+   "rivals_priced": 2,
+   "rivals_price_unreadable": 1,
+   "rivals_median_priority_fee_lamports": 1094762,
+   "rivals_median_price_equiv_micro_lamports_per_cu": 11523811,
+   "rivals_paying_less_priority_than_us": 3,
+   "target_wallet_among_rivals": true,
+   "rivals": [
+    {
+     "idx": 11,
+     "signature": "2Yxwfcj1ZQ3bZMQSSyJeDg8AuwCoVGwVcA65DweHpMRGVUKRDjVhWUdoRYorrhbzgnTRxagf2YYoftd7oJqUBw9f",
+     "user": "DxhpC9c4kGkYJR34xUrfFeDx9vwb6yoHUMWrTCZybwtH",
+     "sol_lamports": 987654320,
+     "cu_price_micro": 14000000,
+     "cu_limit": 95000,
+     "version": "legacy",
+     "fee_lamports": 1335000,
+     "priority_lamports": 1330000,
+     "price_equiv_micro": 14000000,
+     "tips": [
+      {
+       "account": "3KCKozbAaF75qEU33jtzozcJ29yJuaLJTy2jFdzUY8bT",
+       "lamports": 10000000,
+       "relay": "helius-sender"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 587,
+     "signature": "4dbUYm3wb4nRrnxEaseTpd1BnXfdEwM5Sdh4YkdWLRzAFCwy9vAkdMLEcWMhovxUhP1tVVVFxsHFx2JAQrhGJ7NU",
+     "user": "2rNh9XSTCBDRkAY2o73vXvGZrgHo7Ku82hp8x3ztMn6w",
+     "sol_lamports": 9876542,
+     "cu_price_micro": 11523809,
+     "cu_limit": 95000,
+     "version": "legacy",
+     "fee_lamports": 1099762,
+     "priority_lamports": 1094762,
+     "price_equiv_micro": 11523811,
+     "tips": [
+      {
+       "account": "nozNVWs5N8mgzuD3qigrCG2UoKxZttxzZ85pvAQVrbP",
+       "lamports": 1111000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 898,
+     "signature": "5HVmvNhH8dGrXhmB5Vcsa6tPrG9jYBLFJ9kcZUBT56Tq76PUDmCHXABGWyZrE8ip6M5VCbuoACXBgrhfrmYjL2Bb",
+     "user": "2CQgjcdNEo7WtbQLpJTAVcC3Ga61pNvRDTgP5grzctFG",
+     "sol_lamports": 1200000000,
+     "cu_price_micro": null,
+     "cu_limit": 100990,
+     "version": 1,
+     "fee_lamports": 5000,
+     "priority_lamports": 0,
+     "price_equiv_micro": 0,
+     "tips": [
+      {
+       "account": "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL",
+       "lamports": 15059100,
+       "relay": "jito"
+      }
+     ],
+     "block": "previous"
+    }
+   ],
+   "successful_buyers_of_mint_before_us_in_our_block": 2,
+   "successful_buys_of_mint_in_our_block": 3,
+   "block_tx_count": 906
+  },
+  {
+   "our_signature": "2S6bcjXLofRH3y5Ck5FFKNKwqv2Rp2XXLJaDUjwCb461eNSfJ7CoaaPju9fqdQi4xWp18vNB4cUYEXPYnNPHgBJs",
+   "our_slot": 449371459,
+   "our_block_index": 35,
+   "our_block_time_unix": 1790078122,
+   "our_result": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "our_tx_version": "legacy",
+   "our_cu_price_micro_lamports": 12857143,
+   "our_cu_limit": 140000,
+   "our_priority_fee_lamports_total": null,
+   "our_fee_lamports": 1805001,
+   "our_priority_fee_lamports": 1800001,
+   "our_tips": [
+    {
+     "account": "2nyhqdwKcJZR2vcqCyrYsaPVdAnFoJjiksCXJ7hfEYgD",
+     "lamports": 1100000,
+     "relay": "helius-sender"
+    }
+   ],
+   "our_guard": {
+    "index": 3,
+    "opcode": 1,
+    "deadline_slot": 449371459,
+    "tracked_min": 0
+   },
+   "our_buy_arg_sol_in_lamports": 1000000000,
+   "mint": "3ChFN1FmhHBQ8vZw6VcB9rShvr8Lp5kPZ966YQFJpump",
+   "run": "1-SOL run 11:51-12:08Z (side-wallet allowance)",
+   "trigger_wallet_named_by_our_guard": null,
+   "trigger_source": "follow-list match",
+   "trigger": {
+    "signature": "5cdApHdsHSba8qEiS79smMt44gmHD8Sqj2nFcLJ5gt95prQf5VTGPwwWUdhNw3eeYLSrms1zsrMCqgCPsWLGY397",
+    "wallet": "6gAgy3F1tLxeBWb8UhGEnmXYVRoaz3w1Lzv6APyhfoHk",
+    "role": "creator [list-09-16, scorer-09-21]",
+    "slot": 449371458,
+    "block_index": 953,
+    "block_time_unix": 1790078122,
+    "sol_amount_lamports": 2962962962,
+    "cu_price_micro_lamports": null,
+    "priority_fee_lamports": 0,
+    "price_equiv_micro_lamports_per_cu": 0,
+    "cu_limit": 600000,
+    "tx_version": 1,
+    "tips": [
+     {
+      "account": "astraTSzEQTD9DDh5cQN3Jygt13kcp77JRoNNmCi1Ui",
+      "lamports": 1000000,
+      "relay": "unlabelled"
+     },
+     {
+      "account": "rapidXMVLw5uBieKHDGvF9k4xSSDXyD2FC5wLTAajaJ",
+      "lamports": 15000000,
+      "relay": "unlabelled"
+     }
+    ]
+   },
+   "index_gap_ours_minus_trigger": "prev block: trigger idx 953 of 1053, ours 35",
+   "rivals_between_count": 6,
+   "rivals_between_distinct_users": 6,
+   "rivals_median_cu_price_micro_lamports": 49388888,
+   "rivals_priced": 2,
+   "rivals_price_unreadable": 4,
+   "rivals_median_priority_fee_lamports": 971250,
+   "rivals_median_price_equiv_micro_lamports_per_cu": 10500000,
+   "rivals_paying_less_priority_than_us": 3,
+   "target_wallet_among_rivals": false,
+   "rivals": [
+    {
+     "idx": 954,
+     "signature": "5rjvvdxvKLwBpzhFzXJURNiTowQsnw8uJy56Y3CPLhkyQr6GXaqPMSbsF7L4X43oqGkGDZTNRZBUtyb78yTxcx3n",
+     "user": "HTrUmYyHJqyVv73hYSEtgFNFPNGzb22rMdxBqdXMxdA5",
+     "sol_lamports": 1106172839,
+     "cu_price_micro": null,
+     "cu_limit": 1400000,
+     "version": 1,
+     "fee_lamports": 15000,
+     "priority_lamports": 0,
+     "price_equiv_micro": 0,
+     "tips": [
+      {
+       "account": "rapidXMVLw5uBieKHDGvF9k4xSSDXyD2FC5wLTAajaJ",
+       "lamports": 10000000,
+       "relay": "unlabelled"
+      },
+      {
+       "account": "rapidXMVLw5uBieKHDGvF9k4xSSDXyD2FC5wLTAajaJ",
+       "lamports": 10000000,
+       "relay": "unlabelled"
+      },
+      {
+       "account": "rapidXMVLw5uBieKHDGvF9k4xSSDXyD2FC5wLTAajaJ",
+       "lamports": 10000000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "previous"
+    },
+    {
+     "idx": 954,
+     "signature": "5rjvvdxvKLwBpzhFzXJURNiTowQsnw8uJy56Y3CPLhkyQr6GXaqPMSbsF7L4X43oqGkGDZTNRZBUtyb78yTxcx3n",
+     "user": "CNyshtjmnFJg1meZ7MkGCYwvCSjZUmdjpMAq8AYRW7kH",
+     "sol_lamports": 1125925925,
+     "cu_price_micro": null,
+     "cu_limit": 1400000,
+     "version": 1,
+     "fee_lamports": 15000,
+     "priority_lamports": 0,
+     "price_equiv_micro": 0,
+     "tips": [
+      {
+       "account": "rapidXMVLw5uBieKHDGvF9k4xSSDXyD2FC5wLTAajaJ",
+       "lamports": 10000000,
+       "relay": "unlabelled"
+      },
+      {
+       "account": "rapidXMVLw5uBieKHDGvF9k4xSSDXyD2FC5wLTAajaJ",
+       "lamports": 10000000,
+       "relay": "unlabelled"
+      },
+      {
+       "account": "rapidXMVLw5uBieKHDGvF9k4xSSDXyD2FC5wLTAajaJ",
+       "lamports": 10000000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "previous"
+    },
+    {
+     "idx": 954,
+     "signature": "5rjvvdxvKLwBpzhFzXJURNiTowQsnw8uJy56Y3CPLhkyQr6GXaqPMSbsF7L4X43oqGkGDZTNRZBUtyb78yTxcx3n",
+     "user": "9Vbo2Kip5fCH6gh1P3NHGDwHX9H6WTgNHxJ9fJ1Lvgpq",
+     "sol_lamports": 1145679011,
+     "cu_price_micro": null,
+     "cu_limit": 1400000,
+     "version": 1,
+     "fee_lamports": 15000,
+     "priority_lamports": 0,
+     "price_equiv_micro": 0,
+     "tips": [
+      {
+       "account": "rapidXMVLw5uBieKHDGvF9k4xSSDXyD2FC5wLTAajaJ",
+       "lamports": 10000000,
+       "relay": "unlabelled"
+      },
+      {
+       "account": "rapidXMVLw5uBieKHDGvF9k4xSSDXyD2FC5wLTAajaJ",
+       "lamports": 10000000,
+       "relay": "unlabelled"
+      },
+      {
+       "account": "rapidXMVLw5uBieKHDGvF9k4xSSDXyD2FC5wLTAajaJ",
+       "lamports": 10000000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "previous"
+    },
+    {
+     "idx": 1039,
+     "signature": "xLGaa7nLjMdNsARJCYLYbdsjmGN2oHHGazcuEcecQqnk2CrF2dgnGAnS1Wby4dytGMAsXnNH8PBkvCNcmYukJfv",
+     "user": "3xvmSbDZY5vvKu2S9C2Ui9GjEAjwCrPevVSSSWu7JFac",
+     "sol_lamports": 2962962962,
+     "cu_price_micro": null,
+     "cu_limit": 85894,
+     "version": 1,
+     "fee_lamports": 2585000,
+     "priority_lamports": 2580000,
+     "price_equiv_micro": 30037022,
+     "tips": [
+      {
+       "account": "LandX7LsdzXDAbbyBjAq5FxLTnGQaU3LojGQMLZCvkt",
+       "lamports": 116001113,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "previous"
+    },
+    {
+     "idx": 1049,
+     "signature": "5Aa1P4UC2Wanjb841VCy1kkqgzcnXuYqRhCWH1aUTGEGz165tCNcezLj1hMKxADRHvVA3zJ2PKa716tZMKEADup5",
+     "user": "AMDEmVocLtN5ji2gBY7BrmSHEyM5vt6TGszBbg4crMXg",
+     "sol_lamports": 664946890,
+     "cu_price_micro": 21000000,
+     "cu_limit": 92500,
+     "version": "legacy",
+     "fee_lamports": 1947500,
+     "priority_lamports": 1942500,
+     "price_equiv_micro": 21000000,
+     "tips": [
+      {
+       "account": "nozWNju6dY353eMkMqURqwQEoM3SFgEKC6psLCSfUne",
+       "lamports": 1010001,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "previous"
+    },
+    {
+     "idx": 1051,
+     "signature": "32nJGAPe4DhspDFzRNwvyHnKfMuZWCEtLqNyYJ2C16GPyB5rRDnnUvUixHvZ3kJw7PTsKoJMzSrbDuG4mmQBfQXG",
+     "user": "3SmnSapyT84wx74x5iJyf73UXS16i5nwaaFaLFtKKuxJ",
+     "sol_lamports": 1975308641,
+     "cu_price_micro": 77777777,
+     "cu_limit": 90000,
+     "version": 0,
+     "fee_lamports": 7005000,
+     "priority_lamports": 7000000,
+     "price_equiv_micro": 77777778,
+     "tips": [],
+     "block": "previous"
+    }
+   ],
+   "successful_buyers_of_mint_before_us_in_our_block": 0,
+   "successful_buys_of_mint_in_our_block": 0,
+   "block_tx_count": 1002
+  },
+  {
+   "our_signature": "48i8g16gRcijct3vghB3aZKAHSR9fHCykyPWYsBKKJTjHLhnPrpvBeVRBin72y8f7eGyXMuisQKPvxFq7ddNqEuP",
+   "our_slot": 449371568,
+   "our_block_index": 51,
+   "our_block_time_unix": 1790078151,
+   "our_result": "success",
+   "our_tx_version": "legacy",
+   "our_cu_price_micro_lamports": 12857143,
+   "our_cu_limit": 140000,
+   "our_priority_fee_lamports_total": null,
+   "our_fee_lamports": 1805001,
+   "our_priority_fee_lamports": 1800001,
+   "our_tips": [
+    {
+     "account": "4TQLFNWK8AovT1gFvda5jfw2oJeRMKEmw7aH6MGBJ3or",
+     "lamports": 1100000,
+     "relay": "helius-sender"
+    }
+   ],
+   "our_guard": {
+    "index": 3,
+    "opcode": 1,
+    "deadline_slot": 449371568,
+    "tracked_min": 1
+   },
+   "our_buy_arg_sol_in_lamports": 1000000000,
+   "mint": "8ozQgvWEhNK15NJ8sEwTTYFa4HQt56zjMYgg2YzykuAV",
+   "run": "1-SOL run 11:51-12:08Z (side-wallet allowance)",
+   "trigger_wallet_named_by_our_guard": "A8BERTHMjvW5RF6bYj9XhpvLbamaEHDsc6taELjfLMe8",
+   "trigger_source": "our guard's tracked wallet",
+   "trigger": {
+    "signature": "2BaRT21cE61vNwzaGxHb6SQvgm8ctqGCXBcCAmKWMdyfw95txeJmsLyUN4YFwfvbvdHyJCnYzbGdp4Uo5eijYpEZ",
+    "wallet": "A8BERTHMjvW5RF6bYj9XhpvLbamaEHDsc6taELjfLMe8",
+    "role": null,
+    "slot": 449371567,
+    "block_index": 510,
+    "block_time_unix": 1790078151,
+    "sol_amount_lamports": 615373619,
+    "cu_price_micro_lamports": null,
+    "priority_fee_lamports": 200000,
+    "price_equiv_micro_lamports_per_cu": 1333333,
+    "cu_limit": 150000,
+    "tx_version": 1,
+    "tips": [
+     {
+      "account": "2qDoKXbts4ePAv5NVhHZLuG7eFqB1ik58Nsb9aDArecj",
+      "lamports": 200000,
+      "relay": "unlabelled"
+     }
+    ]
+   },
+   "index_gap_ours_minus_trigger": "prev block: trigger idx 510 of 1234, ours 51",
+   "rivals_between_count": 0,
+   "rivals_between_distinct_users": 0,
+   "rivals_median_cu_price_micro_lamports": null,
+   "rivals_priced": 0,
+   "rivals_price_unreadable": 0,
+   "rivals_median_priority_fee_lamports": null,
+   "rivals_median_price_equiv_micro_lamports_per_cu": null,
+   "rivals_paying_less_priority_than_us": 0,
+   "target_wallet_among_rivals": false,
+   "rivals": [],
+   "successful_buyers_of_mint_before_us_in_our_block": 0,
+   "successful_buys_of_mint_in_our_block": 1,
+   "block_tx_count": 863
+  },
+  {
+   "our_signature": "3txTHisMXCQzfsVywCwPKi2KCBnBpJ1HFzMmFZxGJ2qAFbNseEA72ULLvTv5rUamU6wtbCeMh8UDrPtVPoUpp96Q",
+   "our_slot": 449378162,
+   "our_block_index": 718,
+   "our_block_time_unix": 1790079904,
+   "our_result": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "our_tx_version": "legacy",
+   "our_cu_price_micro_lamports": 12857143,
+   "our_cu_limit": 140000,
+   "our_priority_fee_lamports_total": null,
+   "our_fee_lamports": 1805001,
+   "our_priority_fee_lamports": 1800001,
+   "our_tips": [
+    {
+     "account": "4TQLFNWK8AovT1gFvda5jfw2oJeRMKEmw7aH6MGBJ3or",
+     "lamports": 1100000,
+     "relay": "helius-sender"
+    }
+   ],
+   "our_guard": {
+    "index": 3,
+    "opcode": 1,
+    "deadline_slot": 449378163,
+    "tracked_min": 0
+   },
+   "our_buy_arg_sol_in_lamports": 10000000,
+   "mint": "H3KVBYyXqs7QaRtetHZJ8dSkNJnqHwRPBRjP6M1h9ouD",
+   "run": "run 3 12:22-12:45Z (0.01 SOL, tight guard)",
+   "trigger_wallet_named_by_our_guard": null,
+   "trigger_source": "follow-list match",
+   "trigger": {
+    "signature": "LwJnZr5EgYaeMGjtGH9rYa5srMxxAksKDkkmeyBfrJbuYF7bNgvdSFaDvFidyewWDL3hGhDHPDpPSbY8XyD7Acb",
+    "wallet": "8NJ7Ujpji8uMF2675mqaTSEm2DCbfJA7fiRKtiaqkaLN",
+    "role": "creator [list-09-16, scorer-09-21]",
+    "slot": 449378162,
+    "block_index": 486,
+    "block_time_unix": 1790079904,
+    "sol_amount_lamports": 3000000000,
+    "cu_price_micro_lamports": 3333333,
+    "priority_fee_lamports": 1000000,
+    "price_equiv_micro_lamports_per_cu": 3333333,
+    "cu_limit": 300000,
+    "tx_version": 0,
+    "tips": [
+     {
+      "account": "AStRAnpi6kFrKypragExgeRoJ1QnKH7pbSjLAKQVWUum",
+      "lamports": 1000000,
+      "relay": "unlabelled"
+     }
+    ]
+   },
+   "index_gap_ours_minus_trigger": 232,
+   "rivals_between_count": 6,
+   "rivals_between_distinct_users": 6,
+   "rivals_median_cu_price_micro_lamports": 3333333,
+   "rivals_priced": 4,
+   "rivals_price_unreadable": 2,
+   "rivals_median_priority_fee_lamports": 1000000,
+   "rivals_median_price_equiv_micro_lamports_per_cu": 4066666,
+   "rivals_paying_less_priority_than_us": 4,
+   "target_wallet_among_rivals": false,
+   "rivals": [
+    {
+     "idx": 487,
+     "signature": "2XuDxa27fZqnurxZrNZQuSum7zgZZw3g3kVUdhSkUQZA9P81pQvPVAKfrp1ZxQ6KexfmPQpAM4ujwJDusHpqGAEZ",
+     "user": "D6dnnGojGRnvXxWuSSNdEPjMGadt6fFTx59YkxYNQkyc",
+     "sol_lamports": 2000000000,
+     "cu_price_micro": 3333333,
+     "cu_limit": 300000,
+     "version": 0,
+     "fee_lamports": 1005000,
+     "priority_lamports": 1000000,
+     "price_equiv_micro": 3333333,
+     "tips": [
+      {
+       "account": "HCfhTyPExz4x3As6wct8DtzH4P3CjLrQaS4hQdbp44ic",
+       "lamports": 69999998,
+       "relay": "unlabelled"
+      },
+      {
+       "account": "AStRAnpi6kFrKypragExgeRoJ1QnKH7pbSjLAKQVWUum",
+       "lamports": 1000000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 488,
+     "signature": "aYihAuCg8vHXsdBq3GwVfV5M3FoTBPXcf6RPwD6LacwWvVUXsNeoiaCgqRFp5gBg4UQecGYdVEdqFcKEgnYJgRg",
+     "user": "3tNPvytXB9yTZLgh5RGdjrXVxHp89vGeCiwx9juqgp7q",
+     "sol_lamports": 2000000000,
+     "cu_price_micro": 3333333,
+     "cu_limit": 300000,
+     "version": 0,
+     "fee_lamports": 1005000,
+     "priority_lamports": 1000000,
+     "price_equiv_micro": 3333333,
+     "tips": [
+      {
+       "account": "HCfhTyPExz4x3As6wct8DtzH4P3CjLrQaS4hQdbp44ic",
+       "lamports": 27999999,
+       "relay": "unlabelled"
+      },
+      {
+       "account": "AStRAnpi6kFrKypragExgeRoJ1QnKH7pbSjLAKQVWUum",
+       "lamports": 1000000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 616,
+     "signature": "273hUbwNC1iUQKFjc2KgyrpxSSzKudGZc6x9nCWjbJcoLFVwcuS2w5LQcrLjYVHm7ZEsytct3rFX2JGGA7dBjaS9",
+     "user": "CSsxYAtFBXQtpHKJjCVeVEAjyiu94xK4AypT7oWpvRJ5",
+     "sol_lamports": 1975308641,
+     "cu_price_micro": null,
+     "cu_limit": 85997,
+     "version": 1,
+     "fee_lamports": 3005000,
+     "priority_lamports": 3000000,
+     "price_equiv_micro": 34884938,
+     "tips": [
+      {
+       "account": "7WZdkgUNFeSK66K6pYYHAaJHD56bJCpkMA8owBWVELB3",
+       "lamports": 61201122,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 692,
+     "signature": "64txGPexiibkuyQEMu3nffLz6UVMzh7powDbpnfUAjszGv7yqFqjzs3GCWqomvFbHfJob7rEVy5UxsPMT4so7c2M",
+     "user": "C5EMTGGE87SqLyuvhShLDMj2jUBwqBLJAZF6ybK8Jyqw",
+     "sol_lamports": 419167863,
+     "cu_price_micro": 4800000,
+     "cu_limit": 100000,
+     "version": 0,
+     "fee_lamports": 485000,
+     "priority_lamports": 480000,
+     "price_equiv_micro": 4800000,
+     "tips": [
+      {
+       "account": "soyasQYhJxv8uZgWDxhg72td6piAf7XTkoyWHtSATEz",
+       "lamports": 1020000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 697,
+     "signature": "5fzEpeC98BGSQuzu2aT9HiBmPxDA7dTh6Naazs7qSSdamZYUiWAQTaSNZYowQqrQuygzUWxwGaWn942kaUxFzfw9",
+     "user": "4kgP66iRUa4fv7Td77cuuii2baAzZtzPEy13QvTQ9TGq",
+     "sol_lamports": 493827159,
+     "cu_price_micro": null,
+     "cu_limit": 120000,
+     "version": 1,
+     "fee_lamports": 3805000,
+     "priority_lamports": 3800000,
+     "price_equiv_micro": 31666667,
+     "tips": [
+      {
+       "account": "node1AyMbeqiVN6eoQzEAwCA6Pk826hrdqdAHR7cdJ3",
+       "lamports": 1200000,
+       "relay": "node1"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 710,
+     "signature": "2iPha57FwdSeDsVD5XHrT3hCSNhcqjJbF6xPiEFvQCGLGPU9d7y3842bnniFn8q6jAWa7yod3VA2b8pLEjvQEJJm",
+     "user": "CRe8B9xFxw4VAjddnH6p4HfKpdQj1Wageyv9AcP1J39K",
+     "sol_lamports": 9876542,
+     "cu_price_micro": 100000,
+     "cu_limit": 130000,
+     "version": "legacy",
+     "fee_lamports": 18000,
+     "priority_lamports": 13000,
+     "price_equiv_micro": 100000,
+     "tips": [
+      {
+       "account": "3KCKozbAaF75qEU33jtzozcJ29yJuaLJTy2jFdzUY8bT",
+       "lamports": 5000,
+       "relay": "helius-sender"
+      }
+     ],
+     "block": "same"
+    }
+   ],
+   "successful_buyers_of_mint_before_us_in_our_block": 7,
+   "successful_buys_of_mint_in_our_block": 7,
+   "block_tx_count": 1010
+  },
+  {
+   "our_signature": "48w11K4rdArqpftxagDa7YgRgTdiKFZRPMsj8qg6TJPtVnCUvuMXUwZJdw9ZyXnVBiApU2Eq9udX8jV8yym1U8wS",
+   "our_slot": 449378191,
+   "our_block_index": 1015,
+   "our_block_time_unix": 1790079912,
+   "our_result": "success",
+   "our_tx_version": "legacy",
+   "our_cu_price_micro_lamports": 12857143,
+   "our_cu_limit": 140000,
+   "our_priority_fee_lamports_total": null,
+   "our_fee_lamports": 1805001,
+   "our_priority_fee_lamports": 1800001,
+   "our_tips": [
+    {
+     "account": "4ACfpUFoaSD9bfPdeu6DBt89gB6ENTeHBXCAi87NhDEE",
+     "lamports": 1100000,
+     "relay": "helius-sender"
+    }
+   ],
+   "our_guard": {
+    "index": 3,
+    "opcode": 1,
+    "deadline_slot": 449378192,
+    "tracked_min": 0
+   },
+   "our_buy_arg_sol_in_lamports": 10000000,
+   "mint": "CZyVgJvQkUmo5DTEQjvGyLR6rmxPMLRRE2yvcraJhcEp",
+   "run": "run 3 12:22-12:45Z (0.01 SOL, tight guard)",
+   "trigger_wallet_named_by_our_guard": null,
+   "trigger_source": null,
+   "trigger": null,
+   "index_gap_ours_minus_trigger": null,
+   "rivals_between_count": 0,
+   "rivals_between_distinct_users": 0,
+   "rivals_median_cu_price_micro_lamports": null,
+   "rivals_priced": 0,
+   "rivals_price_unreadable": 0,
+   "rivals_median_priority_fee_lamports": null,
+   "rivals_median_price_equiv_micro_lamports_per_cu": null,
+   "rivals_paying_less_priority_than_us": 0,
+   "target_wallet_among_rivals": false,
+   "rivals": [],
+   "successful_buyers_of_mint_before_us_in_our_block": 0,
+   "successful_buys_of_mint_in_our_block": 2,
+   "block_tx_count": 1032
+  },
+  {
+   "our_signature": "5HX9mgi1KXtJDftwJ9dVX2fJbd4N5VER8uDF4fX7RZ4yFHH2wryESutQtqcMqW2rvcuZfGDhhx6zc5K773xsNdxv",
+   "our_slot": 449378506,
+   "our_block_index": 159,
+   "our_block_time_unix": 1790079994,
+   "our_result": "success",
+   "our_tx_version": "legacy",
+   "our_cu_price_micro_lamports": 12857143,
+   "our_cu_limit": 140000,
+   "our_priority_fee_lamports_total": null,
+   "our_fee_lamports": 1805001,
+   "our_priority_fee_lamports": 1800001,
+   "our_tips": [
+    {
+     "account": "wyvPkWjVZz1M8fHQnMMCDTQDbkManefNNhweYk5WkcF",
+     "lamports": 1100000,
+     "relay": "helius-sender"
+    }
+   ],
+   "our_guard": {
+    "index": 3,
+    "opcode": 1,
+    "deadline_slot": 449378507,
+    "tracked_min": 1
+   },
+   "our_buy_arg_sol_in_lamports": 10000000,
+   "mint": "DYpLe6W6NhYUHFboWPEXeTabbsXrbXsU5LPNWccfE2Rg",
+   "run": "run 3 12:22-12:45Z (0.01 SOL, tight guard)",
+   "trigger_wallet_named_by_our_guard": "BJXjRq566xt66pcxCmCMLPSuNxyUpPNBdJGP56S7fMda",
+   "trigger_source": "our guard's tracked wallet",
+   "trigger": {
+    "signature": "hoeQL2B2ScDuEejCQJR5RtKjrZ2sjdLG62bhyEbAXPaKnjCsoFDBpiibXSVJwJ67K2aQcnZU4kJ77Z67zvPzVsN",
+    "wallet": "BJXjRq566xt66pcxCmCMLPSuNxyUpPNBdJGP56S7fMda",
+    "role": "wallet [scorer-09-21]",
+    "slot": 449378506,
+    "block_index": 94,
+    "block_time_unix": 1790079994,
+    "sol_amount_lamports": 1437259977,
+    "cu_price_micro_lamports": null,
+    "priority_fee_lamports": 29369,
+    "price_equiv_micro_lamports_per_cu": 195793,
+    "cu_limit": 150000,
+    "tx_version": 1,
+    "tips": [
+     {
+      "account": "H9bSW2VTrRU7LuT5Zo5XEx3uuGhLDTeAJdEUxQX39314",
+      "lamports": 1970631,
+      "relay": "unlabelled"
+     }
+    ]
+   },
+   "index_gap_ours_minus_trigger": 65,
+   "rivals_between_count": 0,
+   "rivals_between_distinct_users": 0,
+   "rivals_median_cu_price_micro_lamports": null,
+   "rivals_priced": 0,
+   "rivals_price_unreadable": 0,
+   "rivals_median_priority_fee_lamports": null,
+   "rivals_median_price_equiv_micro_lamports_per_cu": null,
+   "rivals_paying_less_priority_than_us": 0,
+   "target_wallet_among_rivals": false,
+   "rivals": [],
+   "successful_buyers_of_mint_before_us_in_our_block": 2,
+   "successful_buys_of_mint_in_our_block": 10,
+   "block_tx_count": 1106
+  },
+  {
+   "our_signature": "4Ma82w7ihMewKFN1ofqeYXfHEugxFkxDyk8mNmAv6tdoHjbCHyHQQxMQreJo9RYMwCjdFhKqbaQ1JFbH4hpW3qUg",
+   "our_slot": 449387089,
+   "our_block_index": 344,
+   "our_block_time_unix": 1790082280,
+   "our_result": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "our_tx_version": "legacy",
+   "our_cu_price_micro_lamports": 12857143,
+   "our_cu_limit": 140000,
+   "our_priority_fee_lamports_total": null,
+   "our_fee_lamports": 1805001,
+   "our_priority_fee_lamports": 1800001,
+   "our_tips": [
+    {
+     "account": "Cw8CFyM9FkoMi7K7Crf6HNQqf4uEMzpKw6QNghXLvLkY",
+     "lamports": 1100000,
+     "relay": "jito"
+    }
+   ],
+   "our_guard": {
+    "index": 3,
+    "opcode": 1,
+    "deadline_slot": 449387090,
+    "tracked_min": 1
+   },
+   "our_buy_arg_sol_in_lamports": 10000000,
+   "mint": "6c8xfbBPD2o9D3rug9XRRTvEA1Jt9yBMhzSHQHgXp6QV",
+   "run": "run 4 13:00-13:30Z (0.01 SOL, tight guard, node1 live)",
+   "trigger_wallet_named_by_our_guard": "F9zT1F46HAoPanR4NC1Yw7TyP8Z9tCavTe48mrzK7aN4",
+   "trigger_source": "our guard's tracked wallet",
+   "trigger": {
+    "signature": "aWKjJfiza8jSJFqE9kJMB75y4GCDTjDpaymzgHh8YxokFjEBNZhr2dCvRYkXf7RnxjLLQZYikjppK79pAaJbh8H",
+    "wallet": "F9zT1F46HAoPanR4NC1Yw7TyP8Z9tCavTe48mrzK7aN4",
+    "role": "wallet [list-09-16, scorer-09-21]",
+    "slot": 449387089,
+    "block_index": 21,
+    "block_time_unix": 1790082280,
+    "sol_amount_lamports": 1503829617,
+    "cu_price_micro_lamports": null,
+    "priority_fee_lamports": 11000000,
+    "price_equiv_micro_lamports_per_cu": 73333333,
+    "cu_limit": 150000,
+    "tx_version": 1,
+    "tips": [
+     {
+      "account": "8d5jPhXwjEa9cPkQG2aFHw5cwE6KjytnPFJbmH1RgN1M",
+      "lamports": 11000000,
+      "relay": "unlabelled"
+     }
+    ]
+   },
+   "index_gap_ours_minus_trigger": 323,
+   "rivals_between_count": 6,
+   "rivals_between_distinct_users": 6,
+   "rivals_median_cu_price_micro_lamports": 105263157,
+   "rivals_priced": 2,
+   "rivals_price_unreadable": 4,
+   "rivals_median_priority_fee_lamports": 9900000,
+   "rivals_median_price_equiv_micro_lamports_per_cu": 89298245,
+   "rivals_paying_less_priority_than_us": 1,
+   "target_wallet_among_rivals": false,
+   "rivals": [
+    {
+     "idx": 28,
+     "signature": "43vnypYwco2ZayVd29D3vx71oXxMhiM7vUn7Reora1GH5oVKTEJEHPiKc9WvLnaCEq1wZnCmxzRgwXqVjogztEHi",
+     "user": "Fr9B91h3MrqghrH1pfdw3RTAi34TJckcQMp25EKnXVxo",
+     "sol_lamports": 1532711000,
+     "cu_price_micro": null,
+     "cu_limit": 150000,
+     "version": 1,
+     "fee_lamports": 11005000,
+     "priority_lamports": 11000000,
+     "price_equiv_micro": 73333333,
+     "tips": [
+      {
+       "account": "YYVEwYxUif4zSGdnBxLdHU1ej4kQTgxKrkD5VXDU8RC",
+       "lamports": 11000000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 79,
+     "signature": "5WtVEptAqBpN5KETT4EdV23XTv4YQJVTtNRVZgpah25uF9eL3ZVsP5zbHi2sLiFcQDfVetEXsmgfmuUSNpFC1nY6",
+     "user": "H8UKNvUeaqpVT7DZ8TXJVreSQEXDjTA7fEv8hjD3FzHm",
+     "sol_lamports": 2962962962,
+     "cu_price_micro": null,
+     "cu_limit": 75980,
+     "version": 1,
+     "fee_lamports": 22187,
+     "priority_lamports": 17187,
+     "price_equiv_micro": 226204,
+     "tips": [
+      {
+       "account": "nozievPk7HyK1Rqy1MPJwVQ7qQg2QoJGyP71oeDwbsu",
+       "lamports": 1000000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 110,
+     "signature": "4ZJN6yMr7HGynBXXmTKmwsas2NjmmNoDt8Cu3iVAYoiTtY6KeeYWPMRWAXipRm9CjhbKg17BgSmv413mcDiCsCym",
+     "user": "EcLtEqNznGCnG974xTLh5dRuhmGZaHNXooyFBaFodRnL",
+     "sol_lamports": 345679011,
+     "cu_price_micro": null,
+     "cu_limit": 77694,
+     "version": 1,
+     "fee_lamports": 9805000,
+     "priority_lamports": 9800000,
+     "price_equiv_micro": 126135866,
+     "tips": [
+      {
+       "account": "LandX5T4jfRASrcn76owxHM4q9bduNGj24ev4Ufc5fP",
+       "lamports": 20001096,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 131,
+     "signature": "tog3G8Xta3ZwZZxoso27Jjan5EPSes9wPS9aS4c3iz6rHe1y9UspHD8r8DEcjWX6wgctp1dPEzGmqasUTTuniy8",
+     "user": "91RpCePwmwCvSq5FjnBLvzCG748rMu4xcCCoxLedfejs",
+     "sol_lamports": 296296296,
+     "cu_price_micro": null,
+     "cu_limit": 77695,
+     "version": 1,
+     "fee_lamports": 3105000,
+     "priority_lamports": 3100000,
+     "price_equiv_micro": 39899607,
+     "tips": [
+      {
+       "account": "LandX9fhNN5S7fuBgekKBYeYvK1Sy9hbGvDmHsBGYFh",
+       "lamports": 101096,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 319,
+     "signature": "n2rvDczjwWavAEBxMhyDsgQCuoNsM1NiKWZZv1bRoCx543qt4tdHPzY6TGcNiYqxNjsY5pLptawJYTeSX4CUVQW",
+     "user": "3nDtLwqRK4PJjqSphVyqF33C3MA2iyuMLRH4BTYkC8oC",
+     "sol_lamports": 2099116000,
+     "cu_price_micro": 105263157,
+     "cu_limit": 95000,
+     "version": "legacy",
+     "fee_lamports": 10005000,
+     "priority_lamports": 10000000,
+     "price_equiv_micro": 105263158,
+     "tips": [],
+     "block": "same"
+    },
+    {
+     "idx": 326,
+     "signature": "4VsGfmKBj3y3Zug82Q14AwPZ3gfHsLCL8PM8axfdV5kdLD8jWZHsm2Z5LqL25LFdwsu8oHswBHHnCXvMUiWczXNJ",
+     "user": "3Le7cTELrgoSX51gRZagrueWsm4fPJWMa64sXAqYcJk9",
+     "sol_lamports": 2172839505,
+     "cu_price_micro": 105263157,
+     "cu_limit": 95000,
+     "version": "legacy",
+     "fee_lamports": 10005000,
+     "priority_lamports": 10000000,
+     "price_equiv_micro": 105263158,
+     "tips": [],
+     "block": "same"
+    }
+   ],
+   "successful_buyers_of_mint_before_us_in_our_block": 8,
+   "successful_buys_of_mint_in_our_block": 9,
+   "block_tx_count": 1353
+  },
+  {
+   "our_signature": "5DBcWQyhCf3v1zAxftCH6QddhFcpRELZJxWhs7E1xP911MSGcLDzSirhYmqaVMcUVxVotMAR3a9givKdGpxgG83s",
+   "our_slot": 449387816,
+   "our_block_index": 933,
+   "our_block_time_unix": 1790082475,
+   "our_result": "success",
+   "our_tx_version": "legacy",
+   "our_cu_price_micro_lamports": 12857143,
+   "our_cu_limit": 140000,
+   "our_priority_fee_lamports_total": null,
+   "our_fee_lamports": 1805001,
+   "our_priority_fee_lamports": 1800001,
+   "our_tips": [
+    {
+     "account": "2nyhqdwKcJZR2vcqCyrYsaPVdAnFoJjiksCXJ7hfEYgD",
+     "lamports": 1100000,
+     "relay": "helius-sender"
+    }
+   ],
+   "our_guard": {
+    "index": 3,
+    "opcode": 1,
+    "deadline_slot": 449387817,
+    "tracked_min": 1
+   },
+   "our_buy_arg_sol_in_lamports": 10000000,
+   "mint": "HDByYUHwvLqo2bPEnco4DX8F9VsCGUtNeMgsknuu7ao3",
+   "run": "run 4 13:00-13:30Z (0.01 SOL, tight guard, node1 live)",
+   "trigger_wallet_named_by_our_guard": "H3RCpZHqBkEA8RNGZSFf1LdxTpHrckytSBFUNLK5PJxc",
+   "trigger_source": "our guard's tracked wallet",
+   "trigger": {
+    "signature": "5dYupiuL9jrqBqgHocb3Rmg4ukxjpy33H1xqJU6eL7vsq5UHLQ1FtZf21KvrsnTm72Dt6MzQFqwefsps181VBNmK",
+    "wallet": "H3RCpZHqBkEA8RNGZSFf1LdxTpHrckytSBFUNLK5PJxc",
+    "role": null,
+    "slot": 449387816,
+    "block_index": 111,
+    "block_time_unix": 1790082475,
+    "sol_amount_lamports": 533742643,
+    "cu_price_micro_lamports": null,
+    "priority_fee_lamports": 200000,
+    "price_equiv_micro_lamports_per_cu": 1333333,
+    "cu_limit": 150000,
+    "tx_version": 1,
+    "tips": [
+     {
+      "account": "DU3oUMrzewfvuUN8HNA3rXTvbscCA3krY365mzfFixrT",
+      "lamports": 200000,
+      "relay": "unlabelled"
+     }
+    ]
+   },
+   "index_gap_ours_minus_trigger": 822,
+   "rivals_between_count": 2,
+   "rivals_between_distinct_users": 2,
+   "rivals_median_cu_price_micro_lamports": 1578947,
+   "rivals_priced": 1,
+   "rivals_price_unreadable": 1,
+   "rivals_median_priority_fee_lamports": 175000,
+   "rivals_median_price_equiv_micro_lamports_per_cu": 1456140,
+   "rivals_paying_less_priority_than_us": 2,
+   "target_wallet_among_rivals": false,
+   "rivals": [
+    {
+     "idx": 298,
+     "signature": "2fwGdxyq7iwk1nmy6sm97Y7HZMtvdBX9PDENKVsxdPvsy3tk4wXQxPh7ZzACVn6Djup6qMUdMgF18crmf5hFKyx6",
+     "user": "2k6aaxszxwHpbg9CuYTZgb326V1xmp18HrXyru7Adjva",
+     "sol_lamports": 542536637,
+     "cu_price_micro": 1578947,
+     "cu_limit": 95000,
+     "version": "legacy",
+     "fee_lamports": 155000,
+     "priority_lamports": 150000,
+     "price_equiv_micro": 1578947,
+     "tips": [],
+     "block": "same"
+    },
+    {
+     "idx": 311,
+     "signature": "24qiHAr5BC8EGURuE7Zpjn1oVEcAiKsnyN6RgzhzDy5kgQBFSh5szTTVnunFGUCbig9ZFg5dXfi696PrbEEFDD6L",
+     "user": "6FPxVWNrfnpMJgkgayzM93uhvWXn5MFWJ58KC6PArvnS",
+     "sol_lamports": 480022784,
+     "cu_price_micro": null,
+     "cu_limit": 150000,
+     "version": 1,
+     "fee_lamports": 205000,
+     "priority_lamports": 200000,
+     "price_equiv_micro": 1333333,
+     "tips": [
+      {
+       "account": "7KKNPiFyi3b3VSM81sNEwHPxUGVZJHCTucqoh7rAABw4",
+       "lamports": 200000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    }
+   ],
+   "successful_buyers_of_mint_before_us_in_our_block": 3,
+   "successful_buys_of_mint_in_our_block": 10,
+   "block_tx_count": 1820
+  },
+  {
+   "our_signature": "JRXR8fZLQ3w1jHAykFcmJXxjotFp6W1wRwnyVGhqZf1oNdrHpJxnQyC5GoYbu8Zc4KT8Ujiv1ntQkXwdLa4L8xL",
+   "our_slot": 449388172,
+   "our_block_index": 484,
+   "our_block_time_unix": 1790082572,
+   "our_result": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "our_tx_version": "legacy",
+   "our_cu_price_micro_lamports": 12857143,
+   "our_cu_limit": 140000,
+   "our_priority_fee_lamports_total": null,
+   "our_fee_lamports": 1805001,
+   "our_priority_fee_lamports": 1800001,
+   "our_tips": [
+    {
+     "account": "4vieeGHPYPG2MmyPRcYjdiDmmhN3ww7hsFNap8pVN3Ey",
+     "lamports": 1100000,
+     "relay": "helius-sender"
+    }
+   ],
+   "our_guard": {
+    "index": 3,
+    "opcode": 1,
+    "deadline_slot": 449388172,
+    "tracked_min": 1
+   },
+   "our_buy_arg_sol_in_lamports": 10000000,
+   "mint": "3XmwHKQUzb7PKYjvJYzGYJZgwY32P7e5fFYbEWouDh96",
+   "run": "run 4 13:00-13:30Z (0.01 SOL, tight guard, node1 live)",
+   "trigger_wallet_named_by_our_guard": "B9K2wTQcRDLRLhMKFyRh2hPqHrr6VKiCC9yNGpkMUXrh",
+   "trigger_source": "our guard's tracked wallet",
+   "trigger": {
+    "signature": "5WetnM146iTjMbcdQmy85ZQRmxWo4SHahXVZ4CZKkwQQU3Ch5rvdRjuYT3mwUgWukZD3FEKwQyNAUP2isfxzCWNE",
+    "wallet": "B9K2wTQcRDLRLhMKFyRh2hPqHrr6VKiCC9yNGpkMUXrh",
+    "role": null,
+    "slot": 449388171,
+    "block_index": 381,
+    "block_time_unix": 1790082571,
+    "sol_amount_lamports": 984969864,
+    "cu_price_micro_lamports": null,
+    "priority_fee_lamports": 15000,
+    "price_equiv_micro_lamports_per_cu": 100000,
+    "cu_limit": 150000,
+    "tx_version": 1,
+    "tips": [
+     {
+      "account": "DU3oUMrzewfvuUN8HNA3rXTvbscCA3krY365mzfFixrT",
+      "lamports": 3000000,
+      "relay": "unlabelled"
+     }
+    ]
+   },
+   "index_gap_ours_minus_trigger": "prev block: trigger idx 381 of 1063, ours 484",
+   "rivals_between_count": 2,
+   "rivals_between_distinct_users": 2,
+   "rivals_median_cu_price_micro_lamports": null,
+   "rivals_priced": 0,
+   "rivals_price_unreadable": 2,
+   "rivals_median_priority_fee_lamports": 15000,
+   "rivals_median_price_equiv_micro_lamports_per_cu": 100000,
+   "rivals_paying_less_priority_than_us": 2,
+   "target_wallet_among_rivals": false,
+   "rivals": [
+    {
+     "idx": 383,
+     "signature": "33MD2kMW29kcfF8sR8phFohWt9Mnvo7mzp7AKpqXdjRt7esPYk5c3XGudC6GuY1TjC19qyMk64zLNoBGd4dJNDU",
+     "user": "8rYBpA2Gd5vebiuR3dqyrupCuH2KhJr21qvEqnFQk1jk",
+     "sol_lamports": 1035011238,
+     "cu_price_micro": null,
+     "cu_limit": 150000,
+     "version": 1,
+     "fee_lamports": 20000,
+     "priority_lamports": 15000,
+     "price_equiv_micro": 100000,
+     "tips": [
+      {
+       "account": "6TYd5ytzKVDUP4jsuXyUA6BA8SmN57mzwJjw5XvnXqmG",
+       "lamports": 3000000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "previous"
+    },
+    {
+     "idx": 392,
+     "signature": "2j71Hpw76r9h93JQTNikZ39iTsf5qfnd7bbrUrwWwG63jyufAjX73auqW1bMRg21ydezjcragj4Gu9zVbboT7mTh",
+     "user": "9hS9gpEzNwzBKhNxvviVrp8frSNxuhmXajrrteB4NDms",
+     "sol_lamports": 913352231,
+     "cu_price_micro": null,
+     "cu_limit": 150000,
+     "version": 1,
+     "fee_lamports": 20000,
+     "priority_lamports": 15000,
+     "price_equiv_micro": 100000,
+     "tips": [
+      {
+       "account": "HrMfuQdaM2mu3Krx7ZZ7TrTQyVaKra7sFgb7Cds3bif2",
+       "lamports": 3000000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "previous"
+    }
+   ],
+   "successful_buyers_of_mint_before_us_in_our_block": 0,
+   "successful_buys_of_mint_in_our_block": 1,
+   "block_tx_count": 911
+  },
+  {
+   "our_signature": "3M7D3tNCBnnNaTFb4616XGZxYaLA8xZ9dLoJLNsYe98qJWJMk8jWrjVGvcui9DWHp2J8w6FPCgBAdKHkJ6oJmBvo",
+   "our_slot": 449389230,
+   "our_block_index": 104,
+   "our_block_time_unix": 1790082853,
+   "our_result": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "our_tx_version": "legacy",
+   "our_cu_price_micro_lamports": 12857143,
+   "our_cu_limit": 140000,
+   "our_priority_fee_lamports_total": null,
+   "our_fee_lamports": 1805001,
+   "our_priority_fee_lamports": 1800001,
+   "our_tips": [
+    {
+     "account": "3KCKozbAaF75qEU33jtzozcJ29yJuaLJTy2jFdzUY8bT",
+     "lamports": 1100000,
+     "relay": "helius-sender"
+    }
+   ],
+   "our_guard": {
+    "index": 3,
+    "opcode": 1,
+    "deadline_slot": 449389230,
+    "tracked_min": 1
+   },
+   "our_buy_arg_sol_in_lamports": 10000000,
+   "mint": "B9pLqaAX8suEALWgJDh6bW3LkZtnVp5nZjaArBgEcG95",
+   "run": "run 4 13:00-13:30Z (0.01 SOL, tight guard, node1 live)",
+   "trigger_wallet_named_by_our_guard": "H31vEBxSJk1nQdUN11qZgZyhScyShhscKhvhZZU3dQoU",
+   "trigger_source": null,
+   "trigger": null,
+   "index_gap_ours_minus_trigger": null,
+   "rivals_between_count": 0,
+   "rivals_between_distinct_users": 0,
+   "rivals_median_cu_price_micro_lamports": null,
+   "rivals_priced": 0,
+   "rivals_price_unreadable": 0,
+   "rivals_median_priority_fee_lamports": null,
+   "rivals_median_price_equiv_micro_lamports_per_cu": null,
+   "rivals_paying_less_priority_than_us": 0,
+   "target_wallet_among_rivals": false,
+   "rivals": [],
+   "successful_buyers_of_mint_before_us_in_our_block": 0,
+   "successful_buys_of_mint_in_our_block": 2,
+   "block_tx_count": 1238
+  },
+  {
+   "our_signature": "549ACFSrCv8zsugzM8KkWfiDgmjPCYJVZsUiz633C3di2E7KvgJAgm5ajN4GP2GCjUuAFAF6WVnkAsz6UdSNKp68",
+   "our_slot": 449389231,
+   "our_block_index": 1174,
+   "our_block_time_unix": 1790082854,
+   "our_result": "success",
+   "our_tx_version": "legacy",
+   "our_cu_price_micro_lamports": 12857143,
+   "our_cu_limit": 140000,
+   "our_priority_fee_lamports_total": null,
+   "our_fee_lamports": 1805001,
+   "our_priority_fee_lamports": 1800001,
+   "our_tips": [
+    {
+     "account": "node1AyMbeqiVN6eoQzEAwCA6Pk826hrdqdAHR7cdJ3",
+     "lamports": 1100000,
+     "relay": "node1"
+    }
+   ],
+   "our_guard": {
+    "index": 3,
+    "opcode": 1,
+    "deadline_slot": 449389232,
+    "tracked_min": 1
+   },
+   "our_buy_arg_sol_in_lamports": 10000000,
+   "mint": "B9pLqaAX8suEALWgJDh6bW3LkZtnVp5nZjaArBgEcG95",
+   "run": "run 4 13:00-13:30Z (0.01 SOL, tight guard, node1 live)",
+   "trigger_wallet_named_by_our_guard": "EmmJ2rYhJUx4R7UhiXqSepidwJmbDycQ3MLitg71qBXZ",
+   "trigger_source": "our guard's tracked wallet",
+   "trigger": {
+    "signature": "4caFoikZJwy6wvU5jWxAEoeezvxeypcTCGUBgomErEiR3iYd5hbZCue6WwjzaMxUQt1YdH8A3mPw8ijGYtLLykX",
+    "wallet": "EmmJ2rYhJUx4R7UhiXqSepidwJmbDycQ3MLitg71qBXZ",
+    "role": "wallet [scorer-09-21]",
+    "slot": 449389231,
+    "block_index": 107,
+    "block_time_unix": 1790082854,
+    "sol_amount_lamports": 520805281,
+    "cu_price_micro_lamports": null,
+    "priority_fee_lamports": 16990,
+    "price_equiv_micro_lamports_per_cu": 113267,
+    "cu_limit": 150000,
+    "tx_version": 1,
+    "tips": [
+     {
+      "account": "YYVEwYxUif4zSGdnBxLdHU1ej4kQTgxKrkD5VXDU8RC",
+      "lamports": 1983010,
+      "relay": "unlabelled"
+     }
+    ]
+   },
+   "index_gap_ours_minus_trigger": 1067,
+   "rivals_between_count": 2,
+   "rivals_between_distinct_users": 2,
+   "rivals_median_cu_price_micro_lamports": null,
+   "rivals_priced": 0,
+   "rivals_price_unreadable": 2,
+   "rivals_median_priority_fee_lamports": 16990,
+   "rivals_median_price_equiv_micro_lamports_per_cu": 113267,
+   "rivals_paying_less_priority_than_us": 2,
+   "target_wallet_among_rivals": false,
+   "rivals": [
+    {
+     "idx": 112,
+     "signature": "2BfXuNkLxH399zhJXH2UNsxEGaYkhLePG2NZJgwkR1qWV2CBMJmWmpVUnaG9VyCR6huf3o4yuMEUpzTQSNRsh1XR",
+     "user": "ADC1QV9raLnGGDbnWdnsxazeZ4Tsiho4vrWadYswA2ph",
+     "sol_lamports": 404041593,
+     "cu_price_micro": null,
+     "cu_limit": 150000,
+     "version": 1,
+     "fee_lamports": 21990,
+     "priority_lamports": 16990,
+     "price_equiv_micro": 113267,
+     "tips": [
+      {
+       "account": "6TYd5ytzKVDUP4jsuXyUA6BA8SmN57mzwJjw5XvnXqmG",
+       "lamports": 1983010,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 119,
+     "signature": "4FqLC9xk4dHSUebQVDyNY3T15bY64M47vf9qBz8QsTBJqGjRYbuJd2BK8EkkiV8542bY1Gh3aPUQaHEghotW6qFh",
+     "user": "EphUUwHWvsxDWHikT3k5i57npc6jYXAqo3bQNATKBQor",
+     "sol_lamports": 485399527,
+     "cu_price_micro": null,
+     "cu_limit": 150000,
+     "version": 1,
+     "fee_lamports": 21990,
+     "priority_lamports": 16990,
+     "price_equiv_micro": 113267,
+     "tips": [
+      {
+       "account": "8d5jPhXwjEa9cPkQG2aFHw5cwE6KjytnPFJbmH1RgN1M",
+       "lamports": 1983010,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    }
+   ],
+   "successful_buyers_of_mint_before_us_in_our_block": 3,
+   "successful_buys_of_mint_in_our_block": 4,
+   "block_tx_count": 1410
+  },
+  {
+   "our_signature": "5heeP43qHowcSpZezxnP8iXfgKwPjckVw66eCQJFNWX251StWm6aioTj6szTpbDkeWD5Mge6r3YeynxQnacuvAGo",
+   "our_slot": 449389322,
+   "our_block_index": 147,
+   "our_block_time_unix": 1790082878,
+   "our_result": "reverted: pump Custom 6042 at ix6 (someone filled ahead of our projected position)",
+   "our_tx_version": "legacy",
+   "our_cu_price_micro_lamports": 12857143,
+   "our_cu_limit": 140000,
+   "our_priority_fee_lamports_total": null,
+   "our_fee_lamports": 1805001,
+   "our_priority_fee_lamports": 1800001,
+   "our_tips": [
+    {
+     "account": "9bnz4RShgq1hAnLnZbP8kbgBg1kEmcJBYQq3gQbmnSta",
+     "lamports": 1100000,
+     "relay": "helius-sender"
+    }
+   ],
+   "our_guard": {
+    "index": 3,
+    "opcode": 1,
+    "deadline_slot": 449389322,
+    "tracked_min": 0
+   },
+   "our_buy_arg_sol_in_lamports": 10000000,
+   "mint": "74zypzSXQa2i4YTZRx3roHJuxSPVVwAW4bejhwQzfPxw",
+   "run": "run 4 13:00-13:30Z (0.01 SOL, tight guard, node1 live)",
+   "trigger_wallet_named_by_our_guard": null,
+   "trigger_source": "follow-list match",
+   "trigger": {
+    "signature": "3J9Z1S8sgnyTfJ7gZdjSudvv9iXz2F8dSX7asbvnZ1vwZh1YwxbqhNVqpJr2Jss2TmMyJ7hZXX6kU93KTsi9To9G",
+    "wallet": "8NJ7Ujpji8uMF2675mqaTSEm2DCbfJA7fiRKtiaqkaLN",
+    "role": "creator [list-09-16, scorer-09-21]",
+    "slot": 449389321,
+    "block_index": 1169,
+    "block_time_unix": 1790082878,
+    "sol_amount_lamports": 3000000000,
+    "cu_price_micro_lamports": 3333333,
+    "priority_fee_lamports": 1000000,
+    "price_equiv_micro_lamports_per_cu": 3333333,
+    "cu_limit": 300000,
+    "tx_version": 0,
+    "tips": [
+     {
+      "account": "jomS3ud2rkFMQQT3edpDY34awzBLNjsmGTCCK2WrDq7",
+      "lamports": 30000000,
+      "relay": "unlabelled"
+     },
+     {
+      "account": "j7CcC6Ldggoh7591U26zdeZd2P5aUiqDuyud4WYMKFh",
+      "lamports": 1000000,
+      "relay": "unlabelled"
+     }
+    ]
+   },
+   "index_gap_ours_minus_trigger": "prev block: trigger idx 1169 of 1233, ours 147",
+   "rivals_between_count": 4,
+   "rivals_between_distinct_users": 4,
+   "rivals_median_cu_price_micro_lamports": 3333333,
+   "rivals_priced": 2,
+   "rivals_price_unreadable": 2,
+   "rivals_median_priority_fee_lamports": 1500000,
+   "rivals_median_price_equiv_micro_lamports_per_cu": 13308110,
+   "rivals_paying_less_priority_than_us": 2,
+   "target_wallet_among_rivals": false,
+   "rivals": [
+    {
+     "idx": 140,
+     "signature": "5UhRbKeiSCerTZeQVwJK8SkRqHuXFktdtZhhnmRN2uQiG6dpjQgue7GTC9u5yxjEdk12YSqVssqvmEEG5BVsZ4Vi",
+     "user": "3xvmSbDZY5vvKu2S9C2Ui9GjEAjwCrPevVSSSWu7JFac",
+     "sol_lamports": 1777777777,
+     "cu_price_micro": null,
+     "cu_limit": 85998,
+     "version": 1,
+     "fee_lamports": 3655000,
+     "priority_lamports": 3650000,
+     "price_equiv_micro": 42442848,
+     "tips": [
+      {
+       "account": "7ub8PDXZABo495ZLkLXevRqgC1NLAn4HacBEyhkNakT9",
+       "lamports": 36501122,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 145,
+     "signature": "4nVt9bTz45h2sfeu9d8HtZxvi16UxdE7tAbqmVNCHq1ep3bm3E5SBKmNTTiM9oLKDBhrQHvxUMk13UCizaw5iir9",
+     "user": "Dv7pbcYGrYGFuZ4XGAEFYZvCstvZUa8yXJeZnUxv2DMC",
+     "sol_lamports": 493827159,
+     "cu_price_micro": null,
+     "cu_limit": 85900,
+     "version": 1,
+     "fee_lamports": 2005000,
+     "priority_lamports": 2000000,
+     "price_equiv_micro": 23282887,
+     "tips": [
+      {
+       "account": "LandX7LsdzXDAbbyBjAq5FxLTnGQaU3LojGQMLZCvkt",
+       "lamports": 2001022,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "same"
+    },
+    {
+     "idx": 1170,
+     "signature": "3gMEkVsnJvFoAWUkC8dzAA7rCWMG8fm9QY9P4KTtxCr1pukHK4y7L94yiPHggnJfx8bciFQovstB7PbRqtUuYxtA",
+     "user": "D6dnnGojGRnvXxWuSSNdEPjMGadt6fFTx59YkxYNQkyc",
+     "sol_lamports": 2000000000,
+     "cu_price_micro": 3333333,
+     "cu_limit": 300000,
+     "version": 0,
+     "fee_lamports": 1005000,
+     "priority_lamports": 1000000,
+     "price_equiv_micro": 3333333,
+     "tips": [
+      {
+       "account": "jomS3ud2rkFMQQT3edpDY34awzBLNjsmGTCCK2WrDq7",
+       "lamports": 20000000,
+       "relay": "unlabelled"
+      },
+      {
+       "account": "j7CcC6Ldggoh7591U26zdeZd2P5aUiqDuyud4WYMKFh",
+       "lamports": 1000000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "previous"
+    },
+    {
+     "idx": 1171,
+     "signature": "2RvfUPgY9TT5C9LwzneyY37bKbfhLcmSMMBt3cJ4iHPmpkpcEHSXWUZRDMVgLnvDBE37SK4S3hsC4X2LiW5ajZ8J",
+     "user": "3tNPvytXB9yTZLgh5RGdjrXVxHp89vGeCiwx9juqgp7q",
+     "sol_lamports": 2000000000,
+     "cu_price_micro": 3333333,
+     "cu_limit": 300000,
+     "version": 0,
+     "fee_lamports": 1005000,
+     "priority_lamports": 1000000,
+     "price_equiv_micro": 3333333,
+     "tips": [
+      {
+       "account": "jomS3ud2rkFMQQT3edpDY34awzBLNjsmGTCCK2WrDq7",
+       "lamports": 20000000,
+       "relay": "unlabelled"
+      },
+      {
+       "account": "j7CcC6Ldggoh7591U26zdeZd2P5aUiqDuyud4WYMKFh",
+       "lamports": 1000000,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "previous"
+    }
+   ],
+   "successful_buyers_of_mint_before_us_in_our_block": 2,
+   "successful_buys_of_mint_in_our_block": 2,
+   "block_tx_count": 1292
+  },
+  {
+   "our_signature": "3sgkbAuE85F13phXhQdJpDArm7bfqzUi3mipF2kLGgDDeq4DzcSYMWJzq9XzsMunY1n5yZPHQAdJyy8ErL2aVyHy",
+   "our_slot": 449389344,
+   "our_block_index": 141,
+   "our_block_time_unix": 1790082884,
+   "our_result": "success",
+   "our_tx_version": "legacy",
+   "our_cu_price_micro_lamports": 12857143,
+   "our_cu_limit": 140000,
+   "our_priority_fee_lamports_total": null,
+   "our_fee_lamports": 1805001,
+   "our_priority_fee_lamports": 1800001,
+   "our_tips": [
+    {
+     "account": "3KCKozbAaF75qEU33jtzozcJ29yJuaLJTy2jFdzUY8bT",
+     "lamports": 1100000,
+     "relay": "helius-sender"
+    }
+   ],
+   "our_guard": {
+    "index": 3,
+    "opcode": 1,
+    "deadline_slot": 449389344,
+    "tracked_min": 1
+   },
+   "our_buy_arg_sol_in_lamports": 10000000,
+   "mint": "3WLScHaLLyA5PVCT48gWhKhseBcomv2Tjf1HhYNBAZgC",
+   "run": "run 4 13:00-13:30Z (0.01 SOL, tight guard, node1 live)",
+   "trigger_wallet_named_by_our_guard": "2zYRrARet1jWeQQLNAiG96zHZ851aoKVwhi3pr7t5Dp2",
+   "trigger_source": "our guard's tracked wallet",
+   "trigger": {
+    "signature": "3AqYHWsF12teq6kAmWHTEnqGkYL7vk2BkExJZNcY3LjkYtDRaetHUnVEqzVX6KuPSc2Nfw75CyEdD8ar7hLpJ8xc",
+    "wallet": "2zYRrARet1jWeQQLNAiG96zHZ851aoKVwhi3pr7t5Dp2",
+    "role": null,
+    "slot": 449389343,
+    "block_index": 109,
+    "block_time_unix": 1790082883,
+    "sol_amount_lamports": 543782045,
+    "cu_price_micro_lamports": null,
+    "priority_fee_lamports": 24115,
+    "price_equiv_micro_lamports_per_cu": 160767,
+    "cu_limit": 150000,
+    "tx_version": 1,
+    "tips": [
+     {
+      "account": "DU3oUMrzewfvuUN8HNA3rXTvbscCA3krY365mzfFixrT",
+      "lamports": 2975885,
+      "relay": "unlabelled"
+     }
+    ]
+   },
+   "index_gap_ours_minus_trigger": "prev block: trigger idx 109 of 877, ours 141",
+   "rivals_between_count": 1,
+   "rivals_between_distinct_users": 1,
+   "rivals_median_cu_price_micro_lamports": null,
+   "rivals_priced": 0,
+   "rivals_price_unreadable": 1,
+   "rivals_median_priority_fee_lamports": 24115,
+   "rivals_median_price_equiv_micro_lamports_per_cu": 160767,
+   "rivals_paying_less_priority_than_us": 1,
+   "target_wallet_among_rivals": false,
+   "rivals": [
+    {
+     "idx": 114,
+     "signature": "4yS5CCtn9FVbTmBq1uw8QE2AaRJDBVxCwmJbdq2M7BZARrLGmPwDeVyvYwKZMe6FnaFeRuTo68csLoNiJobVRF6o",
+     "user": "6bkpiZfz3MyeMpiJaDAP8RocDdijjq3QFs9vPAqcUTGw",
+     "sol_lamports": 476007966,
+     "cu_price_micro": null,
+     "cu_limit": 150000,
+     "version": 1,
+     "fee_lamports": 29115,
+     "priority_lamports": 24115,
+     "price_equiv_micro": 160767,
+     "tips": [
+      {
+       "account": "6TYd5ytzKVDUP4jsuXyUA6BA8SmN57mzwJjw5XvnXqmG",
+       "lamports": 2975885,
+       "relay": "unlabelled"
+      }
+     ],
+     "block": "previous"
+    }
+   ],
+   "successful_buyers_of_mint_before_us_in_our_block": 0,
+   "successful_buys_of_mint_in_our_block": 2,
+   "block_tx_count": 2548
+  }
+ ]
+}

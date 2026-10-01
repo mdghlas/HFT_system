@@ -4,6 +4,10 @@
 //! is behind the cargo feature `laserstream`: written and compiled in step 4, wired into `main`
 //! in Phase 3 (SPEC §13 — the plan that carries it is the user's call).
 //!
+//! node1's Tx Stream (`udp`, 2026-09-23) was removed on 2026-09-30: streams are Helius-only
+//! (DECISIONS 73a); node1 stays a relay in `relay.rs`.  Its stream byte 5 and record kind 9 are
+//! reserved (`types::RETIRED_STREAM_BYTES`, `frame::kind::RETIRED_NODE1`).
+//!
 //! Live sources stamp every record with two clocks (SPEC §3.6): `recv_unix_ns` (`SystemTime`,
 //! for humans and files) and `recv_mono_ns` (a process-start `Instant`, for pacing).  Neither
 //! is ever read for a decision; the decision path reads the record.
@@ -14,7 +18,6 @@ pub mod merge;
 pub mod recorder;
 pub mod replay;
 pub mod rpc;
-pub mod udp;
 pub mod ws;
 pub mod wsframe;
 

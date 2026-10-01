@@ -371,3 +371,26 @@ message, CLAUDE.md §3.2).
 - Whether a report-round-old `class` stands in for the walk-forward `hot` flag in the "act now" tier (§8).
 - Hysteresis numbers (§9) — declared in `docs/DECISIONS.md` before the first run, never fitted.
 - Which lower bound the demotion reads: unweighted per-coin (the study's) or the 24 h recency-weighted ring (§8).
+
+## 14. Required exports for the bot's per-lead rules (added 2026-09-30, step 3E; the bot reads them, the scorer must emit them)
+
+The bot's priority-fee rule (step 3B, `bot/src/fee_rule.rs`) and per-lead guard rule (step 3E, `bot/src/guard_rule.rs`) key
+on how contested a lead's slots usually are. That measure exists only in the study (`research/docs/study_final/results/
+21_placement_levers/heldout_arrival_sight.py:155`: per lead, the share of its hot triggers with **≥ 2 non-affiliated rivals in
+the trigger slot**, the target removed as a rival; first-half terciles low 0–0.62, mid 0.62–0.80, high 0.80–1.00,
+`RESULT_heldout_arrival_sight.md`), not in `scorer/src` (`grep rivals scorer/src`: nothing, 2026-09-30). The bot parses the
+two fields below out of `bot_hints` when present (`bot/src/list.rs` `RawHints`) and treats a lead without them as **unknown =
+never widened, priced at the fee rule's `unknown_tercile`** — so until the scorer emits them, both rules are inert on every lead.
+This is a `scorer/` change (`registry.rs` `bot_hints()`, its own repo, pushed only when the user asks); **not** made here.
+
+| field | type | definition | who reads it |
+|---|---|---|---|
+| `bot_hints.contention_share` | number in 0..1 | the share of the entry's triggers (over the same trigger set `expected_g_sol_p50` uses) that had ≥ 2 non-affiliated buyers in the trigger slot, the target's own buys excluded | the guard rule's `tercile_bounds` fallback (`guard_rule::resolve_tercile`), recorded |
+| `bot_hints.contention_tercile` | `"low"` / `"mid"` / `"high"` | the entry's tercile of `contention_share` **recomputed over the emitted list each report round** (a rank, not a fixed cut), so the terciles stay thirds of the list as it changes | the fee rule's premium (`landing.priority_fee_rule.contention_premium`) and the guard rule's `admit_strangers`, through `IntentPlan.contention` |
+
+Already exported and now read: `bot_hints.expected_g_sol_p50` (SOL, `registry.rs` `units`) — the per-lead guard's size for the
+one admitted stranger (`FollowEntry.expected_g_sol_lamports`), and `registry.csv` `side_sol_p50` (SOL) — the side-wallet
+volume (`list::side_volumes_from_registry`, since 2026-09-22). A hint of the wrong type reads as absent for that lead; the list
+still loads. Any other spelling of the tercile reads as unknown. When the scorer emits the share without the tercile, the bot's
+engine bounds (`landing.guard_rule.tercile_bounds`, 0.62 / 0.80) stand in — a fixed cut, which drifts from the study's thirds as
+the list changes; the scorer's own tercile is preferred and wins when both are present.

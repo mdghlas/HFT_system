@@ -12,8 +12,6 @@
 //! to the cache afterwards.
 
 use std::collections::BTreeMap;
-use std::fs::File;
-use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::Arc;
@@ -25,6 +23,7 @@ use solana_pubkey::Pubkey;
 use solana_signer::Signer;
 
 use crate::book::{Book, CurveCache};
+use crate::coin_addrs::HotAddrs;
 use crate::decide::{decide, Decision, DecideCtx, RiskSnapshot, SkipReason};
 use crate::detector::Trigger;
 use crate::engine_json::EngineConfig;
@@ -35,20 +34,19 @@ use crate::metrics::{Event as MetricsEvent, MetricsTx};
 use crate::types::{Lane, Side};
 use crate::wire::layout::{FeeConfig, Global};
 use crate::wire::{self, events::Event as PumpEvent};
+use crate::writer::LogId;
 
 // ------------------------------------------------------------------ chain constants read once
 
 /// `SysvarRent111111111111111111111111111111111` — the LIVE rent, never a constant (SPEC §6.1).
 pub const SYSVAR_RENT: Pubkey = wire::pk("SysvarRent111111111111111111111111111111111");
 
-/// pump.fun's programdata alone (`bot/facts/templates.md:39-45` [measured]); the v1 envelope's
-/// `loaded_accounts_data_size_limit` must cover it plus the loaded accounts plus 10,240 B.  It is
-/// a CU-accounting bound, not a money-moving number, and in Phase 2 no v1 transaction is ever
-/// sent — the second record exists so the step-4 sync test can settle the v1 wire length
-/// (`crate_deps.md:69-73`).
-pub const PUMP_PROGRAMDATA_BYTES: u32 = 10_485_715;
-/// The margin the v1 record carries over the programdata (SPEC §6.1).
-pub const V1_LOADED_DATA_MARGIN: u32 = 10_240;
+/// The loaded-data limit of the every-Nth v1 RECORD (`landing.v1_record_every`, built only when
+/// the sent envelope is legacy) when the engine carries no `landing.loaded_data_limit_buy`: the
+/// 64 MiB the harness used (`cu.md:114`).  It is written to a record that is never sent and
+/// prices nothing; a SENT v1 copy always takes the engine's key and is refused without one
+/// (step 3B, 2026-09-30 — the old `PUMP_PROGRAMDATA_BYTES + 10,240` guess is gone).
+pub const V1_RECORD_LOADED_DATA_FALLBACK: u32 = 64 * 1024 * 1024;
 
 /// Solana's own per-account storage overhead, added to the data length before the rent is
 /// computed (`solana_rent::ACCOUNT_STORAGE_OVERHEAD`).
@@ -105,13 +103,29 @@ pub struct RuntimeCfg {
     pub service_relay: String,
     pub sell_verdict_slots: u64,
     pub reclaim_grace_slots: u64,
-    /// project the lead's typical side-wallet volume (from the list's registry column) behind the
-    /// trigger before the buy's slippage floor (2026-09-22)
-    pub side_volume_from_registry: bool,
-    /// the most side volume projected, lamports
-    pub side_volume_cap_lamports: u64,
+    /// step 3E (2026-09-30, `guard_rule.rs`): the reference price the buy's floor is set on —
+    /// `Tight` (today's, the trigger alone) or `PerLead` (the engine's `landing.guard_rule`:
+    /// the lead's side wallets from the registry, one stranger on the most-contested third);
+    /// `landing.guard_rule` of the config, `tight` in every shipped file
+    pub guard_mode: crate::guard_rule::GuardMode,
     pub reclaim_wait_slots: u64,
     pub cu_limit_sweep: u32,
+    /// 2026-09-30 (step 3A part 3, `burst.rs`): the engine's buy paths resolved against the
+    /// config at start (`landing.burst_buys`); `None` = one copy per engine relay, as before
+    pub burst: Option<Arc<crate::burst::BurstPlan>>,
+    /// the slot whose leader picks the Sender region: the trigger's slot + this
+    /// (`landing.leader_slot_offset`, default 1)
+    pub leader_slot_offset: u64,
+    /// how often `getSlotLeaders` is asked and for how many slots (`landing.slot_leaders_*`)
+    pub slot_leaders_refresh_s: u64,
+    pub slot_leaders_limit: u16,
+    /// step 3B (2026-09-30): the envelope of every BUY copy and of every curve SELL copy
+    /// (`landing.envelope`, `landing.sell_envelope`); a v1 choice needs the engine's
+    /// loaded-data key for the coin's token program, else the build refuses
+    pub buy_envelope: crate::types::EnvelopeKind,
+    pub sell_envelope: crate::types::EnvelopeKind,
+    /// how often `getPriorityFeeEstimate` is asked while the fee rule polls (`landing.fee_estimate_poll_ms`)
+    pub fee_estimate_poll_ms: u64,
     /// the process's live stamp clock — the ONLY wall-time read on the send path, and the same
     /// base `Trigger.recv_mono_ns` was stamped on, so `stamp().1 - recv_mono_ns` is the trigger's
     /// age in ns at send time (DECISIONS 56(a)).  Never read on the decision path: replay must
@@ -171,6 +185,41 @@ pub struct RuntimeCounters {
     pub positions_halted: u64,
     /// checkpoints the writer thread could not complete (§7.6: never a discarded `Result`)
     pub checkpoint_failures: u64,
+    /// step 3D (2026-09-30): the journal lines queued before a send (`runtime/journal.rs`)
+    pub journal_appends: u64,
+    /// intents recovered from the journal at start (sent after the last run's checkpoint)
+    pub journal_folded_at_start: u64,
+    /// the burst's leader-region path (step 3A part 3): intents whose leader copy went to the
+    /// leader's own regional lane, fell back to its relay, or was dropped as a duplicate of a
+    /// fixed-region copy; the slot-leader windows and leader maps installed
+    pub leader_region_used: u64,
+    pub leader_region_fallback: u64,
+    pub leader_region_dropped: u64,
+    pub slot_leaders_updates: u64,
+    pub leader_map_updates: u64,
+    /// step 3B: `getPriorityFeeEstimate` replies installed; buys priced by the fee rule (on);
+    /// buys built as v1 copies; v1 builds refused for a missing loaded-data key
+    pub fee_estimate_updates: u64,
+    pub fee_rule_applied: u64,
+    pub buys_v1: u64,
+    /// 1 when the journal's last line was torn at start (tolerated, the rest folded)
+    pub journal_torn_tail: u64,
+    /// whole-book snapshots queued (`queue_book_write`): the checkpoints and the live chain
+    /// verdicts — never the trigger path any more (`no_snapshot_on_the_trigger_path`)
+    pub book_snapshots: u64,
+    /// log lines the writer's queue refused (dropped, never state); a run with a non-zero
+    /// count is not replay-comparable (`bot/EXIT_CRITERION.md`)
+    pub log_lines_dropped: u64,
+    /// money-state jobs that found the writer's queue full and waited for a slot
+    pub writer_waits: u64,
+    /// journal truncations the writer skipped because the `book.json` write before them failed
+    /// on the disk, and checkpoints that never queued one because the book could not be
+    /// serialised or handed to the writer (2026-09-30 review: the journal is then the only
+    /// durable copy of the intents it holds, SPEC §7.6)
+    pub journal_truncate_skipped: u64,
+    pub journal_truncate_not_queued: u64,
+    /// paper messages the paper thread's queue refused (the open windows were censored)
+    pub paper_dropped: u64,
     /// §8.3 paper positions written to `paper_positions_<stamp>.jsonl` (2 per acted trigger:
     /// one per paper size)
     pub paper_positions: u64,
@@ -221,16 +270,19 @@ pub struct Runtime {
     /// the `live` feature's relay client, installed by `main` when `mode.shadow` is false; `None`
     /// in shadow and in every replay, where `sender` records instead (2026-09-21)
     pub live_sender: Option<Box<dyn crate::landing::Sender>>,
-    /// the paper arms of §8.3: one book of its own, fed by the same backbone events
-    pub paper: crate::paper::PaperBook,
+    /// the paper arms of §8.3: one book of its own, fed by the same backbone events — on its
+    /// own thread since step 3D (`paper_thread.rs`)
+    pub paper: crate::paper_thread::PaperHandle,
+    /// our own derived addresses, once per run (`coin_addrs.rs`, step 3D)
+    pub hot_addrs: HotAddrs,
     /// `pubkey -> (owner, lamports, data)` of the accounts this run READ from chain (§10.11):
     /// `Global`, `FeeConfig` and the rent sysvar, kept verbatim for the sync test
     pub raw_accounts: BTreeMap<String, (String, u64, Vec<u8>)>,
     pub metrics: MetricsTx,
     pub kill: Arc<AtomicU8>,
     pub counters: RuntimeCounters,
-    decisions: BufWriter<File>,
-    intents: BufWriter<File>,
+    /// `decisions_<stamp>.jsonl` / `intents_<stamp>.jsonl` / `live_<stamp>.jsonl` — written by
+    /// the writer thread (`LogId`), never by this thread (step 3D)
     pub decisions_path: PathBuf,
     pub intents_path: PathBuf,
     /// live mode: what was sent and not yet ruled on, the blockhash, the pending reads
@@ -242,9 +294,22 @@ pub struct Runtime {
     pub rearm_reads: Vec<(Pubkey, Pubkey)>,
     /// live mode: open live positions + buys in flight, for `main`'s drain (2026-09-22)
     pub live_exposure: Arc<std::sync::atomic::AtomicU64>,
-    live_lines: BufWriter<File>,
     pub live_path: PathBuf,
+    /// the leader → region map (a kind-4 `Control::LeaderRegions` record), the last
+    /// `getSlotLeaders` window (a kind-5 record) and their join, slot → region — the burst's
+    /// leader-region path reads `slot_regions` per intent (`burst.rs`, `leader_map.rs`)
+    pub leader_map: Option<Arc<crate::leader_map::LeaderMap>>,
+    pub slot_leaders: Option<crate::leader_map::SlotLeaders>,
+    pub slot_regions: crate::leader_map::SlotRegions,
+    /// the record clock at which the next `getSlotLeaders` is due (0 = at once)
+    next_slot_leaders_ask_unix_ns: u64,
+    /// step 3B: the last `getPriorityFeeEstimate` reply (a kind-5 record, live or replayed) at
+    /// the rule's level, and when the next ask is due
+    pub fee_estimate: Option<crate::fee_rule::FeeEstimate>,
+    next_fee_estimate_ask_unix_ns: u64,
     seq: u64,
+    /// the journal line counter of this run (`runtime/journal.rs`)
+    journal_seq: u64,
     pending: Vec<PendingSale>,
     /// (unix ns, SOL) of every BUY that opened in the last hour — the `max_sol_per_hour` meter
     /// (§5 step 9: "SOL of BUY copies landed err == null + tips, rolling hour"; in shadow every
@@ -327,17 +392,25 @@ impl Runtime {
         kill: Arc<AtomicU8>,
     ) -> std::io::Result<Runtime> {
         std::fs::create_dir_all(out_dir)?;
+        // the writer thread owns the three logs and the journal (step 3D): the files are
+        // created here, at start-up, and every later write is a queued job
+        let writer = crate::writer::Writer::start();
         let decisions_path = out_dir.join(format!("decisions_{stamp}.jsonl"));
         let intents_path = out_dir.join(format!("intents_{stamp}.jsonl"));
-        let decisions = BufWriter::with_capacity(1 << 16, File::create(&decisions_path)?);
-        let intents = BufWriter::with_capacity(1 << 16, File::create(&intents_path)?);
         let live_path = out_dir.join(format!("live_{stamp}.jsonl"));
-        let live_lines = BufWriter::with_capacity(1 << 14, File::create(&live_path)?);
+        writer.attach_log(LogId::Decisions, &decisions_path)?;
+        writer.attach_log(LogId::Intents, &intents_path)?;
+        writer.attach_log(LogId::Live, &live_path)?;
         let signer = hot.pubkey();
         // §8.3: the paper arms' landing-cost scenarios come from the engine file, never from a
         // constant in the bot
         let engine_scenarios = engine.scenarios.clone();
         let mut book = Book::load_checked(&cfg.out_dir)?.unwrap_or_else(|| Book::new(cfg.run_id));
+        // SPEC §7.6: the intents sent after the last checkpoint sit in the journal — folded onto
+        // the snapshot before anything else reads the book (a damaged journal refuses the start,
+        // like a `book.json` that will not parse)
+        let fold = journal::fold(&cfg.out_dir, &mut book)?;
+        writer.attach_journal(&cfg.out_dir.join(journal::JOURNAL_FILE))?;
         // SPEC §7.6 / §9.6 step 7: "a restart never assumes continuity".  A live bot resumes each
         // exit loop from the slot clock and backfills the window; the PAPER book cannot — its
         // `SlotObs` accumulators are not persisted and there is no backfill to rebuild them from —
@@ -390,22 +463,27 @@ impl Runtime {
             shadow_key_funded: false,
             sender: ShadowSender::new(),
             live_sender: None,
-            paper: crate::paper::PaperBook::new(out_dir, stamp, engine_scenarios)?,
+            paper: crate::paper_thread::PaperHandle::spawn(crate::paper::PaperBook::new(out_dir, stamp, engine_scenarios)?),
+            hot_addrs: HotAddrs::derive(&signer),
             raw_accounts: BTreeMap::new(),
             metrics,
             kill,
             counters: RuntimeCounters::default(),
-            decisions,
-            intents,
             decisions_path,
             intents_path,
             live: LiveState::default(),
             chain_reads: None,
             rearm_reads: Vec::new(),
             live_exposure: Arc::new(std::sync::atomic::AtomicU64::new(0)),
-            live_lines,
             live_path,
+            leader_map: None,
+            slot_leaders: None,
+            slot_regions: crate::leader_map::SlotRegions::default(),
+            next_slot_leaders_ask_unix_ns: 0,
+            fee_estimate: None,
+            next_fee_estimate_ask_unix_ns: 0,
             seq: 0,
+            journal_seq: 0,
             pending: Vec::new(),
             sol_hour: std::collections::VecDeque::new(),
             failed_fees_hour: std::collections::VecDeque::new(),
@@ -413,13 +491,27 @@ impl Runtime {
             hot_lamports_start: None,
             gap_through_slot: 0,
             last_boundary_slot: 0,
-            writer: crate::writer::Writer::start(),
+            writer,
             halted: false,
             halted_ids: Vec::new(),
             pnl_hist: std::collections::VecDeque::new(),
             late_pending: Vec::new(),
         };
         rt.counters.positions_carried_paused = carried as u64;
+        rt.counters.journal_folded_at_start = fold.folded as u64;
+        rt.counters.journal_torn_tail = u64::from(fold.torn_tail);
+        if fold.folded > 0 || fold.torn_tail {
+            let _ = rt.metrics.push(MetricsEvent::Alarm {
+                level: 4,
+                code: "journal_folded".into(),
+                text: format!(
+                    "{} intents recovered from the journal (sent after the last run's checkpoint){}; their seeds are used and §7.3 decides their nonces",
+                    fold.folded,
+                    if fold.torn_tail { ", its last line torn" } else { "" }
+                ),
+                position: None,
+            });
+        }
         if carried > 0 {
             let _ = rt.metrics.push(MetricsEvent::Alarm {
                 level: 4,
@@ -454,7 +546,9 @@ impl Runtime {
         crate::frame::Record::new(crate::frame::kind::RPC, unix_ns, mono_ns, 0, serde_json::to_vec(&pair).unwrap_or_default())
     }
 
-    pub fn on_rpc_record(&mut self, payload: &[u8]) {
+    /// A kind-5 record (a chain read's request and reply), live or replayed.  `unix_ns` is the
+    /// record's receive stamp (the record clock), which dates the fee estimate.
+    pub fn on_rpc_record(&mut self, payload: &[u8], unix_ns: u64) {
         let Ok(v) = serde_json::from_slice::<serde_json::Value>(payload) else { return };
         let method = v.get("method").and_then(|m| m.as_str()).unwrap_or("");
         if method == Self::START_STATE_METHOD {
@@ -465,6 +559,22 @@ impl Runtime {
                 self.landing.next_intent_id = next;
                 self.book.next_intent_id = next;
             }
+            return;
+        }
+        // the slot-leader window (step 3A part 3, `leader_map.rs`): asked by `maybe_ask_slot_leaders`
+        // in shadow and live alike, joined with the map into `slot_regions`
+        if method == "getSlotLeaders" {
+            let params = v.get("params").cloned().unwrap_or(serde_json::Value::Null);
+            let response = v.get("response").cloned().unwrap_or(serde_json::Value::Null);
+            self.on_slot_leaders(&params, &response);
+            return;
+        }
+        // the fee estimate (step 3B, `fee_rule.rs`): asked by `maybe_ask_fee_estimate`, read at
+        // the rule's level; a reply without it (an error) leaves the last estimate standing,
+        // whose age then rules it out
+        if method == "getPriorityFeeEstimate" {
+            let response = v.get("response").cloned().unwrap_or(serde_json::Value::Null);
+            self.on_fee_estimate(&response, unix_ns);
             return;
         }
         // live mode (2026-09-21): the nonce pool is installed from the start-up
@@ -593,13 +703,111 @@ impl Runtime {
         self.landing.nonces = NoncePool::live(pool, self.cfg.run_id);
     }
 
-    /// Live: what one buy costs beyond its size, at the engine's tip and priority plus the seeded
-    /// token account's rent (refunded at close), the volume-accumulator PDA (once) and the
-    /// operator's reserve (`risk.min_balance_reserve_sol`, default 0.005 SOL).
+    // ---- the leader → region map and the slot-leader window (step 3A part 3, 2026-09-30)
+
+    /// A `Control::LeaderRegions` record (the map file, pushed by `main` at start and on change):
+    /// installs the map and re-joins it with the current window.
+    pub fn on_leader_regions(&mut self, generated_at: &str, regions: &[(String, String)]) {
+        let map = crate::leader_map::LeaderMap::from_pairs(generated_at, regions);
+        if map.skipped > 0 {
+            let _ = self.metrics.push(MetricsEvent::Alarm { level: 1, code: "leader_map".into(), text: format!("leader map {generated_at}: {} entries skipped (not a pubkey or not a region)", map.skipped), position: None });
+        }
+        self.leader_map = Some(Arc::new(map));
+        self.counters.leader_map_updates += 1;
+        self.rebuild_slot_regions();
+    }
+
+    /// A `getSlotLeaders` reply (kind-5, live or replayed): the new window, joined with the map.
+    pub fn on_slot_leaders(&mut self, params: &serde_json::Value, response: &serde_json::Value) {
+        self.counters.chain_reads += 1;
+        if let Some(n) = self.live.reads_pending.get_mut("getSlotLeaders") {
+            *n = n.saturating_sub(1);
+        }
+        match crate::leader_map::SlotLeaders::from_rpc(params, response) {
+            Some(w) => {
+                self.slot_leaders = Some(w);
+                self.counters.slot_leaders_updates += 1;
+                self.rebuild_slot_regions();
+            }
+            // a failed read is no window: the last one stands until it runs out
+            None => self.counters.live.reads_failed += 1,
+        }
+    }
+
+    fn rebuild_slot_regions(&mut self) {
+        if let (Some(map), Some(w)) = (self.leader_map.as_ref(), self.slot_leaders.as_ref()) {
+            self.slot_regions = crate::leader_map::SlotRegions::build(w, map);
+        }
+    }
+
+    /// The Sender region of the leader of `trigger_slot + leader_slot_offset`, when the map and
+    /// the window place it — the hot path's one read (`burst::burst_targets` falls back otherwise).
+    pub fn leader_region_for(&self, trigger_slot: u64) -> Option<crate::leader_map::Region> {
+        self.slot_regions.region_for(trigger_slot.saturating_add(self.cfg.leader_slot_offset))
+    }
+
+    /// Asks `getSlotLeaders` for the next `slot_leaders_limit` slots every
+    /// `slot_leaders_refresh_s` of record time — only when a burst path follows the leader and
+    /// a chain reader is installed (`main` spawns one for a burst run, shadow included: 1
+    /// credit a call).  Never on the hot path: `ingest::maybe_status` calls it on the ops tick.
+    pub fn maybe_ask_slot_leaders(&mut self, unix_ns: u64, now_slot: u64) {
+        let follows_leader = self.cfg.burst.as_ref().map(|b| b.has_leader_path()).unwrap_or(false);
+        if !follows_leader || self.chain_reads.is_none() || now_slot == 0 || unix_ns < self.next_slot_leaders_ask_unix_ns {
+            return;
+        }
+        self.next_slot_leaders_ask_unix_ns = unix_ns.saturating_add(self.cfg.slot_leaders_refresh_s.max(1) * 1_000_000_000);
+        self.ask_chain(crate::streams::rpc::RpcMethod::GetSlotLeaders { start_slot: now_slot, limit: self.cfg.slot_leaders_limit.clamp(1, 5_000) });
+    }
+
+    /// Step 3B: asks `getPriorityFeeEstimate` every `fee_estimate_poll_ms` of record time while
+    /// the engine's rule is on with the estimate source and a chain reader is installed
+    /// (`main` spawns one for such a run, shadow included: 1 credit a call).  Never on the hot
+    /// path: `ingest::maybe_status` calls it on the ops tick, like the slot leaders.
+    pub fn maybe_ask_fee_estimate(&mut self, unix_ns: u64) {
+        let Some(rule) = self.engine.landing.priority_fee_rule.as_ref() else { return };
+        if !rule.polls_estimate() || self.chain_reads.is_none() || unix_ns < self.next_fee_estimate_ask_unix_ns {
+            return;
+        }
+        self.next_fee_estimate_ask_unix_ns = unix_ns.saturating_add(self.cfg.fee_estimate_poll_ms.max(1) * 1_000_000);
+        let method = crate::streams::rpc::RpcMethod::GetPriorityFeeEstimate { account_keys: rule.estimate_accounts.clone(), lookback_slots: rule.estimate_lookback_slots.clamp(1, 150) };
+        self.ask_chain(method);
+    }
+
+    /// A `getPriorityFeeEstimate` reply (kind-5, live or replayed) at the rule's level.
+    pub fn on_fee_estimate(&mut self, response: &serde_json::Value, unix_ns: u64) {
+        self.counters.chain_reads += 1;
+        if let Some(n) = self.live.reads_pending.get_mut("getPriorityFeeEstimate") {
+            *n = n.saturating_sub(1);
+        }
+        let level = self.engine.landing.priority_fee_rule.as_ref().map(|r| r.estimate_level.as_str()).unwrap_or("high");
+        match crate::fee_rule::FeeEstimate::from_rpc(response, level, unix_ns) {
+            Some(e) => {
+                self.fee_estimate = Some(e);
+                self.counters.fee_estimate_updates += 1;
+            }
+            None => self.counters.live.reads_failed += 1,
+        }
+    }
+
+    /// Live: what one buy costs beyond its size, at the engine's tip and priority — with the
+    /// burst, the costliest single path (one nonce, one landing: the max over paths, never the
+    /// sum) — plus the seeded token account's rent (refunded at close), the volume-accumulator
+    /// PDA (once) and the operator's reserve (`risk.min_balance_reserve_sol`, default 0.005 SOL).
     pub fn fixed_cost_lamports(&self) -> u64 {
         let l = &self.engine.landing;
         let reserve = if self.cfg.config_risk.min_balance_reserve_sol > 0.0 { (self.cfg.config_risk.min_balance_reserve_sol * 1e9) as u64 } else { 5_000_000 };
-        l.tips.buy + l.priority_fee.0 + 5_000 + SEEDED_RENT_LAMPORTS + 1_400_000 + reserve
+        // step 3B: with the fee rule on, a buy may bid up to the rule's cap — the reserve
+        // check counts that, not the rung
+        let rung = match l.priority_fee_rule.as_ref() {
+            Some(r) if r.enabled => r.cap_lamports_buy.max(l.priority_fee.0),
+            _ => l.priority_fee.0,
+        };
+        let bid = match self.cfg.burst.as_ref() {
+            Some(b) if rung == l.priority_fee.0 => b.max_bid(),
+            Some(b) => b.max_bid_at(rung),
+            None => l.tips.buy + rung,
+        };
+        bid + 5_000 + SEEDED_RENT_LAMPORTS + 1_400_000 + reserve
     }
 
     /// Live: a landed-but-failed copy's fee, for the rolling-hour fifth cap.
@@ -841,6 +1049,9 @@ impl Runtime {
             side_sol_lamports: None,
             provisional: None,
             txi_known: t.key.lead_txi != crate::types::TXI_UNKNOWN,
+            strangers_sol_lamports: None,
+            strangers_admitted: None,
+            guard_tercile: None,
         };
         self.counters.decisions += 1;
         match &d {
@@ -872,15 +1083,39 @@ impl Runtime {
                 }
                 // the curve entry exists: `decide` refused without one
                 let curve = curve.expect("Act implies a cached curve");
+                // step 3E: the reference the floor is set on — nothing under `tight` (today);
+                // under `per_lead` the engine's rule on this lead's hints (the entry `decide`
+                // matched by role, the registry's side volume).  An engine without the block
+                // prices as tight (main refuses that pairing at start).
+                let reference = match (self.cfg.guard_mode, self.engine.landing.guard_rule.as_ref()) {
+                    (crate::guard_rule::GuardMode::PerLead, Some(rule)) => {
+                        let want_role = if t.key.lane == Lane::C { crate::list::Role2::Creator } else { crate::list::Role2::Wallet };
+                        let entry = list.get_role(&t.key.lead, want_role);
+                        rule.reference(&crate::guard_rule::LeadHints {
+                            side_sol_registry: list.side_sol_lamports.get(&t.key.lead).copied(),
+                            contention_tercile: entry.and_then(|e| e.contention_tercile),
+                            contention_share: entry.and_then(|e| e.contention_share),
+                            expected_g_sol_lamports: entry.and_then(|e| e.expected_g_sol_lamports),
+                        })
+                    }
+                    _ => crate::guard_rule::GuardReference::TIGHT,
+                };
+                let side_sol = reference.side_sol_lamports;
+                let intent_id = self.build_buy(t, &curve, plan, now_slot, reference);
                 // §8.3: the paper arms open on the SAME fill the live paper book takes (`R1`,
                 // position 0) and on the same slot, one position per paper size.  They open on the
                 // DECISION, not on the build: a refused build (no `Global` yet, a seed clash) is a
                 // landing question, and the arms must sample the population the study measured
-                // (§5: "keys missing → no live BUY, the paper position opens").
+                // (§5: "keys missing → no live BUY, the paper position opens").  Since step 3D the
+                // message goes AFTER the send (it reads only the trigger, the curve and the plan,
+                // so the position is the same) and onto the paper thread's queue.
                 self.paper.open_trigger(t, curve.creator, &line.class, line.engine_class.as_deref(), plan.class_ix, plan.projected, &plan.exit);
-                let side_sol = if self.cfg.side_volume_from_registry { list.side_sol_lamports.get(&t.key.lead).copied().unwrap_or(0).min(self.cfg.side_volume_cap_lamports) } else { 0 };
-                let intent_id = self.build_buy(t, &curve, plan, now_slot, side_sol);
                 line.side_sol_lamports = Some(side_sol);
+                if self.cfg.guard_mode == crate::guard_rule::GuardMode::PerLead {
+                    line.strangers_sol_lamports = Some(reference.strangers_sol_lamports);
+                    line.strangers_admitted = Some(reference.strangers_admitted);
+                    line.guard_tercile = Some(reference.tercile.map(|x| x.as_str()).unwrap_or("unknown").to_string());
+                }
                 line.intent_id = intent_id;
                 self.emit_decision(&line);
             }
@@ -905,17 +1140,17 @@ impl Runtime {
     }
 
 
+    /// One decision row: serialised here (a `String`, microseconds), written by the writer
+    /// thread (step 3D; `facts/runtime_and_safety.md:81`: no file write on the decision thread).
     fn emit_decision(&mut self, line: &DecisionLine) {
         if let Ok(s) = serde_json::to_string(line) {
-            let _ = self.decisions.write_all(s.as_bytes());
-            let _ = self.decisions.write_all(b"\n");
+            self.writer.log(LogId::Decisions, s);
         }
     }
 
     fn emit_intent(&mut self, line: &IntentLine) {
         if let Ok(s) = serde_json::to_string(line) {
-            let _ = self.intents.write_all(s.as_bytes());
-            let _ = self.intents.write_all(b"\n");
+            self.writer.log(LogId::Intents, s);
         }
     }
 
@@ -974,11 +1209,10 @@ impl Runtime {
     /// without limit.
     pub const BOOK_HISTORY: usize = 2_000;
 
-    /// Flushes both logs and the book; called on shutdown and on every checkpoint.
+    /// Flushes the logs and writes the book; called on shutdown and on every checkpoint.  The
+    /// journal is truncated AFTER the snapshot in the writer's FIFO (`runtime/journal.rs`).
     pub fn checkpoint(&mut self) {
-        let _ = self.decisions.flush();
-        let _ = self.intents.flush();
-        let _ = self.live_lines.flush();
+        self.writer.flush();
         // prune finished positions and intents beyond the history bound, oldest first
         let closed: Vec<u64> = self.book.positions.iter().filter(|p| matches!(p.state, PosState::Closed { .. })).map(|p| p.id).collect();
         if closed.len() > Self::BOOK_HISTORY {
@@ -994,33 +1228,55 @@ impl Runtime {
         self.counters.curve_cache_len = self.cache.len() as u64;
         self.counters.curve_cache_evictions = self.cache.evictions;
         self.counters.positions_paused = self.book.positions.iter().filter(|p| matches!(p.state, PosState::Paused { .. })).count() as u64;
-        self.queue_book_write();
+        // FIFO: the snapshot lands first, so every journaled intent is on the disk twice before
+        // it is on the disk once — and the truncation is queued ONLY when the snapshot was
+        // queued (serialised and accepted by the writer); the writer itself skips it when that
+        // write fails on the disk (`writer.rs` `snapshot_ok`).  Either way the journal keeps
+        // its lines until a snapshot holds them (2026-09-30 review, SPEC §7.6).
+        if self.queue_book_write() {
+            self.writer.truncate_journal();
+        } else {
+            self.counters.journal_truncate_not_queued += 1;
+        }
+        self.counters.paper_dropped = self.paper.dropped();
     }
 
     /// Serialises the book and the nonces here (memory, microseconds) and hands the BYTES to the
     /// writer thread, which does the temp-file + `fsync` + rename (§7.6; the two fsyncs must not
     /// run on the decision thread, `facts/runtime_and_safety.md:81-83`).  A failed write is
-    /// counted and alarmed, never discarded.
-    pub fn queue_book_write(&mut self) {
-        match serde_json::to_vec_pretty(&self.book.to_file()) {
-            Ok(b) => {
-                self.writer.file(self.cfg.out_dir.join("book.json"), b);
+    /// counted and alarmed, never discarded.  Returns whether `book.json` was queued — the
+    /// checkpoint truncates the journal only then.
+    pub fn queue_book_write(&mut self) -> bool {
+        self.counters.book_snapshots += 1;
+        let book_queued = match serde_json::to_vec_pretty(&self.book.to_file()) {
+            Ok(b) => self.writer.file(self.cfg.out_dir.join("book.json"), b),
+            Err(e) => {
+                self.note_write_failure(&format!("serialise book.json: {e}"));
+                false
             }
-            Err(e) => self.note_write_failure(&format!("serialise book.json: {e}")),
-        }
+        };
         match serde_json::to_vec_pretty(&crate::book::NonceFile { slots: self.landing.nonces.slots.clone() }) {
             Ok(b) => {
                 self.writer.file(self.cfg.out_dir.join("nonces.json"), b);
             }
             Err(e) => self.note_write_failure(&format!("serialise nonces.json: {e}")),
         }
-        // the writer thread's own failures (full disk, read-only `out_dir`, full queue)
+        self.sync_writer_failures();
+        book_queued
+    }
+
+    /// The writer thread's own failures (full disk, read-only `out_dir`, a closed queue) and
+    /// its two queue counters, folded into the counters; a new failure is alarmed.
+    fn sync_writer_failures(&mut self) {
         let failed = self.writer.errors.count();
         if failed > self.counters.checkpoint_failures {
             self.counters.checkpoint_failures = failed;
             let text = self.writer.errors.last_message();
             self.note_write_failure(&text);
         }
+        self.counters.log_lines_dropped = self.writer.errors.log_dropped();
+        self.counters.writer_waits = self.writer.errors.waits();
+        self.counters.journal_truncate_skipped = self.writer.errors.truncate_skipped();
     }
 
     fn note_write_failure(&mut self, what: &str) {
@@ -1036,22 +1292,28 @@ impl Runtime {
     /// is on the disk before the run writes its counters and its summary.
     pub fn finish_writes(&mut self) {
         // §8.4: every paper position still open is finalised on what it observed (its arms are
-        // censored) and written before the run's counters are
-        self.paper.finish();
-        self.counters.paper_positions = self.paper.written;
-        self.counters.paper_broken = self.paper.broken;
-        self.counters.paper_censored = self.paper.censored;
-        self.counters.paper_unpriced_arms = self.paper.unpriced;
+        // censored) and written before the run's counters are — the paper thread drains its
+        // queue, finalises and hands the book back
+        if let Some(book) = self.paper.finish() {
+            self.counters.paper_positions = book.written;
+            self.counters.paper_broken = book.broken;
+            self.counters.paper_censored = book.censored;
+            self.counters.paper_unpriced_arms = book.unpriced;
+        }
+        self.counters.paper_dropped = self.paper.dropped();
         self.checkpoint();
         self.writer.finish();
         self.counters.checkpoint_failures = self.writer.errors.count();
+        self.counters.log_lines_dropped = self.writer.errors.log_dropped();
+        self.counters.writer_waits = self.writer.errors.waits();
+        self.counters.journal_truncate_skipped = self.writer.errors.truncate_skipped();
     }
 }
 
 /// The associated token account of `(owner, mint)` — the guard's fallback when the trigger's own
 /// instruction did not name one (§4.3, `AtaSource::Derived`).
 pub fn ata(owner: &Pubkey, mint: &Pubkey, token_program: &Pubkey) -> Pubkey {
-    Pubkey::find_program_address(&[owner.as_ref(), token_program.as_ref(), mint.as_ref()], &wire::ATA_PROGRAM).0
+    wire::ata(owner, token_program, mint)
 }
 
 /// Shadow's deterministic stand-in for a recent blockhash [design]: nothing is sent, and a
@@ -1122,6 +1384,8 @@ pub fn last_obs(v: &[SlotObs]) -> Option<&SlotObs> {
 mod boundary;
 mod build;
 mod fees;
+/// the intent journal (step 3D, 2026-09-30)
+pub mod journal;
 mod lines;
 
 pub use lines::{AccountAtSlot, CopyLine, DecisionLine, IntentLine};

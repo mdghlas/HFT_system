@@ -187,19 +187,41 @@ pub mod code {
 
 // ------------------------------------------------------------------ derived addresses (templates.md §5)
 
+thread_local! {
+    /// How many program-derived-address searches THIS thread has run (`find_pda` below).  A
+    /// `find_program_address` is a loop of sha256 + an on-curve check per bump (tens of
+    /// microseconds each), so the decision thread must not run one per copy for a coin it has
+    /// already seen (step 3D, `docs/NEXT_SESSION.md`; `bot/facts/runtime_and_safety.md:81`:
+    /// "PDA derivation … never on the hot thread").  Thread-local so a test measures only its own
+    /// derivations while other tests run beside it.
+    static PDA_DERIVATIONS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// The calling thread's count of PDA searches so far (a test reads it before and after the
+/// path it measures).
+pub fn pda_derivations() -> u64 {
+    PDA_DERIVATIONS.with(|c| c.get())
+}
+
+/// The one counted `find_program_address` every derivation in this module goes through.
+fn find_pda(seeds: &[&[u8]], program: &Pubkey) -> (Pubkey, u8) {
+    PDA_DERIVATIONS.with(|c| c.set(c.get() + 1));
+    Pubkey::find_program_address(seeds, program)
+}
+
 /// `PDA(PUMP, ["bonding-curve", mint])` — `pump_wire.md:167`.
 pub fn bonding_curve(mint: &Pubkey) -> Pubkey {
-    Pubkey::find_program_address(&[b"bonding-curve", mint.as_ref()], &PUMP).0
+    find_pda(&[b"bonding-curve", mint.as_ref()], &PUMP).0
 }
 
 /// `PDA(PUMP, ["bonding-curve-v2", mint])` — passed even when absent on chain (`pump_wire.md:170`).
 pub fn bonding_curve_v2(mint: &Pubkey) -> Pubkey {
-    Pubkey::find_program_address(&[b"bonding-curve-v2", mint.as_ref()], &PUMP).0
+    find_pda(&[b"bonding-curve-v2", mint.as_ref()], &PUMP).0
 }
 
 /// `PDA(PUMP, ["creator-vault", creator])` — creator = `BondingCurve` bytes 49..81 (`pump_wire.md:169`).
 pub fn creator_vault(creator: &Pubkey) -> Pubkey {
-    Pubkey::find_program_address(&[b"creator-vault", creator.as_ref()], &PUMP).0
+    find_pda(&[b"creator-vault", creator.as_ref()], &PUMP).0
 }
 
 /// `PDA(PUMP, ["holder-rewards", mint])` — the curve creator of a **holder-reward** coin
@@ -212,43 +234,43 @@ pub fn creator_vault(creator: &Pubkey) -> Pubkey {
 /// A holder-reward coin's `creator_vault` is therefore
 /// `creator_vault(&holder_rewards(&mint))` — the doubly-derived vault T-B9h pins.
 pub fn holder_rewards(mint: &Pubkey) -> Pubkey {
-    Pubkey::find_program_address(&[b"holder-rewards", mint.as_ref()], &PUMP).0
+    find_pda(&[b"holder-rewards", mint.as_ref()], &PUMP).0
 }
 
 /// `PDA(PUMP, ["user_volume_accumulator", hot])` — OURS, never the trigger's (`e2e.rs:526-527`).
 pub fn user_volume_accumulator(hot: &Pubkey) -> Pubkey {
-    Pubkey::find_program_address(&[b"user_volume_accumulator", hot.as_ref()], &PUMP).0
+    find_pda(&[b"user_volume_accumulator", hot.as_ref()], &PUMP).0
 }
 
 /// `PDA(PUMP, ["global"])` — `pump_wire.md:162`.
 pub fn pump_global() -> Pubkey {
-    Pubkey::find_program_address(&[b"global"], &PUMP).0
+    find_pda(&[b"global"], &PUMP).0
 }
 
 /// `PDA(PUMP, ["__event_authority"])` — `pump_wire.md:163`.
 pub fn pump_event_authority() -> Pubkey {
-    Pubkey::find_program_address(&[b"__event_authority"], &PUMP).0
+    find_pda(&[b"__event_authority"], &PUMP).0
 }
 
 /// `PDA(PUMP, ["global_volume_accumulator"])` — `pump_wire.md:164`.
 pub fn pump_global_volume_accumulator() -> Pubkey {
-    Pubkey::find_program_address(&[b"global_volume_accumulator"], &PUMP).0
+    find_pda(&[b"global_volume_accumulator"], &PUMP).0
 }
 
 /// `PDA(PFEE, ["fee_config", program])` — `pump_wire.md:166`; `dump_fixtures.py:557`.
 pub fn fee_config(program: &Pubkey) -> Pubkey {
-    Pubkey::find_program_address(&[b"fee_config", program.as_ref()], &PFEE).0
+    find_pda(&[b"fee_config", program.as_ref()], &PFEE).0
 }
 
 /// `PDA(PUMP, ["pool-authority", mint])` — the creator of every canonical PumpSwap pool
 /// (`dump_fixtures.py:489-499`; SWAP-SDK `canonicalPumpPoolPda`).
 pub fn pool_authority(mint: &Pubkey) -> Pubkey {
-    Pubkey::find_program_address(&[b"pool-authority", mint.as_ref()], &PUMP).0
+    find_pda(&[b"pool-authority", mint.as_ref()], &PUMP).0
 }
 
 /// The general PumpSwap pool PDA: `PDA(PAMM, ["pool", u16 LE index, creator, base_mint, quote_mint])`.
 pub fn pool_pda(index: u16, creator: &Pubkey, base_mint: &Pubkey, quote_mint: &Pubkey) -> Pubkey {
-    Pubkey::find_program_address(
+    find_pda(
         &[b"pool", &index.to_le_bytes(), creator.as_ref(), base_mint.as_ref(), quote_mint.as_ref()],
         &PAMM,
     )
@@ -264,33 +286,33 @@ pub fn canonical_pool(mint: &Pubkey) -> Pubkey {
 
 /// `PDA(PAMM, ["pool-v2", mint])` — `dump_fixtures.py:558`.
 pub fn pool_v2(mint: &Pubkey) -> Pubkey {
-    Pubkey::find_program_address(&[b"pool-v2", mint.as_ref()], &PAMM).0
+    find_pda(&[b"pool-v2", mint.as_ref()], &PAMM).0
 }
 
 /// `PDA(PAMM, ["creator_vault", Pool.coin_creator])` — `dump_fixtures.py:545-547`; `SPEC_CORE.md:163`.
 pub fn amm_creator_vault_authority(coin_creator: &Pubkey) -> Pubkey {
-    Pubkey::find_program_address(&[b"creator_vault", coin_creator.as_ref()], &PAMM).0
+    find_pda(&[b"creator_vault", coin_creator.as_ref()], &PAMM).0
 }
 
 /// `PDA(PAMM, ["user_volume_accumulator", hot])` — the cashback remaining account (`SPEC_CORE.md:171`).
 pub fn amm_user_volume_accumulator(hot: &Pubkey) -> Pubkey {
-    Pubkey::find_program_address(&[b"user_volume_accumulator", hot.as_ref()], &PAMM).0
+    find_pda(&[b"user_volume_accumulator", hot.as_ref()], &PAMM).0
 }
 
 /// `PDA(PAMM, ["global_config"])` — `spec_evidence.md:178-185`.
 pub fn amm_global_config() -> Pubkey {
-    Pubkey::find_program_address(&[b"global_config"], &PAMM).0
+    find_pda(&[b"global_config"], &PAMM).0
 }
 
 /// `PDA(PAMM, ["__event_authority"])`.
 pub fn amm_event_authority() -> Pubkey {
-    Pubkey::find_program_address(&[b"__event_authority"], &PAMM).0
+    find_pda(&[b"__event_authority"], &PAMM).0
 }
 
 /// The associated token account `PDA(ATA_PROGRAM, [owner, token_program, mint])`
 /// (`pump_wire.md:168`; `e2e.rs:1265-1272`).
 pub fn ata(owner: &Pubkey, token_program: &Pubkey, mint: &Pubkey) -> Pubkey {
-    Pubkey::find_program_address(&[owner.as_ref(), token_program.as_ref(), mint.as_ref()], &ATA_PROGRAM).0
+    find_pda(&[owner.as_ref(), token_program.as_ref(), mint.as_ref()], &ATA_PROGRAM).0
 }
 
 /// `hot`'s WSOL ATA under the legacy Token program (`e2e.rs:1184-1191`; `templates.md:235`).

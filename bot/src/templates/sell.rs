@@ -17,7 +17,7 @@ use solana_signer::Signer;
 
 use super::{
     close_account_ix, cu_limit_ix, cu_price_ix, finish, tip_ix, Budget, Built, CurveCtx, Recipients, Refusal, Role,
-    Signing, Template, TemplateError, Tip,
+    Signing, Template, TemplateError, Tip, V1Config,
 };
 use crate::types::{EnvelopeKind, Lifetime};
 use crate::wire::{
@@ -48,6 +48,11 @@ pub struct SellParams<'a> {
     pub min_sol_out: u64,
     pub budget: Budget,
     pub tip: Tip,
+    /// step 3B (2026-09-30): `landing.sell_envelope` — legacy (the two ComputeBudget
+    /// instructions) or v1 (the budget in the message config; `v1` must then carry the
+    /// engine's `loaded_data_limit_sell` for the coin's token program)
+    pub envelope: EnvelopeKind,
+    pub v1: V1Config,
 }
 
 /// Builds and signs one curve SELL / FALLBACK copy.
@@ -99,6 +104,7 @@ pub fn build_sell(p: &SellParams<'_>) -> Result<Built, TemplateError> {
         SellKind::Program { .. } => p.sig.executor,
         SellKind::Fallback { .. } => PUMP,
     };
+    // the legacy form; the v1 form drops ix0–ix1 into the message config (`finish`, step 3B)
     let mut ixs: Vec<(Role, Instruction)> = vec![
         (Role::CuLimit, cu_limit_ix(p.budget.cu_limit)),
         (Role::CuPrice, cu_price_ix(p.budget.cu_price_micro_lamports())),
@@ -108,7 +114,7 @@ pub fn build_sell(p: &SellParams<'_>) -> Result<Built, TemplateError> {
         ixs.push((Role::Close, close_account_ix(token_program, p.seeded, hot, hot)));
     }
     ixs.push((Role::Tip, tip_ix(&hot, &p.tip)));
-    finish(&p.sig, template, EnvelopeKind::Legacy, &p.lifetime, Some(p.budget), None, ixs)
+    finish(&p.sig, template, p.envelope, &p.lifetime, Some(p.budget), Some(p.v1), ixs)
 }
 
 pub(crate) struct SellKeys {
@@ -197,7 +203,31 @@ mod tests {
             min_sol_out: 1_057_600_249,
             budget: Budget { cu_limit: 81_000, priority_fee_lamports: 0 },
             tip: tip(1_000_000),
+            envelope: EnvelopeKind::Legacy,
+            v1: V1Config { loaded_accounts_data_size_limit: Some(12_943_360) },
         }
+    }
+
+    /// Step 3B: the v1 SELL drops the two ComputeBudget instructions into the message config
+    /// (`sell_keep` moves from index 2 to 0) and carries the CU limit, the absolute priority fee
+    /// and the loaded-data limit there; without the limit it is refused.
+    #[test]
+    fn v1_sell_drops_the_budget_instructions_and_refuses_without_the_limit() {
+        let (hot, c, g) = (hot(), curve(false), global());
+        let mut p = params(&hot, &c, &g, SellKind::Program { keep: 0 });
+        p.envelope = EnvelopeKind::V1;
+        p.budget = Budget { cu_limit: 81_000, priority_fee_lamports: 500_000 };
+        let b = build_sell(&p).unwrap();
+        assert_eq!(b.unsigned[0], 0x81, "the v1 prefix byte");
+        let roles: Vec<Role> = b.record.map.roles.iter().map(|(r, _)| *r).collect();
+        assert_eq!(roles, vec![Role::SellKeep, Role::Close, Role::Tip]);
+        let cfg = b.v1_config().expect("a v1 message has a config");
+        assert_eq!((cfg.compute_unit_limit, cfg.priority_fee, cfg.loaded_accounts_data_size_limit), (Some(81_000), Some(500_000), Some(12_943_360)));
+        let legacy = build_sell(&params(&hot, &c, &g, SellKind::Program { keep: 0 })).unwrap();
+        assert!(b.wire.len() < legacy.wire.len(), "v1 {} B < legacy {} B", b.wire.len(), legacy.wire.len());
+        assert!(legacy.v1_config().is_none());
+        p.v1 = V1Config { loaded_accounts_data_size_limit: None };
+        assert_eq!(build_sell(&p).unwrap_err(), Refusal::V1LoadedDataLimitUnset.into());
     }
 
     #[test]

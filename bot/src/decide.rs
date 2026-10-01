@@ -176,6 +176,10 @@ pub struct IntentPlan {
     pub projected: (u64, u64),
     /// where the lane-W size floor came from: `"engine"` or `"study_population"`
     pub size_floor_source: String,
+    /// step 3B: the lead's contention tercile from the list's `bot_hints` (`None` until the
+    /// scorer emits it) — the fee rule's premium key, read by `build_buy`
+    #[serde(default)]
+    pub contention: Option<crate::fee_rule::Tercile>,
 }
 
 /// One decision (SPEC §2).
@@ -510,6 +514,10 @@ pub fn decide(t: &Trigger, ctx: &DecideCtx<'_>) -> Decision {
         risk_veto,
         projected: (r1.0.min(u64::MAX as u128) as u64, r1.1.min(u64::MAX as u128) as u64),
         size_floor_source: floor_source.to_string(),
+        // step 3E: the scorer's own tercile, else its share through the engine's
+        // `landing.guard_rule.tercile_bounds` (absent in a file without the block → `None`);
+        // one tercile for the fee rule's premium and the guard rule alike
+        contention: crate::guard_rule::resolve_tercile(entry.contention_tercile, entry.contention_share, ctx.engine.landing.guard_rule.as_ref().and_then(|r| r.tercile_bounds.as_ref())),
     }))
 }
 

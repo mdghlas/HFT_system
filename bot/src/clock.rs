@@ -11,7 +11,8 @@ use crate::types::StreamId;
 #[derive(Debug, Default)]
 pub struct SlotClock {
     /// highest slot carried by any data frame of that stream, indexed by `StreamId::index`
-    per_stream: [AtomicU64; 6],
+    /// (one slot per entry of `StreamId::ALL`; the count is checked by the compiler)
+    per_stream: [AtomicU64; StreamId::ALL.len()],
     /// the highest slot over all streams
     highest: AtomicU64,
     /// the latest monotonic ns fed by a frame or clock mark (live: the ingest thread's
@@ -34,14 +35,7 @@ pub enum SlotAdvance {
 impl SlotClock {
     pub const fn new() -> Self {
         Self {
-            per_stream: [
-                AtomicU64::new(0),
-                AtomicU64::new(0),
-                AtomicU64::new(0),
-                AtomicU64::new(0),
-                AtomicU64::new(0),
-                AtomicU64::new(0),
-            ],
+            per_stream: [AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0)],
             highest: AtomicU64::new(0),
             mono_ns: AtomicU64::new(0),
             unix_ns: AtomicU64::new(0),

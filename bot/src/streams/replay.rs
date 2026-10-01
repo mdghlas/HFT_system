@@ -106,6 +106,9 @@ pub struct ReplaySource {
     last_mono: Option<u64>,
     last_slot: u64,
     pub emitted: u64,
+    /// files of a retired stream (`types::RETIRED_STREAM_BYTES`: node1's Tx Stream) left out of
+    /// the replay with a warning — the 2026-09-23 recordings carry one such file per hour
+    files_skipped: u64,
     /// the sleep function: `None` = fast (tests substitute a recorder of sleeps)
     sleeper: Option<Box<dyn FnMut(Duration) + Send>>,
 }
@@ -119,9 +122,22 @@ impl ReplaySource {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "no replay files"));
         }
         let mut by_stream: BTreeMap<u8, Vec<PathBuf>> = BTreeMap::new();
+        let mut files_skipped = 0u64;
         for f in files {
-            let (stream, _) = open_reader(f)?;
-            by_stream.entry(stream.index() as u8).or_default().push(f.clone());
+            match open_reader(f) {
+                Ok((stream, _)) => by_stream.entry(stream.index() as u8).or_default().push(f.clone()),
+                // a retired stream's file (node1's Tx Stream, 2026-09-23): skipped, never fatal —
+                // the run's other streams replay as they did; anything else wrong with a file
+                // (not HFTF, another format) still refuses the whole run
+                Err(e) if e.kind() == io::ErrorKind::Unsupported => {
+                    files_skipped += 1;
+                    tracing::warn!(path = %f.display(), error = %e, "replay: retired stream; file skipped");
+                }
+                Err(e) => return Err(e),
+            }
+        }
+        if by_stream.is_empty() {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "no replayable files (every file belongs to a retired stream)"));
         }
         let mut readers = Vec::new();
         for (idx, mut group) in by_stream {
@@ -135,7 +151,7 @@ impl ReplaySource {
             Pace::Fast => None,
             _ => Some(Box::new(|d: Duration| std::thread::sleep(d))),
         };
-        Ok(Self { readers, pace, last_mono: None, last_slot: 0, emitted: 0, sleeper })
+        Ok(Self { readers, pace, last_mono: None, last_slot: 0, emitted: 0, files_skipped, sleeper })
     }
 
     /// The `run_id` of the recorded run, from the first file's header (SPEC §3.3).  The replay
@@ -173,6 +189,11 @@ impl ReplaySource {
     /// Records read per stream and torn records.
     pub fn stats(&self) -> Vec<(StreamId, u64, u64)> {
         self.readers.iter().map(|r| (r.stream, r.records, r.torn)).collect()
+    }
+
+    /// Files of a retired stream that `open` left out (see `files_skipped`).
+    pub fn files_skipped(&self) -> u64 {
+        self.files_skipped
     }
 
     fn pick(&mut self) -> Option<Record> {
@@ -309,6 +330,50 @@ mod tests {
         assert_eq!(Pace::parse("slot=350ms"), Ok(Pace::SlotSynthetic { ms: 350 }));
         assert!(Pace::parse("wall").is_err());
         assert!(ReplaySource::open(&[], Pace::Fast).is_err());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn replay_skips_a_retired_stream_file() {
+        // the 2026-09-23 node1 Tx Stream hour left `node1_*.hftf` files (stream byte 5, a header
+        // saying "Node1") beside the ws files, and its kind-9 datagrams inside the ws files (the
+        // recorder routed them there).  Since 2026-09-30 neither the byte nor the name exists:
+        // the file is skipped and counted, the records replay and the pipeline skips them
+        // (`tests/detector.rs::kind_9_record_is_skipped_by_the_pipeline`), the run replays.
+        use std::io::Write as _;
+        let dir = std::env::temp_dir().join(format!("hftf_retired_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let ws = vec![Record::new(kind::WS_TEXT, 10, 1_000, 5, b"a".to_vec()), Record::new(kind::RETIRED_NODE1, 11, 2_000, 5, vec![1; 40])];
+        write_file(&dir.join("ws_20260923T005600Z.hftf"), StreamId::Ws, &ws);
+        // the retired file, byte for byte as the old recorder wrote it
+        let mut h = serde_json::to_value(crate::streams::recorder::test_header(StreamId::Ws)).unwrap();
+        h["stream"] = serde_json::Value::String("Node1".into());
+        let retired = dir.join("node1_20260923T005600Z.hftf");
+        let mut f = fs::File::create(&retired).unwrap();
+        f.write_all(b"HFTF").unwrap();
+        f.write_all(&crate::frame::HFTF_FORMAT.to_le_bytes()).unwrap();
+        f.write_all(&[5u8]).unwrap();
+        write_record(&mut f, &Record::new(kind::HEADER, 0, 0, 0, serde_json::to_vec(&h).unwrap())).unwrap();
+        write_record(&mut f, &Record::new(kind::RETIRED_NODE1, 12, 1_500, 5, vec![1; 40])).unwrap();
+        drop(f);
+        let files = frame_files(&dir).unwrap();
+        assert_eq!(files.len(), 2);
+        let mut src = ReplaySource::open(&files, Pace::Fast).expect("the run still opens");
+        assert_eq!(src.files_skipped(), 1);
+        let mut out = Vec::new();
+        while let Some(r) = src.next() {
+            out.push(r);
+        }
+        assert_eq!(out.len(), 3, "the ws header and its two records; nothing from the retired file");
+        assert_eq!(out.iter().filter(|r| r.kind == kind::RETIRED_NODE1).count(), 1, "the kind-9 record inside the ws file is delivered as recorded (the pipeline skips it)");
+        assert_eq!(src.stats(), vec![(StreamId::Ws, 3, 0)]);
+        assert_eq!(ReplaySource::run_id_of(&files), Some(crate::streams::recorder::test_header(StreamId::Ws).run_id), "the run id comes from a live stream's header, the retired file sorting first notwithstanding");
+        // a set that holds only retired files is refused, not replayed as nothing
+        assert!(ReplaySource::open(&[retired.clone()], Pace::Fast).is_err());
+        // a file that is not HFTF at all still refuses the whole run
+        fs::write(dir.join("junk_20260923T005600Z.hftf"), b"not a recording").unwrap();
+        assert!(ReplaySource::open(&frame_files(&dir).unwrap(), Pace::Fast).is_err());
         let _ = fs::remove_dir_all(&dir);
     }
 }

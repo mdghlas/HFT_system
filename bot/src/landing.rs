@@ -66,6 +66,14 @@ pub struct ShadowSendRecord {
     pub bytes_len: u16,
     pub unsigned_hash: [u8; 32],
     pub mono_ns: u64,
+    /// the burst path, its region and its own priority (2026-09-30, `burst.rs`); absent in
+    /// records written before that date
+    #[serde(default)]
+    pub path: String,
+    #[serde(default)]
+    pub region: String,
+    #[serde(default)]
+    pub priority_fee_lamports: u64,
 }
 
 /// The shadow sender: records `{intent_id, relay, sig, tip_account, tip_lamports, bytes_len,
@@ -109,6 +117,9 @@ impl Sender for ShadowSender {
             bytes_len: bytes.len() as u16,
             unsigned_hash: copy.unsigned_hash,
             mono_ns: copy.sent_mono_ns,
+            path: copy.path.clone(),
+            region: copy.region.clone(),
+            priority_fee_lamports: copy.priority_fee_lamports,
         };
         // a poisoned lock (a panic while pushing) still holds a valid Vec: recover it like `drain`
         match self.records.lock() {
@@ -131,10 +142,29 @@ pub struct CopyRecord {
     pub sig: [u8; 64],
     pub tip_account: Pubkey,
     pub tip_lamports: u64,
+    /// the hot path's send stamp — the moment `send_copies` handed the copies to the sender — on
+    /// the process's monotonic clock (`streams::LiveClock`, the base `Trigger.recv_mono_ns` is
+    /// stamped on).  Until 2026-09-30 this field held the trigger's receive stamp (0 for a sell);
+    /// that moved to `trigger_recv_mono_ns`, so `sent_mono_ns − trigger_recv_mono_ns` is the
+    /// in-box path from receive to send (`docs/NEXT_SESSION.md` step 2 item 1)
     pub sent_mono_ns: u64,
+    /// the trigger's receive stamp on the same clock; 0 for a sell, RECLAIM or SWEEP (no
+    /// trigger); absent in records written before 2026-09-30
+    #[serde(default)]
+    pub trigger_recv_mono_ns: u64,
     pub unsigned_hash: [u8; 32],
     pub bytes_len: u16,
     pub tip_account_placeholder: bool,
+    /// 2026-09-30 (step 3A part 3, `burst.rs`): the burst path this copy is — a sell's or a
+    /// service copy's is its relay — the Sender region it went to (`""` when not chosen by
+    /// region) and the priority fee it carries (its own `SetComputeUnitPrice`, no longer the
+    /// intent's one value).  Absent in records written before that date.
+    #[serde(default)]
+    pub path: String,
+    #[serde(default)]
+    pub region: String,
+    #[serde(default)]
+    pub priority_fee_lamports: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -369,17 +399,27 @@ impl Tips {
     }
 }
 
-/// One relay's copy target: the tip account (rotated by `intent_id` over the config's list, or
-/// the shadow placeholder when the list is empty — `tip_account_placeholder: true`) and amount.
+/// One copy's target: the lane it goes through (`relay`, the `LiveSender` key), the tip account
+/// (rotated by `intent_id` over the config's list, or the shadow placeholder when the list is
+/// empty — `tip_account_placeholder: true`) and amount, and — since 2026-09-30 (`burst.rs`) —
+/// the path it is, its region and its own priority fee.  A `tipless` target carries no tip
+/// transfer at all (the plain path); its `tip_account` is `Pubkey::default()` and never a
+/// placeholder.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RelayTarget {
     pub relay: String,
+    pub path: String,
+    pub region: String,
     pub tip_account: Pubkey,
     pub tip_lamports: u64,
+    pub priority_fee_lamports: u64,
     pub placeholder: bool,
+    pub tipless: bool,
 }
 
-/// One target per relay of `relays` (the engine's `landing.relays`), in order (SPEC §6.6).
+/// One target per relay of `relays` (the engine's `landing.relays`), in order (SPEC §6.6): the
+/// sells, RECLAIM / SWEEP and a buy without the burst.  Every copy carries the same
+/// `priority_fee_lamports` (the engine's rung for the template) and the relay's tip.
 pub fn relay_targets(
     relays: &[String],
     tip_accounts: &BTreeMap<String, Vec<Pubkey>>,
@@ -387,6 +427,7 @@ pub fn relay_targets(
     tips: &Tips,
     template: Template,
     intent_id: u64,
+    priority_fee_lamports: u64,
 ) -> Vec<RelayTarget> {
     relays
         .iter()
@@ -397,7 +438,16 @@ pub fn relay_targets(
             } else {
                 (list[(intent_id % list.len() as u64) as usize], false)
             };
-            RelayTarget { relay: relay.clone(), tip_account, tip_lamports: tips.for_copy(relay, template), placeholder: is_placeholder }
+            RelayTarget {
+                relay: relay.clone(),
+                path: relay.clone(),
+                region: String::new(),
+                tip_account,
+                tip_lamports: tips.for_copy(relay, template),
+                priority_fee_lamports,
+                placeholder: is_placeholder,
+                tipless: false,
+            }
         })
         .collect()
 }
@@ -539,8 +589,21 @@ pub enum CopyMismatch {
     /// `CopyRecord` would lie about where the tip went [design: not in SPEC §6.3's list; the
     /// record is what the audit of §7.3 reads, so it must be what was signed]
     TipMismatch { relay: String },
+    /// the copy's `SetComputeUnitPrice` is not `ceil(target.priority_fee_lamports × 1e6 /
+    /// cu_limit)` — the record would lie about the fee the copy bids (2026-09-30, `burst.rs`)
+    PriorityMismatch { relay: String },
+    /// a v1 copy whose message config leaves the CU limit or the loaded-data limit unset — on
+    /// chain that is 0 and the copy fails as `MaxLoadedAccountsDataSizeExceeded` (step 3B)
+    V1LimitsUnset { relay: String },
     /// a placeholder tip account (empty relay list, §6.6) outside shadow: it is nobody's key
     PlaceholderTipOutsideShadow { relay: String },
+    /// two copies of the batch carry one signature — the same bytes under two lane names
+    /// (2026-09-30 review): the chain lands one transaction, the landing report could not say
+    /// which lane landed it, and a refusal of either lane would mark both refused
+    /// (`live_copies`).  `burst::burst_targets` gives the leader copy its own tip account; this
+    /// enforces it.  Two shadow placeholder copies are exempt (they are never sent).  `relay`
+    /// names the second lane.
+    DuplicateSignature { relay: String },
 }
 
 impl std::fmt::Display for CopyMismatch {
@@ -564,13 +627,39 @@ fn create_seed_bytes(data: &[u8]) -> Option<&[u8]> {
     data.get(SEED_AT..SEED_AT.checked_add(len)?)
 }
 
-/// Every copy must be the intent's transaction with only the tip changed (SPEC §6.3).
+/// The intent's `IndexMap` with its `Tip` role removed: what a tipless copy's map must be (the
+/// tip is the last instruction of every template that has one, so no other index moves).
+fn map_without_tip(map: &crate::templates::IndexMap) -> crate::templates::IndexMap {
+    crate::templates::IndexMap { template: map.template, envelope: map.envelope, roles: map.roles.iter().copied().filter(|(r, _)| *r != Role::Tip).collect() }
+}
+
+/// `SetComputeUnitLimit` = `02 ‖ u32 LE`; `SetComputeUnitPrice` = `03 ‖ u64 LE` (`templates/mod.rs`).
+fn cu_limit_of(record: &TemplateRecord) -> Option<u32> {
+    let (_, d) = record.data_by_role.iter().find(|(r, _)| *r == Role::CuLimit)?;
+    (d.len() == 5 && d[0] == 2).then(|| u32::from_le_bytes([d[1], d[2], d[3], d[4]]))
+}
+
+fn cu_price_of(record: &TemplateRecord) -> Option<u64> {
+    let (_, d) = record.data_by_role.iter().find(|(r, _)| *r == Role::CuPrice)?;
+    if d.len() != 9 || d[0] != 3 {
+        return None;
+    }
+    let mut b = [0u8; 8];
+    b.copy_from_slice(&d[1..9]);
+    Some(u64::from_le_bytes(b))
+}
+
+/// Every copy must be the intent's transaction with only its tip and its priority changed
+/// (SPEC §6.3; since 2026-09-30 a copy's `SetComputeUnitPrice` is its target's own and a tipless
+/// target's copy has no tip instruction at all — `burst.rs`).
 fn check_copy(intent: &Intent, target: &RelayTarget, built: &Built, shadow: bool) -> Result<(), CopyMismatch> {
     let relay = || target.relay.clone();
     if target.placeholder && !shadow {
         return Err(CopyMismatch::PlaceholderTipOutsideShadow { relay: relay() });
     }
-    if built.record.map != intent.record.map {
+    // the map: the intent's exactly, or — a tipless target — the intent's without its Tip role
+    let map_ok = built.record.map == intent.record.map || (target.tipless && built.record.map == map_without_tip(&intent.record.map));
+    if !map_ok {
         return Err(CopyMismatch::MapMismatch { relay: relay() });
     }
     if let Some(n) = intent.nonce {
@@ -582,7 +671,7 @@ fn check_copy(intent: &Intent, target: &RelayTarget, built: &Built, shadow: bool
         if *role == Role::CreateSeed && create_seed_bytes(data) != Some(&intent.seed[..]) {
             return Err(CopyMismatch::SeedMismatch { relay: relay() });
         }
-        if *role == Role::Tip {
+        if *role == Role::Tip || *role == Role::CuPrice {
             continue;
         }
         let same = intent.record.data_by_role.iter().any(|(r, d)| r == role && d == data);
@@ -590,35 +679,88 @@ fn check_copy(intent: &Intent, target: &RelayTarget, built: &Built, shadow: bool
             return Err(CopyMismatch::DataMismatch { relay: relay(), role: *role });
         }
     }
-    // the tip: `System.Transfer [hot, to] 02000000 ‖ u64` (`templates/mod.rs` `tip_ix`) must be
-    // the target's account and amount (RECLAIM carries none: `Tips::for_copy` gives 0, §6.1)
-    if let Some(i) = built.record.map.index_of(Role::Tip) {
-        let keys = built.tx.message.static_account_keys();
-        let ix = built.tx.message.instructions().get(i as usize);
-        let to = ix.and_then(|ix| ix.accounts.get(1)).and_then(|k| keys.get(*k as usize));
-        let lamports = ix.filter(|ix| ix.data.len() == 12).map(|ix| {
-            let mut b = [0u8; 8];
-            b.copy_from_slice(&ix.data[4..12]);
-            u64::from_le_bytes(b)
-        });
-        if to != Some(&target.tip_account) || lamports != Some(target.tip_lamports) {
-            return Err(CopyMismatch::TipMismatch { relay: relay() });
+    // the priority: the copy's `SetComputeUnitPrice` must be the target's fee over the copy's
+    // own CU limit (`Budget::cu_price_micro_lamports`); a v1 envelope carries neither
+    // instruction — its budget sits in the message config, checked below (step 3B: v1 copies
+    // are SENT since 2026-09-30, `landing.envelope`)
+    if let Some(price) = cu_price_of(&built.record) {
+        let cu_limit = cu_limit_of(&built.record).unwrap_or(0);
+        let want = crate::templates::Budget { cu_limit, priority_fee_lamports: target.priority_fee_lamports }.cu_price_micro_lamports();
+        if price != want {
+            return Err(CopyMismatch::PriorityMismatch { relay: relay() });
         }
+    }
+    if let Some(config) = built.v1_config() {
+        // the fee is the absolute value itself; the limits must be set (an unset loaded-data
+        // limit is 0 on chain → `MaxLoadedAccountsDataSizeExceeded`, `cu.md:115`)
+        if config.priority_fee != Some(target.priority_fee_lamports) {
+            return Err(CopyMismatch::PriorityMismatch { relay: relay() });
+        }
+        if config.compute_unit_limit.unwrap_or(0) == 0 || config.loaded_accounts_data_size_limit.unwrap_or(0) == 0 {
+            return Err(CopyMismatch::V1LimitsUnset { relay: relay() });
+        }
+    }
+    // the tip: `System.Transfer [hot, to] 02000000 ‖ u64` (`templates/mod.rs` `tip_ix`) must be
+    // the target's account and amount (RECLAIM carries none: `Tips::for_copy` gives 0, §6.1);
+    // a tipless target's copy must carry none
+    match built.record.map.index_of(Role::Tip) {
+        Some(_) if target.tipless => return Err(CopyMismatch::TipMismatch { relay: relay() }),
+        Some(i) => {
+            let keys = built.tx.message.static_account_keys();
+            let ix = built.tx.message.instructions().get(i as usize);
+            let to = ix.and_then(|ix| ix.accounts.get(1)).and_then(|k| keys.get(*k as usize));
+            let lamports = ix.filter(|ix| ix.data.len() == 12).map(|ix| {
+                let mut b = [0u8; 8];
+                b.copy_from_slice(&ix.data[4..12]);
+                u64::from_le_bytes(b)
+            });
+            if to != Some(&target.tip_account) || lamports != Some(target.tip_lamports) {
+                return Err(CopyMismatch::TipMismatch { relay: relay() });
+            }
+        }
+        None => {}
     }
     Ok(())
 }
 
-/// "Sends" one built copy per relay target through `sender` and records each `CopyRecord`.
+/// The two moments every `CopyRecord` of a batch carries (2026-09-30, step 3A): the trigger's
+/// receive stamp and the moment the caller hands the copies to the sender, both on the
+/// process's monotonic clock (`streams::LiveClock`).  The send stamp is taken by the caller
+/// immediately before `send_copies`, never inside it: this module reads no clock, so a replay
+/// stays deterministic and the stamp is the caller's one wall-time read on the send path.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct SendStamps {
+    /// `Trigger.recv_mono_ns`; 0 when the intent has no trigger (sell, RECLAIM, SWEEP)
+    pub trigger_recv_mono_ns: u64,
+    /// the caller's stamp at the hand-off
+    pub send_mono_ns: u64,
+}
+
+impl SendStamps {
+    /// A batch with no trigger stamp (sells, RECLAIM, SWEEP; tests).
+    pub fn at(send_mono_ns: u64) -> Self {
+        Self { trigger_recv_mono_ns: 0, send_mono_ns }
+    }
+}
+
+/// "Sends" one built copy per target through `sender` and records each `CopyRecord`.
 /// Every copy is checked against the intent FIRST (`check_copy`): one refused copy refuses the
 /// whole batch and nothing is sent or recorded.  The intent moves to `Sent` only if at least
-/// one copy was not `Failed`.  The caller builds `copies` — one per relay, the same nonce and
-/// seed, that relay's tip — and has checkpointed the intent's id before calling (SPEC §2).
+/// one copy was not `Failed`.  The caller builds `copies` — one per target (a relay, or a burst
+/// path), the same nonce and seed, that target's tip and priority — and has checkpointed the
+/// intent's id before calling (SPEC §2).
 /// `shadow` = `mode.shadow`: a placeholder tip account is refused outside it (SPEC §6.6).
+///
+/// The hot-path contract (2026-09-30, `docs/NEXT_SESSION.md` step 3A "dispatch all copies of an
+/// intent at once"): this loop hands every copy to `sender.send` back to back, and a `Sender`'s
+/// `send` never waits — the shadow sender pushes a record, the live sender does one non-blocking
+/// queue push per copy (`relay::LiveSender`).  No socket is touched before the last copy is
+/// queued; `relay::tests::two_copies_on_one_lane_overlap` holds the live sender to it.
 pub fn send_copies(
     intent: &mut Intent,
     copies: &[(RelayTarget, Built)],
     sender: &dyn Sender,
-    mono_ns: u64,
+    stamps: SendStamps,
     shadow: bool,
 ) -> Result<Vec<SendOutcome>, CopyMismatch> {
     if copies.is_empty() {
@@ -626,6 +768,17 @@ pub fn send_copies(
     }
     for (target, built) in copies {
         check_copy(intent, target, built, shadow)?;
+    }
+    // one signature per copy, shadow and live alike, so a shadow run with real tip lists finds
+    // a table that would collapse two lanes into one transaction.  Two PLACEHOLDER copies are
+    // exempt: shadow's one placeholder account (§6.6) makes every tipped copy of a relay-per-copy
+    // intent the same bytes by construction, and no such copy is ever sent
+    // (`PlaceholderTipOutsideShadow` above refuses it outside shadow).
+    for (i, (target, built)) in copies.iter().enumerate() {
+        let sig = built.tx.signatures.first();
+        if copies[..i].iter().any(|(t, b)| b.tx.signatures.first() == sig && !(t.placeholder && target.placeholder)) {
+            return Err(CopyMismatch::DuplicateSignature { relay: target.relay.clone() });
+        }
     }
     let mut outcomes = Vec::with_capacity(copies.len());
     for (target, built) in copies {
@@ -638,10 +791,14 @@ pub fn send_copies(
             sig,
             tip_account: target.tip_account,
             tip_lamports: target.tip_lamports,
-            sent_mono_ns: mono_ns,
+            sent_mono_ns: stamps.send_mono_ns,
+            trigger_recv_mono_ns: stamps.trigger_recv_mono_ns,
             unsigned_hash: built.record.unsigned_hash,
             bytes_len: built.record.bytes_len,
             tip_account_placeholder: target.placeholder,
+            path: target.path.clone(),
+            region: target.region.clone(),
+            priority_fee_lamports: target.priority_fee_lamports,
         };
         outcomes.push(sender.send(intent, &copy, &built.wire));
         intent.copies.push(copy);

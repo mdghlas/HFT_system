@@ -92,3 +92,34 @@ appended here, newest last. The full previous `CLAUDE.md` is `docs/archive/CLAUD
   files moved to `bot/archive/`; links updated in current files only; end-of-file status notes on the three partly
   stale design docs. Nothing deleted; `research/` unchanged. The user plans a new server; the old VPS disk holds the only
   copy of the trial's run files.
+- 2026-09-27 — **The old VPS was replaced; per the user its disk is gone.** Lost: the trial's per-copy run files, the
+  recorded frames and relay logs, the scorer's state on the box, the box's filled-in configs. Not lost: all code (laptop
+  and git), the deployed program, the study archive and research on the laptop, every trial number in the report, the
+  build log and the decisions; no funds (the hot key was swept and the nonces closed on 2026-09-22). The send-path split
+  is now a fresh probe measurement on the new server (`docs/NEXT_SESSION.md`).
+- 2026-09-29 — **Reply to Helius support drafted and verified** (`docs/helius_support/REPLY_TO_HELIUS_2026-09-29.md`).
+  Helius asked for 5–10 matched trigger/copy examples with our server timestamps and said the 50–70 ms starts after the
+  leader has scheduled the followed transaction. The trial's server stamps are gone with the old disk, so the examples
+  were rebuilt from the chain (`bot/scripts/analysis/chain_examples.py`; 22 copies paired, 10 chosen:
+  `docs/helius_support/examples_2026-09-29.md/.json`): across 20 pairs, 57 buyers sat between the trigger and us, 39 of
+  them paying less priority per CU (median 1.33M µlamports/CU against our 12.86M). Vendor and Agave facts pinned with
+  URLs (`VENDOR_FACTS_2026-09-29.md`), three refuters on the pipeline answer (`REFUTATIONS_2026-09-29.md`), six lenses on
+  the letter (`VERIFICATION_2026-09-29.md`). Helius's statement is confirmed: every feed sold (BAM commit, Helius
+  execution, decoded shreds, processed) is emitted after a scheduler has taken the transaction. Fresh stamped pairs are
+  promised from the new server (`docs/NEXT_SESSION.md` step 2).
+- 2026-09-30 — **Step 3D (decision thread) built** (`bot/BUILD_LOG.md`, DECISIONS 76): journal instead of the whole-book write per send, coin addresses cached once per coin (0 PDA loops on the acted trigger path, measured by a unit test), paper arms and the four logs on side threads. 255/255 tests on the §6 command; the golden templates byte-identical. Not yet measured on a server (step 4).
+- 2026-09-30 — **Step 3 of `docs/NEXT_SESSION.md` built on the laptop, reviewed, and the review's fixes applied — all
+  uncommitted, nothing run on a box.** Built: 3C feeds (DECISIONS 75: first copy acts, no merge hold, node1 Tx Stream
+  removed), 3D decision thread (76: the journal, cached coin addresses, paper arms and logs on side threads; the isolated-core
+  check not built), 3A part 1 dispatch (77), part 2 warm connections (78), part 3 the buy burst and the Sender region per slot
+  (79), 3B the transaction (80: v1 envelope, CU limits, loaded-data limits, the fee rule plumbed OFF), 3E the per-lead guard
+  plumbed OFF (81), 3F program parity as a document (`program/PARITY_2026-09-30.md`: no program change). Review fixes (82):
+  the journal is truncated only behind a snapshot that landed; the leader copy never shares a signature with the fra copy and
+  a duplicate-signature batch is refused; a refused batch returns its nonce; one rate bucket per relay; the envelope default is
+  legacy and v1 is gated per relay on `accepts_v1`; the closed nonce accounts are out of every config; the Helius support
+  script logs no exception text. Tests (laptop, `--jobs 2`): `cargo test --features laserstream,live --lib` **315 passed / 1
+  failed** (the by-construction `shadow_sender_records_and_opens_no_socket` under the live feature); `cargo test --lib` (the
+  shadow build) **292 passed / 0 failed**; `cargo clippy --features laserstream,live -- -D warnings` clean. Needs the server:
+  every measurement, the shadow run with the burst, the per-lane v1 probe, the nonce accounts. Needs the user: node1's quota,
+  the scorer's tercile export, the go at each phase.
+- 2026-10-01 — **Trial copies split by the slot leader's region** (`docs/helius_support/trial_slot_leaders.md`, script `bot/scripts/analysis/trial_slot_leaders.py`): Europe holds 77% of our 252 buy copies' leaders (Frankfurt 42%, Amsterdam 23%, London 11%), the US 14%, Asia 9%; in the guarded runs the position-1-class fill rate was 8% on European leaders (10 of 132) against 23% on US leaders (5 of 22). The geography hypothesis for the ~50 ms is not supported by our own fills; the term sits on nearby leaders (the relays' path and handling, or the crowd's earlier sight). Status note appended to `docs/PLACEMENT_LEVERS.md`.

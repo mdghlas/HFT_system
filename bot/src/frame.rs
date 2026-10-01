@@ -33,11 +33,14 @@ pub mod kind {
     /// unsubscribe ack, an error).  Its own kind so it is recorded in the PRECONF file and
     /// never parsed as a `transactionSubscribe` notification [design]
     pub const PRECONF_TEXT: u8 = 8;
-    /// a node1 Tx Stream datagram re-framed as a pre-confirmation frame (version 1 ‖ slot ‖
-    /// tx_index 0 ‖ status 1 ‖ wire tx), so one parser serves both raw-transaction lanes (2026-09-23)
-    pub const NODE1: u8 = 9;
+    /// Kind 9 is RESERVED, never reused: it was a node1 Tx Stream datagram re-framed as a
+    /// pre-confirmation frame (2026-09-23; retired 2026-09-30, streams are Helius-only — DECISIONS
+    /// 73a).  Old recordings still hold such records (they were routed to the WS file); the
+    /// pipeline counts them in `records_by_kind` and skips them (`ingest::Pipeline::handle`).
+    pub const RETIRED_NODE1: u8 = 9;
 
-    pub const ALL: [u8; 10] = [HEADER, WS_TEXT, PRECONF, LASER, CONTROL, RPC, LIST, CLOCK, PRECONF_TEXT, NODE1];
+    /// The kinds the bot writes today (the retired 9 is not among them).
+    pub const ALL: [u8; 9] = [HEADER, WS_TEXT, PRECONF, LASER, CONTROL, RPC, LIST, CLOCK, PRECONF_TEXT];
 }
 
 /// The recorder's record (SPEC §3.1): `u32 LE len ‖ u8 kind ‖ u64 LE recv_unix_ns ‖ u64 LE
@@ -118,6 +121,11 @@ pub enum Control {
     /// slot boundary keeps running (the flip sell goes out on the last fresh blockhash) instead of
     /// freezing with the feed.  Never recorded by a source; never emitted in shadow.
     StallTick { silent_ms: u64 },
+    /// 2026-09-30 (step 3A part 3, `leader_map.rs`): the validator identity → Sender-region map
+    /// (`bot/scripts/ops/leader_regions.py`), pushed by `main` at start and whenever the file
+    /// changes, so the run's frames carry the map and a replay resolves the same region for the
+    /// same slot.  `regions` is `[identity base58, region code]` pairs, sorted.
+    LeaderRegions { generated_at: String, regions: Vec<(String, String)> },
 }
 
 impl Control {
@@ -139,6 +147,8 @@ impl Control {
             | Control::Silence { stream, .. } => *stream,
             Control::Gap { feeds } => feeds.first().copied().unwrap_or(StreamId::Ws),
             Control::StallTick { .. } => StreamId::Laser,
+            // an operator input like the list snapshot and the chain reads: it rides the RPC file
+            Control::LeaderRegions { .. } => StreamId::Rpc,
         }
     }
 }
@@ -237,7 +247,6 @@ pub fn stream_name(s: StreamId) -> &'static str {
         StreamId::Laser => "laser",
         StreamId::Rpc => "rpc",
         StreamId::Replay => "replay",
-        StreamId::Node1 => "node1",
     }
 }
 

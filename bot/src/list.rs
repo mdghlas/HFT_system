@@ -34,7 +34,7 @@ pub enum Role2 {
 
 /// One entry (SPEC §2 `FollowEntry`); the last three are the scorer's proposed fields
 /// (`scorer_changes.md:233-238`), `None` today.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FollowEntry {
     pub address: Pubkey,
     pub role: Role2,
@@ -44,6 +44,19 @@ pub struct FollowEntry {
     pub consistent: Option<bool>,
     pub tier: Option<String>,
     pub hot_now: Option<bool>,
+    /// step 3B (2026-09-30): the scorer's `bot_hints.contention_tercile` (`low` / `mid` /
+    /// `high`, the share of the lead's hot triggers with ≥ 2 rivals in the trigger slot,
+    /// `RESULT_heldout_arrival_sight.md:11-13`) — the fee rule's premium key.  `None` until the
+    /// scorer emits it (its own repo); the rule then prices the lead as `unknown_tercile`.
+    pub contention_tercile: Option<crate::fee_rule::Tercile>,
+    /// the share itself when carried: the guard rule's `tercile_bounds` turn it into a tercile
+    /// when the scorer sends no `contention_tercile` (`guard_rule::resolve_tercile`)
+    pub contention_share: Option<f64>,
+    /// step 3E (2026-09-30): the scorer's `bot_hints.expected_g_sol_p50` (the median SOL of
+    /// non-affiliated inflow behind the reachable fill in the trigger slot, `registry.rs`
+    /// `BOT_HINTS_DEF`) in lamports — the per-lead guard's size for one admitted stranger.
+    /// `None` when the hint is absent or not a finite non-negative number.
+    pub expected_g_sol_lamports: Option<u64>,
 }
 
 /// The raw row as the file carries it (unknown keys ignored: the file is the scorer's report).
@@ -63,6 +76,30 @@ struct RawEntry {
     tier: Option<String>,
     #[serde(default)]
     hot_now: Option<bool>,
+    /// only the three fields below are read out of the hints; the rest is report material
+    #[serde(default)]
+    bot_hints: Option<RawHints>,
+}
+
+/// Each hint is read as a loose JSON value and typed afterwards (`num_of`, `str_of`): a hint of
+/// the wrong type reads as absent for that lead instead of refusing the whole list reload.
+#[derive(Debug, Default, Deserialize)]
+struct RawHints {
+    #[serde(default)]
+    contention_tercile: Option<serde_json::Value>,
+    #[serde(default)]
+    contention_share: Option<serde_json::Value>,
+    /// SOL (`registry.rs` `units`: "expected_g_sol_p50, side_sol_p50, size_hint_sol: SOL")
+    #[serde(default)]
+    expected_g_sol_p50: Option<serde_json::Value>,
+}
+
+fn num_of(v: &Option<serde_json::Value>) -> Option<f64> {
+    v.as_ref().and_then(|x| x.as_f64()).filter(|f| f.is_finite())
+}
+
+fn str_of(v: &Option<serde_json::Value>) -> Option<&str> {
+    v.as_ref().and_then(|x| x.as_str())
 }
 
 #[derive(Debug, Deserialize)]
@@ -130,6 +167,7 @@ impl ListSnapshot {
                 continue;
             }
             slot.push(entries.len());
+            let hints = r.bot_hints.unwrap_or_default();
             entries.push(FollowEntry {
                 address,
                 role: r.role,
@@ -139,6 +177,10 @@ impl ListSnapshot {
                 consistent: r.consistent,
                 tier: r.tier,
                 hot_now: r.hot_now,
+                // an unknown spelling is `None`, never a guess (the rule's `unknown_tercile` applies)
+                contention_tercile: str_of(&hints.contention_tercile).and_then(crate::fee_rule::Tercile::parse),
+                contention_share: num_of(&hints.contention_share),
+                expected_g_sol_lamports: num_of(&hints.expected_g_sol_p50).filter(|g| *g >= 0.0).map(|g| (g * 1e9).round() as u64),
             });
         }
         Ok(Arc::new(ListSnapshot {
@@ -221,7 +263,7 @@ impl ListSnapshot {
         let mut seen = std::collections::HashSet::with_capacity(self.entries.len());
         self.entries
             .iter()
-            .filter(|e| role.is_none_or(|r| e.role == r) && (classes.is_empty() || classes.iter().any(|c| *c == e.class)) && seen.insert(e.address))
+            .filter(|e| role.is_none_or(|r| e.role == r) && (classes.is_empty() || classes.contains(&e.class)) && seen.insert(e.address))
             .map(|e| e.address)
             .collect()
     }
@@ -379,6 +421,40 @@ mod tests {
         assert!(ListSnapshot::load(Path::new("/nonexistent/follow_list.json"), 0).is_err());
     }
 
+    /// Step 3B: the contention hint is read when the scorer carries it, `None` when it does not
+    /// (today's list) and `None` on a spelling the bot does not know — never a guess.
+    #[test]
+    fn bot_hints_contention_parsed_and_absent_is_none() {
+        let with = entry(1, "wallet").replace(r#""extra":{"x":1}"#, r#""bot_hints":{"trigger":"x","contention_tercile":"high","contention_share":0.91}"#);
+        let odd = entry(2, "wallet").replace(r#""extra":{"x":1}"#, r#""bot_hints":{"contention_tercile":"middle"}"#);
+        let text = format!(r#"{{"entries":[{with},{odd},{}]}}"#, entry(3, "creator"));
+        let s = ListSnapshot::parse(text, Path::new("<t>"), 0).expect("parse");
+        let e = &s.entries;
+        assert_eq!(e[0].contention_tercile, Some(crate::fee_rule::Tercile::High));
+        assert_eq!(e[0].contention_share, Some(0.91));
+        assert_eq!((e[1].contention_tercile, e[1].contention_share), (None, None), "an unknown spelling is None");
+        assert_eq!((e[2].contention_tercile, e[2].contention_share), (None, None), "no hints at all");
+        assert!(e.iter().all(|x| x.expected_g_sol_lamports.is_none()), "no size hint on any of the three");
+    }
+
+    /// Step 3E: `expected_g_sol_p50` (SOL) is read into lamports; absent, negative or not a
+    /// number is `None` (the list still loads: one lead's bad hint never drops a reload); a
+    /// real zero stays `Some(0)` (a measured no-inflow, not an absence).
+    #[test]
+    fn bot_hints_expected_g_parsed_as_lamports() {
+        let rows = [
+            entry(1, "wallet").replace(r#""extra":{"x":1}"#, r#""bot_hints":{"expected_g_sol_p50":4.661897659301758}"#),
+            entry(2, "wallet").replace(r#""extra":{"x":1}"#, r#""bot_hints":{"expected_g_sol_p50":0.0}"#),
+            entry(3, "wallet").replace(r#""extra":{"x":1}"#, r#""bot_hints":{"expected_g_sol_p50":-1.0}"#),
+            entry(4, "wallet").replace(r#""extra":{"x":1}"#, r#""bot_hints":{"expected_g_sol_p50":"lots"}"#),
+            entry(5, "wallet"),
+        ];
+        let text = format!(r#"{{"entries":[{}]}}"#, rows.join(","));
+        let s = ListSnapshot::parse(text, Path::new("<t>"), 0).expect("parse");
+        let got: Vec<Option<u64>> = s.entries.iter().map(|e| e.expected_g_sol_lamports).collect();
+        assert_eq!(got, vec![Some(4_661_897_659), Some(0), None, None, None]);
+    }
+
     #[test]
     fn the_archive_list_loads_with_500_entries() {
         // the copy in bot/data (the archive is read-only); skipped when absent
@@ -388,6 +464,8 @@ mod tests {
         }
         let s = ListSnapshot::load(&p, 0).expect("load");
         assert_eq!(s.len(), 500);
+        assert!(s.entries.iter().all(|e| e.contention_tercile.is_none()), "the scorer does not emit the hint yet");
+        assert!(s.entries.iter().any(|e| e.expected_g_sol_lamports.is_some()), "the archive's hints carry expected_g_sol_p50");
         assert_eq!(s.cut, 0);
         assert_eq!(s.skipped, 0);
         assert_eq!(s.n_wallets() + s.n_creators(), 500);

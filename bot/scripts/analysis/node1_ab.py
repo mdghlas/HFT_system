@@ -20,7 +20,7 @@ def main():
                 r = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            if r.get('ev') not in ('trigger', 'listed_sell') or not r.get('sig'):
+            if r.get('ev') not in ('trigger', 'listed_sell', 'duplicate_feed') or not r.get('sig'):  # duplicate_feed = the second feed's copy (bot, 2026-09-30)
                 continue
             st = r.get('stream') or r.get('first_seen')
             t = r.get('recv_unix_ns', 0)

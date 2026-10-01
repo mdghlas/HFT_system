@@ -10,6 +10,11 @@ bot/.guard.env
 bot/.guard.state
 bot/guard.log
 bot/guard.heartbeat
+# the Helius-support rebuild's RPC caches and call log (about 1.2 MB; the log must never carry
+# the key — chain_examples.py logs only an exception's class name since 2026-09-30)
+docs/helius_support/chain_examples_rpc_log.json
+docs/helius_support/chain_examples_txcache.json
+docs/helius_support/chain_examples_blockcache.json
 
 # --- build output ---
 target/

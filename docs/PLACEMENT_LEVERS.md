@@ -137,7 +137,7 @@ slowest-crowd third of leads pays only +0.057 at position 1 against +0.135 for t
 |---|---|---|
 | trigger seen → copy queued for sending | 1.0 ms median | measured (trial §3); the moment the bytes leave the box is not stamped |
 | box → relay edge in Frankfurt | 3.6–3.9 ms round trip | measured, one spot check (`bot/BUILD_LOG.md` 2169–2173) |
-| cold connection when a lane idled over 90 s | +3–8 ms on a share of sends | inferred from `bot/src/relay.rs:448-453` and the 30–80 s send cadence |
+| cold connection when a lane idled over 90 s | +3–8 ms on a share of sends | inferred from `bot/src/relay.rs:448-453` (the trial's client; since 2026-09-30 `bot/src/relay/http.rs`, same 90 s idle timeout until plan C1) and the 30–80 s send cadence |
 | node1 lane | every other copy lost on a closed connection | measured (run 4) |
 | better sight from any feed | at most 7–10 ms | measured (decision 70, node1 hour) |
 | our copy executes after we send it | about 66 ms (seen back 74 ms, less the ~8 ms feed lag) | measured / inferred |
@@ -173,8 +173,9 @@ own validator (stake-weighted admission needs delegated stake); a flat fee rise 
 Each step's pass line is declared here, before it runs.
 
 1. **No SOL, on the VPS when it is reachable.**
-   - Split our 74 ms by relay and by the slot leader's location, using the trial's recordings and the leaders from
-     `getBlock` rewards. Pass: the split explains at least half of the ~50 ms. Report either way.
+   - Split our 74 ms by relay and by the slot leader's location, with fresh timing probes on the new server (the trial's
+     recordings were lost with the old server's disk on 2026-09-27) and each slot's leader from the block data. Pass: the
+     split explains at least half of the ~50 ms. Report either way.
    - Rival speed by leader location in the archive. Pass: the fastest-rival gap differs by region by more than 2 SE.
    - Tightest CU limit and loaded-data limit for the buy, on both token programs, in the SVM harness.
    - Warm-path fix measured with stale-nonce copies. Pass: node1 transport errors fall to zero and the accept band narrows.
@@ -201,3 +202,23 @@ Each step's pass line is declared here, before it runs.
 - The review's refuters for the selection, relay-product and pipeline lenses did not run (the Fable usage limit).
   The selection claims were then re-tested here on held-out data. The relay-product and pipeline claims rest on their
   lens reports alone.
+
+---
+
+**Status note, 2026-10-01** (appended; no cited line moves). §4's "relay → leader distance, the leader's region" candidate for
+the ~50 ms is now partly measured, from the chain, for all 252 trial buy copies (`bot/scripts/analysis/trial_slot_leaders.py`,
+`docs/helius_support/trial_slot_leaders.md`): the slot leaders sat in Frankfurt 42%, Amsterdam 23%, London 11% (Europe 77%),
+the US 14%, Asia 9%. In the guarded runs the position-1-class fill rate was **8% on European leaders (10 of 132) against 23% on
+US leaders (5 of 22)** and 13% in Asia (2 of 15); the unguarded probes filled alike everywhere (75% / 77% / 50%). So the leader's
+distance is not what costs us the ~50 ms: we lose most on the leaders nearest to us, where our own path is 2 ms of network.
+What remains as the term: the relays' path and handling between their Frankfurt edge and a nearby leader, or the crowd's
+earlier sight of the trigger. Both are what the step-2 probes and Helius's receipt-to-forward times split; a US box is not
+indicated (77% of our triggers' leaders are in Europe), regional copies cover the rest. Small n on the far regions: the
+US figure is 5 of 22.
+**Addendum, same day [inferred, from the numbers above].** The feed side can explain at most a few to about ten milliseconds of
+the ~50 ms: our pre-confirmation frames were Helius execution frames (status 1), emitted when the leader executes the trigger,
+and no rival can see the trigger before it executes (bar the target's ~5% pre-execution copies), so a rival's sight can lead
+ours by no more than our frame's transit from the leader. The crowd's copies executed about 17 ms after our sighting and ours
+about 67 ms after it, so most of the gap (about 40 ms) is on the send side: between our hand-off and execution at the leader.
+Helius Shred Delivery is not faster than the pre-confirmation on a covered leader; its only use would be the leaders the
+pre-confirmation feed does not cover (the user's decision of 2026-09-22 not to buy it stands).

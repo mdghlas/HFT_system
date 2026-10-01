@@ -23,7 +23,7 @@ use hft_bot::list::{ListHandle, ListSnapshot};
 use hft_bot::streams::recorder::Recorder;
 use hft_bot::streams::replay::{Pace, ReplaySource};
 use hft_bot::streams::rpc::CreditMeter;
-use hft_bot::streams::merge::{inject_channel, DynamicInclude, Injector, MergedLive, TryNextSource};
+use hft_bot::streams::merge::{inject_channel, DynamicInclude, IdleWait, Injector, MergedLive, TryNextSource};
 use solana_pubkey::Pubkey;
 use hft_bot::streams::ws::{Feed, LiveWsSource, WsSourceCfg};
 use hft_bot::streams::{stamp_utc, LiveClock};
@@ -213,7 +213,34 @@ fn start_run_mode(
 ) -> Result<RunOps, String> {
     // (2) the engine JSON — READ-ONLY, and its relay list is the one the config may name
     let engine = EngineConfig::load(&cfg.paths.engine_json).map_err(|e| e.to_string())?;
-    cfg.validate_relays(&engine.landing.relays).map_err(|e| e.to_string())?;
+    let burst_names = engine.landing.burst.as_ref().map(|b| b.relay_names()).unwrap_or_default();
+    cfg.validate_relays_with(&engine.landing.relays, &burst_names).map_err(|e| e.to_string())?;
+    // step 3A part 3 (2026-09-30, `burst.rs`): the buy burst — the engine's paths resolved
+    // against the config's relays and their published minimums, fail closed: no table, no run
+    let burst: Option<Arc<hft_bot::burst::BurstPlan>> = if cfg.landing.burst_buys {
+        let table = engine.landing.burst.as_ref().ok_or_else(|| {
+            format!("landing.burst_buys is set but the engine {} carries no landing.burst table: refused (a burst without its fee table would send copies whose fees are typed nowhere)", cfg.paths.engine_json.display())
+        })?;
+        let plan = hft_bot::burst::BurstPlan::resolve(table, engine.landing.priority_fee.0, &cfg.relays, !cfg.mode.shadow).map_err(|e| format!("landing.burst: {e}"))?;
+        eprintln!("burst: {}", plan.summary());
+        Some(Arc::new(plan))
+    } else {
+        None
+    };
+    // step 3B (2026-09-30): a v1 envelope needs the engine's loaded-data keys — refused at start,
+    // by name, rather than sent at the 64 MiB default the key exists to replace
+    engine.check_envelopes(cfg.landing.envelope.kind(), cfg.landing.sell_envelope.kind())?;
+    // step 3E (2026-09-30): a per-lead guard needs the engine's `landing.guard_rule` block —
+    // refused at start, by name, rather than priced as tight with the numbers typed nowhere
+    engine.check_guard_mode(cfg.landing.guard_rule)?;
+    eprintln!(
+        "envelope: buy {} sell {}; fee rule {}; guard {}",
+        cfg.landing.envelope.as_str(),
+        cfg.landing.sell_envelope.as_str(),
+        engine.fee_rule_summary(),
+        engine.guard_rule_summary(cfg.landing.guard_rule)
+    );
+    let engine_relays = engine.landing.relays.clone();
     eprintln!(
         "engine {} sha256 {} generated {} — {} classes, keys_missing {} ({})",
         cfg.paths.engine_json.display(),
@@ -276,10 +303,16 @@ fn start_run_mode(
         service_relay: cfg.landing.service_relay.clone(),
         sell_verdict_slots: cfg.landing.sell_verdict_slots,
         reclaim_grace_slots: cfg.landing.reclaim_grace_slots,
-        side_volume_from_registry: cfg.landing.side_volume_from_registry,
-        side_volume_cap_lamports: (cfg.landing.side_volume_cap_sol.max(0.0) * 1e9) as u64,
+        guard_mode: cfg.landing.guard_rule,
         reclaim_wait_slots: cfg.ops.reclaim_wait_slots,
         cu_limit_sweep: cfg.landing.cu_limit_sweep,
+        burst: burst.clone(),
+        leader_slot_offset: cfg.landing.leader_slot_offset,
+        slot_leaders_refresh_s: cfg.landing.slot_leaders_refresh_s,
+        slot_leaders_limit: cfg.landing.slot_leaders_limit,
+        buy_envelope: cfg.landing.envelope.kind(),
+        sell_envelope: cfg.landing.sell_envelope.kind(),
+        fee_estimate_poll_ms: cfg.landing.fee_estimate_poll_ms,
         run_id,
         live_clock: clock,
     };
@@ -289,36 +322,15 @@ fn start_run_mode(
     // installs it, and it needs every relay the engine names to carry an endpoint + protocol
     #[cfg(feature = "live")]
     if !cfg.mode.shadow {
-        use hft_bot::relay::{LaneCfg, LiveSender, Protocol};
-        let mut lanes = Vec::new();
-        for name in read_engine_relays(&cfg.paths.engine_json).ok_or_else(|| "engine JSON: landing.relays unreadable".to_string())? {
-            let r = cfg.relays.get(&name).ok_or_else(|| format!("relays.{name}: missing from the config"))?;
-            let endpoint = r.endpoint.clone().ok_or_else(|| format!("relays.{name}.endpoint: required for a live run"))?;
-            let protocol = r.protocol.as_deref().and_then(Protocol::parse).ok_or_else(|| format!("relays.{name}.protocol: must be http_jsonrpc or quic"))?;
-            let api_key = match protocol {
-                Protocol::Quic => hft_bot::config::load_named_key("NODE1_API_KEY"),
-                Protocol::HttpJsonRpc if name.starts_with("helius_sender") => hft_bot::config::load_named_key("SENDER_API_KEY"),
-                _ => None,
-            };
-            if protocol == Protocol::Quic && api_key.is_none() {
-                return Err(format!("relays.{name}: NODE1_API_KEY is not set (env or .env); node1 cannot authenticate"));
-            }
-            lanes.push(LaneCfg { relay: name.clone(), endpoint, protocol, rate_limit_tps: r.rate_limit_tps, api_key, skip_preflight: name.starts_with("helius_sender"), cert_pin_sha256: r.cert_pin_sha256.clone() });
-        }
-        // the service lane (2026-09-21): tipless RECLAIM / SWEEP sends go to a plain
-        // `sendTransaction` RPC (`landing.service_relay`), authenticated with the Helius key
-        let service = &cfg.landing.service_relay;
-        if !lanes.iter().any(|l| &l.relay == service) {
-            let r = cfg.relays.get(service).ok_or_else(|| format!("relays.{service}: the service relay is missing from the config"))?;
-            let endpoint = r.endpoint.clone().ok_or_else(|| format!("relays.{service}.endpoint: required"))?;
-            let protocol = r.protocol.as_deref().and_then(Protocol::parse).ok_or_else(|| format!("relays.{service}.protocol: must be http_jsonrpc"))?;
-            if protocol != Protocol::HttpJsonRpc {
-                return Err(format!("relays.{service}: the service relay must be http_jsonrpc"));
-            }
-            lanes.push(LaneCfg { relay: service.clone(), endpoint, protocol, rate_limit_tps: r.rate_limit_tps, api_key: Some(key.clone()), skip_preflight: true, cert_pin_sha256: None });
-        }
-        let sender = LiveSender::spawn(rt.handle(), lanes, out, stamp).map_err(|e| e.to_string())?;
-        eprintln!("relay client: {} lanes live → relay_log_{stamp}.jsonl", sender.summary().len());
+        use hft_bot::relay::LiveSender;
+        // the lanes (`relay/wire.rs`, step 3A part 3): one per engine relay, the burst's own
+        // (SWQoS, bundle, the regional Sender lanes) and the service lane, each with its key
+        let lanes = hft_bot::relay::wire::lanes_from_config(cfg, &engine_relays, burst.as_deref(), key)?;
+        // step 3A (2026-09-30): the relay has its own runtime thread (`relay-rt`), so a send never
+        // queues behind LaserStream's decode tasks on the shared runtime; the stamps in its log
+        // are on `clock`, the triggers' base
+        let sender = LiveSender::spawn_dedicated(clock, lanes, out, stamp).map_err(|e| e.to_string())?;
+        eprintln!("relay client: {} lanes live on their own thread → relay_log_{stamp}.jsonl", sender.summary().len());
         runtime.live_sender = Some(Box::new(sender));
     }
     #[cfg(not(feature = "live"))]
@@ -538,18 +550,6 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
         preconf_src = Some((src, rec));
         dynamic = Some(d);
     }
-    // node1's Tx Stream (2026-09-23): a UDP receiver thread, its own recorder, merged by arrival
-    let mut node1_src: Option<(hft_bot::streams::udp::LiveUdpSource, Recorder)> = None;
-    if cfg.streams.node1_txstream.enabled {
-        let port = cfg.streams.node1_txstream.bind_port;
-        if port == 0 {
-            return Err("streams.node1_txstream.bind_port must be set".into());
-        }
-        let rec = Recorder::spawn(&frames_dir, StreamId::Node1, header(StreamId::Node1, run_id, &format!("udp/{port}"), "node1 tx stream: u64 LE slot ‖ bincode(VersionedTransaction); ≤ 200 accounts registered at node1", &list), channel_capacity, record_keep).map_err(|e| e.to_string())?;
-        let src = hft_bot::streams::udp::LiveUdpSource::spawn(port, channel_capacity, clock)?;
-        eprintln!("node1 tx stream: listening on udp/{port}");
-        node1_src = Some((src, rec));
-    }
 
     // the LaserStream backbone (SPEC §3.2), wired 2026-09-21: its own recorder and source, merged
     // by arrival time like the other two.  `from_slot` is None on a cold start (head of the
@@ -611,10 +611,6 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
         pipeline.set_recorder(StreamId::Preconf, rec.handle());
         pipeline.set_stream_stats(StreamId::Preconf, s.stats.clone());
     }
-    if let Some((s, rec)) = node1_src.as_ref() {
-        pipeline.set_recorder(StreamId::Node1, rec.handle());
-        pipeline.set_stream_stats(StreamId::Node1, s.stats.clone());
-    }
     #[cfg(feature = "laserstream")]
     if let Some((s, rec)) = laser_src.as_ref() {
         pipeline.set_recorder(StreamId::Laser, rec.handle());
@@ -631,7 +627,7 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
     }
 
     #[allow(unused_mut)]
-    let mut stops: Vec<Arc<AtomicBool>> = source.as_ref().map(|s| s.stop_flag()).into_iter().chain(preconf_src.as_ref().map(|(s, _)| s.stop_flag())).chain(node1_src.as_ref().map(|(s, _)| s.stop_flag())).collect();
+    let mut stops: Vec<Arc<AtomicBool>> = source.as_ref().map(|s| s.stop_flag()).into_iter().chain(preconf_src.as_ref().map(|(s, _)| s.stop_flag())).collect();
     #[cfg(feature = "laserstream")]
     if let Some((s, _)) = laser_src.as_ref() {
         stops.push(s.stop_flag());
@@ -668,6 +664,25 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
         stops: stops.clone(),
         failures: reload_failures.clone(),
     });
+    // the leader → region map (step 3A part 3, `leader_map.rs`): read once here and fed as a
+    // kind-4 record — the record is what installs it, live and on replay — then re-read by its
+    // own poller whenever the file changes (`bot/scripts/ops/leader_regions.py` rewrites it daily)
+    let leader_reloader = match (args.run_mode && cfg.landing.burst_buys, cfg.landing.leader_map_path.as_ref()) {
+        (true, Some(path)) => {
+            match hft_bot::leader_map::LeaderMap::load(path) {
+                Ok(map) => {
+                    eprintln!("leader map: {} identities placed from {} (generated {}, {} skipped)", map.len(), path.display(), map.generated_at, map.skipped);
+                    pipeline.feed(Record::control(unix0, mono0, &map.to_control()), StreamId::Rpc);
+                }
+                Err(e) => eprintln!("WARN leader map not loaded ({e}); every leader-region copy falls back to its relay until the file appears"),
+            }
+            let inj = injector.clone();
+            Some(hft_bot::leader_map::spawn_reloader(path.clone(), Duration::from_secs(cfg.list.reload_poll_s.max(1)), stops.clone(), move |m| {
+                inj.push_with(&clock, |u, mn| Record::control(u, mn, &m.to_control()))
+            }))
+        }
+        _ => None,
+    };
     // the lookup-table fetcher (DECISIONS 46(f)), off the hot path and only in run mode (a bare
     // `record` run has no chain reads and its replay must stay self-contained)
     let alt_fetcher = if args.run_mode && cfg.alt.enabled {
@@ -700,9 +715,6 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
         if let Some((p, _)) = preconf_src.as_ref() {
             srcs.push(p.stats.clone());
         }
-        if let Some((n, _)) = node1_src.as_ref() {
-            srcs.push(n.stats.clone());
-        }
         #[cfg(feature = "laserstream")]
         if let Some((l, _)) = laser_src.as_ref() {
             srcs.push(l.stats.clone());
@@ -719,7 +731,13 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
     } else {
         None
     };
-    let chain_reader = if args.run_mode && !cfg.mode.shadow {
+    // a shadow burst run that follows the leader needs the reader too: its one read is the
+    // slot-leader window (`getSlotLeaders`, 1 credit every `landing.slot_leaders_refresh_s`)
+    let burst_follows_leader = pipeline.runtime.as_ref().and_then(|r| r.cfg.burst.as_ref()).map(|b| b.has_leader_path()).unwrap_or(false);
+    // ... and a run whose engine fee rule polls the estimate (step 3B): `getPriorityFeeEstimate`
+    // every `landing.fee_estimate_poll_ms`, 1 credit a call
+    let fee_rule_polls = pipeline.runtime.as_ref().and_then(|r| r.engine.landing.priority_fee_rule.as_ref()).map(|f| f.polls_estimate()).unwrap_or(false);
+    let chain_reader = if args.run_mode && (!cfg.mode.shadow || burst_follows_leader || fee_rule_polls) {
         let (jobs_tx, jobs_rx) = std::sync::mpsc::sync_channel(256);
         if let Some(rt_) = pipeline.runtime.as_mut() {
             rt_.chain_reads = Some(jobs_tx);
@@ -744,14 +762,21 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
     // the hot path (decode → decide → sign → send) is THIS thread: pin it to `ops.hot_core` when
     // the box has one (CLAUDE.md §3.3 "a pinned core"; -1 = no pinning, the laptop).  The
     // sources, the recorder, the writer and the chain reader stay on the other cores.
-    match pin_this_thread(cfg.ops.hot_core) {
-        Ok(Some(core)) => eprintln!("hot path pinned to core {core}"),
-        Ok(None) => {}
+    let pinned = match pin_this_thread(cfg.ops.hot_core) {
+        Ok(Some(core)) => {
+            eprintln!("hot path pinned to core {core}");
+            true
+        }
+        Ok(None) => false,
         Err(e) if cfg.ops.require_pinning => return Err(format!("ops.require_pinning: {e}")),
-        Err(e) => eprintln!("WARN hot path not pinned: {e}"),
-    }
+        Err(e) => {
+            eprintln!("WARN hot path not pinned: {e}");
+            false
+        }
+    };
     {
-        // one consumer, every source merged by `recv_mono_ns` — the replay's own key
+        // one consumer, every source read as it arrives (step 3C, 2026-09-30: no settle hold);
+        // two present heads go out in `recv_mono_ns` order — the replay's own key
         let mut live: Vec<&mut dyn TryNextSource> = Vec::new();
         if let Some(src) = source.as_mut() {
             live.push(src);
@@ -759,14 +784,15 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
         if let Some((pre, _)) = preconf_src.as_mut() {
             live.push(pre);
         }
-        if let Some((n1, _)) = node1_src.as_mut() {
-            live.push(n1);
-        }
         #[cfg(feature = "laserstream")]
         if let Some((las, _)) = laser_src.as_mut() {
             live.push(las);
         }
-        let mut merged = MergedLive::with_injector(live, clock, Some(inject_rx));
+        // spinning is for the isolated core only: an unpinned consumer yields, then sleeps
+        let idle = if pinned { IdleWait::Spin } else { IdleWait::Yield };
+        let mut merged = MergedLive::with_injector(live, Some(inject_rx), idle);
+        pipeline.set_merge_stats(merged.stats());
+        eprintln!("merge: no hold; idle policy {idle:?}");
         pipeline.run(&mut merged, &never);
     }
     let fatal = source.as_ref().map(|s| s.stats.fatal.load(Ordering::Relaxed)).unwrap_or(false);
@@ -775,10 +801,6 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
     let pre_summary = preconf_src.map(|(s, r)| {
         let f = s.stats.fatal.load(Ordering::Relaxed);
         (r.close(), f)
-    });
-    let node1_summary = node1_src.map(|(s, r)| {
-        s.stop_flag().store(true, Ordering::Relaxed);
-        (r.close(), s.stats.health())
     });
     #[cfg(feature = "laserstream")]
     let laser_summary = laser_src.map(|(s, r)| {
@@ -805,6 +827,9 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
     };
     let _ = watchdog.join();
     let _ = reloader.join();
+    if let Some(h) = leader_reloader {
+        let _ = h.join();
+    }
     if let Some(h) = alt_fetcher {
         let _ = h.join();
     }
@@ -839,7 +864,6 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
         "config": args.config.display().to_string(),
         "ws": source.as_ref().map(|src| serde_json::json!({ "recorder": ws_summary, "stats": src.stats.health(), "connections": src.stats.connections.load(Ordering::Relaxed), "control_drops": src.stats.control_drops.load(Ordering::Relaxed), "last_error": src.stats.last_error(), "fatal": fatal })),
         "preconf": pre_summary.as_ref().map(|(r, f)| serde_json::json!({"recorder": r, "fatal": f})),
-        "node1_txstream": node1_summary.as_ref().map(|(r, h)| serde_json::json!({"recorder": r, "stats": h})),
         "laserstream": laser_summary.as_ref().map(|(r, f, hi, h)| serde_json::json!({"recorder": r, "fatal": f, "highest_slot": hi, "stats": h})),
         "credits": { "lifetime_total": meter.lifetime_total(), "carried_in": carried, "budget": cfg.streams.credit_budget, "stopped": credit_stopped, "ws": meter.lifetime(StreamId::Ws), "preconf": meter.lifetime(StreamId::Preconf) },
         "list": { "path": list_path.display().to_string(), "reload_failures": reload_failures.load(Ordering::Relaxed) },
@@ -1276,6 +1300,18 @@ fn replay(config_path: &Path, pace: &str, out: &Path, list: Option<&Path>, files
     let seed32 = cfg.shadow_seed().map_err(|e| e.to_string())?;
     let hot = hft_bot::landing::shadow_keypair(&seed32);
     let run_id = ReplaySource::run_id_of(files).unwrap_or(0);
+    // step 3B: the replay builds the same envelope as the run, under the same rule
+    engine.check_envelopes(cfg.landing.envelope.kind(), cfg.landing.sell_envelope.kind())?;
+    // step 3E: the replay prices the same guard reference as the run
+    engine.check_guard_mode(cfg.landing.guard_rule)?;
+    // the burst plan of the run being replayed (`burst.rs`): resolved as a shadow plan — the
+    // replay builds the same copies and sends nothing; the leader map comes from the frames
+    let burst: Option<Arc<hft_bot::burst::BurstPlan>> = if cfg.landing.burst_buys {
+        let table = engine.landing.burst.as_ref().ok_or_else(|| format!("landing.burst_buys is set but the engine {} carries no landing.burst table", cfg.paths.engine_json.display()))?;
+        Some(Arc::new(hft_bot::burst::BurstPlan::resolve(table, engine.landing.priority_fee.0, &cfg.relays, false).map_err(|e| format!("landing.burst: {e}"))?))
+    } else {
+        None
+    };
     let rcfg = RuntimeCfg {
         shadow: cfg.mode.shadow,
         out_dir: out.to_path_buf(),
@@ -1291,10 +1327,16 @@ fn replay(config_path: &Path, pace: &str, out: &Path, list: Option<&Path>, files
         service_relay: cfg.landing.service_relay.clone(),
         sell_verdict_slots: cfg.landing.sell_verdict_slots,
         reclaim_grace_slots: cfg.landing.reclaim_grace_slots,
-        side_volume_from_registry: cfg.landing.side_volume_from_registry,
-        side_volume_cap_lamports: (cfg.landing.side_volume_cap_sol.max(0.0) * 1e9) as u64,
+        guard_mode: cfg.landing.guard_rule,
         reclaim_wait_slots: cfg.ops.reclaim_wait_slots,
         cu_limit_sweep: cfg.landing.cu_limit_sweep,
+        burst,
+        leader_slot_offset: cfg.landing.leader_slot_offset,
+        slot_leaders_refresh_s: cfg.landing.slot_leaders_refresh_s,
+        slot_leaders_limit: cfg.landing.slot_leaders_limit,
+        buy_envelope: cfg.landing.envelope.kind(),
+        sell_envelope: cfg.landing.sell_envelope.kind(),
+        fee_estimate_poll_ms: cfg.landing.fee_estimate_poll_ms,
         run_id,
         // replay has no live feed: a fresh clock, whose readings the runtime documents as
         // meaningless here (the age histogram is not part of the replay-clean diff)
@@ -1319,8 +1361,8 @@ fn replay(config_path: &Path, pace: &str, out: &Path, list: Option<&Path>, files
         );
     }
     println!(
-        "replayed ({}): {} records from {:?}, ws frames {}, envelope legacy/v0/v1 = {}/{}/{}, triggers {} (by terminal {:?}), discards {}, dup {}, xcheck mismatches {}, gaps {}, list {} entries, log {}, counters {}",
-        pace.name(), c.records, src.stats(), c.frames_ws, c.envelope_legacy, c.envelope_v0, c.envelope_v1, c.triggers, c.triggers_by_terminal, c.discards, c.duplicates, c.xcheck_mismatches, c.gaps, c.list_len, pipeline.log_path.display(), counters_path.display()
+        "replayed ({}): {} records from {:?} ({} retired-stream files skipped), ws frames {}, envelope legacy/v0/v1 = {}/{}/{}, triggers {} (by terminal {:?}), discards {}, dup {}, xcheck mismatches {}, gaps {}, list {} entries, log {}, counters {}",
+        pace.name(), c.records, src.stats(), src.files_skipped(), c.frames_ws, c.envelope_legacy, c.envelope_v0, c.envelope_v1, c.triggers, c.triggers_by_terminal, c.discards, c.duplicates, c.xcheck_mismatches, c.gaps, c.list_len, pipeline.log_path.display(), counters_path.display()
     );
     Ok(ExitCode::SUCCESS)
 }
@@ -1339,13 +1381,60 @@ fn check_config(file: &std::path::Path) -> ExitCode {
     }
     match read_engine_relays(&cfg.paths.engine_json) {
         Some(relays) => {
-            if let Err(e) = cfg.validate_relays(&relays) {
+            let burst_names = hft_bot::config::read_engine_burst_relays(&cfg.paths.engine_json);
+            if let Err(e) = cfg.validate_relays_with(&relays, &burst_names) {
                 eprintln!("FATAL {e}");
                 return ExitCode::from(2);
             }
-            println!("relays: {} ⊆ engine {:?}", cfg.relays.len(), relays);
+            println!("relays: {} ⊆ engine {:?} + burst {:?}", cfg.relays.len(), relays, burst_names);
         }
         None => println!("engine JSON not readable at {} — the relay check runs at start", cfg.paths.engine_json.display()),
+    }
+    // the burst (step 3A part 3): resolved exactly as the run would, so a missing table, relay,
+    // endpoint or minimum is named here and not at the first send
+    if cfg.landing.burst_buys {
+        match EngineConfig::load(&cfg.paths.engine_json) {
+            Ok(engine) => match engine.landing.burst.as_ref() {
+                Some(table) => match hft_bot::burst::BurstPlan::resolve(table, engine.landing.priority_fee.0, &cfg.relays, !cfg.mode.shadow) {
+                    Ok(plan) => println!("burst: {}", plan.summary()),
+                    Err(e) => {
+                        eprintln!("FATAL landing.burst: {e}");
+                        return ExitCode::from(2);
+                    }
+                },
+                None => {
+                    eprintln!("FATAL landing.burst_buys is set but the engine carries no landing.burst table");
+                    return ExitCode::from(2);
+                }
+            },
+            Err(e) => {
+                eprintln!("FATAL {e}");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    // the envelope (step 3B): a v1 choice is checked against the engine's loaded-data keys here,
+    // exactly as the run would refuse it
+    match EngineConfig::load(&cfg.paths.engine_json) {
+        Ok(engine) => {
+            if let Err(e) = engine.check_envelopes(cfg.landing.envelope.kind(), cfg.landing.sell_envelope.kind()) {
+                eprintln!("FATAL {e}");
+                return ExitCode::from(2);
+            }
+            // step 3E: a per-lead guard on an engine without the block is refused here too
+            if let Err(e) = engine.check_guard_mode(cfg.landing.guard_rule) {
+                eprintln!("FATAL {e}");
+                return ExitCode::from(2);
+            }
+            println!(
+                "envelope: buy {} sell {}; fee rule {}; guard {}",
+                cfg.landing.envelope.as_str(),
+                cfg.landing.sell_envelope.as_str(),
+                engine.fee_rule_summary(),
+                engine.guard_rule_summary(cfg.landing.guard_rule)
+            );
+        }
+        Err(_) => println!("envelope: buy {} sell {}; guard {} (engine not readable — checked at start)", cfg.landing.envelope.as_str(), cfg.landing.sell_envelope.as_str(), cfg.landing.guard_rule.as_str()),
     }
     let api_key = load_api_key().ok();
     match cfg.effective_json(api_key.as_ref().map(|k| k.expose())) {

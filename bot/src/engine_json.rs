@@ -157,6 +157,10 @@ pub struct EngineKeysPinned {
     pub tips: Tips,
     /// absolute lamports (buy, sell) — `CuPrice` converts to µlamports/CU (§6.1)
     pub priority_fee: (u64, u64),
+    /// step 3B: the v1 envelope's loaded-data limits per token program, when the file carries
+    /// them (a v1 buy without one is refused, never defaulted)
+    pub loaded_data_limit_buy: Option<LoadedDataLimits>,
+    pub loaded_data_limit_sell: Option<LoadedDataLimits>,
     /// true iff ANY §5.7 key was substituted; a real-SOL BUY asserts `!provisional` (§6.3)
     pub provisional: bool,
 }
@@ -224,6 +228,72 @@ pub struct Landing {
     /// trigger-age histogram (`RuntimeCounters::trigger_age_ms_hist`), never by assertion, and is
     /// the one number to retune when slots shorten to ~200 ms — no rebuild, no redeploy.
     pub max_trigger_age_ms: Option<u64>,
+    /// 2026-09-30 (step 3A part 3, `burst.rs`): the buy burst's per-path fee table
+    /// (`landing.burst`) — absent in a file without it (today's one-copy-per-relay buy); a
+    /// malformed table is a fatal load error, and a run with `landing.burst_buys` and no table
+    /// is refused at start (`main`).
+    pub burst: Option<crate::burst::BurstTable>,
+    /// 2026-09-30 (step 3B): the v1 envelope's `loaded_accounts_data_size_limit` per token
+    /// program, for the BUY and the curve SELL (`landing.loaded_data_limit_buy` / `_sell`,
+    /// measured by `bot/scripts/analysis/loaded_data_size.py`).  Absent in a file without them;
+    /// a run whose config selects the v1 envelope and finds no key is refused at start (`main`)
+    /// and the builder refuses the copy (`Refusal::V1LoadedDataLimitUnset`) — never a default.
+    pub loaded_data_limit_buy: Option<LoadedDataLimits>,
+    pub loaded_data_limit_sell: Option<LoadedDataLimits>,
+    /// 2026-09-30 (step 3B): the buy's priority-fee rule (`landing.priority_fee_rule`,
+    /// `fee_rule.rs`), OFF in every shipped file; absent = off.  A malformed block is fatal.
+    pub priority_fee_rule: Option<crate::fee_rule::FeeRule>,
+    /// 2026-09-30 (step 3E): the per-lead guard reference (`landing.guard_rule`,
+    /// `guard_rule.rs`) — read only while the config's `landing.guard_rule` is `per_lead`
+    /// (`tight` in every shipped config); absent = today's tight guard.  A malformed block is
+    /// fatal; a `per_lead` config on a file without the block is refused at start.
+    pub guard_rule: Option<crate::guard_rule::GuardRule>,
+}
+
+/// `landing.loaded_data_limit_{buy,sell}`: the bytes of account data a v1 transaction may load,
+/// per token program of the coin (Token-2022 loads its own programdata, Token does not).  The
+/// cost model charges `ceil(limit / 32 KiB) × 8` CU for it, so the number is sized to the
+/// measured load plus a stated margin, never left at the 64 MiB default (plan S3 §1.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LoadedDataLimits {
+    /// a coin whose mint is owned by `Tokenkeg…`
+    pub token: u32,
+    /// a coin whose mint is owned by `TokenzQd…`
+    pub token22: u32,
+}
+
+impl LoadedDataLimits {
+    /// The limit for the coin's token program; `None` for any other owner (the builder refuses
+    /// such a mint anyway, `token_program_of`).
+    pub fn for_program(&self, token_program: &solana_pubkey::Pubkey) -> Option<u32> {
+        if *token_program == crate::wire::TOKEN {
+            Some(self.token)
+        } else if *token_program == crate::wire::TOKEN22 {
+            Some(self.token22)
+        } else {
+            None
+        }
+    }
+
+    /// `{"token": N, "token22": N, "derivation": "…"}` — both limits present, 1 B..=64 MiB, and a
+    /// derivation that names its source (the script's output).
+    pub fn parse(v: &Value, key: &str) -> Result<LoadedDataLimits, String> {
+        let o = v.as_object().ok_or_else(|| format!("{key} must be an object {{token, token22, derivation}}"))?;
+        let get = |name: &str| -> Result<u32, String> {
+            let n = o.get(name).and_then(|n| n.as_u64()).ok_or_else(|| format!("{key}.{name} must be a number of bytes"))?;
+            if n == 0 || n > 64 * 1024 * 1024 {
+                return Err(format!("{key}.{name} must be 1..=67108864 (64 MiB, the legacy default it replaces), got {n}"));
+            }
+            Ok(n as u32)
+        };
+        let token = get("token")?;
+        let token22 = get("token22")?;
+        let derivation = o.get("derivation").and_then(|s| s.as_str()).unwrap_or("").trim();
+        if derivation.is_empty() {
+            return Err(format!("{key}.derivation is required (the measurement the numbers come from)"));
+        }
+        Ok(LoadedDataLimits { token, token22 })
+    }
 }
 
 /// The engine's `risk` block, plus `landing.failed_copy_budget_sol_per_hour` as the fifth cap
@@ -311,6 +381,15 @@ pub enum EngineError {
     RiskMissing { key: &'static str },
     /// a structural field the loader cannot interpret
     Missing { what: String },
+    /// `landing.burst` is present but malformed (`burst::BurstTable::parse`): a money table that
+    /// cannot be read is never guessed around (2026-09-30)
+    Burst { why: String },
+    /// `landing.loaded_data_limit_{buy,sell}` present but malformed (step 3B)
+    LoadedData { why: String },
+    /// `landing.priority_fee_rule` present but malformed, or its cap breaks the burst bar (step 3B)
+    FeeRule { why: String },
+    /// `landing.guard_rule` present but malformed (step 3E)
+    GuardRule { why: String },
 }
 
 impl std::fmt::Display for EngineError {
@@ -323,6 +402,10 @@ impl std::fmt::Display for EngineError {
             }
             EngineError::RiskMissing { key } => write!(f, "engine risk.{key} is absent: the caps are the user's, never a default"),
             EngineError::Missing { what } => write!(f, "engine: {what}"),
+            EngineError::Burst { why } => write!(f, "engine landing.burst: {why}"),
+            EngineError::LoadedData { why } => write!(f, "engine: {why}"),
+            EngineError::FeeRule { why } => write!(f, "engine landing.priority_fee_rule: {why}"),
+            EngineError::GuardRule { why } => write!(f, "engine landing.guard_rule: {why}"),
         }
     }
 }
@@ -424,6 +507,37 @@ impl EngineConfig {
             cu_limit_buy: u32_of(l.get("cu_limit_buy")),
             cu_limit_sell: u32_of(l.get("cu_limit_sell")),
             cu_limit_amm_sell: u32_of(l.get("cu_limit_amm_sell")),
+            burst: match l.get("burst") {
+                Some(b) => Some(crate::burst::BurstTable::parse(b).map_err(|why| EngineError::Burst { why })?),
+                None => None,
+            },
+            loaded_data_limit_buy: match l.get("loaded_data_limit_buy") {
+                Some(v) => Some(LoadedDataLimits::parse(v, "landing.loaded_data_limit_buy").map_err(|why| EngineError::LoadedData { why })?),
+                None => None,
+            },
+            loaded_data_limit_sell: match l.get("loaded_data_limit_sell") {
+                Some(v) => Some(LoadedDataLimits::parse(v, "landing.loaded_data_limit_sell").map_err(|why| EngineError::LoadedData { why })?),
+                None => None,
+            },
+            priority_fee_rule: match l.get("priority_fee_rule") {
+                Some(v) => {
+                    let rung = pf.and_then(|p| u64_of(p.get("buy"))).unwrap_or(0);
+                    let rule = crate::fee_rule::FeeRule::parse(v, rung).map_err(|why| EngineError::FeeRule { why })?;
+                    // the cap must keep the burst inside its bar: the rule can only raise the rung
+                    if rule.enabled {
+                        if let Some(t) = l.get("burst") {
+                            let table = crate::burst::BurstTable::parse(t).map_err(|why| EngineError::Burst { why })?;
+                            table.check_bar(rule.cap_lamports_buy).map_err(|why| EngineError::FeeRule { why: format!("cap_lamports.buy {} breaks the burst bar: {why}", rule.cap_lamports_buy) })?;
+                        }
+                    }
+                    Some(rule)
+                }
+                None => None,
+            },
+            guard_rule: match l.get("guard_rule") {
+                Some(v) => Some(crate::guard_rule::GuardRule::parse(v).map_err(|why| EngineError::GuardRule { why })?),
+                None => None,
+            },
         };
 
         // ---- risk (no defaults)
@@ -494,6 +608,60 @@ impl EngineConfig {
         self.keys_missing.is_empty()
     }
 
+    /// Step 3B: a config that selects the v1 envelope needs this file's loaded-data keys —
+    /// refused by name at start (`main`, `check-config`), shadow and live alike, so no v1 copy
+    /// is ever built without the limit the envelope exists to carry.
+    pub fn check_envelopes(&self, buy: crate::types::EnvelopeKind, sell: crate::types::EnvelopeKind) -> Result<(), String> {
+        use crate::types::EnvelopeKind as E;
+        if buy == E::V0 || sell == E::V0 {
+            return Err("landing.envelope: v0 is not built (no template needs a lookup table)".into());
+        }
+        if buy == E::V1 && self.landing.loaded_data_limit_buy.is_none() {
+            return Err(format!(
+                "landing.envelope is v1 but the engine {} carries no landing.loaded_data_limit_buy: refused (a v1 copy without the limit fails as MaxLoadedAccountsDataSizeExceeded; run bot/scripts/analysis/loaded_data_size.py and write the key, or set landing.envelope = \"legacy\")",
+                self.path.display()
+            ));
+        }
+        if sell == E::V1 && self.landing.loaded_data_limit_sell.is_none() {
+            return Err(format!(
+                "landing.sell_envelope is v1 but the engine {} carries no landing.loaded_data_limit_sell: refused (see landing.loaded_data_limit_buy; or set landing.sell_envelope = \"legacy\")",
+                self.path.display()
+            ));
+        }
+        Ok(())
+    }
+
+    /// Step 3E: a config that selects the per-lead guard needs this file's `landing.guard_rule`
+    /// block — refused by name at start (`main`, `check-config`, the replay), so `per_lead`
+    /// never silently prices as tight because the numbers are typed nowhere.
+    pub fn check_guard_mode(&self, mode: crate::guard_rule::GuardMode) -> Result<(), String> {
+        if mode == crate::guard_rule::GuardMode::PerLead && self.landing.guard_rule.is_none() {
+            return Err(format!(
+                "landing.guard_rule is per_lead but the engine {} carries no landing.guard_rule block: refused (the per-lead reference would have no caps or admit counts; write the block with its derivation, or set landing.guard_rule = \"tight\")",
+                self.path.display()
+            ));
+        }
+        Ok(())
+    }
+
+    /// One phrase for the start-up line: the guard the buys are priced on.
+    pub fn guard_rule_summary(&self, mode: crate::guard_rule::GuardMode) -> String {
+        match (mode, self.landing.guard_rule.as_ref()) {
+            (crate::guard_rule::GuardMode::Tight, _) => "tight (the trigger alone; the engine's landing.guard_rule unread)".into(),
+            (crate::guard_rule::GuardMode::PerLead, None) => "per_lead but the engine carries no landing.guard_rule (refused at start)".into(),
+            (crate::guard_rule::GuardMode::PerLead, Some(r)) => format!("PER_LEAD: {}", r.summary()),
+        }
+    }
+
+    /// One phrase for the start-up line: the fee rule's state.
+    pub fn fee_rule_summary(&self) -> String {
+        match self.landing.priority_fee_rule.as_ref() {
+            None => "absent (flat rung)".into(),
+            Some(r) if !r.enabled => "off (flat rung)".into(),
+            Some(r) => format!("ON: source {:?}, level {}, cap {} lamports, premium {:?}, unknown tercile {}", r.source, r.estimate_level, r.cap_lamports_buy, r.contention_premium, r.unknown_tercile.as_str()),
+        }
+    }
+
     /// The row for a (lane, engine class name), or `None` when the class is unmapped.
     pub fn row(&self, lane: Lane, class: &str) -> Option<&ClassRow> {
         self.classes.iter().find(|c| c.lane == lane && c.class == class)
@@ -541,6 +709,8 @@ impl EngineConfig {
             max_trigger_age_ms: l.max_trigger_age_ms,
             tips: l.tips,
             priority_fee: l.priority_fee,
+            loaded_data_limit_buy: l.loaded_data_limit_buy,
+            loaded_data_limit_sell: l.loaded_data_limit_sell,
             provisional: !self.keys_missing.is_empty(),
         }
     }
@@ -647,7 +817,9 @@ mod tests {
                 "deadline_offset_slots": 8, "buy_slippage_bps": 150, "sell_slippage_bps": 200,
                 "sell_slippage_widen_bps": 100, "sell_slippage_cap_bps": 2000,
                 "sell_retry_max_attempts": 3, "sell_retry_slow_interval_slots": 10,
-                "cu_limit_buy": 105000, "cu_limit_sell": 81000, "cu_limit_amm_sell": 127000
+                "cu_limit_buy": 105000, "cu_limit_sell": 81000, "cu_limit_amm_sell": 127000,
+                "loaded_data_limit_buy": {"token": 11665408, "token22": 12943360, "derivation": "test: loaded_data_size.py 2026-09-30"},
+                "loaded_data_limit_sell": {"token": 11665408, "token22": 12943360, "derivation": "test: loaded_data_size.py 2026-09-30"}
             },
             "risk": { "max_open_positions": 2, "max_sol_per_position": 1.0, "max_sol_per_hour": 4.0, "credits_per_day": 1000000 }
         })
@@ -696,6 +868,172 @@ mod tests {
         root["landing"]["sell_slippage_cap_bps"] = serde_json::json!(100);
         let e = EngineConfig::parse(&root.to_string(), Path::new("<x>")).expect("not fatal");
         assert_eq!(e.keys_missing, vec![key::SELL_CAP.to_string()]);
+    }
+
+    /// The burst table (2026-09-30): a file without it loads as before and marks nothing
+    /// missing; every shipped engine file the bot loads carries one that parses, names the same
+    /// six paths in the same order, and sits inside its bar at that file's own rung; a
+    /// malformed table is fatal.
+    #[test]
+    fn engine_without_burst_loads_and_the_shipped_tables_hold_their_bar() {
+        let e = EngineConfig::parse(&complete_json(), Path::new("<complete>")).expect("loads");
+        assert!(e.landing.burst.is_none() && e.keys_missing.is_empty(), "no table: nothing missing, nothing refused");
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("repo root").to_path_buf();
+        let mut seen = 0;
+        for name in ["FINAL_MATH_ENGINE_v2", "FINAL_MATH_ENGINE_L1", "FINAL_MATH_ENGINE_L1_guard", "FINAL_MATH_ENGINE_L1_probe", "FINAL_MATH_ENGINE_L2", "FINAL_MATH_ENGINE_L2_probe"] {
+            let e = EngineConfig::load(&root.join(format!("bot/engine/{name}.json"))).unwrap_or_else(|err| panic!("{name}: {err}"));
+            let t = e.landing.burst.as_ref().unwrap_or_else(|| panic!("{name}: landing.burst is absent"));
+            let paths: Vec<&str> = t.buy.iter().map(|p| p.path.as_str()).collect();
+            assert_eq!(paths, vec!["node1_quic", "sender_max_leader", "sender_swqos", "jito_bundle", "sender_max_fra", "plain_tipless"], "{name}");
+            assert!(t.derivation.contains("RESULT_target_copies.md"), "{name}: the derivation names its source");
+            t.check_bar(e.landing.priority_fee.0).unwrap_or_else(|err| panic!("{name}: {err}"));
+            assert_eq!(t.max_bid_lamports, 10_000_000, "{name}: PLACEMENT_LEVERS §5 row 10, 0.01 SOL");
+            // the plan resolves in shadow against the shipped config's relay names (tips only)
+            let mut relays = std::collections::BTreeMap::new();
+            for r in ["helius_sender_fra", "jito_fra", "node1_fra", "helius_rpc"] {
+                relays.insert(r.to_string(), crate::config::RelayCfg::default());
+            }
+            let plan = crate::burst::BurstPlan::resolve(t, e.landing.priority_fee.0, &relays, false).unwrap_or_else(|err| panic!("{name}: {err}"));
+            assert_eq!(plan.paths.len(), 6);
+            assert_eq!(plan.max_bid(), t.max_bid(e.landing.priority_fee.0).0);
+            seen += 1;
+        }
+        assert_eq!(seen, 6);
+        // malformed: fatal, by name
+        let mut root: Value = serde_json::from_str(&complete_json()).expect("json");
+        root["landing"]["burst"] = serde_json::json!({"buy": [], "max_bid_lamports": 1, "derivation": "x"});
+        assert!(matches!(EngineConfig::parse(&root.to_string(), Path::new("<x>")), Err(EngineError::Burst { .. })));
+    }
+
+    /// Step 3B: the three CU limits of every shipped engine file sit inside 1.2–1.5× the
+    /// harness's measured use (`program/svm-tests/results/cu.md`: BUY 78,342 guarded, SELL
+    /// 60,774, MIGRATED SELL 95,173; the spec's rule is 1.33×, `SPEC_CORE.md` §6) and above the
+    /// trial's own mainnet maxima (`chain_examples_txcache.json`: buys p99 85,824 / max 85,824
+    /// on 77 landed, sells max 71,247 on 76, the one AMM sell 89,172).
+    #[test]
+    fn cu_limits_are_1_33_of_the_harness_measurement() {
+        const MEASURED: [(&str, u32, u32); 3] = [("cu_limit_buy", 78_342, 85_824), ("cu_limit_sell", 60_774, 71_247), ("cu_limit_amm_sell", 95_173, 89_172)];
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("repo root").to_path_buf();
+        for name in ["FINAL_MATH_ENGINE_v2", "FINAL_MATH_ENGINE_L1", "FINAL_MATH_ENGINE_L1_guard", "FINAL_MATH_ENGINE_L1_probe", "FINAL_MATH_ENGINE_L2", "FINAL_MATH_ENGINE_L2_probe"] {
+            let e = EngineConfig::load(&root.join(format!("bot/engine/{name}.json"))).unwrap_or_else(|err| panic!("{name}: {err}"));
+            let got = [e.landing.cu_limit_buy, e.landing.cu_limit_sell, e.landing.cu_limit_amm_sell];
+            for ((key, measured, trial_max), limit) in MEASURED.iter().zip(got) {
+                let limit = limit.unwrap_or_else(|| panic!("{name}: {key} absent"));
+                let ratio = limit as f64 / *measured as f64;
+                assert!((1.2..=1.5).contains(&ratio), "{name}: {key} = {limit} is {ratio:.3}× the measured {measured}, outside 1.2–1.5×");
+                assert!(limit > *trial_max, "{name}: {key} = {limit} is not above the trial's max {trial_max}");
+            }
+            assert_eq!(got, [Some(105_000), Some(81_000), Some(127_000)], "{name}: the spec's 1.33× rounded up to the next 1,000");
+        }
+    }
+
+    /// Step 3B: the loaded-data keys and the fee rule — every shipped file carries both, the
+    /// limits per token program are the script's numbers, the rule is OFF; a v1 envelope is
+    /// refused by name on a file without the key; malformed blocks are fatal.
+    #[test]
+    fn loaded_data_limits_and_fee_rule_load_and_fail_closed() {
+        use crate::types::EnvelopeKind as E;
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("repo root").to_path_buf();
+        for name in ["FINAL_MATH_ENGINE_v2", "FINAL_MATH_ENGINE_L1", "FINAL_MATH_ENGINE_L1_guard", "FINAL_MATH_ENGINE_L1_probe", "FINAL_MATH_ENGINE_L2", "FINAL_MATH_ENGINE_L2_probe"] {
+            let e = EngineConfig::load(&root.join(format!("bot/engine/{name}.json"))).unwrap_or_else(|err| panic!("{name}: {err}"));
+            let buy = e.landing.loaded_data_limit_buy.unwrap_or_else(|| panic!("{name}: loaded_data_limit_buy absent"));
+            let sell = e.landing.loaded_data_limit_sell.unwrap_or_else(|| panic!("{name}: loaded_data_limit_sell absent"));
+            // bot/plan_2026-09-30/loaded_data_size.json: Token-2022 measured 12,856,326 B → 12,943,360;
+            // legacy Token by the swap 11,582,893 → 11,665,408 (both + 64 KiB, up to the next 32 KiB)
+            assert_eq!((buy.token22, buy.token), (12_943_360, 11_665_408), "{name}");
+            assert_eq!((sell.token22, sell.token), (12_943_360, 11_665_408), "{name}");
+            assert_eq!(buy.for_program(&crate::wire::TOKEN22), Some(12_943_360));
+            assert_eq!(buy.for_program(&crate::wire::TOKEN), Some(11_665_408));
+            assert_eq!(buy.for_program(&solana_pubkey::Pubkey::default()), None);
+            assert!(buy.token22.is_multiple_of(32_768) && buy.token.is_multiple_of(32_768), "{name}: whole 32 KiB cost steps");
+            let rule = e.landing.priority_fee_rule.as_ref().unwrap_or_else(|| panic!("{name}: priority_fee_rule absent"));
+            assert!(!rule.enabled, "{name}: the rule ships OFF");
+            assert!(!rule.polls_estimate());
+            assert!(rule.cap_lamports_buy >= e.landing.priority_fee.0);
+            assert!(rule.derivation.contains("RESULT_target_copies.md"), "{name}: the premium names its source");
+            assert!(e.check_envelopes(E::V1, E::V1).is_ok(), "{name}");
+            assert!(e.check_envelopes(E::Legacy, E::Legacy).is_ok());
+            let k = e.keys_pinned();
+            assert_eq!(k.loaded_data_limit_buy, Some(buy));
+        }
+        // a file without the keys: v1 refused by name, legacy fine, the rule absent = off
+        let e = EngineConfig::parse(&complete_json(), Path::new("<complete>")).expect("loads");
+        assert!(e.landing.priority_fee_rule.is_none() && e.fee_rule_summary().contains("absent"));
+        let mut root_v: Value = serde_json::from_str(&complete_json()).expect("json");
+        root_v["landing"].as_object_mut().unwrap().remove("loaded_data_limit_buy");
+        let no_buy = EngineConfig::parse(&root_v.to_string(), Path::new("<x>")).expect("loads without the key");
+        assert!(no_buy.landing.loaded_data_limit_buy.is_none() && no_buy.keys_missing.is_empty(), "not a §5.7 key: a legacy run needs none");
+        let err = no_buy.check_envelopes(E::V1, E::Legacy).unwrap_err();
+        assert!(err.contains("landing.loaded_data_limit_buy"), "{err}");
+        assert!(no_buy.check_envelopes(E::Legacy, E::V1).is_ok());
+        assert!(no_buy.check_envelopes(E::Legacy, E::Legacy).is_ok());
+        assert!(e.check_envelopes(E::V0, E::Legacy).is_err());
+        // malformed limits and rules are fatal
+        for (why, bad) in [
+            ("zero", serde_json::json!({"token": 0, "token22": 12943360, "derivation": "x"})),
+            ("over 64 MiB", serde_json::json!({"token": 67108865, "token22": 12943360, "derivation": "x"})),
+            ("no derivation", serde_json::json!({"token": 11665408, "token22": 12943360})),
+            ("missing program", serde_json::json!({"token22": 12943360, "derivation": "x"})),
+        ] {
+            let mut r: Value = serde_json::from_str(&complete_json()).expect("json");
+            r["landing"]["loaded_data_limit_buy"] = bad;
+            assert!(matches!(EngineConfig::parse(&r.to_string(), Path::new("<x>")), Err(EngineError::LoadedData { .. })), "{why}");
+        }
+        let mut r: Value = serde_json::from_str(&complete_json()).expect("json");
+        r["landing"]["priority_fee_rule"] = serde_json::json!({"enabled": true});
+        assert!(matches!(EngineConfig::parse(&r.to_string(), Path::new("<x>")), Err(EngineError::FeeRule { .. })));
+        // an enabled rule whose cap breaks the burst bar is fatal; inside the bar it loads ON
+        let l1 = std::fs::read_to_string(root.join("bot/engine/FINAL_MATH_ENGINE_L1.json")).expect("L1");
+        let mut r: Value = serde_json::from_str(&l1).expect("json");
+        r["landing"]["priority_fee_rule"]["enabled"] = serde_json::json!(true);
+        r["landing"]["priority_fee_rule"]["cap_lamports"]["buy"] = serde_json::json!(9_000_000);
+        assert!(matches!(EngineConfig::parse(&r.to_string(), Path::new("<x>")), Err(EngineError::FeeRule { .. })), "1.1M tip + 9M priority > the 10M bar");
+        r["landing"]["priority_fee_rule"]["cap_lamports"]["buy"] = serde_json::json!(8_800_000);
+        let on = EngineConfig::parse(&r.to_string(), Path::new("<x>")).expect("inside the bar");
+        assert!(on.landing.priority_fee_rule.as_ref().unwrap().polls_estimate() && on.fee_rule_summary().starts_with("ON"));
+    }
+
+    /// Step 3E: every shipped file carries the per-lead guard block with the study's values
+    /// (side volume from the registry capped at 5 SOL, one stranger on the high tercile only,
+    /// the tercile bounds 0.62 / 0.80, a derivation naming the study's result files); a file
+    /// without the block loads (tight), a `per_lead` config on it is refused by name, and a
+    /// malformed block is fatal.
+    #[test]
+    fn guard_rule_loads_in_every_file_and_absent_is_tight() {
+        use crate::guard_rule::{GuardMode, SideReference, StrangerSolSource};
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("repo root").to_path_buf();
+        for name in ["FINAL_MATH_ENGINE_v2", "FINAL_MATH_ENGINE_L1", "FINAL_MATH_ENGINE_L1_guard", "FINAL_MATH_ENGINE_L1_probe", "FINAL_MATH_ENGINE_L2", "FINAL_MATH_ENGINE_L2_probe"] {
+            let e = EngineConfig::load(&root.join(format!("bot/engine/{name}.json"))).unwrap_or_else(|err| panic!("{name}: {err}"));
+            let r = e.landing.guard_rule.as_ref().unwrap_or_else(|| panic!("{name}: guard_rule absent"));
+            assert_eq!((r.side_reference, r.side_cap_lamports), (SideReference::Registry, 5_000_000_000), "{name}");
+            assert_eq!(r.admit_strangers, [0, 0, 1], "{name}: one stranger on the most-contested third only");
+            assert_eq!((r.stranger_sol_source, r.stranger_cap_lamports), (StrangerSolSource::ExpectedGSolP50, 5_000_000_000), "{name}");
+            let b = r.tercile_bounds.unwrap_or_else(|| panic!("{name}: tercile_bounds absent"));
+            assert_eq!((b.mid_min, b.high_min), (0.62, 0.80), "{name}: RESULT_heldout_arrival_sight.md first-half ranges");
+            assert!(r.derivation.contains("RESULT_arrival_by_tercile.md") && r.derivation.contains("RESULT_heldout_arrival_sight.md"), "{name}: the block names its sources");
+            assert!(r.derivation.contains("replay"), "{name}: the block says the archive replay gates it");
+            assert!(!r.is_tight());
+            assert!(e.check_guard_mode(GuardMode::PerLead).is_ok() && e.check_guard_mode(GuardMode::Tight).is_ok(), "{name}");
+            assert!(e.guard_rule_summary(GuardMode::Tight).starts_with("tight"));
+            assert!(e.guard_rule_summary(GuardMode::PerLead).starts_with("PER_LEAD"));
+            assert!(e.keys_missing.is_empty(), "{name}: not a §5.7 key");
+        }
+        // a file without the block: loads, tight is fine, per_lead refused by name
+        let e = EngineConfig::parse(&complete_json(), Path::new("<complete>")).expect("loads");
+        assert!(e.landing.guard_rule.is_none() && e.keys_missing.is_empty());
+        assert!(e.check_guard_mode(GuardMode::Tight).is_ok());
+        let err = e.check_guard_mode(GuardMode::PerLead).unwrap_err();
+        assert!(err.contains("landing.guard_rule") && err.contains("per_lead"), "{err}");
+        assert!(e.guard_rule_summary(GuardMode::PerLead).contains("refused"));
+        // a bare block is the tight guard; a malformed one is fatal
+        let mut r: Value = serde_json::from_str(&complete_json()).expect("json");
+        r["landing"]["guard_rule"] = serde_json::json!({"derivation": "test: bare"});
+        let bare = EngineConfig::parse(&r.to_string(), Path::new("<x>")).expect("bare block loads");
+        assert!(bare.landing.guard_rule.as_ref().unwrap().is_tight());
+        for bad in [serde_json::json!({}), serde_json::json!({"side_reference": "registry", "derivation": "x"}), serde_json::json!({"admit_strangers": {"low": 0, "mid": 0, "high": 1}, "stranger_cap_sol": 5.0})] {
+            r["landing"]["guard_rule"] = bad.clone();
+            assert!(matches!(EngineConfig::parse(&r.to_string(), Path::new("<x>")), Err(EngineError::GuardRule { .. })), "{bad}");
+        }
     }
 
     #[test]

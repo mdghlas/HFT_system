@@ -22,7 +22,7 @@ use flate2::Compression;
 
 use super::stamp_utc;
 use crate::frame::{kind, stream_name, Control, Header, Record, HFTF_FORMAT, HFTF_MAGIC, RECORD_FIXED_LEN};
-use crate::types::StreamId;
+use crate::types::{StreamId, RETIRED_STREAM_BYTES};
 
 /// The file prefix: magic (4) + format (2) + stream kind (1).
 pub const FILE_PREFIX_LEN: usize = 7;
@@ -54,6 +54,11 @@ pub fn read_prefix(r: &mut impl Read) -> io::Result<StreamId> {
     let format = u16::from_le_bytes([p[4], p[5]]);
     if format != HFTF_FORMAT {
         return Err(io::Error::new(io::ErrorKind::InvalidData, format!("HFTF format {format} unsupported")));
+    }
+    if RETIRED_STREAM_BYTES.contains(&p[6]) {
+        // a file of a stream the bot no longer has (node1's Tx Stream, byte 5): `Unsupported`, so
+        // the replay can skip the file and still refuse a file that is not an HFTF file at all
+        return Err(io::Error::new(io::ErrorKind::Unsupported, format!("stream byte {} is retired (node1's Tx Stream, 2026-09-23 → 2026-09-30); the file is skipped", p[6])));
     }
     stream_from_byte(p[6]).ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "bad stream kind"))
 }
@@ -425,6 +430,9 @@ mod tests {
             // an empty payload and a large one
             Record::new(kind::WS_TEXT, base_unix + 5, 50, 0, Vec::new()),
             Record::new(kind::WS_TEXT, base_unix + 6, 60, 0, vec![b'x'; 70_000]),
+            // the leader → region map (step 3A part 3): `Vec<(String, String)>` pairs, the shape
+            // a replay's `on_leader_regions` depends on (2026-09-30 review)
+            Record::control(base_unix + 7, 65, &Control::LeaderRegions { generated_at: "2026-09-30T00:00:00Z".into(), regions: vec![("11111111111111111111111111111111".into(), "tyo".into()), ("not-a-key".into(), "fra".into())] }),
         ]
     }
 
@@ -453,6 +461,7 @@ mod tests {
         assert_eq!(back, recs);
         assert_eq!(back[3].as_control(), Some(Control::Gap { feeds: vec![StreamId::Ws] }));
         assert_eq!(back[6].as_clock().map(|c| c.slot), Some(5));
+        assert!(matches!(back[9].as_control(), Some(Control::LeaderRegions { generated_at, regions }) if generated_at == "2026-09-30T00:00:00Z" && regions.len() == 2 && regions[0].1 == "tyo"));
         // a torn tail is an error, not a phantom record
         let torn = &buf[..buf.len() - 5];
         let mut cur = io::Cursor::new(torn.to_vec());

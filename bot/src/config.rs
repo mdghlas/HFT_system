@@ -189,17 +189,6 @@ pub struct Paths {
     pub recorder_dir: PathBuf,
 }
 
-/// A UDP inbound stream (node1's Tx Stream): off by default.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
-#[serde(deny_unknown_fields)]
-pub struct UdpEndpoint {
-    #[serde(default)]
-    pub enabled: bool,
-    /// the port node1 was told to send to (the firewall must admit it)
-    #[serde(default)]
-    pub bind_port: u16,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct StreamEndpoint {
@@ -293,10 +282,9 @@ pub struct Streams {
     pub preconf: StreamEndpoint,
     pub laserstream: StreamEndpoint,
     pub backfill: StreamEndpoint,
-    /// node1's Tx Stream (2026-09-23): UDP datagrams to `bind_port`, filtered at node1's side to the
-    /// ≤ 200 accounts the operator registered in node1's dashboard; a raw-transaction trigger lane
-    #[serde(default)]
-    pub node1_txstream: UdpEndpoint,
+    // `node1_txstream` (2026-09-23 → 2026-09-30) is gone: streams are Helius-only (DECISIONS 73a).
+    // `deny_unknown_fields` refuses a config that still carries the key, naming it — the only such
+    // file is `bot/archive/config.node1_ab.json`, kept as history.
     /// every subscription and fetch (CLAUDE.md §3.2): must be 1
     pub max_supported_transaction_version: u8,
     #[serde(default = "d_channel_capacity")]
@@ -352,6 +340,9 @@ pub struct Risk {
 #[derive(Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Keys {
+    /// free text for the operator (`_comment`); ignored by the bot
+    #[serde(default, rename = "_comment", skip_serializing_if = "Option::is_none")]
+    pub comment: Option<String>,
     /// must be empty while `shadow = true` (fatal otherwise); VPS only, mode 0600
     #[serde(default)]
     pub hot_keypair_path: String,
@@ -385,6 +376,21 @@ pub fn executor_placeholder() -> Pubkey {
     Pubkey::new_from_array([0xE1; 32])
 }
 
+/// Warm lanes (2026-09-30, step 3A part 2, `relay/warm.rs`, DECISIONS 78) — the defaults of the
+/// `relays.<name>` warm-up keys.  The idle gap is Helius Sender's own guidance: "Use connection
+/// warming when your application has gaps longer than 5 seconds between transactions", with an
+/// example that fetches `${endpoint}/ping` every 5,000 ms (`docs/helius_support/VENDOR_FACTS_2026-09-29.md`
+/// 4.7, re-read 2026-09-30).  The other three are the plan's values (`bot/plan_2026-09-30/S2_send_path.md`
+/// C1 / C2, [design]): `SO_KEEPALIVE` every 15 s on the pooled HTTP sockets; quinn keep-alive every
+/// 2 s under a 30 s idle timeout.  Every one is a config key; nothing the vendor may change is
+/// fixed in code.
+pub const RELAY_WARM_AFTER_MS_DEFAULT: u64 = 5_000;
+/// a lane that pings faster than once a second hammers the relay: the floor `validate` enforces
+pub const RELAY_WARM_AFTER_MS_FLOOR: u64 = 1_000;
+pub const RELAY_TCP_KEEPALIVE_S_DEFAULT: u64 = 15;
+pub const QUIC_KEEP_ALIVE_MS_DEFAULT: u64 = 2_000;
+pub const QUIC_IDLE_TIMEOUT_MS_DEFAULT: u64 = 30_000;
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
 #[serde(deny_unknown_fields)]
 pub struct RelayCfg {
@@ -404,7 +410,7 @@ pub struct RelayCfg {
     #[serde(default)]
     pub min_tip_lamports: Option<u64>,
     /// the provider's rate limit, transactions per second — a multicast is a BURST, and Jito's
-    /// 1/s and node1's 2/s are real constraints on it (DECISIONS 59(e))
+    /// 1/s and node1's 5/s (raised from 2/s for our account on 2026-10-01, the user's request to node1) are real constraints on it (DECISIONS 59(e))
     #[serde(default)]
     pub rate_limit_tps: Option<u32>,
     /// QUIC lanes only (2026-09-22): the SHA-256 fingerprint (hex) of the endpoint's leaf certificate
@@ -414,9 +420,82 @@ pub struct RelayCfg {
     /// operator copies it here.  Absent = the public root store, as before.
     #[serde(default)]
     pub cert_pin_sha256: Option<String>,
+    /// HTTP lanes (2026-09-30, step 3A part 2): the path the lane requests on the endpoint's host
+    /// to keep its connection warm — once at start and whenever the lane has been idle for
+    /// `warm_after_ms`.  Helius Sender: `/ping` (its own guidance, VENDOR_FACTS 4.7).  Absent = no
+    /// application-level ping: Jito documents nothing cheap on the block-engine host and every
+    /// documented call counts against its 1 request/s/IP (DECISIONS 78); the service lane likewise.
+    #[serde(default)]
+    pub ping_path: Option<String>,
+    /// `GET` (default; Helius's example is a plain fetch) or `HEAD`
+    #[serde(default)]
+    pub ping_method: Option<String>,
+    /// the idle gap, ms, after which the lane warms itself (HTTP: the ping; QUIC: a background
+    /// connect when the connection is missing); default `RELAY_WARM_AFTER_MS_DEFAULT` (5,000, Helius),
+    /// floor `RELAY_WARM_AFTER_MS_FLOOR`
+    #[serde(default)]
+    pub warm_after_ms: Option<u64>,
+    /// HTTP lanes: `SO_KEEPALIVE` on the pooled sockets, seconds between probes; default 15; 0 = off
+    #[serde(default)]
+    pub tcp_keepalive_s: Option<u64>,
+    /// QUIC lanes: quinn's keep-alive interval, ms; default 2,000; 0 = off.  Must be under half of
+    /// `quic_idle_timeout_ms` (a keep-alive that arrives after the idle timeout keeps nothing alive)
+    #[serde(default)]
+    pub quic_keep_alive_ms: Option<u64>,
+    /// QUIC lanes: quinn's max idle timeout, ms; default 30,000; floor 1,000
+    #[serde(default)]
+    pub quic_idle_timeout_ms: Option<u64>,
+    /// Jito (2026-09-30, step 3A part 3, `burst.rs`): the block engine's bundle endpoint
+    /// (`…/api/v1/bundles`) for the `jito_bundle` path — the copy goes as a one-transaction
+    /// `sendBundle` whose tip is the copy's own tip transfer; required for that path in a live run
+    #[serde(default)]
+    pub bundle_endpoint: Option<String>,
+    /// Helius Sender: the SWQoS-only tier's minimum tip (0.000005 SOL, VENDOR_FACTS 4.3), the
+    /// floor of the `sender_swqos` path's tip; required for that path in a live run
+    #[serde(default)]
+    pub min_tip_swqos_lamports: Option<u64>,
+    /// Helius Sender: the least priority fee Sender accepts (5,000 lamports, VENDOR_FACTS 4.6),
+    /// the floor of every Sender path's priority; required for those paths in a live run
+    #[serde(default)]
+    pub min_priority_fee_lamports: Option<u64>,
     /// where the values above were read from, with the date — provider state goes stale
     #[serde(default, rename = "_source")]
     pub source: Option<String>,
+    /// whether the provider is KNOWN to accept a version-1 transaction (2026-09-30 review): a
+    /// live run with `landing.envelope` / `landing.sell_envelope` = `v1` through a lane of this
+    /// relay is refused at start unless this is `true`, because no relay's acceptance of v1 is
+    /// recorded anywhere yet.  Filled from the box's per-lane probe (a stale-nonce copy, no SOL)
+    /// together with `accepts_v1_source` (where and when it was seen).
+    #[serde(default)]
+    pub accepts_v1: Option<bool>,
+    #[serde(default)]
+    pub accepts_v1_source: Option<String>,
+}
+
+impl RelayCfg {
+    /// The warm-up keys' own rules (SPEC §9.5); the derivation into durations and the ping URL
+    /// is `relay::warm::WarmCfg::from_relay` (`live` only).
+    pub fn validate_warm(&self, relay: &str) -> Result<(), ConfigError> {
+        let rule = |key: &'static str, rule: &'static str| ConfigError::RelayRule { relay: relay.to_string(), key, rule };
+        if self.ping_path.as_deref().is_some_and(|p| !p.starts_with('/')) {
+            return Err(rule("ping_path", "must start with '/' (a path on the endpoint's host)"));
+        }
+        if self.ping_method.as_deref().is_some_and(|m| m != "GET" && m != "HEAD") {
+            return Err(rule("ping_method", "must be GET or HEAD"));
+        }
+        if self.warm_after_ms.is_some_and(|v| v < RELAY_WARM_AFTER_MS_FLOOR) {
+            return Err(rule("warm_after_ms", "must be ≥ 1000 ms (a lane that pings faster than once a second hammers the relay)"));
+        }
+        let idle = self.quic_idle_timeout_ms.unwrap_or(QUIC_IDLE_TIMEOUT_MS_DEFAULT);
+        if idle < 1_000 {
+            return Err(rule("quic_idle_timeout_ms", "must be ≥ 1000 ms"));
+        }
+        let keep_alive = self.quic_keep_alive_ms.unwrap_or(QUIC_KEEP_ALIVE_MS_DEFAULT);
+        if keep_alive > 0 && keep_alive * 2 >= idle {
+            return Err(rule("quic_keep_alive_ms", "must be under half of quic_idle_timeout_ms (0 = off)"));
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -448,15 +527,107 @@ pub struct LandingCfg {
     /// can still land IN the deadline slot; one slot of grace for the stream to deliver it)
     #[serde(default = "d_reclaim_grace_slots")]
     pub reclaim_grace_slots: u64,
-    /// the buy quote projects the lead's typical SIDE-WALLET volume (the scorer's `side_sol_p50`
-    /// from `registry.csv`, capped at `side_volume_cap_sol`) behind the trigger before the
-    /// slippage floor, so a fill behind the lead's own side wallets — the study's position 1 —
-    /// passes and only a larger crowd reverts (2026-09-22, the A/B probes)
+    /// step 3E (2026-09-30, `guard_rule.rs`): which reference price the buy's slippage floor is
+    /// set on.  `tight` (the default, every shipped config) = today's floor behind the trigger
+    /// alone.  `per_lead` = the engine's `landing.guard_rule` block: the lead's side-wallet
+    /// volume (the scorer's `side_sol_p50` from `registry.csv`, capped) and, on the
+    /// most-contested third of leads, one stranger ahead — refused at start when the engine
+    /// carries no block, and NOT to be set live before the archive replay (BUILD_LOG 2026-09-30).
+    /// Replaces `side_volume_from_registry` / `side_volume_cap_sol` (2026-09-22): a money rule
+    /// that sat in the config; `deny_unknown_fields` refuses a config that still carries them,
+    /// naming the key.  The caps now live in the engine block.
     #[serde(default)]
-    pub side_volume_from_registry: bool,
-    /// the most side volume the quote will project, SOL (default 5)
-    #[serde(default = "d_side_volume_cap_sol")]
-    pub side_volume_cap_sol: f64,
+    pub guard_rule: crate::guard_rule::GuardMode,
+    /// 2026-09-30 (step 3A part 3, `burst.rs`): buys go out as the engine's `landing.burst.buy`
+    /// paths — one signed copy per path under the intent's one nonce, each with its own relay,
+    /// variant, tip and priority — instead of one copy per `landing.relays` entry at the engine's
+    /// one tip and priority.  Fails closed at start when the engine carries no table or a path's
+    /// relay is not in `relays`.  Default false: the shipped configs send nothing more than before.
+    #[serde(default)]
+    pub burst_buys: bool,
+    /// the validator identity → Sender-region map (`bot/scripts/ops/leader_regions.py`), read at
+    /// start and re-read when it changes; absent = every leader-region path falls back to its own
+    /// relay (counted `leader_region_fallback`)
+    #[serde(default)]
+    pub leader_map_path: Option<PathBuf>,
+    /// the slot whose leader picks the Sender region: the trigger's slot + this (default 1, the
+    /// first slot a copy can land in; ≤ 64)
+    #[serde(default = "d_leader_slot_offset")]
+    pub leader_slot_offset: u64,
+    /// how often the bot asks `getSlotLeaders` (1 credit a call; default 30 s, floor 5) and for
+    /// how many slots ahead (default 200 ≈ 80 s; the RPC's cap is 5,000)
+    #[serde(default = "d_slot_leaders_refresh_s")]
+    pub slot_leaders_refresh_s: u64,
+    #[serde(default = "d_slot_leaders_limit")]
+    pub slot_leaders_limit: u16,
+    /// step 3B (2026-09-30): the envelope of every BUY copy — `legacy` (the default and the
+    /// shipped value since the 2026-09-30 review: the trial's form, which every relay we send
+    /// through accepted) or `v1` (the target sends ~80% v1 since 2026-09-16,
+    /// `docs/TARGET_WALLET.md:169`; 1,072 B instead of 1,097 with the compute budget in the
+    /// message config and the loaded-data limit set, so the same lamports buy more priority).
+    /// A v1 run needs the engine's `landing.loaded_data_limit_buy` AND every lane's relay to
+    /// carry `accepts_v1: true` (`relays.<name>.accepts_v1`, from the box's per-lane probe): no
+    /// relay's acceptance of a v1 transaction is recorded yet, and Helius Sender's mandatory
+    /// priority fee sits in a v1 message's config, not in a `SetComputeUnitPrice` instruction
+    /// a relay may look for.  A live run that selects v1 through a lane without the key is
+    /// refused at start by name (`relay::wire::lanes_from_config`).  `v0` cannot be chosen.
+    #[serde(default)]
+    pub envelope: Envelope,
+    /// the same for the curve SELL (`loaded_data_limit_sell`); default `legacy` — the sell lane
+    /// is not the contested one and its v1 limit is a swap estimate on legacy-Token coins.  The
+    /// migrated (AMM) sell stays legacy: no landed AMM sell of ours was measured.
+    #[serde(default = "d_sell_envelope")]
+    pub sell_envelope: Envelope,
+    /// step 3B: how often the priority-fee estimate is asked (`getPriorityFeeEstimate`, one
+    /// credit a call, only while the engine's `landing.priority_fee_rule` is on with source
+    /// `helius_estimate`); ms of record time, ≥ 500
+    #[serde(default = "d_fee_estimate_poll_ms")]
+    pub fee_estimate_poll_ms: u64,
+}
+
+/// A transaction envelope the config may select (step 3B): `v0` is not offered — the builder
+/// refuses it (`templates::finish`, `Refusal::V0NotBuilt`) and no template needs a lookup table.
+/// `legacy` is the default (2026-09-30 review): v1 is opt-in per config and gated per relay on
+/// `accepts_v1`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum Envelope {
+    #[default]
+    Legacy,
+    V1,
+}
+
+impl Envelope {
+    pub fn kind(self) -> crate::types::EnvelopeKind {
+        match self {
+            Envelope::Legacy => crate::types::EnvelopeKind::Legacy,
+            Envelope::V1 => crate::types::EnvelopeKind::V1,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Envelope::Legacy => "legacy",
+            Envelope::V1 => "v1",
+        }
+    }
+}
+
+fn d_sell_envelope() -> Envelope {
+    Envelope::Legacy
+}
+fn d_fee_estimate_poll_ms() -> u64 {
+    2_000
+}
+
+fn d_leader_slot_offset() -> u64 {
+    1
+}
+fn d_slot_leaders_refresh_s() -> u64 {
+    30
+}
+fn d_slot_leaders_limit() -> u16 {
+    200
 }
 
 fn d_service_relay() -> String {
@@ -479,10 +650,6 @@ fn d_cu_limit_sweep() -> u32 {
 fn d_nonce_pool_size() -> u32 {
     4
 }
-fn d_side_volume_cap_sol() -> f64 {
-    5.0
-}
-
 fn d_v1_record_every() -> u64 {
     50
 }
@@ -497,8 +664,15 @@ impl Default for LandingCfg {
             service_relay: d_service_relay(),
             sell_verdict_slots: d_sell_verdict_slots(),
             reclaim_grace_slots: d_reclaim_grace_slots(),
-            side_volume_from_registry: false,
-            side_volume_cap_sol: d_side_volume_cap_sol(),
+            guard_rule: crate::guard_rule::GuardMode::Tight,
+            burst_buys: false,
+            leader_map_path: None,
+            leader_slot_offset: d_leader_slot_offset(),
+            slot_leaders_refresh_s: d_slot_leaders_refresh_s(),
+            slot_leaders_limit: d_slot_leaders_limit(),
+            envelope: Envelope::default(),
+            sell_envelope: d_sell_envelope(),
+            fee_estimate_poll_ms: d_fee_estimate_poll_ms(),
         }
     }
 }
@@ -634,6 +808,8 @@ pub enum ConfigError {
     BadPubkey { field: String, value: String },
     /// a numeric rule: `field` must satisfy `rule`
     Range { field: &'static str, rule: &'static str },
+    /// a rule on `relays.<relay>.<key>` (the warm-up keys, 2026-09-30)
+    RelayRule { relay: String, key: &'static str, rule: &'static str },
 }
 
 impl fmt::Display for ConfigError {
@@ -654,6 +830,7 @@ impl fmt::Display for ConfigError {
             ConfigError::ForbiddenPath { field, path } => write!(f, "{field}: {} is under research/ or study_archive/ (read-only)", path.display()),
             ConfigError::BadPubkey { field, value } => write!(f, "{field}: not a base58 pubkey ({value})"),
             ConfigError::Range { field, rule } => write!(f, "{field}: {rule}"),
+            ConfigError::RelayRule { relay, key, rule } => write!(f, "relays.{relay}.{key}: {rule}"),
         }
     }
 }
@@ -703,6 +880,7 @@ impl Config {
             for a in &cfg.tip_accounts {
                 parse_pubkey(a).map_err(|_| ConfigError::BadPubkey { field: format!("relays.{relay}.tip_accounts"), value: a.clone() })?;
             }
+            cfg.validate_warm(relay)?;
         }
         for a in &self.keys.nonce_pool {
             parse_pubkey(a).map_err(|_| ConfigError::BadPubkey { field: "keys.nonce_pool".into(), value: a.clone() })?;
@@ -715,6 +893,23 @@ impl Config {
         }
         if self.landing.v1_record_every == 0 {
             return Err(ConfigError::Range { field: "landing.v1_record_every", rule: "must be ≥ 1" });
+        }
+        if self.landing.leader_slot_offset > 64 {
+            return Err(ConfigError::Range { field: "landing.leader_slot_offset", rule: "must be ≤ 64 (a copy lands within the deadline window)" });
+        }
+        if self.landing.slot_leaders_refresh_s < 5 {
+            return Err(ConfigError::Range { field: "landing.slot_leaders_refresh_s", rule: "must be ≥ 5 s (one credit a call)" });
+        }
+        if self.landing.fee_estimate_poll_ms < 500 {
+            return Err(ConfigError::Range { field: "landing.fee_estimate_poll_ms", rule: "must be ≥ 500 ms (one credit a call)" });
+        }
+        if self.landing.slot_leaders_limit == 0 || self.landing.slot_leaders_limit > 5_000 {
+            return Err(ConfigError::Range { field: "landing.slot_leaders_limit", rule: "must be 1..=5000 (the RPC's cap)" });
+        }
+        if let Some(p) = self.landing.leader_map_path.as_ref() {
+            if p.as_os_str().is_empty() {
+                return Err(ConfigError::Range { field: "landing.leader_map_path", rule: "must name a file when set" });
+            }
         }
         if self.list.max_age_s == 0 {
             return Err(ConfigError::Range { field: "list.max_age_s", rule: "must be > 0" });
@@ -756,13 +951,21 @@ impl Config {
     /// engine relay must also have a non-empty `tip_accounts` list (SPEC §6.6: the placeholder
     /// is shadow's only).
     pub fn validate_relays(&self, engine_relays: &[String]) -> Result<(), ConfigError> {
+        self.validate_relays_with(engine_relays, &[])
+    }
+
+    /// `validate_relays` with the names the engine's `landing.burst` table may use beside
+    /// `landing.relays` (`burst::BurstTable::relay_names`: each path's relay and the seven
+    /// regional Sender names when a path follows the leader, 2026-09-30).  The burst's own
+    /// tip-account rule runs in `burst::BurstPlan::resolve`.
+    pub fn validate_relays_with(&self, engine_relays: &[String], also_allowed: &[String]) -> Result<(), ConfigError> {
         for relay in self.relays.keys() {
             // the service lane (`landing.service_relay`, 2026-09-21) is the one relay outside the
             // engine's list: it carries no copies, only tipless RECLAIM / SWEEP sends
             if relay == &self.landing.service_relay {
                 continue;
             }
-            if !engine_relays.iter().any(|r| r == relay) {
+            if !engine_relays.iter().any(|r| r == relay) && !also_allowed.iter().any(|r| r == relay) {
                 return Err(ConfigError::RelayNotInEngine { relay: relay.clone() });
             }
         }
@@ -906,6 +1109,18 @@ pub fn generate_shadow_seed_hex() -> String {
 
 /// Reads `landing.relays` from the engine JSON without loading the engine (that is step 3's
 /// `engine_json.rs`); `None` when the file is absent or has no such key.
+/// The relay names the engine's `landing.burst` table may use (`burst::BurstTable::relay_names`),
+/// read without loading the engine — empty when the file has no table (or does not parse; the
+/// start-up load reports that).
+pub fn read_engine_burst_relays(path: &Path) -> Vec<String> {
+    let Ok(text) = std::fs::read_to_string(path) else { return Vec::new() };
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) else { return Vec::new() };
+    match v.get("landing").and_then(|l| l.get("burst")) {
+        Some(b) => crate::burst::BurstTable::parse(b).map(|t| t.relay_names()).unwrap_or_default(),
+        None => Vec::new(),
+    }
+}
+
 pub fn read_engine_relays(path: &Path) -> Option<Vec<String>> {
     let text = std::fs::read_to_string(path).ok()?;
     let v: serde_json::Value = serde_json::from_str(&text).ok()?;
@@ -1044,4 +1259,4 @@ pub fn redact_err(e: &dyn fmt::Display, api_key: Option<&str>) -> String {
 
 #[cfg(test)]
 #[path = "config_tests.rs"]
-mod tests;
+pub(crate) mod tests;

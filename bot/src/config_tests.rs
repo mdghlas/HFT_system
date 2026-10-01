@@ -108,6 +108,84 @@ fn the_service_relay_is_the_one_relay_outside_the_engine_list() {
     assert_eq!(c.validate_relays(&engine), Err(ConfigError::RelayNotInEngine { relay: "stray".into() }));
 }
 
+/// The burst's relays (2026-09-30): a regional Sender lane or a bundle relay the engine's
+/// `landing.burst` may use passes `validate_relays_with`, and the new keys parse, default and
+/// are bounded (`landing.burst_buys` is off unless set; `slot_leaders_limit` inside the RPC's cap).
+#[test]
+fn burst_relays_are_allowed_beside_the_engine_list_and_the_keys_are_bounded() {
+    let engine = ["helius_sender_fra".to_string(), "jito_fra".to_string()];
+    let mut c = valid();
+    let mut tyo = c.relays["helius_sender_fra"].clone();
+    tyo.tip_accounts = Vec::new();
+    c.relays.insert("helius_sender_tyo".into(), tyo);
+    assert_eq!(c.validate_relays(&engine), Err(ConfigError::RelayNotInEngine { relay: "helius_sender_tyo".into() }));
+    assert_eq!(c.validate_relays_with(&engine, &["helius_sender_tyo".into(), "node1_fra".into()]), Ok(()));
+    assert!(!c.landing.burst_buys, "off unless set");
+    assert_eq!((c.landing.leader_slot_offset, c.landing.slot_leaders_refresh_s, c.landing.slot_leaders_limit), (1, 30, 200));
+    assert!(c.landing.leader_map_path.is_none());
+    // step 3B, corrected by the 2026-09-30 review: buys AND sells legacy by default (v1 is
+    // opt-in, gated per relay on `accepts_v1`), the estimate poll at 2 s; v0 cannot be named
+    assert_eq!((c.landing.envelope, c.landing.sell_envelope, c.landing.fee_estimate_poll_ms), (Envelope::Legacy, Envelope::Legacy, 2_000));
+    assert_eq!(c.landing.envelope.kind(), crate::types::EnvelopeKind::Legacy);
+    assert!(c.relays.values().all(|r| r.accepts_v1.is_none() && r.accepts_v1_source.is_none()), "no relay's v1 acceptance is recorded until the box's probe");
+    let recorded = valid_json().replace(r#""jito_fra": { "tip_accounts": [] }"#, r#""jito_fra": { "tip_accounts": [], "accepts_v1": true, "accepts_v1_source": "probe" }"#);
+    let cr = Config::parse(&recorded).expect("the keys parse");
+    assert_eq!((cr.relays["jito_fra"].accepts_v1, cr.relays["jito_fra"].accepts_v1_source.as_deref()), (Some(true), Some("probe")));
+    let v0 = valid_json().replace("\"relays\":", "\"landing\": { \"envelope\": \"v0\" },\n  \"relays\":");
+    assert!(Config::parse(&v0).is_err(), "v0 is not an envelope the config can select");
+    let legacy = valid_json().replace("\"relays\":", "\"landing\": { \"envelope\": \"legacy\", \"sell_envelope\": \"v1\", \"fee_estimate_poll_ms\": 499 },\n  \"relays\":");
+    assert!(matches!(Config::parse(&legacy).expect("parses").validate(), Err(ConfigError::Range { field: "landing.fee_estimate_poll_ms", .. })));
+    let legacy = valid_json().replace("\"relays\":", "\"landing\": { \"envelope\": \"legacy\", \"sell_envelope\": \"v1\", \"fee_estimate_poll_ms\": 500 },\n  \"relays\":");
+    let c2 = Config::parse(&legacy).expect("parses");
+    assert_eq!((c2.landing.envelope, c2.landing.sell_envelope), (Envelope::Legacy, Envelope::V1));
+    let mut text = valid_json();
+    text = text.replace("\"relays\":", "\"landing\": { \"burst_buys\": true, \"leader_map_path\": \"bot/out/leader_regions.json\", \"leader_slot_offset\": 2, \"slot_leaders_refresh_s\": 20, \"slot_leaders_limit\": 400 },\n  \"relays\":");
+    let c = Config::parse(&text).unwrap();
+    assert_eq!(c.validate(), Ok(()));
+    assert!(c.landing.burst_buys);
+    assert_eq!(c.landing.leader_map_path.as_deref(), Some(std::path::Path::new("bot/out/leader_regions.json")));
+    assert_eq!((c.landing.leader_slot_offset, c.landing.slot_leaders_refresh_s, c.landing.slot_leaders_limit), (2, 20, 400));
+    let mut bad = c.clone();
+    bad.landing.slot_leaders_limit = 5_001;
+    assert_eq!(bad.validate(), Err(ConfigError::Range { field: "landing.slot_leaders_limit", rule: "must be 1..=5000 (the RPC's cap)" }));
+    let mut bad = c.clone();
+    bad.landing.slot_leaders_refresh_s = 4;
+    assert!(matches!(bad.validate(), Err(ConfigError::Range { field: "landing.slot_leaders_refresh_s", .. })));
+    let mut bad = c.clone();
+    bad.landing.leader_slot_offset = 65;
+    assert!(matches!(bad.validate(), Err(ConfigError::Range { field: "landing.leader_slot_offset", .. })));
+    // the relay keys of the burst parse (and stay unknown-field-strict around them)
+    let r: RelayCfg = serde_json::from_str(r#"{"endpoint": "https://j/api/v1/transactions", "protocol": "http_jsonrpc", "bundle_endpoint": "https://j/api/v1/bundles", "min_tip_swqos_lamports": 5000, "min_priority_fee_lamports": 5000}"#).unwrap();
+    assert_eq!((r.bundle_endpoint.as_deref(), r.min_tip_swqos_lamports, r.min_priority_fee_lamports), (Some("https://j/api/v1/bundles"), Some(5_000), Some(5_000)));
+    assert!(serde_json::from_str::<RelayCfg>(r#"{"bundle_url": "x"}"#).is_err(), "deny_unknown_fields still holds");
+}
+
+/// Step 3E: `landing.guard_rule` defaults to `tight`, `per_lead` parses, any other spelling is
+/// refused, and the two config keys it replaces (`side_volume_from_registry`,
+/// `side_volume_cap_sol`, a money rule that sat in the config) are refused by name.
+#[test]
+fn guard_rule_defaults_tight_and_the_old_side_volume_keys_are_refused() {
+    use crate::guard_rule::GuardMode;
+    let c = valid();
+    assert_eq!(c.landing.guard_rule, GuardMode::Tight, "off unless set");
+    assert_eq!(c.validate(), Ok(()));
+    let per_lead = valid_json().replace("\"relays\":", "\"landing\": { \"guard_rule\": \"per_lead\" },\n  \"relays\":");
+    let c2 = Config::parse(&per_lead).expect("parses");
+    assert_eq!(c2.landing.guard_rule, GuardMode::PerLead);
+    assert_eq!(c2.validate(), Ok(()), "the engine check is main's, at start");
+    let tight = valid_json().replace("\"relays\":", "\"landing\": { \"guard_rule\": \"tight\" },\n  \"relays\":");
+    assert_eq!(Config::parse(&tight).expect("parses").landing.guard_rule, GuardMode::Tight);
+    for bad in ["\"loose\"", "\"side_only\"", "true", "1"] {
+        let text = valid_json().replace("\"relays\":", &format!("\"landing\": {{ \"guard_rule\": {bad} }},\n  \"relays\":"));
+        assert!(Config::parse(&text).is_err(), "{bad} is not a guard mode");
+    }
+    for old in ["\"side_volume_from_registry\": true", "\"side_volume_cap_sol\": 5.0"] {
+        let text = valid_json().replace("\"relays\":", &format!("\"landing\": {{ {old} }},\n  \"relays\":"));
+        let err = Config::parse(&text).expect_err("the old key is refused").to_string();
+        assert!(err.contains("side_volume"), "{err}");
+    }
+}
+
 #[test]
 fn public_or_degenerate_shadow_seed_refused() {
     for bad in ["a0".repeat(32), "00".repeat(32), "ff".repeat(32)] {
@@ -256,4 +334,75 @@ fn ranges() {
     let mut c = valid();
     c.streams.silence_reconnect_s = 1;
     assert!(matches!(c.validate(), Err(ConfigError::Range { field: "streams.silence_reconnect_s", .. })));
+}
+
+#[test]
+fn config_with_node1_key_is_refused() {
+    // node1's Tx Stream left the bot on 2026-09-30 (streams are Helius-only, DECISIONS 73a): its
+    // config key is not accepted-and-ignored, it is refused by name, so a config reused from the
+    // 2026-09-23 hour (`bot/archive/config.node1_ab.json`) cannot start a run that silently lacks
+    // a feed the operator thought was on
+    let text = valid_json().replace(r#""max_supported_transaction_version": 1"#, r#""max_supported_transaction_version": 1, "node1_txstream": { "enabled": true, "bind_port": 16999 }"#);
+    let err = Config::parse(&text).expect_err("the retired key must be refused");
+    assert!(err.to_string().contains("node1_txstream"), "the refusal names the field: {err}");
+    // every shipped config still loads without it — every `config*.json` under the crate, so
+    // a new file (2026-09-30: `config.burst.json`) or a renamed field cannot slip past this
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut names: Vec<String> = std::fs::read_dir(dir)
+        .expect("the crate directory")
+        .filter_map(|e| e.ok())
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| n.starts_with("config") && n.ends_with(".json"))
+        .collect();
+    names.sort();
+    assert!(names.len() >= 11, "eleven shipped configs as of 2026-09-30, found {names:?}");
+    assert!(names.contains(&"config.burst.json".to_string()));
+    for name in &names {
+        let p = dir.join(name);
+        let text = std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("{}: {e}", p.display()));
+        assert!(!text.contains("node1_txstream"), "{name} still carries the retired key");
+        let c = Config::parse(&text).unwrap_or_else(|e| panic!("{name} no longer parses: {e}"));
+        // 2026-09-30 review: no shipped config selects v1 (no relay's acceptance is recorded) and
+        // none carries the nonce accounts closed on 2026-09-22
+        assert_eq!((c.landing.envelope, c.landing.sell_envelope), (Envelope::Legacy, Envelope::Legacy), "{name} selects v1 without a recorded relay acceptance");
+        assert!(c.keys.nonce_pool.is_empty(), "{name}: the nonce pool is filled on the server after create_nonces.sh (the 2026-09-22 accounts are closed)");
+    }
+}
+
+/// The warm-up keys (2026-09-30, `relay/warm.rs`): the config accepts them, leaves the defaults to
+/// the lane (5 s idle, 15 s TCP keep-alive, 2 s / 30 s quinn), and refuses the values that would
+/// hammer a relay or make quinn's keep-alive useless.
+#[test]
+fn relay_warm_keys_parse_default_and_are_bounded() {
+    let mut c = valid();
+    let r = c.relays.get_mut("helius_sender_fra").unwrap();
+    assert!(r.ping_path.is_none() && r.ping_method.is_none() && r.warm_after_ms.is_none() && r.tcp_keepalive_s.is_none() && r.quic_keep_alive_ms.is_none() && r.quic_idle_timeout_ms.is_none());
+    r.ping_path = Some("/ping".into());
+    r.warm_after_ms = Some(5_000);
+    assert_eq!(c.validate(), Ok(()));
+    c.relays.get_mut("helius_sender_fra").unwrap().warm_after_ms = Some(999);
+    assert!(matches!(c.validate(), Err(ConfigError::RelayRule { key: "warm_after_ms", .. })), "under the 1 s floor");
+    let mut c = valid();
+    c.relays.get_mut("jito_fra").unwrap().ping_method = Some("PUT".into());
+    assert!(matches!(c.validate(), Err(ConfigError::RelayRule { key: "ping_method", .. })));
+    let mut c = valid();
+    c.relays.get_mut("jito_fra").unwrap().ping_path = Some("ping".into());
+    assert!(matches!(c.validate(), Err(ConfigError::RelayRule { key: "ping_path", .. })), "a path starts with '/'");
+    let mut c = valid();
+    let r = c.relays.get_mut("jito_fra").unwrap();
+    r.quic_keep_alive_ms = Some(15_000);
+    r.quic_idle_timeout_ms = Some(30_000);
+    assert!(matches!(c.validate(), Err(ConfigError::RelayRule { key: "quic_keep_alive_ms", .. })), "a keep-alive at half the idle timeout is refused");
+    c.relays.get_mut("jito_fra").unwrap().quic_keep_alive_ms = Some(0);
+    assert_eq!(c.validate(), Ok(()), "0 = off");
+    c.relays.get_mut("jito_fra").unwrap().quic_idle_timeout_ms = Some(500);
+    assert!(matches!(c.validate(), Err(ConfigError::RelayRule { key: "quic_idle_timeout_ms", .. })));
+    // the keys parse from JSON (`deny_unknown_fields`) and the error names the relay and the key
+    let text = valid_json().replace(r#""helius_sender_fra": { "tip_accounts": [] }"#, r#""helius_sender_fra": { "tip_accounts": [], "ping_path": "/ping", "ping_method": "GET", "warm_after_ms": 5000, "tcp_keepalive_s": 15, "quic_keep_alive_ms": 2000, "quic_idle_timeout_ms": 30000 }"#);
+    assert!(text.contains("ping_path"), "the fixture's relays block was found");
+    let c = Config::parse(&text).unwrap();
+    assert_eq!((c.relays["helius_sender_fra"].ping_path.as_deref(), c.relays["helius_sender_fra"].warm_after_ms), (Some("/ping"), Some(5_000)));
+    assert_eq!(c.validate(), Ok(()));
+    let e = ConfigError::RelayRule { relay: "x".into(), key: "warm_after_ms", rule: "r" };
+    assert_eq!(e.to_string(), "relays.x.warm_after_ms: r");
 }

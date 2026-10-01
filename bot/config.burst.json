@@ -1,0 +1,328 @@
+{
+  "_comment": "hft-bot LIVE config for the buy burst (2026-09-30, step 3A part 3, DECISIONS 79): six paths per BUY under one nonce (node1 QUIC, Helius Sender Max at the slot leader's region, Sender SWQoS-only, a Jito bundle, Sender Max fra, the plain tipless RPC send), fees from the engine's landing.burst table (L1 rung). Runs only with --features live, on the user's approval, after the shadow run and the SVM harness; the leader map is written daily by bot/scripts/ops/leader_regions.py (deploy/systemd/hft-leader-regions.timer). Nothing here moves money: fees are the engine's, minimums are the providers' published values.",
+  "mode": {
+    "shadow": false
+  },
+  "paths": {
+    "follow_list": "scorer/out_v1/follow_list.json",
+    "engine_json": "bot/engine/FINAL_MATH_ENGINE_L1.json",
+    "out_dir": "bot/out_burst",
+    "log_dir": "bot/logs_burst",
+    "recorder_dir": "bot/out_burst/frames"
+  },
+  "streams": {
+    "ws": {
+      "enabled": false,
+      "url": "wss://mainnet.helius-rpc.com",
+      "programs": [
+        "pump"
+      ]
+    },
+    "preconf": {
+      "enabled": false,
+      "url": "wss://beta.helius-rpc.com",
+      "regions": [
+        "fra",
+        "ams"
+      ],
+      "include_bam": false,
+      "wallets_only": true,
+      "classes": [
+        "hot"
+      ]
+    },
+    "laserstream": {
+      "enabled": true,
+      "url": "https://laserstream-mainnet-fra.helius-rpc.com"
+    },
+    "backfill": {
+      "enabled": true,
+      "url": "https://mainnet.helius-rpc.com"
+    },
+    "max_supported_transaction_version": 1,
+    "channel_capacity": 65536,
+    "silence_warn_s": 20,
+    "silence_reconnect_s": 60,
+    "credit_budget": 2600000,
+    "record_keep": 400
+  },
+  "risk": {
+    "max_open_positions": 1,
+    "max_sol_per_position": 1.0,
+    "max_sol_per_hour": 1000.0,
+    "failed_copy_fees_sol_per_hour": 0.15,
+    "credits_per_day": 100000000,
+    "max_loss_sol": 0.5,
+    "min_balance_reserve_sol": 0.005
+  },
+  "keys": {
+    "hot_keypair_path": "/home/hft/.config/hft/keys/hot.json",
+    "_comment": "nonce_pool emptied 2026-09-30 (review): the four accounts this file carried were closed on 2026-09-22 (docs/STATUS_LOG.md) and no longer exist. Fill from ~/.config/hft/keys/nonces/pool.json after `deploy/scripts/create_nonces.sh 4 --yes` on the new server with the new hot key (deploy/VPS_RUNBOOK.md section 12 step 0); a live run refuses an empty pool (LiveKeysIncomplete), so this cannot start by accident",
+    "nonce_pool": [],
+    "shadow_seed": "REPLACE_WITH_64_HEX_CHARS_GENERATED_ONCE_PER_INSTALL",
+    "executor_program_id": "3yNH6TcwSZkkEhFyA9vJ4KQokHnNw277B1eDyYECe9ii"
+  },
+  "relays": {
+    "helius_sender_fra": {
+      "endpoint": "http://fra-sender.helius-rpc.com/fast",
+      "protocol": "http_jsonrpc",
+      "ping_path": "/ping",
+      "warm_after_ms": 5000,
+      "tip_accounts": [
+        "4ACfpUFoaSD9bfPdeu6DBt89gB6ENTeHBXCAi87NhDEE",
+        "D2L6yPZ2FmmmTKPgzaMKdhu6EWZcTpLy1Vhx8uvZe7NZ",
+        "9bnz4RShgq1hAnLnZbP8kbgBg1kEmcJBYQq3gQbmnSta",
+        "5VY91ws6B2hMmBFRsXkoAAdsPHBJwRfBht4DXox3xkwn",
+        "2nyhqdwKcJZR2vcqCyrYsaPVdAnFoJjiksCXJ7hfEYgD",
+        "2q5pghRs6arqVjRvT5gfgWfWcHWmw1ZuCzphgd5KfWGJ",
+        "wyvPkWjVZz1M8fHQnMMCDTQDbkManefNNhweYk5WkcF",
+        "3KCKozbAaF75qEU33jtzozcJ29yJuaLJTy2jFdzUY8bT",
+        "4vieeGHPYPG2MmyPRcYjdiDmmhN3ww7hsFNap8pVN3Ey",
+        "4TQLFNWK8AovT1gFvda5jfw2oJeRMKEmw7aH6MGBJ3or"
+      ],
+      "min_tip_lamports": 1000000,
+      "rate_limit_tps": 50,
+      "_source": "helius.dev/docs/sending-transactions/sender, fetched 2026-09-21; priority fee MANDATORY; skipPreflight true, maxRetries 0; no api-key at the default 50 TPS; connection warming: GET /ping once at start and after 5 s idle (the page's own example, re-read 2026-09-30); SWQoS-only tier: `?swqos_only=true`, minimum tip 0.000005 SOL (5,000 lamports); priority fee at least 5,000 lamports, 10,000 recommended (VENDOR_FACTS 4.3, 4.6; re-read 2026-09-30, step 3A part 3)",
+      "min_tip_swqos_lamports": 5000,
+      "min_priority_fee_lamports": 5000
+    },
+    "helius_sender_slc": {
+      "endpoint": "http://slc-sender.helius-rpc.com/fast",
+      "protocol": "http_jsonrpc",
+      "ping_path": "/ping",
+      "warm_after_ms": 5000,
+      "tip_accounts": [
+        "4ACfpUFoaSD9bfPdeu6DBt89gB6ENTeHBXCAi87NhDEE",
+        "D2L6yPZ2FmmmTKPgzaMKdhu6EWZcTpLy1Vhx8uvZe7NZ",
+        "9bnz4RShgq1hAnLnZbP8kbgBg1kEmcJBYQq3gQbmnSta",
+        "5VY91ws6B2hMmBFRsXkoAAdsPHBJwRfBht4DXox3xkwn",
+        "2nyhqdwKcJZR2vcqCyrYsaPVdAnFoJjiksCXJ7hfEYgD",
+        "2q5pghRs6arqVjRvT5gfgWfWcHWmw1ZuCzphgd5KfWGJ",
+        "wyvPkWjVZz1M8fHQnMMCDTQDbkManefNNhweYk5WkcF",
+        "3KCKozbAaF75qEU33jtzozcJ29yJuaLJTy2jFdzUY8bT",
+        "4vieeGHPYPG2MmyPRcYjdiDmmhN3ww7hsFNap8pVN3Ey",
+        "4TQLFNWK8AovT1gFvda5jfw2oJeRMKEmw7aH6MGBJ3or"
+      ],
+      "min_tip_lamports": 1000000,
+      "rate_limit_tps": 50,
+      "_source": "helius.dev/docs/sending-transactions/sender: the seven regional endpoints slc, ewr, lon, fra, ams, sg, tyo (VENDOR_FACTS 4.1, re-read 2026-09-30); the same tip accounts, minimums and ping as fra; chosen per intent by the slot leader's region (bot/src/leader_map.rs), fra is the fallback",
+      "min_tip_swqos_lamports": 5000,
+      "min_priority_fee_lamports": 5000
+    },
+    "helius_sender_ewr": {
+      "endpoint": "http://ewr-sender.helius-rpc.com/fast",
+      "protocol": "http_jsonrpc",
+      "ping_path": "/ping",
+      "warm_after_ms": 5000,
+      "tip_accounts": [
+        "4ACfpUFoaSD9bfPdeu6DBt89gB6ENTeHBXCAi87NhDEE",
+        "D2L6yPZ2FmmmTKPgzaMKdhu6EWZcTpLy1Vhx8uvZe7NZ",
+        "9bnz4RShgq1hAnLnZbP8kbgBg1kEmcJBYQq3gQbmnSta",
+        "5VY91ws6B2hMmBFRsXkoAAdsPHBJwRfBht4DXox3xkwn",
+        "2nyhqdwKcJZR2vcqCyrYsaPVdAnFoJjiksCXJ7hfEYgD",
+        "2q5pghRs6arqVjRvT5gfgWfWcHWmw1ZuCzphgd5KfWGJ",
+        "wyvPkWjVZz1M8fHQnMMCDTQDbkManefNNhweYk5WkcF",
+        "3KCKozbAaF75qEU33jtzozcJ29yJuaLJTy2jFdzUY8bT",
+        "4vieeGHPYPG2MmyPRcYjdiDmmhN3ww7hsFNap8pVN3Ey",
+        "4TQLFNWK8AovT1gFvda5jfw2oJeRMKEmw7aH6MGBJ3or"
+      ],
+      "min_tip_lamports": 1000000,
+      "rate_limit_tps": 50,
+      "_source": "helius.dev/docs/sending-transactions/sender: the seven regional endpoints slc, ewr, lon, fra, ams, sg, tyo (VENDOR_FACTS 4.1, re-read 2026-09-30); the same tip accounts, minimums and ping as fra; chosen per intent by the slot leader's region (bot/src/leader_map.rs), fra is the fallback",
+      "min_tip_swqos_lamports": 5000,
+      "min_priority_fee_lamports": 5000
+    },
+    "helius_sender_lon": {
+      "endpoint": "http://lon-sender.helius-rpc.com/fast",
+      "protocol": "http_jsonrpc",
+      "ping_path": "/ping",
+      "warm_after_ms": 5000,
+      "tip_accounts": [
+        "4ACfpUFoaSD9bfPdeu6DBt89gB6ENTeHBXCAi87NhDEE",
+        "D2L6yPZ2FmmmTKPgzaMKdhu6EWZcTpLy1Vhx8uvZe7NZ",
+        "9bnz4RShgq1hAnLnZbP8kbgBg1kEmcJBYQq3gQbmnSta",
+        "5VY91ws6B2hMmBFRsXkoAAdsPHBJwRfBht4DXox3xkwn",
+        "2nyhqdwKcJZR2vcqCyrYsaPVdAnFoJjiksCXJ7hfEYgD",
+        "2q5pghRs6arqVjRvT5gfgWfWcHWmw1ZuCzphgd5KfWGJ",
+        "wyvPkWjVZz1M8fHQnMMCDTQDbkManefNNhweYk5WkcF",
+        "3KCKozbAaF75qEU33jtzozcJ29yJuaLJTy2jFdzUY8bT",
+        "4vieeGHPYPG2MmyPRcYjdiDmmhN3ww7hsFNap8pVN3Ey",
+        "4TQLFNWK8AovT1gFvda5jfw2oJeRMKEmw7aH6MGBJ3or"
+      ],
+      "min_tip_lamports": 1000000,
+      "rate_limit_tps": 50,
+      "_source": "helius.dev/docs/sending-transactions/sender: the seven regional endpoints slc, ewr, lon, fra, ams, sg, tyo (VENDOR_FACTS 4.1, re-read 2026-09-30); the same tip accounts, minimums and ping as fra; chosen per intent by the slot leader's region (bot/src/leader_map.rs), fra is the fallback",
+      "min_tip_swqos_lamports": 5000,
+      "min_priority_fee_lamports": 5000
+    },
+    "helius_sender_ams": {
+      "endpoint": "http://ams-sender.helius-rpc.com/fast",
+      "protocol": "http_jsonrpc",
+      "ping_path": "/ping",
+      "warm_after_ms": 5000,
+      "tip_accounts": [
+        "4ACfpUFoaSD9bfPdeu6DBt89gB6ENTeHBXCAi87NhDEE",
+        "D2L6yPZ2FmmmTKPgzaMKdhu6EWZcTpLy1Vhx8uvZe7NZ",
+        "9bnz4RShgq1hAnLnZbP8kbgBg1kEmcJBYQq3gQbmnSta",
+        "5VY91ws6B2hMmBFRsXkoAAdsPHBJwRfBht4DXox3xkwn",
+        "2nyhqdwKcJZR2vcqCyrYsaPVdAnFoJjiksCXJ7hfEYgD",
+        "2q5pghRs6arqVjRvT5gfgWfWcHWmw1ZuCzphgd5KfWGJ",
+        "wyvPkWjVZz1M8fHQnMMCDTQDbkManefNNhweYk5WkcF",
+        "3KCKozbAaF75qEU33jtzozcJ29yJuaLJTy2jFdzUY8bT",
+        "4vieeGHPYPG2MmyPRcYjdiDmmhN3ww7hsFNap8pVN3Ey",
+        "4TQLFNWK8AovT1gFvda5jfw2oJeRMKEmw7aH6MGBJ3or"
+      ],
+      "min_tip_lamports": 1000000,
+      "rate_limit_tps": 50,
+      "_source": "helius.dev/docs/sending-transactions/sender: the seven regional endpoints slc, ewr, lon, fra, ams, sg, tyo (VENDOR_FACTS 4.1, re-read 2026-09-30); the same tip accounts, minimums and ping as fra; chosen per intent by the slot leader's region (bot/src/leader_map.rs), fra is the fallback",
+      "min_tip_swqos_lamports": 5000,
+      "min_priority_fee_lamports": 5000
+    },
+    "helius_sender_sg": {
+      "endpoint": "http://sg-sender.helius-rpc.com/fast",
+      "protocol": "http_jsonrpc",
+      "ping_path": "/ping",
+      "warm_after_ms": 5000,
+      "tip_accounts": [
+        "4ACfpUFoaSD9bfPdeu6DBt89gB6ENTeHBXCAi87NhDEE",
+        "D2L6yPZ2FmmmTKPgzaMKdhu6EWZcTpLy1Vhx8uvZe7NZ",
+        "9bnz4RShgq1hAnLnZbP8kbgBg1kEmcJBYQq3gQbmnSta",
+        "5VY91ws6B2hMmBFRsXkoAAdsPHBJwRfBht4DXox3xkwn",
+        "2nyhqdwKcJZR2vcqCyrYsaPVdAnFoJjiksCXJ7hfEYgD",
+        "2q5pghRs6arqVjRvT5gfgWfWcHWmw1ZuCzphgd5KfWGJ",
+        "wyvPkWjVZz1M8fHQnMMCDTQDbkManefNNhweYk5WkcF",
+        "3KCKozbAaF75qEU33jtzozcJ29yJuaLJTy2jFdzUY8bT",
+        "4vieeGHPYPG2MmyPRcYjdiDmmhN3ww7hsFNap8pVN3Ey",
+        "4TQLFNWK8AovT1gFvda5jfw2oJeRMKEmw7aH6MGBJ3or"
+      ],
+      "min_tip_lamports": 1000000,
+      "rate_limit_tps": 50,
+      "_source": "helius.dev/docs/sending-transactions/sender: the seven regional endpoints slc, ewr, lon, fra, ams, sg, tyo (VENDOR_FACTS 4.1, re-read 2026-09-30); the same tip accounts, minimums and ping as fra; chosen per intent by the slot leader's region (bot/src/leader_map.rs), fra is the fallback",
+      "min_tip_swqos_lamports": 5000,
+      "min_priority_fee_lamports": 5000
+    },
+    "helius_sender_tyo": {
+      "endpoint": "http://tyo-sender.helius-rpc.com/fast",
+      "protocol": "http_jsonrpc",
+      "ping_path": "/ping",
+      "warm_after_ms": 5000,
+      "tip_accounts": [
+        "4ACfpUFoaSD9bfPdeu6DBt89gB6ENTeHBXCAi87NhDEE",
+        "D2L6yPZ2FmmmTKPgzaMKdhu6EWZcTpLy1Vhx8uvZe7NZ",
+        "9bnz4RShgq1hAnLnZbP8kbgBg1kEmcJBYQq3gQbmnSta",
+        "5VY91ws6B2hMmBFRsXkoAAdsPHBJwRfBht4DXox3xkwn",
+        "2nyhqdwKcJZR2vcqCyrYsaPVdAnFoJjiksCXJ7hfEYgD",
+        "2q5pghRs6arqVjRvT5gfgWfWcHWmw1ZuCzphgd5KfWGJ",
+        "wyvPkWjVZz1M8fHQnMMCDTQDbkManefNNhweYk5WkcF",
+        "3KCKozbAaF75qEU33jtzozcJ29yJuaLJTy2jFdzUY8bT",
+        "4vieeGHPYPG2MmyPRcYjdiDmmhN3ww7hsFNap8pVN3Ey",
+        "4TQLFNWK8AovT1gFvda5jfw2oJeRMKEmw7aH6MGBJ3or"
+      ],
+      "min_tip_lamports": 1000000,
+      "rate_limit_tps": 50,
+      "_source": "helius.dev/docs/sending-transactions/sender: the seven regional endpoints slc, ewr, lon, fra, ams, sg, tyo (VENDOR_FACTS 4.1, re-read 2026-09-30); the same tip accounts, minimums and ping as fra; chosen per intent by the slot leader's region (bot/src/leader_map.rs), fra is the fallback",
+      "min_tip_swqos_lamports": 5000,
+      "min_priority_fee_lamports": 5000
+    },
+    "jito_fra": {
+      "endpoint": "https://frankfurt.mainnet.block-engine.jito.wtf/api/v1/transactions",
+      "protocol": "http_jsonrpc",
+      "tip_accounts": [
+        "96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5",
+        "HFqU5x63VTqvQss8hp11i4wVV8bD44PvwucfZ2bU7gRe",
+        "Cw8CFyM9FkoMi7K7Crf6HNQqf4uEMzpKw6QNghXLvLkY",
+        "ADaUMid9yfUytqMBgopwjb2DTLSokTSzL1zt6iGPaS49",
+        "DfXygSm4jCyNCybVYYK6DwvWqjKee8pbDmJGcLWNDXjh",
+        "ADuUkR4vqLUMWXxW9gh6D6L8pMSawimctcNZ5pGwDcEt",
+        "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL",
+        "3AVi9Tg9Uo68tJfuvoKvqKNWKkC5wPdSSdeBnizKZ6jT"
+      ],
+      "min_tip_lamports": 1000,
+      "rate_limit_tps": 1,
+      "_source": "docs.jito.wtf/lowlatencytxnsend, fetched 2026-09-21; params [tx_b64, {encoding: base64}]; pick a tip account at RANDOM; 1 req/s/IP/region, no auth; no application ping: every documented call counts against the 1 req/s and nothing cheap is documented on the block-engine host (re-read 2026-09-30, DECISIONS 78); bundle_endpoint: `sendBundle` on /api/v1/bundles, params [[tx_b64], {encoding: base64}], the tip inside the transaction, same 1 req/s/IP budget (docs.jito.wtf, re-read 2026-09-30, step 3A part 3)",
+      "bundle_endpoint": "https://frankfurt.mainnet.block-engine.jito.wtf/api/v1/bundles"
+    },
+    "node1_fra": {
+      "endpoint": "fra.node1.me:16666",
+      "protocol": "quic",
+      "quic_keep_alive_ms": 2000,
+      "quic_idle_timeout_ms": 30000,
+      "tip_accounts": [
+        "node1PqAa3BWWzUnTHVbw8NJHC874zn9ngAkXjgWEej",
+        "node1UzzTxAAeBTpfZkQPJXBAqixsbdth11ba1NXLBG",
+        "node1Qm1bV4fwYnCurP8otJ9s5yrkPq7SPZ5uhj3Tsv",
+        "node1PUber6SFmSQgvf2ECmXsHP5o3boRSGhvJyPMX1",
+        "node1AyMbeqiVN6eoQzEAwCA6Pk826hrdqdAHR7cdJ3",
+        "node1YtWCoTwwVYTFLfS19zquRQzYX332hs1HEuRBjC"
+      ],
+      "min_tip_lamports": 1000000,
+      "rate_limit_tps": 5,
+      "_source": "node1.gitbook.io fast-landing pages, fetched 2026-09-20; user-confirmed 0.001 SOL minimum; auth = 16-byte account UUID on the first QUIC stream (DECISIONS 59); 2 TPS default; quinn keep-alive 2 s under a 30 s idle timeout are the plan's values (S2 C2), not node1's; connect at start (DECISIONS 78)",
+      "cert_pin_sha256": "70ca09e19d04cd54533cadfad82a9c19eaf41c9749016f22b8a6e1bab42eabf7"
+    },
+    "helius_rpc": {
+      "endpoint": "https://mainnet.helius-rpc.com",
+      "protocol": "http_jsonrpc",
+      "tip_accounts": [],
+      "min_tip_lamports": 0,
+      "rate_limit_tps": 10,
+      "_source": "the SERVICE lane (2026-09-21): plain sendTransaction for tipless RECLAIM / SWEEP; the Helius key is appended at run time, never written here"
+    }
+  },
+  "landing": {
+    "envelope": "legacy",
+    "sell_envelope": "legacy",
+    "guard_rule": "tight",
+    "shadow_tip_placeholder": "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+    "cu_limit_sweep": 50000,
+    "nonce_pool_size": 4,
+    "v1_record_every": 50,
+    "service_relay": "helius_rpc",
+    "sell_verdict_slots": 12,
+    "reclaim_grace_slots": 2,
+    "burst_buys": true,
+    "leader_map_path": "bot/out_burst/leader_regions.json",
+    "leader_slot_offset": 1,
+    "slot_leaders_refresh_s": 30,
+    "slot_leaders_limit": 200
+  },
+  "list": {
+    "max_age_s": 7200
+  },
+  "ops": {
+    "status_interval_s": 60,
+    "metrics_ring": 8192,
+    "hot_core": 7,
+    "require_pinning": true,
+    "orphan_sweep_interval_s": 60,
+    "reclaim_wait_slots": 8,
+    "book_checkpoint_interval_s": 10,
+    "drain_s": 120
+  },
+  "alt": {
+    "enabled": true,
+    "refresh_s": 30,
+    "batch": 100
+  },
+  "drift": {
+    "enabled": true,
+    "baselines": {
+      "axiom/non_wsol_quote": 0.6114457831325302,
+      "axiom/unknown": 0.03012048192771084,
+      "padre/unknown": 0.21635883905013192,
+      "pump-mobile/unknown": 0.25,
+      "gmgn/unknown": 0.0,
+      "direct/unknown": 0.0
+    },
+    "watched": [
+      "unknown",
+      "non_wsol_quote"
+    ],
+    "z": 3.0,
+    "min_n": 50,
+    "no_pump_ix_baseline_per_hour": 18.0,
+    "max_kits": 32,
+    "max_kit_tx": 50,
+    "max_kit_bytes": 1048576
+  }
+}

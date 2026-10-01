@@ -40,6 +40,8 @@ fn keys() -> EngineKeysPinned {
     EngineKeysPinned {
         deadline_offset_slots: 8,
         buy_slippage_bps: None,
+        loaded_data_limit_buy: None,
+        loaded_data_limit_sell: None,
         sell_slippage_bps: Some(200),
         sell_slippage_widen_bps: 100,
         sell_slippage_cap_bps: 500,

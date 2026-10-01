@@ -1,0 +1,22 @@
+# The leader -> Sender-region map (2026-09-30, step 3A part 3): one getClusterNodes call, the IP
+# geolocation cache, the nearest of the seven Sender cities per validator, written atomically to
+# bot/out_burst/leader_regions.json, which the bot re-reads when its mtime moves
+# (config.burst.json landing.leader_map_path). Keys come from scorer/.env and are never printed.
+[Unit]
+Description=HFT leader -> Sender-region map (bot/scripts/ops/leader_regions.py)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=hft
+Group=hft
+WorkingDirectory=/home/hft/HFT_system
+ExecStart=/usr/bin/python3 bot/scripts/ops/leader_regions.py --out bot/out_burst/leader_regions.json --cache bot/out_burst/leader_regions_cache.json --env scorer/.env
+StandardOutput=append:/home/hft/HFT_system/bot/logs_burst/leader_regions.log
+StandardError=inherit
+Nice=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/home/hft/HFT_system/bot/out_burst /home/hft/HFT_system/bot/logs_burst
+PrivateTmp=true

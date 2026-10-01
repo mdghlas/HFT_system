@@ -74,6 +74,14 @@ pub struct TriggerLine {
     pub control: Option<Control>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    /// `duplicate_feed` rows only (2026-09-30, step 3C): the feed whose copy of this signature
+    /// was consumed first and decided, and this copy's `recv_mono_ns` minus that one's — how far
+    /// behind the second feed was.  Negative = this copy was stamped earlier but consumed later
+    /// (a merge reorder, `counters.merge_reordered`)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub first_seen: Option<StreamId>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub feed_lead_ns: Option<i64>,
 }
 
 impl TriggerLine {
@@ -106,6 +114,8 @@ impl TriggerLine {
             xcheck: None,
             control: None,
             note: None,
+            first_seen: None,
+            feed_lead_ns: None,
         }
     }
 
@@ -147,15 +157,41 @@ pub struct XcheckCounts {
 }
 
 /// `counters.json`.
+/// The ms bins of `FeedLead::hist` (upper edges, inclusive) and the overflow bin.
+pub const FEED_LEAD_BINS: [(&str, u64); 9] = [
+    ("le_0001ms", 1),
+    ("le_0002ms", 2),
+    ("le_0005ms", 5),
+    ("le_0010ms", 10),
+    ("le_0020ms", 20),
+    ("le_0050ms", 50),
+    ("le_0100ms", 100),
+    ("le_0200ms", 200),
+    ("le_0500ms", 500),
+];
+pub const FEED_LEAD_OVER: &str = "gt_0500ms";
+
+/// How far behind the acted copy a second feed's copy of the same trigger arrived (2026-09-30).
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct FeedLead {
+    pub n: u64,
+    pub sum_ms: f64,
+    pub max_ms: f64,
+    /// the second copy was STAMPED before the acted one (consumed later: a merge reorder) —
+    /// counted here, not binned
+    pub negative: u64,
+    pub hist: BTreeMap<&'static str, u64>,
+}
+
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Counters {
     pub records: u64,
     pub records_by_kind: BTreeMap<u8, u64>,
+    /// trigger rows the writer thread's queue refused (step 3D; dropped, counted — a run with
+    /// a non-zero count is not replay-comparable)
+    pub trigger_log_dropped: u64,
     pub frames_ws: u64,
     pub frames_preconf: u64,
-    /// node1 Tx Stream datagrams (kind 9) and their bytes (2026-09-23)
-    pub frames_node1: u64,
-    pub bytes_node1: u64,
     /// LaserStream records (kind 3), wired 2026-09-21
     pub frames_laser: u64,
     pub bytes_ws: u64,
@@ -189,6 +225,16 @@ pub struct Counters {
     /// events applied once (`Pipeline::seen_triggers` / `seen_events`)
     pub dup_trigger_feed: u64,
     pub dup_events_feed: u64,
+    /// 2026-09-30 (step 3C): per feed pair `"<acted feed>><second feed>"`, how far behind the
+    /// acted copy the second feed's copy of the same trigger arrived (`duplicate_feed` rows) —
+    /// the pre-confirmation lead over LaserStream measured per trigger, in the run's own counters
+    pub feed_lead: BTreeMap<String, FeedLead>,
+    /// 2026-09-30 (step 3C): the live merge emits a head at once (no settle hold); these say how
+    /// often the emitted order differed from the stamp order the replay uses, and the worst gap
+    /// (`streams::merge::MergeStats`; `bot/EXIT_CRITERION.md` replay-clean tolerance).  Replay: 0
+    pub merge_reordered: u64,
+    pub merge_reorder_max_ns: u64,
+    pub merge_injector_waits: u64,
     /// 2026-09-22: boundaries run on the stall watchdog's clock while every feed was silent
     pub stall_ticks: u64,
     pub not_listed: u64,
@@ -198,7 +244,6 @@ pub struct Counters {
     /// coverage the criterion gates on is `preconf / (preconf + laser + ws)`: a trigger the
     /// backbone delivered first is one the pre-confirmation feed missed or brought too late
     pub triggers_first_preconf: u64,
-    pub triggers_first_node1: u64,
     pub triggers_first_laser: u64,
     pub triggers_first_ws: u64,
     pub triggers_by_terminal: BTreeMap<String, u64>,
@@ -269,6 +314,21 @@ pub struct Counters {
 impl Counters {
     pub fn bump(map: &mut BTreeMap<String, u64>, k: String) {
         *map.entry(k).or_insert(0) += 1;
+    }
+
+    /// A `duplicate_feed` sighting: `lead_ns` = the second copy's stamp minus the acted copy's.
+    pub fn note_feed_lead(&mut self, first: StreamId, second: StreamId, lead_ns: i64) {
+        let e = self.feed_lead.entry(format!("{}>{}", first.label(), second.label())).or_default();
+        e.n += 1;
+        if lead_ns < 0 {
+            e.negative += 1;
+            return;
+        }
+        let ms = lead_ns as f64 / 1e6;
+        e.sum_ms += ms;
+        e.max_ms = e.max_ms.max(ms);
+        let bin = FEED_LEAD_BINS.iter().find(|(_, edge)| lead_ns as u64 <= edge * 1_000_000).map(|(name, _)| *name).unwrap_or(FEED_LEAD_OVER);
+        *e.hist.entry(bin).or_insert(0) += 1;
     }
 
     pub fn finish(&mut self) {

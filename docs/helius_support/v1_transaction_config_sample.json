@@ -1,0 +1,18 @@
+{
+ "signature": "358jvj4LWEwBscYDJNBe5U1DSLkPk29xc8kZtMjWxhwPCW4kvjHESWRhLy6nv2vTuAzJJCoCfNqtAdWSWkmGTSkB",
+ "version": 1,
+ "message_keys": [
+  "accountKeys",
+  "header",
+  "instructions",
+  "recentBlockhash",
+  "transactionConfig"
+ ],
+ "transactionConfig": {
+  "priorityFee": 46116,
+  "computeUnitLimit": 150000,
+  "loadedAccountsDataSizeLimit": 67108864,
+  "heapSize": null
+ },
+ "fee": 51116
+}

@@ -21,12 +21,13 @@ previous version of this file is `docs/archive/CLAUDE_until_2026-09-27.md`: cita
 | `scorer/` → `~/pump_scorer` | the scorer (its own git repo, GitHub `mdghlas/pump_scorer`) | stopped since 2026-09-22 14:21Z; restart only when asked |
 | `target_wallet/` → `~/target_wallet_live/` | the target wallet's transactions (46,985 decoded) | pollers stopped 2026-09-22 17:50 (STOP files present) |
 | `program/` | the on-chain executor (pinocchio) | deployed `3yNH6Tcw…` at slot 449,216,440; upgrade authority = the user's cold key |
-| `bot/` | the off-chain bot (Rust) | built and trialled live; changes queued in `docs/NEXT_SESSION.md` |
+| `bot/` | the off-chain bot (Rust) | built and trialled live; step 3 of `docs/NEXT_SESSION.md` (3A–3F) built on the laptop 2026-09-30 and reviewed, uncommitted, never run on a box; what remains is step 4 there |
 | `deploy/` | VPS runbook, systemd units, scripts | for the box |
 | `tui/` | the monitor | not built |
 
-**Right now:** the VPS is stopped (the user, 2026-09-27); its disk holds the only copy of the trial's run files
-(`bot/out_probe`, `bot/out_live`, `bot/out_shadow`). The hot key was swept to the user and the nonce accounts closed on
+**Right now:** the old VPS was replaced on 2026-09-27 and, per the user, its disk is gone with the trial's per-copy run
+files (`bot/out_probe`, `bot/out_live`, `bot/out_shadow`); the trial's numbers survive in `docs/TRIAL_REPORT_2026-09-22.md`,
+`bot/BUILD_LOG.md` and `docs/DECISIONS.md` 67–71. A new server is to be set up (`docs/NEXT_SESSION.md` step 1). The hot key was swept to the user and the nonce accounts closed on
 2026-09-22. Helius is on the Developer plan since the trial ended. **The next work is `docs/NEXT_SESSION.md`.**
 
 **What to read** — current: `docs/NEXT_SESSION.md` (the queued work), `docs/PLACEMENT_LEVERS.md` (why we land late
@@ -134,8 +135,10 @@ measured there (decision 51).
 ## 6. Build order and environment
 
 Done: the study; the program (deployed); the bot core, shadow mode and the live lifecycle; the two-day landing trial; the
-placement review. **Next:** `docs/NEXT_SESSION.md` — measure the send path, then build the send lane and program changes
-to match the target's, test in shadow and the SVM harness, and run live only on the user's approval.
+placement review; step 3 of `docs/NEXT_SESSION.md` (the send lane, the transaction, the feeds, the decision thread, the
+guard plumbing, the parity document) on the laptop, 2026-09-30, with the review's fixes (DECISIONS 82). **Next:** step 4
+of `docs/NEXT_SESSION.md` on the new server — the send-path probes, the shadow run with the burst, the SVM harness on a
+recorded intents line, the per-lane v1 probe that fills `accepts_v1` — and live only on the user's approval.
 
 **The box is where the work happens** (the user's rule, 2026-09-22): every build, test, replay, analysis and measurement
 runs on the server (`ssh hft-vps`, `nice -n 10 cargo build --release --features laserstream,live`, `cargo test --features
