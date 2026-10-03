@@ -57,7 +57,7 @@ fn copy(relay: &str, sig_byte: u8, sent_mono_ns: u64) -> CopyRecord {
 }
 
 fn http_lane(relay: &str, addr: std::net::SocketAddr, in_flight: usize) -> LaneCfg {
-    LaneCfg { relay: relay.into(), endpoint: format!("http://{addr}/"), protocol: Protocol::HttpJsonRpc, wire: RpcWire::SendTransaction, rate_limit_tps: None, api_key: None, skip_preflight: true, cert_pin_sha256: None, in_flight, warm: WarmCfg::none() }
+    LaneCfg { relay: relay.into(), endpoint: format!("http://{addr}/"), protocol: Protocol::HttpJsonRpc, wire: RpcWire::SendTransaction, rate_limit_tps: None, rate_limit_group: None, rate_limit_per_minute: None, api_key: None, skip_preflight: true, cert_pin_sha256: None, in_flight, warm: WarmCfg::none() }
 }
 
 /// A lane that pings the stub's `/ping` (GET) after `after` idle.
@@ -66,6 +66,13 @@ fn warm_lane(relay: &str, addr: std::net::SocketAddr, after: Duration) -> LaneCf
     warm.after = after;
     warm.ping = Some(Ping { method: PingMethod::Get, url: super::warm::ping_url(&format!("http://{addr}/"), "/ping").unwrap() });
     LaneCfg { warm, ..http_lane(relay, addr, LANE_IN_FLIGHT) }
+}
+
+/// `warm_lane` keeping `connections` connections warm (`RelayCfg::warm_connections`, DECISIONS 88).
+fn warm_lane_n(relay: &str, addr: std::net::SocketAddr, after: Duration, connections: usize) -> LaneCfg {
+    let mut lane = warm_lane(relay, addr, after);
+    lane.warm.connections = connections;
+    lane
 }
 
 /// Polls `f` until it holds, at most `max`.
@@ -254,13 +261,45 @@ fn swqos_lane_url_carries_query() {
 
 #[test]
 fn bucket_drops_beyond_the_rate_and_refills() {
-    let mut b = Bucket::new(Some(2)).unwrap();
+    let mut b = Bucket::new(Some(2), None).unwrap();
     assert!(b.take());
     assert!(b.take());
     assert!(!b.take(), "the third in the same instant is dropped");
     std::thread::sleep(Duration::from_millis(600));
     assert!(b.take(), "~1.2 tokens refilled at 2/s");
-    assert!(Bucket::new(None).is_none(), "no limit, no bucket");
+    assert!(Bucket::new(None, None).is_none(), "no limit, no bucket");
+}
+
+/// The fixed-minute budget (2026-10-02, DECISIONS 87; bloXroute's credits): `limit` copies in a
+/// calendar minute whatever their spacing, the count reset at the minute boundary, and a
+/// per-minute budget takes precedence over a per-second rate on the same relay.
+#[test]
+fn window_bucket_counts_per_calendar_minute_and_resets_at_the_boundary() {
+    let mut b = Bucket::new(Some(5), Some(3)).unwrap();
+    assert!(matches!(b, Bucket::Window { limit: 3, .. }), "per-minute wins over per-second");
+    assert!(b.take_in_minute(100) && b.take_in_minute(100) && b.take_in_minute(100), "three in one minute, back to back");
+    assert!(!b.take_in_minute(100), "the fourth in the same minute is dropped");
+    assert!(b.take_in_minute(101), "the next minute starts a fresh count");
+    assert!(b.take(), "the live clock's minute is some minute ≥ 101: a fresh count or the same one with room");
+}
+
+/// Relays of one `rate_limit_group` share ONE bucket: the second relay's first copy finds the
+/// budget the first relay spent (bloXroute: credits per account across all its regions).
+#[test]
+fn a_rate_limit_group_shares_one_bucket_across_relays() {
+    let stub = Stub::start(Duration::ZERO);
+    let dir = temp_dir("group");
+    let clock = LiveClock::new();
+    let a = LaneCfg { rate_limit_group: Some("blxr".into()), rate_limit_per_minute: Some(1), ..http_lane("bloxroute_a", stub.addr, LANE_IN_FLIGHT) };
+    let b = LaneCfg { rate_limit_group: Some("blxr".into()), rate_limit_per_minute: Some(1), ..http_lane("bloxroute_b", stub.addr, LANE_IN_FLIGHT) };
+    let s = LiveSender::spawn_dedicated(clock, vec![a, b], &dir, "t").unwrap();
+    let intent = fake_intent(7);
+    assert_eq!(s.send(&intent, &copy("bloxroute_a", 1, 100), &[1]), SendOutcome::Sent);
+    assert_eq!(s.send(&intent, &copy("bloxroute_b", 2, 100), &[2]), SendOutcome::Sent);
+    let lines = outcomes(&s, &dir, 2, Duration::from_secs(5));
+    let refused = lines.iter().filter(|l| l.error == "rate_limited").count();
+    assert_eq!(refused, 1, "one of the two copies found the shared minute budget spent: {lines:?}");
+    assert_eq!(s.stats("bloxroute_a").unwrap().rate_limited.load(Ordering::Relaxed) + s.stats("bloxroute_b").unwrap().rate_limited.load(Ordering::Relaxed), 1);
 }
 
 /// The hot-path contract: `send` never blocks and never touches the network — a lane whose
@@ -526,7 +565,7 @@ fn a_busy_lane_does_not_ping() {
 fn quic_warm_connects_only_without_a_connection_and_respects_the_gate() {
     let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
     rt.block_on(async {
-        let cfg = LaneCfg { relay: "node1".into(), endpoint: "127.0.0.1:1".into(), protocol: Protocol::Quic, wire: RpcWire::SendTransaction, rate_limit_tps: Some(2), api_key: None, skip_preflight: false, cert_pin_sha256: None, in_flight: 8, warm: WarmCfg::none() };
+        let cfg = LaneCfg { relay: "node1".into(), endpoint: "127.0.0.1:1".into(), protocol: Protocol::Quic, wire: RpcWire::SendTransaction, rate_limit_tps: Some(2), rate_limit_group: None, rate_limit_per_minute: None, api_key: None, skip_preflight: false, cert_pin_sha256: None, in_flight: 8, warm: WarmCfg::none() };
         let lane = QuicLane::new(&cfg);
         assert!(lane.client_config().is_ok(), "keep-alive 2 s under a 30 s idle timeout builds");
         let stats = LaneStats::default();
@@ -685,4 +724,73 @@ fn conn_gate_backs_off_without_sleeping() {
     assert!(g.open_at(t).is_ok());
     g.failed(t);
     assert_eq!(g.open_at(t), Err(ConnGate::FIRST), "a success resets the schedule");
+}
+
+/// N warm connections (2026-10-02, DECISIONS 88): a lane configured for two connections opens
+/// two at the start tick (two pings in flight at once, one per HTTP/1.1 connection), every later
+/// tick refreshes both — never a third — and two copies sent back to back (the stub holds each
+/// POST 150 ms, so they are on the wire together) both ride warm connections: no connection is
+/// opened inside a send.
+#[test]
+fn a_lane_warms_two_connections_and_concurrent_copies_find_them() {
+    let stub = Stub::start(Duration::from_millis(150));
+    let dir = temp_dir("warm2");
+    let clock = LiveClock::new();
+    let s = LiveSender::spawn_dedicated(clock, vec![warm_lane_n("r", stub.addr, Duration::from_millis(300), 2)], &dir, "t").unwrap();
+    let stats = s.stats("r").unwrap();
+    wait_for(Duration::from_secs(3), "the start tick's two pings", || stats.pings.load(Ordering::Relaxed) >= 2);
+    assert_eq!(stub.conns.load(Ordering::Relaxed), 2, "two pings in flight at once = two pooled connections");
+    wait_for(Duration::from_secs(3), "the second tick's two pings", || stats.pings.load(Ordering::Relaxed) >= 4);
+    assert_eq!(stub.conns.load(Ordering::Relaxed), 2, "a later tick refreshes the same two connections");
+    assert_eq!(stats.ping_skipped.load(Ordering::Relaxed), 0);
+    // right after a tick completed: the next is 300 ms away, the copies take 150 ms
+    let intent = fake_intent(21);
+    assert_eq!(s.send(&intent, &copy("r", 1, 1), b"abc"), SendOutcome::Sent);
+    assert_eq!(s.send(&intent, &copy("r", 2, 1), b"abc"), SendOutcome::Sent);
+    wait_for(Duration::from_secs(3), "both copies answered", || lines_now(&dir).iter().filter(|o| o.kind == OutcomeKind::Copy).count() == 2);
+    let out = lines_now(&dir);
+    let copies: Vec<&RelayOutcome> = out.iter().filter(|o| o.kind == OutcomeKind::Copy).collect();
+    assert!(copies.iter().all(|c| c.accepted && c.status == 200), "{copies:?}");
+    assert_eq!(stub.conns.load(Ordering::Relaxed), 2, "both copies found a warm connection: none was opened inside a send");
+    let apart = copies[0].wire_mono_ns.abs_diff(copies[1].wire_mono_ns);
+    assert!(apart < 50_000_000, "the copies left {} ms apart: the second waited for the first", apart / 1_000_000);
+    assert_eq!(stub.posts.load(Ordering::Relaxed), 2);
+    let sum = s.summary().into_iter().find(|l| l.relay == "r").unwrap();
+    assert!(sum.pings >= 4 && sum.ping_failures == 0 && sum.accepted == 2, "{sum:?}");
+    drop(s);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The relay runtime with two worker threads (`landing.relay_threads`, 2026-10-02, DECISIONS 88)
+/// keeps the one-thread contract: a non-blocking hand-off, copies of one lane overlapping on the
+/// wire, every outcome logged with ordered stamps, the counters, and the drain at drop.
+#[test]
+fn a_two_thread_relay_runtime_keeps_the_contract() {
+    let delay = Duration::from_millis(150);
+    let stub = Stub::start(delay);
+    let dir = temp_dir("threads");
+    let clock = LiveClock::new();
+    let s = LiveSender::spawn_dedicated_threads(2, clock, vec![http_lane("r", stub.addr, LANE_IN_FLIGHT), warm_lane("w", stub.addr, Duration::from_millis(50))], &dir, "t").unwrap();
+    let intent = fake_intent(31);
+    let t0 = Instant::now();
+    for b in 1..=3u8 {
+        assert_eq!(s.send(&intent, &copy("r", b, 1), b"abc"), SendOutcome::Sent);
+    }
+    assert!(t0.elapsed() < Duration::from_millis(20), "the hot path waited {:?}", t0.elapsed());
+    wait_for(Duration::from_secs(3), "three copies answered", || lines_now(&dir).iter().filter(|o| o.kind == OutcomeKind::Copy).count() == 3);
+    let total = t0.elapsed();
+    assert!(total < delay * 2, "serial copies would need ≥ {:?}; took {total:?}", delay * 3);
+    let out = lines_now(&dir);
+    for o in out.iter().filter(|o| o.kind == OutcomeKind::Copy) {
+        assert!(o.accepted && o.status == 200 && o.relay == "r" && o.intent_id == 31, "{o:?}");
+        assert!(o.queued_mono_ns <= o.wire_mono_ns && o.wire_mono_ns <= o.reply_mono_ns, "{o:?}");
+        assert!(o.rtt_us as u64 >= delay.as_micros() as u64 - 5_000, "{o:?}");
+    }
+    wait_for(Duration::from_secs(2), "the warm lane pinged", || s.stats("w").unwrap().pings.load(Ordering::Relaxed) >= 2);
+    let sum = s.summary();
+    let r = sum.iter().find(|l| l.relay == "r").unwrap();
+    assert_eq!((r.queued, r.accepted, r.rejected, r.transport_errors), (3, 3, 0, 0), "{r:?}");
+    assert!(sum.iter().find(|l| l.relay == "w").unwrap().ping_failures == 0);
+    drop(s);
+    let _ = std::fs::remove_dir_all(&dir);
 }

@@ -20,7 +20,7 @@ use crate::frame::{kind, Control, ListSnapshotRecord, Record, Source};
 use crate::list::{ListHandle, ListSnapshot, Role2};
 use crate::runtime::Runtime;
 use crate::streams::recorder::RecorderHandle;
-use crate::streams::wsframe::{PreconfFrame, WsNotification, WsText};
+use crate::streams::wsframe::{PreconfFrame, PreprocFrame, ShredFrame, WsNotification, WsText};
 use crate::types::{EnvelopeKind, Lane, Side, StreamId};
 use crate::wire::events::Event;
 
@@ -68,6 +68,32 @@ pub struct Pipeline {
     /// feed that carries events (the pre-confirmation carries none).
     seen_triggers: SigMap<Sighting>,
     seen_events: SigRing,
+    /// 2026-10-03: triggers decided on a TRIGGER feed (pre-confirmation, shreds) that the
+    /// backbone has not shown yet, oldest first.  The backbone carries successful transactions
+    /// only, so one it never shows failed or sat in a block that did not stay — the measure of
+    /// what acting on a sighting without an outcome costs (`counters.triggers_unconfirmed`).
+    unconfirmed: std::collections::VecDeque<Unconfirmed>,
+    unconfirmed_sigs: std::collections::HashMap<[u8; 64], (Pubkey, Waiting)>,
+    /// The outcome rule (2026-10-03, DECISIONS 91(m)): whether a trigger read from a shred — no
+    /// outcome, it may have failed — may decide (`streams.act_without_outcome`); per lead, the
+    /// triggers acted on that way and not yet confirmed by the backbone; and per lead, the
+    /// backbone slot until which its shred-tier triggers are held after one that never confirmed.
+    act_without_outcome: bool,
+    suspend_slots: u64,
+    lead_pending: std::collections::HashMap<Pubkey, u32>,
+    lead_suspended_until: std::collections::HashMap<Pubkey, u64>,
+    /// The mute (DECISIONS 91(o), made a RATE in 91(s)): per lead, the backbone slots at which its
+    /// trigger-feed sightings turned out never to land, inside the last `mute_window` slots; the
+    /// leads muted and until which backbone slot; the subscriptions to mute them on (empty on
+    /// replay — the rows are written either way, from records alone).
+    mute_after: u32,
+    mute_window: u64,
+    lead_failed_run: std::collections::HashMap<Pubkey, std::collections::VecDeque<u64>>,
+    muted_until: std::collections::HashMap<Pubkey, u64>,
+    trigger_feeds: Vec<Arc<crate::streams::merge::DynamicInclude>>,
+    /// the shred source's own numbers (`streams::shred::ShredReport`), copied into
+    /// `counters.shred` at every status tick and at the end; `None` on replay
+    shred_report: Option<Arc<std::sync::Mutex<crate::streams::shred::ShredReport>>>,
     started_unix_ns: u64,
     /// the credit meter, so the minute line reports what the run is spending (§3.5, §9.2)
     pub meter: Option<Arc<crate::streams::rpc::CreditMeter>>,
@@ -110,6 +136,18 @@ impl Pipeline {
             runtime: None,
             seen_triggers: SigMap::new(SIG_RING_CAP),
             seen_events: SigRing::new(SIG_RING_CAP),
+            unconfirmed: std::collections::VecDeque::new(),
+            unconfirmed_sigs: std::collections::HashMap::new(),
+            act_without_outcome: false,
+            suspend_slots: 2_250,
+            lead_pending: std::collections::HashMap::new(),
+            lead_suspended_until: std::collections::HashMap::new(),
+            mute_after: 0,
+            mute_window: 225,
+            lead_failed_run: std::collections::HashMap::new(),
+            muted_until: std::collections::HashMap::new(),
+            trigger_feeds: Vec::new(),
+            shred_report: None,
             started_unix_ns: 0,
             meter: None,
             credit_budget: 0,
@@ -172,6 +210,32 @@ impl Pipeline {
         self.merge_stats = Some(stats);
     }
 
+    /// The shred source's report (`LiveShredSource::report`), written to `counters.json`.
+    /// The outcome rule's two settings (`streams.act_without_outcome`,
+    /// `streams.unconfirmed_suspend_slots`).  Without this call the shred tier never decides.
+    pub fn set_outcome_rule(&mut self, act_without_outcome: bool, suspend_slots: u64) {
+        self.act_without_outcome = act_without_outcome;
+        self.suspend_slots = suspend_slots.max(1);
+    }
+
+    /// The mute (`streams.mute_after_unconfirmed` within `streams.mute_window_slots`, 0 = never)
+    /// and the live subscriptions it acts on (the trigger feeds' lists; none on replay).
+    pub fn set_mute(&mut self, after: u32, window_slots: u64, feeds: Vec<Arc<crate::streams::merge::DynamicInclude>>) {
+        self.mute_after = after;
+        self.mute_window = window_slots.max(1);
+        self.trigger_feeds = feeds;
+    }
+
+    pub fn set_shred_report(&mut self, report: Arc<std::sync::Mutex<crate::streams::shred::ShredReport>>) {
+        self.shred_report = Some(report);
+    }
+
+    fn sync_shred(&mut self) {
+        if let Some(r) = self.shred_report.as_ref() {
+            self.counters.shred = Some(r.lock().map(|g| g.clone()).unwrap_or_else(|p| p.into_inner().clone()));
+        }
+    }
+
     fn sync_merge_stats(&mut self) {
         if let Some(m) = self.merge_stats.as_ref() {
             self.counters.merge_reordered = m.reordered.load(Ordering::Relaxed);
@@ -180,10 +244,10 @@ impl Pipeline {
         }
     }
 
-    /// Pushes a record to its stream's recorder (the WS recorder when that stream has none).
+    /// Pushes a record to its stream's recorder, or to the first recorder the run has
+    /// (`recorder_for`).
     pub fn record(&self, rec: Record) {
-        let idx = rec.stream().index();
-        let target = self.recorders[idx].as_ref().or_else(|| self.recorders[StreamId::Ws.index()].as_ref());
+        let target = recorder_for(rec.stream(), |s| self.recorders[s.index()].is_some()).and_then(|s| self.recorders[s.index()].as_ref());
         if let Some(r) = target {
             r.push(rec);
         }
@@ -225,6 +289,9 @@ impl Pipeline {
         self.counters.trigger_log_dropped = self.writer.errors.log_dropped();
         self.sync_alt();
         self.sync_merge_stats();
+        self.sync_shred();
+        // what the backbone never showed by the end of the run is counted with the rest
+        self.counters.triggers_pending_confirm = self.unconfirmed_sigs.len() as u64;
         self.counters.recorder_dropped = self.recorder_dropped();
         self.counters.list_len = self.list.snapshot().len();
         self.counters.list_sha256 = self.list.snapshot().sha256_hex();
@@ -269,6 +336,8 @@ impl Pipeline {
         match rec.kind {
             kind::WS_TEXT => self.on_ws_text(rec),
             kind::PRECONF => self.on_preconf(rec),
+            kind::SHRED_TX => self.on_shred_tx(rec),
+            kind::PREPROC => self.on_preproc(rec),
             #[cfg(feature = "laserstream")]
             kind::LASER => self.on_laser(rec),
             kind::CONTROL => self.on_control(rec, source_id),
@@ -316,13 +385,27 @@ impl Pipeline {
             // or a forced reconnect"): the frames it swallowed are missing from the file, so
             // step 3 must void every window that overlaps it instead of pricing the hole from
             // partial curve state.  `drops_reported` stays the separate count.
+            //
+            // 2026-10-03 (DECISIONS 91): only a BACKBONE feed's gap voids.  The windows are priced
+            // from pump events and curve accounts, which only the backbone carries; a hole in a
+            // trigger feed (a pre-confirmation reconnect on every list reload, a silent shred
+            // socket) loses early sightings — the backbone still delivers those triggers — and
+            // not one byte of state.  Until now it censored every open position.
             Control::Gap { .. } | Control::Drop { .. } => {
                 if let Control::Drop { count, .. } = &ev {
                     self.counters.drops_reported += count;
                 }
-                self.counters.gaps += 1;
-                if let Some(rt) = self.runtime.as_mut() {
-                    rt.on_gap(self.clock.now_slot());
+                let voids = match &ev {
+                    Control::Gap { feeds } => feeds.is_empty() || feeds.iter().any(|f| !f.is_trigger_only()),
+                    _ => !ev.stream().is_trigger_only(),
+                };
+                if voids {
+                    self.counters.gaps += 1;
+                    if let Some(rt) = self.runtime.as_mut() {
+                        rt.on_gap(self.clock.now_slot());
+                    }
+                } else {
+                    self.counters.trigger_feed_gaps += 1;
                 }
                 let seq = self.next_seq();
                 let mut line = TriggerLine::new(seq, "gap", ev.stream(), rec);
@@ -398,8 +481,11 @@ impl Pipeline {
         // the boundary FIRST: the slot that just ended is closed and every open position is
         // evaluated for the slot that is opening (SPEC §7.4, §8.2)
         let advance = self.clock.observe(StreamId::Ws, n.slot, rec.recv_unix_ns, rec.recv_mono_ns);
-        if let (Some(rt), crate::clock::SlotAdvance::Higher { global: true, to, .. }) = (self.runtime.as_mut(), advance) {
-            rt.on_slot_boundary(to, rec.recv_unix_ns);
+        if let crate::clock::SlotAdvance::Higher { global: true, to, .. } = advance {
+            if let Some(rt) = self.runtime.as_mut() {
+                rt.on_slot_boundary(to, rec.recv_unix_ns);
+            }
+            self.sweep_unconfirmed(to, rec);
         }
         self.note_slot(n.slot);
         let mut view = match TxView::parse(&n.tx_bytes) {
@@ -446,8 +532,20 @@ impl Pipeline {
                 return;
             }
         };
-        if f.status != 1 {
-            // always 1 under §3.2's request; anything else is counted and dropped
+        // 0 failed · 1 success · 2 unknown (a BAM frame, or a Helius frame without a status).
+        // "Preconfirmations with unknown status ignore the `failed` status filter and are still
+        // delivered" (helius.dev, read 2026-10-03), so with BAM on, status 2 is the BAM share.
+        match f.status {
+            0 => self.counters.preconf_status_failed += 1,
+            1 => self.counters.preconf_status_success += 1,
+            _ => self.counters.preconf_status_unknown += 1,
+        }
+        // 1 = the leader executed it and it succeeded: an outcome.  2 = unknown — every BAM frame
+        // by Helius's page of 2026-10-03 ("BAM never reports" 0 or 1) and, with `failed: false`
+        // in the request, nothing else: a sighting with no outcome, like a shred copy (DECISIONS
+        // 91(q); until 2026-10-03 status 2 was dropped here — the trial's frames all carried
+        // status 1, 91(t)).  0 = it failed on the leader: not a trigger.
+        if f.status != 1 && f.status != 2 {
             self.counters.preconf_status_unexpected += 1;
             return;
         }
@@ -473,6 +571,193 @@ impl Pipeline {
         // "version ‖ slot ‖ tx_index ‖ status ‖ wire tx — no meta, no logs, no inner instructions"
         // [doc `bot/facts/streams.md:12`].  This is the lane the cache exists for.
         self.detect_and_log(&mut view, &ctx, rec, None, None, f.tx, None);
+    }
+
+    /// A transaction our deshredder read out of Helius raw shreds (kind 10, 2026-10-03).  The
+    /// source already checked that a listed address signed it (or that it launches for a listed
+    /// creator) and that it can touch a required program; from here it takes the
+    /// pre-confirmation path exactly — the wire bytes, no meta, the table cache for lookups.
+    fn on_shred_tx(&mut self, rec: &Record) {
+        self.counters.frames_shred += 1;
+        self.counters.bytes_shred += rec.payload.len() as u64;
+        let f = match ShredFrame::parse(&rec.payload) {
+            Ok(f) => f,
+            Err(_) => {
+                self.counters.shred_parse_fail += 1;
+                return;
+            }
+        };
+        self.on_trigger_frame(StreamId::Shred, rec, f.slot, f.txi(), f.tx);
+    }
+
+    /// A `preprocessedSubscribe` frame (kind 11, 2026-10-03): Helius-decoded shreds.  The frame
+    /// names the slot "the transaction was observed in" and no index.
+    fn on_preproc(&mut self, rec: &Record) {
+        self.counters.frames_preproc += 1;
+        self.counters.bytes_preproc += rec.payload.len() as u64;
+        let f = match PreprocFrame::parse(&rec.payload) {
+            Ok(f) => f,
+            Err(_) => {
+                self.counters.preproc_parse_fail += 1;
+                return;
+            }
+        };
+        self.on_trigger_frame(StreamId::Preproc, rec, f.slot, crate::types::TXI_UNKNOWN, f.tx);
+    }
+
+    /// The shred tier's common path: a signed transaction, its slot, no outcome.
+    fn on_trigger_frame(&mut self, stream: StreamId, rec: &Record, slot: u64, txi: u32, tx: &[u8]) {
+        let ctx = FrameCtx { first_seen: stream, recv_unix_ns: rec.recv_unix_ns, recv_mono_ns: rec.recv_mono_ns, slot, txi, preconf_status: None };
+        // the clock learns the slot; the boundary stays the backbone's (`SlotClock::observe`)
+        self.clock.observe(stream, slot, rec.recv_unix_ns, rec.recv_mono_ns);
+        self.note_slot(slot);
+        let mut view = match TxView::parse(tx) {
+            Ok(v) => v,
+            Err(_) => {
+                self.counters.envelope_fail += 1;
+                return;
+            }
+        };
+        self.count_envelope(view.envelope);
+        self.detect_and_log(&mut view, &ctx, rec, None, None, tx, None);
+    }
+
+    /// Why a shred copy that is a signature's first copy may not decide; `None` = it may.
+    fn hold_reason(&self, lead: &Pubkey) -> Option<&'static str> {
+        if !self.act_without_outcome {
+            return Some("observe");
+        }
+        if self.lead_suspended_until.get(lead).is_some_and(|until| self.clock.backbone_slot() < *until) {
+            return Some("lead_suspended");
+        }
+        if self.lead_pending.get(lead).is_some_and(|n| *n > 0) {
+            return Some("lead_pending");
+        }
+        if self.unconfirmed.len() >= UNCONFIRMED_CAP {
+            // it could not be tracked to its confirmation, so it is not acted on
+            return Some("unconfirmed_full");
+        }
+        None
+    }
+
+    /// Queues a signature seen on a trigger feed until the backbone shows it (`confirm`) or
+    /// `CONFIRM_SLOTS` pass (`sweep_unconfirmed`).
+    fn await_confirmation(&mut self, sig: [u8; 64], t: &crate::detector::Trigger, stream: StreamId, how: Waiting) {
+        if self.unconfirmed.len() < UNCONFIRMED_CAP && self.unconfirmed_sigs.insert(sig, (t.key.lead, how)).is_none() {
+            self.unconfirmed.push_back(Unconfirmed { sig, slot: t.key.slot, stream, side: t.side });
+        }
+    }
+
+    /// The backbone showed the signature: it landed and succeeded.
+    fn confirm(&mut self, sig: &[u8; 64]) {
+        if let Some((lead, Waiting::ActedBlind)) = self.unconfirmed_sigs.remove(sig) {
+            if let Some(n) = self.lead_pending.get_mut(&lead) {
+                *n = n.saturating_sub(1);
+            }
+        }
+    }
+
+    /// Signatures seen on a trigger feed that the backbone has not shown `CONFIRM_SLOTS` after
+    /// their slot: counted and written as `unconfirmed` rows, and the lead is held back from
+    /// acting without an outcome for `suspend_slots`.  Runs on the backbone's slot boundary,
+    /// from records alone, so a replay writes the same rows.
+    fn sweep_unconfirmed(&mut self, backbone_slot: u64, rec: &Record) {
+        if !self.muted_until.is_empty() {
+            let mut due: Vec<Pubkey> = self.muted_until.iter().filter(|(_, until)| backbone_slot >= **until).map(|(k, _)| *k).collect();
+            due.sort();
+            for lead in due {
+                self.muted_until.remove(&lead);
+                self.lead_failed_run.remove(&lead);
+                for d in &self.trigger_feeds {
+                    d.unmute(&lead);
+                }
+                self.counters.leads_unmuted += 1;
+                let seq = self.next_seq();
+                let mut line = TriggerLine::new(seq, "unmuted", StreamId::Preproc, rec);
+                line.slot = backbone_slot;
+                line.lead = Some(lead);
+                line.note = Some("back in the trigger feeds' subscriptions".into());
+                self.emit(&line);
+            }
+        }
+        while self.unconfirmed.front().is_some_and(|u| u.slot + CONFIRM_SLOTS < backbone_slot) {
+            let Some(u) = self.unconfirmed.pop_front() else { break };
+            let Some((lead, how)) = self.unconfirmed_sigs.remove(&u.sig) else {
+                continue; // the backbone showed it
+            };
+            let acted = match how {
+                Waiting::Held => {
+                    self.counters.sightings_unconfirmed += 1;
+                    false
+                }
+                Waiting::ActedBlind => {
+                    if let Some(n) = self.lead_pending.get_mut(&lead) {
+                        *n = n.saturating_sub(1);
+                    }
+                    self.counters.triggers_unconfirmed += 1;
+                    true
+                }
+                Waiting::Acted => {
+                    self.counters.triggers_unconfirmed += 1;
+                    true
+                }
+            };
+            Counters::bump(&mut self.counters.unconfirmed_by_feed, u.stream.label().to_string());
+            // the lead's never-landed sightings inside the window: a RATE, not a run — a wallet that
+            // fails most of its buys at a human pace is often the best leader on the list (DECISIONS
+            // 91(s)); a wallet that sends thousands a minute is spam on a billed feed
+            let run = {
+                let r = self.lead_failed_run.entry(lead).or_default();
+                r.push_back(backbone_slot);
+                while r.front().is_some_and(|s| *s + self.mute_window < backbone_slot) {
+                    r.pop_front();
+                }
+                u32::try_from(r.len()).unwrap_or(u32::MAX)
+            };
+            // a shred copy that came to nothing: this lead's next ones wait for their outcome
+            if how != Waiting::Acted {
+                if self.lead_suspended_until.get(&lead).is_none_or(|until| backbone_slot >= *until) {
+                    self.counters.leads_suspended += 1;
+                }
+                self.lead_suspended_until.insert(lead, backbone_slot + self.suspend_slots);
+            }
+            let seq = self.next_seq();
+            let mut line = TriggerLine::new(seq, "unconfirmed", u.stream, rec);
+            line.slot = u.slot;
+            line.sig = bs58::encode(u.sig).into_string();
+            line.side = Some(u.side);
+            line.lead = Some(lead);
+            line.note = Some(format!(
+                "first seen on {} at slot {}; the backbone had not shown it {} slots later (failed, or its block did not stay); {}",
+                u.stream.label(),
+                u.slot,
+                CONFIRM_SLOTS,
+                if acted { "it had been decided" } else { "it had not been decided" }
+            ));
+            self.emit(&line);
+            if self.mute_after > 0 && run >= self.mute_after && !self.muted_until.contains_key(&lead) {
+                // every feed is asked; the row is written whether a live subscription changed or
+                // not (replay has none), so a replay writes the same rows
+                // every feed, never short-circuited: each one must drop the lead
+                let mut changed = false;
+                for d in &self.trigger_feeds {
+                    changed |= d.mute(lead);
+                }
+                self.muted_until.insert(lead, backbone_slot + self.suspend_slots);
+                self.counters.leads_muted += 1;
+                let seq = self.next_seq();
+                let mut line = TriggerLine::new(seq, "muted", u.stream, rec);
+                line.slot = backbone_slot;
+                line.lead = Some(lead);
+                line.note = Some(format!(
+                    "{run} transactions within {} slots seen on a trigger feed and never shown by the backbone; left out of the trigger feeds' subscriptions for {} slots{}",
+                    self.mute_window,
+                    self.suspend_slots,
+                    if changed || self.trigger_feeds.is_empty() { "" } else { " (no live subscription carried it)" }
+                ));
+                self.emit(&line);
+            }
+        }
     }
 
     /// The LaserStream backbone (SPEC §3.2), wired into the pipeline 2026-09-21.  A kind-3
@@ -560,8 +845,11 @@ impl Pipeline {
             preconf_status: None,
         };
         let advance = self.clock.observe(StreamId::Laser, slot, rec.recv_unix_ns, rec.recv_mono_ns);
-        if let (Some(rt), crate::clock::SlotAdvance::Higher { global: true, to, .. }) = (self.runtime.as_mut(), advance) {
-            rt.on_slot_boundary(to, rec.recv_unix_ns);
+        if let crate::clock::SlotAdvance::Higher { global: true, to, .. } = advance {
+            if let Some(rt) = self.runtime.as_mut() {
+                rt.on_slot_boundary(to, rec.recv_unix_ns);
+            }
+            self.sweep_unconfirmed(to, rec);
         }
         self.note_slot(slot);
         let mut view = match laser::tx_view(info) {
@@ -744,13 +1032,30 @@ impl Pipeline {
                 // it (step 3C, 2026-09-30; `docs/NEXT_SESSION.md`).  A later copy (the
                 // LaserStream copy of a pre-confirmation sighting, p50 7–9 ms behind, decision
                 // 70) is logged as `duplicate_feed` with how far behind it was, never decided.
-                let earlier = self.seen_triggers.insert_or_get(&view.signature, Sighting { stream: ctx.first_seen, recv_mono_ns: rec.recv_mono_ns }).copied();
-                let ev = if earlier.is_some() {
+                //
+                // The outcome rule (2026-10-03, DECISIONS 91(m)): the copy that decides is one
+                // whose transaction is known to have succeeded.  A copy read from a shred has no
+                // outcome; it is a `sighting` — logged, timed against the copy that follows, and
+                // decided only when `streams.act_without_outcome` allows it for this lead.
+                let lead = t.key.lead;
+                let earlier = self.seen_triggers.get(&view.signature).copied();
+                // a pre-confirmation carries one only with status 1 (a BAM frame's is unknown)
+                let has_outcome = ctx.first_seen.carries_outcome() && ctx.preconf_status.is_none_or(|s| s == 1);
+                let hold = if has_outcome || earlier.is_some() { None } else { self.hold_reason(&lead) };
+                let decides = match earlier {
+                    Some(first) => !first.decided && has_outcome,
+                    None => hold.is_none(),
+                };
+                let ev = if decides {
+                    if t.side == Side::Sell {
+                        "listed_sell"
+                    } else {
+                        "trigger"
+                    }
+                } else if earlier.is_some() {
                     "duplicate_feed"
-                } else if t.side == Side::Sell {
-                    "listed_sell"
                 } else {
-                    "trigger"
+                    "sighting"
                 };
                 let mut line = TriggerLine::new(seq, ev, ctx.first_seen, rec).with_trigger(&t, role);
                 line.sig = sig_text;
@@ -760,15 +1065,57 @@ impl Pipeline {
                     let lead_ns = rec.recv_mono_ns as i64 - first.recv_mono_ns as i64;
                     line.first_seen = Some(first.stream);
                     line.feed_lead_ns = Some(lead_ns);
-                    self.counters.dup_trigger_feed += 1;
                     self.counters.note_feed_lead(first.stream, ctx.first_seen, lead_ns);
+                    if decides {
+                        // a held sighting, decided now that its outcome is known
+                        self.counters.sightings_decided_later += 1;
+                        if let Some(s) = self.seen_triggers.get_mut(&view.signature) {
+                            s.decided = true;
+                        }
+                        if let Some(w) = self.unconfirmed_sigs.get_mut(&view.signature) {
+                            w.1 = Waiting::Acted;
+                        }
+                    } else {
+                        self.counters.dup_trigger_feed += 1;
+                    }
+                    // the backbone's copy is the proof that the transaction landed and succeeded
+                    if ctx.first_seen.is_backbone() {
+                        self.confirm(&view.signature);
+                    }
+                } else {
+                    self.seen_triggers.insert_or_get(&view.signature, Sighting { stream: ctx.first_seen, recv_mono_ns: rec.recv_mono_ns, decided: decides });
+                    if let Some(why) = hold {
+                        line.note = Some(format!("no outcome on this feed; not decided ({why})"));
+                        let c = &mut self.counters;
+                        c.sightings_held += 1;
+                        Counters::bump(&mut c.sightings_held_by_reason, why.to_string());
+                        match ctx.first_seen {
+                            StreamId::Shred => c.sightings_first_shred += 1,
+                            StreamId::Preconf => c.sightings_first_preconf += 1,
+                            _ => c.sightings_first_preproc += 1,
+                        }
+                        self.await_confirmation(view.signature, &t, ctx.first_seen, Waiting::Held);
+                    }
                 }
                 self.emit(&line);
-                if earlier.is_none() {
+                if decides {
                     match ctx.first_seen {
                         StreamId::Preconf => self.counters.triggers_first_preconf += 1,
+                        StreamId::Shred => self.counters.triggers_first_shred += 1,
+                        StreamId::Preproc => self.counters.triggers_first_preproc += 1,
                         StreamId::Laser => self.counters.triggers_first_laser += 1,
                         _ => self.counters.triggers_first_ws += 1,
+                    }
+                    if !has_outcome {
+                        // decided with no outcome: one such trigger per lead until the backbone
+                        // has confirmed it (`hold_reason`)
+                        self.counters.acted_without_outcome += 1;
+                        *self.lead_pending.entry(lead).or_insert(0) += 1;
+                        self.await_confirmation(view.signature, &t, ctx.first_seen, Waiting::ActedBlind);
+                    } else if ctx.first_seen.is_trigger_only() && earlier.is_none() {
+                        // a pre-confirmation "success": the leader executed it; the backbone says
+                        // whether its block stayed
+                        self.await_confirmation(view.signature, &t, ctx.first_seen, Waiting::Acted);
                     }
                     // step 3: decide, build, open the paper position (SPEC §5, §6, §7.1)
                     let now_slot = self.clock.now_slot();
@@ -964,6 +1311,7 @@ impl Pipeline {
         self.next_status_ns = unix_ns + self.status_every_ns;
         self.sync_alt();
         self.sync_merge_stats();
+        self.sync_shred();
         if self.started_unix_ns == 0 {
             self.started_unix_ns = self.counters.first_unix_ns;
         }
@@ -1085,11 +1433,38 @@ mod status;
 /// returns `true` when the signature was NOT seen before.  Keyed on the 64-byte signature.
 pub const SIG_RING_CAP: usize = 65_536;
 
+/// Slots behind a trigger's own slot after which the backbone is taken to have had its chance to
+/// show the transaction (about 4 s at 267 ms a slot; a `processed` copy arrives within one).
+pub const CONFIRM_SLOTS: u64 = 16;
+/// Triggers waiting for their backbone copy at once (a bound, never reached: a minute holds a few).
+pub const UNCONFIRMED_CAP: usize = 4_096;
+
+/// A signature seen on a trigger feed, waiting for the backbone's copy.
+#[derive(Debug, Clone, Copy)]
+struct Unconfirmed {
+    sig: [u8; 64],
+    slot: u64,
+    stream: StreamId,
+    side: Side,
+}
+
+/// What was done with a signature that waits for the backbone: a shred copy that was only
+/// logged, a shred copy that was decided with no outcome, or a pre-confirmation "success".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Waiting {
+    Held,
+    ActedBlind,
+    Acted,
+}
+
 /// Where and when a signature's first copy was consumed (`Pipeline::seen_triggers`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Sighting {
     pub stream: StreamId,
     pub recv_mono_ns: u64,
+    /// `false` = a shred copy that was logged and not decided: the first copy WITH an outcome
+    /// decides (the outcome rule, 2026-10-03)
+    pub decided: bool,
 }
 
 /// A bounded signature → value map with `SigRing`'s eviction; it keeps the FIRST value stored
@@ -1119,6 +1494,14 @@ impl<V> SigMap<V> {
             }
         }
         None
+    }
+
+    pub fn get(&self, sig: &[u8; 64]) -> Option<&V> {
+        self.map.get(sig)
+    }
+
+    pub fn get_mut(&mut self, sig: &[u8; 64]) -> Option<&mut V> {
+        self.map.get_mut(sig)
     }
 
     pub fn len(&self) -> usize {
@@ -1164,6 +1547,38 @@ impl SigRing {
     }
 }
 
+/// The recorder a record goes to: its own stream's, else the WebSocket's, LaserStream's or the
+/// pre-confirmations', the first the run has.  2026-10-02 (DECISIONS 90): the fallback was the
+/// WebSocket recorder only, and a LaserStream-backed run (every live config: `ws.enabled = false`)
+/// has none, so the chain reads (kind 5), the follow-list snapshots (kind 6), the start-state
+/// record and the leader-map records were dropped without a count and the run could not be
+/// replayed (SPEC §11).  The replay merges every file of a run by receive stamp and handles a
+/// record by its kind, never by the file it sits in, so a kind-5 record in the LaserStream file
+/// replays as it would from its own.
+fn recorder_for(own: StreamId, present: impl Fn(StreamId) -> bool) -> Option<StreamId> {
+    [own, StreamId::Ws, StreamId::Laser, StreamId::Preconf, StreamId::Preproc, StreamId::Shred].into_iter().find(|s| present(*s))
+}
+
+#[cfg(test)]
+mod recorder_for_tests {
+    use super::recorder_for;
+    use crate::types::StreamId;
+
+    #[test]
+    fn a_record_without_its_own_recorder_goes_to_the_first_one_the_run_has() {
+        // a LaserStream-only live run: the chain reads ride the LaserStream file
+        assert_eq!(recorder_for(StreamId::Rpc, |s| s == StreamId::Laser), Some(StreamId::Laser));
+        // a run with the WebSocket recorder keeps the 2026-09 behaviour
+        assert_eq!(recorder_for(StreamId::Rpc, |s| matches!(s, StreamId::Ws | StreamId::Laser)), Some(StreamId::Ws));
+        // a stream with its own recorder keeps it
+        assert_eq!(recorder_for(StreamId::Preconf, |s| matches!(s, StreamId::Ws | StreamId::Preconf)), Some(StreamId::Preconf));
+        // pre-confirmations only (a probe config without LaserStream)
+        assert_eq!(recorder_for(StreamId::Rpc, |s| s == StreamId::Preconf), Some(StreamId::Preconf));
+        // a replay records nothing
+        assert_eq!(recorder_for(StreamId::Rpc, |_| false), None);
+    }
+}
+
 #[cfg(test)]
 mod sig_ring_tests {
     use super::SigRing;
@@ -1189,9 +1604,9 @@ mod sig_ring_tests {
         use crate::types::StreamId;
         let mut m: SigMap<Sighting> = SigMap::new(16);
         let mut s = [0u8; 64];
-        let first = Sighting { stream: StreamId::Preconf, recv_mono_ns: 1_000 };
+        let first = Sighting { stream: StreamId::Preconf, recv_mono_ns: 1_000, decided: true };
         assert_eq!(m.insert_or_get(&s, first), None, "new: stored");
-        let later = Sighting { stream: StreamId::Laser, recv_mono_ns: 9_000_000 };
+        let later = Sighting { stream: StreamId::Laser, recv_mono_ns: 9_000_000, decided: true };
         assert_eq!(m.insert_or_get(&s, later), Some(&first), "the second feed's copy gets the FIRST sighting back");
         assert_eq!(m.insert_or_get(&s, later), Some(&first), "and so does a third");
         for i in 1..=40u8 {

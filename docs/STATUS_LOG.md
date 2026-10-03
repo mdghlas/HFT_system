@@ -123,3 +123,61 @@ appended here, newest last. The full previous `CLAUDE.md` is `docs/archive/CLAUD
   every measurement, the shadow run with the burst, the per-lane v1 probe, the nonce accounts. Needs the user: node1's quota,
   the scorer's tercile export, the go at each phase.
 - 2026-10-01 — **Trial copies split by the slot leader's region** (`docs/helius_support/trial_slot_leaders.md`, script `bot/scripts/analysis/trial_slot_leaders.py`): Europe holds 77% of our 252 buy copies' leaders (Frankfurt 42%, Amsterdam 23%, London 11%), the US 14%, Asia 9%; in the guarded runs the position-1-class fill rate was 8% on European leaders (10 of 132) against 23% on US leaders (5 of 22). The geography hypothesis for the ~50 ms is not supported by our own fills; the term sits on nearby leaders (the relays' path and handling, or the crowd's earlier sight). Status note appended to `docs/PLACEMENT_LEVERS.md`.
+- 2026-10-02 — **The relay loop (DECISIONS 88), on the laptop, uncommitted.** The vendors' pages re-read (Helius Sender, Jito,
+  Nozomi, bloXroute, node1) and the general practice of multi-relay sending; then three passes over the relay code, each green:
+  N warm connections per HTTP lane (`warm_connections`, so a second copy on a lane never pays a handshake inside the send), a
+  multi-thread relay runtime (`relay_threads`), the copies signed and handed off in two batches (`burst_first_batch`: the
+  first seven paths leave ≈ 0.8 ms earlier), a 2 s request timeout, string-built bodies, Jito's Dublin region (35 paths, 33
+  relays), bloXroute's two parameter spellings. Live suite 325/0, standard 300/0, clippy clean. Open for the box: Jito's cold
+  cost after idle gaps, whether bloXroute's `HEAD /` costs a credit, node1's tip floor (0.001 confirmed by the user vs 0.002
+  on `node1.me/docs.html`), Nozomi's spam flag on nine regional copies, the relay thread count on 48 cores.
+- 2026-10-02 — **Project map (`docs/PROJECT_MAP.md`, DECISIONS 90).** Sizes: the trading binary 20,368 code lines, the
+  program 388, operator binaries 769, the scorer 18,848; ≈ 2,400 binary lines do nothing for a live trade. Five fixes:
+  the whole-book write on every curve update on the trading thread (live only), the unreplayable LaserStream-only runs,
+  the systemd stop timeout that could SIGKILL a drain, the watch script that hid relay rejections, `--duration-s 0`. Open
+  before the box: the stale-nonce probe tool does not exist; the follow list goes stale after 2 h unless the scorer runs;
+  the burst config allows 1 SOL per position; the cron guard is wired to the old key; placeholder shadow seeds. Uncommitted.
+- 2026-10-03 — **The shred tier (DECISIONS 91, `docs/SHRED_FEED.md`), on the laptop, uncommitted, never run on a box.** The
+  user, from Helius: pre-confirmations do not cover every leader (49.55% of stake by `getPreConfCoverage` today); the
+  uncovered slots are to be filled from shreds, LaserStream stays for curve updates and confirmations. Built: a raw-shred
+  UDP receiver and deshredder (`bot/src/streams/shred/`: leader-signature check per erasure set, Reed-Solomon repair, three
+  shred layouts, v1 transactions, a transaction handed out when its last byte arrives), the Helius-decoded variant
+  (`streams.preprocessed`), the signer filter on the pre-confirmation feed (`match_signer`), feed roles with three
+  cross-feed fixes (the slot boundary, gap handling and the stall watchdog belong to the backbone only), the tools
+  `shred-probe` and `feed-lead`, `bot/config.tiers.json`. **The outcome rule** (91(m)): a shred carries no success or
+  failure — in one 110 s shadow run a listed wallet sent 3,209 buys that never landed — so a shred copy is logged and
+  timed as a `sighting` and the decision is made on the first copy with a known outcome, as before the tier existed;
+  letting the shred copy decide is a switch (`streams.act_without_outcome`) that a config which sends refuses.
+  Verified: a real mainnet capture read under the leaders' own signatures (100 of 100 sets; slot 440,711,995 whole,
+  1,609 of 1,609 signatures equal to `getBlock`); four shadow runs of the whole bot on live feeds, one replayed to the
+  same rows; live suite 368 + 79 / 0, standard 343 + 80 / 0, default 338 + 80 / 0, clippy clean. Measured from the
+  laptop (`bot/facts/feed_lead_2026-10-03/RESULTS.md`): the decoded feed missed none of the processed WebSocket's
+  transactions; **its median lead ranged from 1.4 ms behind to 9.7 ms ahead over eleven connection pairs — no latency
+  gain is established**, and two connections to the same feed differed by a steady 4.5 ms. Not known: the lead against
+  LaserStream at the box; the raw feed's lead (no seat bought — $1,000 a month, the user's decision). Unchanged: about
+  40 ms of the ≈ 50 ms gap to the crowd is after our send.
+- 2026-10-03 (later) — **The trigger feeds carry only what the bot acts on (DECISIONS 91(n), (o)).** The pre-confirmation
+  subscription is now: signed by a listed address, touches pump, references pump's buy-only or launch-only account, not
+  through five measured bot programs the detector can never act on, not failed. Replayed over 805 s of recorded traffic
+  it passes 112 transactions where the trial's filter passed 5,140 (−98%), keeping 90 of 91 listed buys and 9 of 9
+  launches. A listed wallet whose transactions keep failing is muted on both trigger feeds for ten minutes (live: a
+  strict-class copy bot sending ~57 failing buys a second, muted at 32 s). Found for the scorer: two listed wallets
+  (`7ovu7sqY…`, `2KP9miex…`) are bots, not leaders. Tests 450 / 426 / 421, clippy clean. Pre-confirmations themselves
+  still untested (Developer plan).
+- 2026-10-03 (later) — **Pre-confirmations from every region (DECISIONS 91(p)).** The three-tier config had inherited a
+  Frankfurt + Amsterdam region filter; those two held 49% of the covered stake today, and in the trial they gave 12% of
+  listed buys first against 25–44% with every region. Now every region; the filter never changed a message's speed,
+  only which leaders' slots were seen early.
+- 2026-10-03 (later) — **Pre-confirmations with status "unknown" (BAM, per Helius's page today) become sightings instead
+  of being dropped (DECISIONS 91(q)); raw shreds drop excluded programs and muted leads (91(r)).** A claim made with it —
+  that the trial never acted on BAM frames — was withdrawn the same day (91(t)): the trial measured every frame at
+  status 1. Tests 452 / 428 / 423, clippy clean.
+- 2026-10-03 (later) — **Scorer: listed wallets must have their own inflow and be copyable (DECISIONS 92).** New
+  requirements after the gates: `undecodable` (under half its trades through a route the bot decodes), `no_motion`,
+  `not_leader` (unseparated). Dry run on the 2026-09-21 state: 292 of 399 listed wallets stay; the two bots found today
+  are out. Not excluded, on the evidence: high-failure and bot-like wallets, which lead the most inflow (+0.179 per SOL
+  twelve days later for those failing ≥ 90%). The bot's mute became a rate (spam only). Scorer uncommitted, not
+  restarted.
+- 2026-10-03 (later) — **Operator console specified (DECISIONS 93, `docs/TUI_SPEC.md`); CLAUDE.md gains the system
+  from A to Z (§8) and the console (§3.7); `docs/HOW_IT_WORKS.md` (the plain guide) and the review prompt
+  (`docs/REVIEW_PROMPT_2026-10-03.md`) written.** Nothing built for the console yet; the review comes first.

@@ -110,3 +110,7 @@ its filters; the analysis scripts (`landing_report`, `buyers_ahead_fees`, `rever
   with its replacement. The numbers in this report, in `bot/BUILD_LOG.md` and in `docs/DECISIONS.md` 67–71 are what
   remains; they can no longer be recomputed. The send-path split planned from them is replaced by fresh probes
   (`docs/NEXT_SESSION.md` step 2).
+- **(2026-10-03) A correction proposed and withdrawn the same day (DECISIONS 91(q), (t)).** It said the trial's bot never
+  acted on BAM pre-confirmations because it acted only on status-1 frames. The trial's own A/B window measured every
+  matched frame at status 1 with BAM on, so the bot did act on them and §3 stands as written. Helius's page now says
+  BAM frames carry status 2; the bot handles both since 2026-10-03.

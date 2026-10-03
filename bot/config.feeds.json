@@ -104,6 +104,7 @@
     },
     "node1_fra": {
       "endpoint": "fra.node1.me:16666",
+      "cert_pin_sha256": "1c674d98e934a550bf03f8ccd86f885a71f75b96c5e2f4038e7e2579db711c84",
       "protocol": "quic",
       "quic_keep_alive_ms": 2000,
       "quic_idle_timeout_ms": 30000,

@@ -1,0 +1,244 @@
+{
+  "records": 17716,
+  "records_by_kind": {
+    "1": 10443,
+    "4": 12,
+    "5": 7,
+    "7": 240,
+    "11": 7014
+  },
+  "trigger_log_dropped": 0,
+  "frames_ws": 10443,
+  "frames_preconf": 0,
+  "frames_laser": 0,
+  "frames_shred": 0,
+  "frames_preproc": 7014,
+  "bytes_ws": 92395314,
+  "bytes_preconf": 0,
+  "bytes_laser": 0,
+  "bytes_shred": 0,
+  "bytes_preproc": 16025133,
+  "shred_parse_fail": 0,
+  "preproc_parse_fail": 0,
+  "ws_replies": 0,
+  "ws_parse_fail": 0,
+  "ws_no_body": 0,
+  "ws_failed_tx": 0,
+  "envelope_fail": 0,
+  "envelope_legacy": 1667,
+  "envelope_v0": 5619,
+  "envelope_v1": 10171,
+  "preconf_status_unexpected": 0,
+  "preconf_status_success": 0,
+  "preconf_status_failed": 0,
+  "preconf_status_unknown": 0,
+  "preconf_parse_fail": 0,
+  "laser_parse_fail": 0,
+  "laser_non_tx": 0,
+  "laser_failed_tx": 0,
+  "laser_meta": 0,
+  "laser_account": 0,
+  "laser_own_tx": 0,
+  "dup_trigger_feed": 14,
+  "dup_events_feed": 0,
+  "feed_lead": {
+    "preproc>ws": {
+      "n": 10,
+      "sum_ms": 68.482235,
+      "max_ms": 15.429403,
+      "negative": 0,
+      "hist": {
+        "le_0002ms": 2,
+        "le_0005ms": 3,
+        "le_0010ms": 2,
+        "le_0020ms": 3
+      }
+    },
+    "ws>preproc": {
+      "n": 14,
+      "sum_ms": 18.492858,
+      "max_ms": 2.915597,
+      "negative": 0,
+      "hist": {
+        "le_0001ms": 7,
+        "le_0002ms": 3,
+        "le_0005ms": 4
+      }
+    }
+  },
+  "merge_reordered": 1,
+  "merge_reorder_max_ns": 21746,
+  "merge_injector_waits": 0,
+  "stall_ticks": 0,
+  "not_listed": 10351,
+  "no_pump_ix": 0,
+  "triggers": 6903,
+  "triggers_first_preconf": 0,
+  "triggers_first_laser": 0,
+  "triggers_first_ws": 24,
+  "triggers_first_shred": 0,
+  "triggers_first_preproc": 0,
+  "triggers_unconfirmed": 0,
+  "unconfirmed_by_feed": {
+    "preproc": 6436
+  },
+  "triggers_pending_confirm": 419,
+  "sightings_held": 6865,
+  "sightings_held_by_reason": {
+    "observe": 6865
+  },
+  "sightings_first_shred": 0,
+  "sightings_first_preproc": 6865,
+  "sightings_decided_later": 10,
+  "sightings_unconfirmed": 6436,
+  "acted_without_outcome": 0,
+  "leads_suspended": 2,
+  "triggers_by_terminal": {
+    "axiom": 28,
+    "direct": 6869,
+    "pump-mobile": 6
+  },
+  "buys_by_terminal": {
+    "axiom": 10,
+    "direct": 6867,
+    "pump-mobile": 2
+  },
+  "sells_by_terminal": {
+    "axiom": 18,
+    "direct": 2,
+    "pump-mobile": 4
+  },
+  "launches": 12,
+  "bound_sizes": 18,
+  "discards": 201,
+  "discards_by_terminal": {
+    "padre": {
+      "layout_drift": 1
+    },
+    "pump-mobile": {
+      "alt_unknown_table": 2,
+      "percentage_sell": 2
+    },
+    "router:DhpyNWkdxFh3DRPsBrwRwrK3TYC5t7Q4arnSvf3t84HY": {
+      "router": 175
+    },
+    "router:j7pour": {
+      "alt_unknown_table": 2,
+      "router": 19
+    }
+  },
+  "discards_by_hour": {
+    "20261003T13": {
+      "padre/layout_drift": 1,
+      "pump-mobile/alt_unknown_table": 2,
+      "pump-mobile/percentage_sell": 2,
+      "router:DhpyNWkdxFh3DRPsBrwRwrK3TYC5t7Q4arnSvf3t84HY/router": 175,
+      "router:j7pour/alt_unknown_table": 2,
+      "router:j7pour/router": 19
+    }
+  },
+  "ignores_by_terminal": {},
+  "duplicates": 2,
+  "xcheck_by_terminal": {
+    "axiom": {
+      "n": 14,
+      "matched": 14,
+      "side_mismatch": 0,
+      "size_mismatch": 0,
+      "bound_violated": 0,
+      "no_event": 0,
+      "launch_match": 0,
+      "launch_mismatch": 0
+    },
+    "direct": {
+      "n": 7,
+      "matched": 1,
+      "side_mismatch": 0,
+      "size_mismatch": 0,
+      "bound_violated": 0,
+      "no_event": 0,
+      "launch_match": 6,
+      "launch_mismatch": 0
+    },
+    "pump-mobile": {
+      "n": 3,
+      "matched": 3,
+      "side_mismatch": 0,
+      "size_mismatch": 0,
+      "bound_violated": 0,
+      "no_event": 0,
+      "launch_match": 0,
+      "launch_mismatch": 0
+    }
+  },
+  "xcheck_mismatches": 0,
+  "holder_flag_checked": 6,
+  "holder_flag_mismatch": 0,
+  "holder_flag_unparsed": 0,
+  "alt": {
+    "alt_unknown_table": 166,
+    "alt_index_oob": 0,
+    "alt_index_past_message": 0,
+    "alt_resolved_tx": 12,
+    "alt_resolved_addrs": 220,
+    "alt_short_tx": 10,
+    "alt_coin_from_table": 0,
+    "tables_cached": 3,
+    "tables_wanted": 0,
+    "tables_fetched": 3,
+    "table_shrank": 0,
+    "alt_refresh_requested": 0,
+    "want_dropped": 0,
+    "fetch_failures": 0,
+    "truth": {
+      "direct": {
+        "n": 5,
+        "agree": 2,
+        "missing": 3,
+        "wrong": 0
+      },
+      "pump-mobile": {
+        "n": 5,
+        "agree": 4,
+        "missing": 1,
+        "wrong": 0
+      },
+      "router:j7pour": {
+        "n": 1,
+        "agree": 0,
+        "missing": 1,
+        "wrong": 0
+      }
+    }
+  },
+  "drift_alarms": 0,
+  "decode_kits": 0,
+  "decode_kits_suppressed": 0,
+  "late_default_buys": 0,
+  "late_default_wrong_side": 2,
+  "late_default_unknown": 2,
+  "late_default_untradable": 197,
+  "gaps": 0,
+  "trigger_feed_gaps": 0,
+  "drops_reported": 0,
+  "controls": {
+    "ack": 2,
+    "connect": 2,
+    "pong": 6,
+    "subscribe_sent": 2
+  },
+  "list_reloads": 0,
+  "list_reload_failures": 0,
+  "clock_marks": 240,
+  "first_slot": 452951933,
+  "last_slot": 452952382,
+  "first_unix_ns": 1791035426615741930,
+  "last_unix_ns": 1791035547072203104,
+  "duration_s": 120.456461174,
+  "frames_per_s": 144.9237328563328,
+  "bytes_per_s": 900079.962031975,
+  "list_len": 500,
+  "list_sha256": "fade7de6b5bcbc189ce387d9de683293ef6233574a165e330272fb789ceb7d48",
+  "recorder_dropped": 0,
+  "max_rss_kb": 71528
+}

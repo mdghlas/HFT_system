@@ -1,0 +1,198 @@
+---
+url: https://www.helius.dev/docs/shred-delivery
+last_updated: 2026-07-14
+---
+
+# Shred Delivery API
+
+Specialized delivery of raw Solana shreds via UDP - ultra low-latency onchain transaction data for latency-sensitive applications.
+
+## Getting Started
+
+Full setup guide: /shred-delivery/raw-shreds
+
+1. Log into your Helius Dashboard at https://dashboard.helius.dev
+2. Open the Shreds tab: https://dashboard.helius.dev/shred-delivery-seats
+3. Click **+ Add Seat** and choose a payment method (credit card or crypto)
+4. Enter the IP address of the server that will receive shreds (each seat binds to one IP)
+5. Start receiving shreds at your designated IP address
+
+Note: You must have deshredding capability and low-latency infrastructure before subscribing. We auto-detect the closest region from your server's location - no manual region selection required.
+
+## Use Cases
+- High-frequency trading (HFT) requiring microsecond advantages
+- Arbitrage strategies where milliseconds determine profitability
+- MEV extraction and transaction ordering
+- Custom block reconstruction pipelines
+- Network monitoring and research at the shred level
+
+## Why Helius Shred Delivery
+- Ultra low-latency onchain transaction data arrives before any processing occurs
+- Helius is a top Solana validator by stake, receiving shreds first via Turbine's stake-weighted propagation
+- Direct UDP delivery eliminates protocol overhead
+- Self-serve via the Helius Dashboard - no manual provisioning required
+
+## Quick Reference
+- Protocol: UDP
+- Data format: Raw Solana shreds (unprocessed)
+- Access: Self-serve via Helius Dashboard (https://dashboard.helius.dev/shred-delivery-seats)
+- Pricing: $1,000/month per IP on all plans; $800/month per IP on Pro plans. Raw shreds do not consume credits.
+- Processing: You must implement custom deshredding
+- Provisioning: Add/remove seats from the Shreds tab in your dashboard
+
+## Available Locations
+
+- `ams` (Amsterdam)
+- `fra` (Frankfurt)
+- `ewr` (Newark)
+- `lon` (London)
+- `pit` (Pittsburgh)
+- `sgp` (Singapore)
+- `tyo` (Tokyo)
+
+## What are shreds?
+
+Shreds are Solana's fundamental data packets—transactions broken into smaller fragments optimized for rapid network propagation. Each shred fits within standard network packets for efficient distribution across validators who reconstruct them into complete blocks.
+
+Key characteristics:
+- Fragments of transaction data optimized for network transmission
+- Propagated via Turbine protocol with stake-weighted priority
+- Must be reassembled (deshredded) to reconstruct full transactions
+- Delivered before any commitment-level processing
+
+Learn more: https://www.helius.dev/blog/solana-shreds
+
+## Shred Delivery vs LaserStream vs Preconfirmations
+
+| Feature | Preconfirmations | Shred Delivery | LaserStream |
+|---------|-------------------|---------------|-------------|
+| Data type | Scheduled transactions (pre-shred) | Raw, unprocessed shreds or decoded preprocessed transactions | Processed data with commitment guarantees |
+| Latency | Earliest — scheduled-transaction stage, pre-shred | Fastest shred-level product — before transaction processing | Ultra-low latency processed data |
+| Processing | Turnkey WebSocket stream | Raw mode: you deshred; preprocessed mode: decoded transactions | Turnkey, ready to use |
+| Best for | propAMMs, snipers, copy traders, liquidation bots, arbitrage needing the earliest transaction signal | propAMMs, snipers, copy traders, liquidation bots, arbitrage, RPC node operators who want shred-level data | Production apps, analytics, backends |
+| Setup | `preconfSubscribe` on Gatekeeper WSS | Pay-per-seat; provision via dashboard | Developer-friendly SDKs |
+| Plan | Professional plan or higher | Raw shreds: $1,000/month/IP ($800 on Pro) | Business+ (Mainnet); all plans (Devnet) |
+| Commitment levels | None (pre-shred signal) | None (pre-processing) | processed, confirmed, finalized |
+| Historical replay | No | No | 24 hours |
+
+Choose Preconfirmations when: you need the absolute earliest transaction signal and are on a Professional plan or higher.
+
+Choose Shred Delivery when: you need shred-level data and have engineering capability to process raw shreds (or want preprocessed decoded shreds via gRPC).
+
+Choose LaserStream when: you need reliable, processed data with commitment guarantees and developer tooling.
+
+## The Helius Validator Advantage
+
+Helius operates a top validator by stake on Solana. In Turbine (Solana's block propagation protocol), validators with higher stake weights receive priority in the data propagation tree:
+
+1. Block leaders send shreds to high-stake validators first
+2. Helius receives shreds at the earliest possible moment
+3. Lower-stake validators and unstaked RPC nodes receive shreds later
+
+This stake-weighted propagation means Shred Delivery customers receive data before it reaches most other infrastructure providers.
+
+## Technical Requirements
+
+### Infrastructure Requirements
+- Deshredding capability: Custom logic to reconstruct transactions from raw shreds
+- Low-latency systems: Infrastructure optimized for microsecond-level processing
+- UDP handling: Network stack configured for high-throughput UDP reception
+- Network optimization: Minimal hops between your systems and Helius endpoints
+
+### Team Requirements
+- Experience with Solana's shred format and Turbine protocol
+- Ability to implement Reed-Solomon erasure coding for shred recovery
+- Trading logic that can act on unprocessed data
+- Risk management for preconfirmation data
+
+## Data Flow
+
+```
+[Solana Leader] 
+      ↓ (Turbine propagation)
+[Helius Validator] ← High stake = early receipt
+      ↓ (UDP)
+[Your Infrastructure]
+      ↓ (Custom deshredding)
+[Reconstructed Transactions]
+      ↓
+[Your Trading Logic]
+```
+
+## Common Patterns
+
+### Shred Reception Pipeline
+```
+1. Receive raw shreds via UDP
+2. Buffer and order shreds by FEC set
+3. Apply Reed-Solomon decoding if shreds missing
+4. Reconstruct entries from complete shred sets
+5. Extract transactions from entries
+6. Feed to trading/analysis logic
+```
+
+### Latency Optimization
+```
+- Co-locate infrastructure near Helius endpoints
+- Use kernel bypass (DPDK/io_uring) for UDP reception
+- Implement zero-copy parsing where possible
+- Pre-allocate buffers to avoid allocation latency
+- Consider FPGA acceleration for deshredding
+```
+
+## Best Practices
+
+1. Validate your use case: Shred Delivery is only beneficial if your strategy profits from sub-millisecond advantages
+2. Build redundancy: Shreds can be lost—implement FEC recovery and handle incomplete data gracefully
+3. Test extensively: Raw shred processing is complex; ensure your deshredding logic handles edge cases
+4. Monitor latency: Track end-to-end latency from shred receipt to action to verify competitive advantage
+
+## Troubleshooting
+
+Q: What if I'm missing shreds?
+A: Implement Reed-Solomon erasure coding recovery. Solana's FEC scheme allows reconstruction with partial shred sets. If packet loss is high, work with Helius team on network optimization.
+
+Q: How do I know if Shred Delivery is right for my use case?
+A: If your strategy's profitability depends on being first by milliseconds (propAMMs, snipers, copy traders, liquidation bots, arbitrage) — or you're an RPC node operator removing network sync latency — Shred Delivery provides an edge. If you need reliable processed data for analytics or standard applications, use LaserStream instead.
+
+Q: What commitment level is shred data?
+A: Shreds are pre-commitment—this is raw data before any processing. Transactions may not land or may be in blocks that get rolled back. Your logic must handle this uncertainty.
+
+Q: How do I subscribe to raw shreds?
+A: Log into your Helius Dashboard, open the Shreds tab (https://dashboard.helius.dev/shred-delivery-seats), click + Add Seat, choose a payment method, and enter your IP address. Each seat is $1,000/month per IP ($800/month per IP on Pro plans).
+
+## Subscribe to Raw Shreds
+
+Raw shreds are available to all customers via self-serve dashboard provisioning:
+
+1. Dashboard: https://dashboard.helius.dev/shred-delivery-seats
+2. Add a seat and choose your payment method (credit card or crypto)
+3. Enter your IP address (one IP per seat)
+4. Go live: Receive raw shreds via UDP
+
+Pricing: $1,000/month per IP on all plans; $800/month per IP on Pro plans. Need a custom arrangement? Contact sales at https://www.helius.dev/contact. Full details: https://www.helius.dev/docs/billing/plans.md
+
+## Preconfirmations
+
+For the earliest transaction signal of all — scheduled transactions before they are shredded — use Preconfirmations. Subscribe via `preconfSubscribe` WebSocket on the Gatekeeper endpoint (`wss://beta.helius-rpc.com/?api-key=YOUR_API_KEY`).
+
+- **Latency**: Earliest — scheduled-transaction stage, before shreds
+- **Protocol**: WebSocket (`preconfSubscribe` / `preconfUnsubscribe`)
+- **Plan**: Professional plan or higher
+- **Pricing**: 10 credits per message (one message per streamed transaction)
+- **Coverage**: Not continuous — scales with validator stake forwarding to Helius; design for gaps
+
+Docs:
+- Overview: https://www.helius.dev/docs/pre-confirmations/overview.md
+- preconfSubscribe reference: https://www.helius.dev/docs/pre-confirmations/preconf-subscribe.md
+
+Pair with Helius Sender to act on what you see with the fastest transaction landing.
+
+## Related
+- Preconfirmations: https://www.helius.dev/docs/pre-confirmations/overview.md
+- Raw Shreds (UDP): https://www.helius.dev/docs/shred-delivery/raw-shreds
+- LaserStream: https://www.helius.dev/docs/laserstream/grpc/llms.txt
+- Pre-processed Transactions: https://www.helius.dev/docs/shred-delivery/preprocessed-transactions.md
+
+---
+Full documentation index: https://www.helius.dev/docs/llms.txt

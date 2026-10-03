@@ -99,6 +99,75 @@ pub enum Cmd {
         #[arg(required = true)]
         files: Vec<PathBuf>,
     },
+    /// the shred feed on its own (2026-10-03): listen on the seat's UDP port (or replay a
+    /// capture, or run the loopback self-test), deshred, report — and, with `--check-blocks`,
+    /// compare what was read with `getBlock`.  No follow list, nothing sent, nothing decided.
+    ShredProbe {
+        /// the UDP address to listen on.  Default: `streams.shreds.bind`
+        #[arg(long)]
+        bind: Option<String>,
+        /// how long to listen
+        #[arg(long, default_value_t = 30)]
+        seconds: u64,
+        /// read datagrams from a capture file instead of the socket
+        #[arg(long)]
+        replay: Option<PathBuf>,
+        /// write every datagram received to this file (a capture `--replay` reads back)
+        #[arg(long)]
+        capture: Option<PathBuf>,
+        /// stop writing the capture at this size
+        #[arg(long, default_value_t = 256)]
+        capture_mb: u64,
+        /// take shreds without the leader's signature (a capture without leaders; never a port
+        /// that is open to the network)
+        #[arg(long)]
+        no_verify: bool,
+        /// after the run, compare up to this many whole slots with `getBlock` (one credit each)
+        #[arg(long, default_value_t = 0)]
+        check_blocks: usize,
+        /// send self-made shreds to the port over the loopback and check they are read back
+        #[arg(long)]
+        selftest: bool,
+        /// time the deshredder alone, in memory, on self-made slots
+        #[arg(long)]
+        bench: bool,
+        /// the layout of self-made shreds: `agave43`, `agave44` or `firedancer`
+        #[arg(long, default_value = "agave43")]
+        layout: String,
+        /// write the report as JSON here as well
+        #[arg(long)]
+        json: Option<PathBuf>,
+        /// write every signature read, per slot with its block index where known, to this file
+        #[arg(long)]
+        dump_sigs: Option<PathBuf>,
+    },
+    /// which feed shows a transaction first (2026-10-03): run feeds side by side on every
+    /// transaction of a program and report, per pair, the share one led on and by how many
+    /// milliseconds.  Decides nothing; reads the follow list only with `--with-list`.
+    FeedLead {
+        #[arg(long, default_value_t = 120)]
+        seconds: u64,
+        /// feeds to run, in report order; the last is the reference: `shred`, `preconf`,
+        /// `preproc`, `laser`, `ws`
+        #[arg(long, value_delimiter = ',', default_value = "preproc,ws")]
+        feeds: Vec<String>,
+        /// the program whose transactions are compared: `pump`, `pamm` or an address
+        #[arg(long, default_value = "pump")]
+        program: String,
+        /// write the report as JSON here as well
+        #[arg(long)]
+        json: Option<PathBuf>,
+        /// filter the pre-confirmation and decoded-shred feeds by the follow list
+        /// (`paths.follow_list`) and the config's own `require_programs` / `require_any` /
+        /// `exclude`, as a run does, instead of asking for the whole program — the subscription a
+        /// run sends is the one whose lead matters
+        #[arg(long)]
+        with_list: bool,
+        /// write one line per sighting — `feed,recv_unix_ns,signature` — to this file (to compare
+        /// two processes' stamps of the same transaction)
+        #[arg(long)]
+        dump: Option<PathBuf>,
+    },
 }
 
 // ------------------------------------------------------------------ the file
@@ -199,8 +268,14 @@ pub struct StreamEndpoint {
     /// OMITTED and every region streams ("transactions without region information are dropped
     /// when this is set", `bot/facts/streams.md:120`).  Was hard-coded to fra+ams; for the
     /// landing test every region counts, because the deadline is trigger_slot + 1 and a preconf
-    /// from a far leader still lands in the next slot.  The region arrives on each message and
-    /// is recorded, so lateness by region is measured, not assumed.
+    /// from a far leader still lands in the next slot.  The region is where Helius took the
+    /// transaction in (a Helius preconfirmation) or the BAM endpoint that emitted it; it is NOT
+    /// in the message ("a subscription filter rather than a payload field", helius.dev, read
+    /// 2026-10-03 — corrected: this comment used to say the region was recorded per message).
+    /// The filter changes no message's speed, only which leaders' slots are seen early: on
+    /// 2026-10-03 fra + ams held 49% of the covered stake, and the trial saw 12% of listed
+    /// buys first with fra + ams against 25–44% with every region (DECISIONS 70, 91(p)).
+    /// Leave it empty unless a region is measured to bring only late duplicates.
     #[serde(default)]
     pub regions: Vec<String>,
     /// pre-confirmation only: `includeBam` — BAM preconfirmations (Jito's block engine; ~34% of
@@ -227,6 +302,289 @@ pub struct StreamEndpoint {
     /// system / other routers are the rest), each billed at 10 credits.
     #[serde(default)]
     pub require_programs: Vec<String>,
+    /// pre-confirmation only (2026-10-03, DECISIONS 91): send the follow list as `signerInclude`
+    /// ("the transaction must be signed by at least one of these accounts") instead of
+    /// `accountInclude` ("must reference at least one").  The detector acts on a listed SIGNER,
+    /// so with `false` the feed bills 10 credits for every transaction that merely names a listed
+    /// address (a creator is named in every trade of its coins).  In the trial's window ~98% of
+    /// the billed messages were not a listed wallet's pump trade (DECISIONS 70); `require_programs`
+    /// removes the non-pump ones, this the merely-named ones.  The one trigger without a listed
+    /// signer, a launch that names a listed creator in its instruction data, is matched by
+    /// neither filter (the creator is not an account of that transaction); the shred tier and the
+    /// backbone see it.  `false` keeps the request every earlier run sent.
+    #[serde(default)]
+    pub match_signer: bool,
+    /// pre-confirmation only (2026-10-03, DECISIONS 91(n)): `accountInclude` — the transaction must
+    /// ALSO reference at least one of these.  Usable only with `match_signer` (the list is then in
+    /// `signerInclude` and `accountInclude` is free).  `["pump_buy", "pump_create"]` keeps a listed
+    /// signer's pump BUYS and LAUNCHES and drops its sells and every other pump instruction — the
+    /// two things the bot acts on (exits are by time, never on the lead's sell).
+    #[serde(default)]
+    pub require_any: Vec<String>,
+    /// pre-confirmation only: `accountExclude` — drop a transaction that references any of these
+    /// (a program the detector can never act on: its frames would be billed and discarded)
+    #[serde(default)]
+    pub exclude: Vec<String>,
+}
+
+/// The pre-confirmation filters as keys: `(accountRequired, accountInclude, accountExclude)`.
+pub type PreconfFilters = (Vec<Pubkey>, Vec<Pubkey>, Vec<Pubkey>);
+
+impl StreamEndpoint {
+    /// `require_programs`, `require_any`, `exclude` as keys, each checked by name.
+    pub fn preconf_filters(&self) -> Result<PreconfFilters, ConfigError> {
+        Ok((
+            programs_of(&self.require_programs, "streams.preconf.require_programs")?,
+            programs_of(&self.require_any, "streams.preconf.require_any")?,
+            programs_of(&self.exclude, "streams.preconf.exclude")?,
+        ))
+    }
+}
+
+/// Helius Shred Delivery: raw shreds over UDP, deshredded by the bot (`streams/shred`,
+/// 2026-10-03, DECISIONS 91).  The second trigger tier: it shows a listed wallet's transaction
+/// on EVERY leader's slot, where the pre-confirmation feed covers about half of them, and it
+/// shows it before LaserStream's `processed` copy.  It carries no outcome: a transaction read
+/// out of a shred has been executed by the leader, and whether it succeeded is not in the shred.
+///
+/// The seat is bought per IP in the Helius dashboard ($1,000 a month, $800 on a Professional
+/// plan) and sends to the `IP:PORT` entered there; `bind` is that port on this box.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ShredsCfg {
+    #[serde(default)]
+    pub enabled: bool,
+    /// the UDP address to listen on: the port registered on the seat
+    #[serde(default = "d_shred_bind")]
+    pub bind: String,
+    /// source IPs datagrams are accepted from; empty = any.  The leader's signature on every
+    /// erasure set is the authentication either way — this only spares the checks for strangers.
+    #[serde(default)]
+    pub allowed_sources: Vec<String>,
+    /// `leader`: an erasure set is taken only when its Merkle root carries the slot leader's
+    /// signature (the leaders come from `getSlotLeaders` on `streams.backfill.url`).  `off`: no
+    /// signature check — a capture file or a private link, never an open port.
+    #[serde(default = "d_shred_verify")]
+    pub verify: String,
+    /// check the listed signer's own signature on a transaction before the bot sees it
+    #[serde(default = "d_true")]
+    pub verify_tx_signature: bool,
+    /// a transaction is handed over only when it can touch one of these: `pump`, `pamm`, or an
+    /// address (the pre-confirmation feed's `require_programs`, applied here)
+    #[serde(default = "d_ws_programs")]
+    pub require_programs: Vec<String>,
+    /// the list's wallets only (as `streams.preconf.wallets_only`)
+    #[serde(default)]
+    pub wallets_only: bool,
+    /// the list classes handed over; empty = every class
+    #[serde(default)]
+    pub classes: Vec<String>,
+    /// pin the receive thread to this core; −1 = no pinning.  Never `ops.hot_core`.
+    #[serde(default = "d_no_core")]
+    pub core: i32,
+    /// the socket's receive buffer.  The kernel grants at most `net.core.rmem_max`; the grant is
+    /// printed at start and written to `counters.json` (`shred.rcvbuf_bytes`).
+    #[serde(default = "d_shred_rcvbuf")]
+    pub rcvbuf_bytes: usize,
+    /// poll the socket in a spin loop instead of sleeping in the kernel (its own isolated core)
+    #[serde(default)]
+    pub busy_spin: bool,
+    /// slots kept at once (a slot is ≈ 267 ms since 2026-09-16)
+    #[serde(default = "d_shred_slots")]
+    pub max_slots: usize,
+    /// 0 = any; else shreds of another shred version are dropped (mainnet: 50093 on 2026-10-03)
+    #[serde(default)]
+    pub shred_version: u16,
+    /// an erasure set that can be rebuilt and is still missing data shreds is rebuilt after this
+    /// long (0 = at once).  Set it from `shred-probe`'s `set_fill`: when a set's shreds arrive
+    /// within a millisecond of each other, waiting is cheaper than rebuilding; when they are
+    /// spread over several, rebuilding early gives the late shreds' transactions sooner
+    #[serde(default = "d_shred_recover_us")]
+    pub recover_after_us: u64,
+    /// how often the leader window is refreshed (2 credits a refresh)
+    #[serde(default = "d_shred_leader_refresh_s")]
+    pub leader_refresh_s: u64,
+    /// programs whose transactions are dropped in the receive thread (DECISIONS 91(r)): the raw
+    /// feed sends every transaction of every block and costs nothing per message, so this saves
+    /// the decision thread's work, not credits.  Same names as `require_programs`.
+    #[serde(default)]
+    pub exclude: Vec<String>,
+}
+
+fn d_suspend_slots() -> u64 {
+    2_250
+}
+fn d_mute_after() -> u32 {
+    100
+}
+fn d_mute_window() -> u64 {
+    225
+}
+fn d_shred_bind() -> String {
+    "0.0.0.0:20000".into()
+}
+fn d_shred_verify() -> String {
+    "leader".into()
+}
+fn d_true() -> bool {
+    true
+}
+fn d_no_core() -> i32 {
+    -1
+}
+fn d_shred_rcvbuf() -> usize {
+    64 << 20
+}
+fn d_shred_slots() -> usize {
+    16
+}
+fn d_shred_recover_us() -> u64 {
+    1_000
+}
+fn d_shred_leader_refresh_s() -> u64 {
+    120
+}
+
+impl Default for ShredsCfg {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            bind: d_shred_bind(),
+            allowed_sources: Vec::new(),
+            verify: d_shred_verify(),
+            verify_tx_signature: true,
+            require_programs: d_ws_programs(),
+            wallets_only: false,
+            classes: Vec::new(),
+            core: d_no_core(),
+            rcvbuf_bytes: d_shred_rcvbuf(),
+            busy_spin: false,
+            max_slots: d_shred_slots(),
+            shred_version: 0,
+            recover_after_us: d_shred_recover_us(),
+            leader_refresh_s: d_shred_leader_refresh_s(),
+            exclude: Vec::new(),
+        }
+    }
+}
+
+impl ShredsCfg {
+    pub fn bind_addr(&self) -> Result<std::net::SocketAddr, ConfigError> {
+        self.bind.parse().map_err(|_| ConfigError::Range { field: "streams.shreds.bind", rule: "must be IP:PORT (the address the Helius seat sends to)" })
+    }
+
+    pub fn sources(&self) -> Result<Vec<std::net::IpAddr>, ConfigError> {
+        self.allowed_sources.iter().map(|a| a.parse().map_err(|_| ConfigError::Range { field: "streams.shreds.allowed_sources", rule: "every entry must be an IP address" })).collect()
+    }
+
+    pub fn verifies_leader(&self) -> Result<bool, ConfigError> {
+        match self.verify.as_str() {
+            "leader" => Ok(true),
+            "off" => Ok(false),
+            _ => Err(ConfigError::Range { field: "streams.shreds.verify", rule: "must be \"leader\" or \"off\"" }),
+        }
+    }
+
+    pub fn programs(&self) -> Result<Vec<Pubkey>, ConfigError> {
+        programs_of(&self.require_programs, "streams.shreds.require_programs")
+    }
+
+    pub fn excluded(&self) -> Result<Vec<Pubkey>, ConfigError> {
+        programs_of(&self.exclude, "streams.shreds.exclude")
+    }
+
+    fn validate(&self) -> Result<(), ConfigError> {
+        self.bind_addr()?;
+        self.sources()?;
+        self.verifies_leader()?;
+        self.programs()?;
+        self.excluded()?;
+        if self.max_slots < 2 || self.max_slots > 512 {
+            return Err(ConfigError::Range { field: "streams.shreds.max_slots", rule: "must be 2..=512" });
+        }
+        if self.rcvbuf_bytes < 1 << 20 {
+            return Err(ConfigError::Range { field: "streams.shreds.rcvbuf_bytes", rule: "must be ≥ 1 MiB (a busy slot is several megabytes of shreds)" });
+        }
+        if self.leader_refresh_s < 10 || self.leader_refresh_s > 900 {
+            return Err(ConfigError::Range { field: "streams.shreds.leader_refresh_s", rule: "must be 10..=900 s (the window is 5,000 slots, about 22 minutes)" });
+        }
+        if self.recover_after_us > 1_000_000 {
+            return Err(ConfigError::Range { field: "streams.shreds.recover_after_us", rule: "must be ≤ 1,000,000 µs" });
+        }
+        Ok(())
+    }
+}
+
+/// Helius `preprocessedSubscribe`: the same shreds decoded by Helius and delivered over a
+/// WebSocket, filtered server-side (2026-10-03, DECISIONS 91).  The shred tier without a seat:
+/// every paid plan, 0.1 credits a message, no deshredding here — and later than raw shreds by
+/// Helius's decode and a WebSocket hop.  Either this or `shreds` fills the slots the
+/// pre-confirmation feed does not cover; both may run for a comparison.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct PreprocCfg {
+    #[serde(default)]
+    pub enabled: bool,
+    /// the endpoint WITHOUT the key (the Gatekeeper serves this method)
+    #[serde(default = "d_preproc_url")]
+    pub url: String,
+    /// `accountRequired`: the transaction must reference all of these (`pump`, `pamm`, or an
+    /// address); at least one of this and the list must be non-empty ("there is no unfiltered
+    /// full stream")
+    #[serde(default = "d_ws_programs")]
+    pub require_programs: Vec<String>,
+    #[serde(default)]
+    pub wallets_only: bool,
+    #[serde(default)]
+    pub classes: Vec<String>,
+    /// `accountExclude` (2026-10-03, DECISIONS 91(n)): drop a transaction that references any of these
+    #[serde(default)]
+    pub exclude: Vec<String>,
+}
+
+fn d_preproc_url() -> String {
+    "wss://beta.helius-rpc.com".into()
+}
+
+impl Default for PreprocCfg {
+    fn default() -> Self {
+        Self { enabled: false, url: d_preproc_url(), require_programs: d_ws_programs(), wallets_only: false, classes: Vec::new(), exclude: Vec::new() }
+    }
+}
+
+impl PreprocCfg {
+    pub fn programs(&self) -> Result<Vec<Pubkey>, ConfigError> {
+        programs_of(&self.require_programs, "streams.preprocessed.require_programs")
+    }
+
+    pub fn excluded(&self) -> Result<Vec<Pubkey>, ConfigError> {
+        programs_of(&self.exclude, "streams.preprocessed.exclude")
+    }
+}
+
+/// `pump`, `pamm`, `pump_buy`, `pump_create` or a base58 address, in the config's order; an
+/// unknown name is a fatal config error (it would silently narrow or widen a feed).
+///
+/// `pump_buy` is pump's `global_volume_accumulator`: an account of every bonding-curve BUY
+/// (`buy`, `buy_exact_sol_in`, also inside a launch's dev buy) and of no sell.  `pump_create` is
+/// pump's `mint_authority`: an account of every LAUNCH (`create`, `create_v2`) and of no trade.
+/// A server-side filter cannot read an instruction, but it can require an account: these two
+/// let a feed carry buys and launches and leave out sells (2026-10-03, DECISIONS 91(n)).
+pub fn programs_of(names: &[String], field: &'static str) -> Result<Vec<Pubkey>, ConfigError> {
+    let mut out = Vec::with_capacity(names.len());
+    for p in names {
+        let k = match p.as_str() {
+            "pump" => crate::wire::PUMP,
+            "pamm" => crate::wire::PAMM,
+            "pump_buy" => crate::wire::PUMP_GLOBAL_VOLUME_ACCUMULATOR,
+            "pump_create" => crate::wire::PUMP_MINT_AUTHORITY,
+            other => other.parse::<Pubkey>().map_err(|_| ConfigError::BadPubkey { field: field.into(), value: p.clone() })?,
+        };
+        if !out.contains(&k) {
+            out.push(k);
+        }
+    }
+    Ok(out)
 }
 
 /// The Enhanced WebSocket endpoint: an endpoint plus the PROGRAM LIST it subscribes to
@@ -282,6 +640,41 @@ pub struct Streams {
     pub preconf: StreamEndpoint,
     pub laserstream: StreamEndpoint,
     pub backfill: StreamEndpoint,
+    /// raw shreds over UDP (2026-10-03); absent = off
+    #[serde(default)]
+    pub shreds: ShredsCfg,
+    /// Helius-decoded shreds over a WebSocket (2026-10-03); absent = off
+    #[serde(default)]
+    pub preprocessed: PreprocCfg,
+    /// The outcome rule (2026-10-03, DECISIONS 91(m)).  A transaction read from a shred carries
+    /// no outcome — it may have failed, and a failed buy is not a trigger the study measured.
+    /// `false` (the default): the shred tier is measured and never decides; the decision is made
+    /// on the first copy that carries an outcome (a pre-confirmation with status "success", or
+    /// the backbone), exactly as before the tier existed.  `true`: the shred copy decides at
+    /// once — one unconfirmed trigger per lead at a time, and a lead with a trigger the backbone
+    /// never confirmed is held back for `unconfirmed_suspend_slots`.  Shadow only: a config
+    /// that sends refuses it until the user has decided on the shadow numbers.
+    #[serde(default)]
+    pub act_without_outcome: bool,
+    /// how long a lead's shred-tier triggers are held after one the backbone never confirmed,
+    /// and how long a muted lead stays muted, in slots (2,250 ≈ 10 minutes at 267 ms a slot)
+    #[serde(default = "d_suspend_slots")]
+    pub unconfirmed_suspend_slots: u64,
+    /// The mute (2026-10-03, DECISIONS 91(o), (s)): a listed address with this many transactions
+    /// seen on a trigger feed and never shown by the backbone — they failed — within
+    /// `mute_window_slots` is left out of the trigger feeds' subscriptions for
+    /// `unconfirmed_suspend_slots`.  It stays on the backbone (pump-wide), so its landed trades
+    /// are still triggers.  A RATE, not a run of failures: the listed wallets that fail 90% of
+    /// their transactions are the list's strongest leaders (+0.234 per SOL in the scorer, and
+    /// +0.179 per SOL twelve days later), so a run of failures says nothing bad about a wallet;
+    /// spam on a feed that bills failed transactions does (one listed wallet sent 6,854 failing
+    /// buys in 120 s; BAM pre-confirmations carry no status, the decoded feed has no status
+    /// filter).  0 = never.
+    #[serde(default = "d_mute_after")]
+    pub mute_after_unconfirmed: u32,
+    /// the window of `mute_after_unconfirmed`, in backbone slots (225 ≈ one minute)
+    #[serde(default = "d_mute_window")]
+    pub mute_window_slots: u64,
     // `node1_txstream` (2026-09-23 → 2026-09-30) is gone: streams are Helius-only (DECISIONS 73a).
     // `deny_unknown_fields` refuses a config that still carries the key, naming it — the only such
     // file is `bot/archive/config.node1_ab.json`, kept as history.
@@ -390,6 +783,18 @@ pub const RELAY_WARM_AFTER_MS_FLOOR: u64 = 1_000;
 pub const RELAY_TCP_KEEPALIVE_S_DEFAULT: u64 = 15;
 pub const QUIC_KEEP_ALIVE_MS_DEFAULT: u64 = 2_000;
 pub const QUIC_IDLE_TIMEOUT_MS_DEFAULT: u64 = 30_000;
+/// HTTP lanes (2026-10-02, DECISIONS 88): how many connections a lane keeps warm.  One HTTP/1.1
+/// connection carries one request at a time, so the second copy a lane sends while its first is
+/// still out — the leader second copy on the same regional Sender lane, or two intents inside one
+/// relay round trip — needs a second connection, and a pool that holds one warm connection makes
+/// that copy pay a TCP + TLS handshake inside the send (two round trips: 2–4 ms to Frankfurt,
+/// hundreds to Tokyo).  Each warm tick fires this many pings at once, one per pooled connection.
+pub const RELAY_WARM_CONNECTIONS_DEFAULT: u8 = 2;
+/// more than this is sockets the relay keeps open for nothing
+pub const RELAY_WARM_CONNECTIONS_MAX: u8 = 8;
+/// `landing.relay_threads`: 1 = the one-thread `current_thread` relay runtime; on the box 2–4 put
+/// the burst's copies on the wire from several cores at once.  Cap.
+pub const RELAY_THREADS_MAX: u16 = 16;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
 #[serde(deny_unknown_fields)]
@@ -413,6 +818,18 @@ pub struct RelayCfg {
     /// 1/s and node1's 5/s (raised from 2/s for our account on 2026-10-01, the user's request to node1) are real constraints on it (DECISIONS 59(e))
     #[serde(default)]
     pub rate_limit_tps: Option<u32>,
+    /// 2026-10-02 (DECISIONS 87): relays that share ONE provider budget name the same group, and
+    /// the bot keeps one bucket per group instead of one per relay — bloXroute's credits are per
+    /// account across all its regions. Absent = the relay's own bucket.
+    #[serde(default)]
+    pub rate_limit_group: Option<String>,
+    /// 2026-10-02 (DECISIONS 87): a FIXED clock-minute budget — bloXroute's model ("the request
+    /// submitted at 00:01:23 counts towards the 00:01:00 minute limit; once 00:02:00 starts the
+    /// count resets", `docs.bloxroute.com/solana/trader-api/introduction/rate-limits`): at most this
+    /// many copies in any calendar minute, the (group's) count reset at each minute boundary. When
+    /// set it replaces the per-second bucket for the lane; the measured free tier is 60.
+    #[serde(default)]
+    pub rate_limit_per_minute: Option<u32>,
     /// QUIC lanes only (2026-09-22): the SHA-256 fingerprint (hex) of the endpoint's leaf certificate
     /// to PIN — the lane then trusts that certificate and no other, instead of the public root
     /// store (node1's certificate is signed by a private issuer, "UnknownIssuer" against the public
@@ -435,6 +852,13 @@ pub struct RelayCfg {
     /// floor `RELAY_WARM_AFTER_MS_FLOOR`
     #[serde(default)]
     pub warm_after_ms: Option<u64>,
+    /// HTTP lanes (2026-10-02, DECISIONS 88): how many connections the lane keeps warm — every
+    /// warm tick fires this many pings at once, one per pooled HTTP/1.1 connection, so a copy
+    /// that goes out while another copy of the lane is still on the wire finds a warm connection
+    /// too.  Default `RELAY_WARM_CONNECTIONS_DEFAULT` (2); 1..=`RELAY_WARM_CONNECTIONS_MAX`.  The
+    /// fra Sender lane, which two paths of one intent share under a Frankfurt leader, carries 3.
+    #[serde(default)]
+    pub warm_connections: Option<u8>,
     /// HTTP lanes: `SO_KEEPALIVE` on the pooled sockets, seconds between probes; default 15; 0 = off
     #[serde(default)]
     pub tcp_keepalive_s: Option<u64>,
@@ -477,6 +901,12 @@ impl RelayCfg {
     /// is `relay::warm::WarmCfg::from_relay` (`live` only).
     pub fn validate_warm(&self, relay: &str) -> Result<(), ConfigError> {
         let rule = |key: &'static str, rule: &'static str| ConfigError::RelayRule { relay: relay.to_string(), key, rule };
+        if self.rate_limit_per_minute == Some(0) {
+            return Err(rule("rate_limit_per_minute", "must be ≥ 1 (0 would drop every copy)"));
+        }
+        if self.rate_limit_group.as_deref().is_some_and(|g| g.trim().is_empty()) {
+            return Err(rule("rate_limit_group", "must name a group when present"));
+        }
         if self.ping_path.as_deref().is_some_and(|p| !p.starts_with('/')) {
             return Err(rule("ping_path", "must start with '/' (a path on the endpoint's host)"));
         }
@@ -485,6 +915,9 @@ impl RelayCfg {
         }
         if self.warm_after_ms.is_some_and(|v| v < RELAY_WARM_AFTER_MS_FLOOR) {
             return Err(rule("warm_after_ms", "must be ≥ 1000 ms (a lane that pings faster than once a second hammers the relay)"));
+        }
+        if self.warm_connections.is_some_and(|v| v == 0 || v > RELAY_WARM_CONNECTIONS_MAX) {
+            return Err(rule("warm_connections", "must be 1..=8 (one HTTP/1.1 connection per copy the lane has on the wire at once)"));
         }
         let idle = self.quic_idle_timeout_ms.unwrap_or(QUIC_IDLE_TIMEOUT_MS_DEFAULT);
         if idle < 1_000 {
@@ -583,6 +1016,20 @@ pub struct LandingCfg {
     /// `helius_estimate`); ms of record time, ≥ 500
     #[serde(default = "d_fee_estimate_poll_ms")]
     pub fee_estimate_poll_ms: u64,
+    /// 2026-10-02 (DECISIONS 88): the relay runtime's worker threads.  1 (the default) = the
+    /// one-thread `current_thread` runtime of 2026-09-30; on the box 2–4 put the burst's copies on
+    /// the wire from several cores at once instead of one after another on one thread (the
+    /// per-copy work is a few tens of microseconds; 35 copies on one thread leave over about a
+    /// millisecond).  1..=`RELAY_THREADS_MAX`.
+    #[serde(default = "d_relay_threads")]
+    pub relay_threads: u16,
+    /// 2026-10-02 (DECISIONS 88): with the burst, how many of the table's first paths are signed
+    /// and handed to the sender before the rest are signed — the first copies leave ~30 µs × the
+    /// copies behind them earlier (35 copies ≈ 1 ms).  Each batch is journaled before its send
+    /// (SPEC §7.6 holds per batch).  0 (the default) = every copy in one batch, the 2026-09-30
+    /// form; ≤ 64.
+    #[serde(default)]
+    pub burst_first_batch: u16,
 }
 
 /// A transaction envelope the config may select (step 3B): `v0` is not offered — the builder
@@ -618,6 +1065,9 @@ fn d_sell_envelope() -> Envelope {
 }
 fn d_fee_estimate_poll_ms() -> u64 {
     2_000
+}
+fn d_relay_threads() -> u16 {
+    1
 }
 
 fn d_leader_slot_offset() -> u64 {
@@ -673,6 +1123,8 @@ impl Default for LandingCfg {
             envelope: Envelope::default(),
             sell_envelope: d_sell_envelope(),
             fee_estimate_poll_ms: d_fee_estimate_poll_ms(),
+            relay_threads: d_relay_threads(),
+            burst_first_batch: 0,
         }
     }
 }
@@ -869,6 +1321,30 @@ impl Config {
         if self.streams.max_supported_transaction_version != 1 {
             return Err(ConfigError::TxVersionNot1 { got: self.streams.max_supported_transaction_version });
         }
+        // the shred tier (2026-10-03): checked whether or not it is on, so a config that turns it
+        // on later does not fail on a typo made today
+        self.streams.shreds.validate()?;
+        self.streams.preprocessed.programs()?;
+        self.streams.preprocessed.excluded()?;
+        self.streams.preconf.preconf_filters()?;
+        if !self.streams.preconf.require_any.is_empty() && !self.streams.preconf.match_signer {
+            return Err(ConfigError::Range { field: "streams.preconf.require_any", rule: "needs match_signer = true: without it the follow list is the feed's accountInclude, and the two cannot share it" });
+        }
+        if self.streams.shreds.enabled && self.streams.shreds.core >= 0 && self.streams.shreds.core == self.ops.hot_core {
+            return Err(ConfigError::Range { field: "streams.shreds.core", rule: "must not be ops.hot_core (the decision thread keeps its core to itself)" });
+        }
+        if self.streams.preprocessed.enabled && self.streams.preprocessed.url.trim().is_empty() {
+            return Err(ConfigError::Range { field: "streams.preprocessed.url", rule: "must name the endpoint (wss://beta.helius-rpc.com)" });
+        }
+        if self.streams.mute_after_unconfirmed > 100_000 {
+            return Err(ConfigError::Range { field: "streams.mute_after_unconfirmed", rule: "must be 0..=100,000 (0 = never)" });
+        }
+        if self.streams.mute_window_slots == 0 || self.streams.mute_window_slots > 100_000 {
+            return Err(ConfigError::Range { field: "streams.mute_window_slots", rule: "must be 1..=100,000 slots" });
+        }
+        if self.streams.unconfirmed_suspend_slots == 0 || self.streams.unconfirmed_suspend_slots > 1_000_000 {
+            return Err(ConfigError::Range { field: "streams.unconfirmed_suspend_slots", rule: "must be 1..=1,000,000 slots" });
+        }
         self.executor_program_id()?;
         self.shadow_tip_placeholder()?;
         for (field, p) in [("paths.out_dir", &self.paths.out_dir), ("paths.log_dir", &self.paths.log_dir), ("paths.recorder_dir", &self.paths.recorder_dir)] {
@@ -902,6 +1378,12 @@ impl Config {
         }
         if self.landing.fee_estimate_poll_ms < 500 {
             return Err(ConfigError::Range { field: "landing.fee_estimate_poll_ms", rule: "must be ≥ 500 ms (one credit a call)" });
+        }
+        if self.landing.relay_threads == 0 || self.landing.relay_threads > RELAY_THREADS_MAX {
+            return Err(ConfigError::Range { field: "landing.relay_threads", rule: "must be 1..=16 (relay runtime worker threads)" });
+        }
+        if self.landing.burst_first_batch > 64 {
+            return Err(ConfigError::Range { field: "landing.burst_first_batch", rule: "must be ≤ 64 (0 = one batch)" });
         }
         if self.landing.slot_leaders_limit == 0 || self.landing.slot_leaders_limit > 5_000 {
             return Err(ConfigError::Range { field: "landing.slot_leaders_limit", rule: "must be 1..=5000 (the RPC's cap)" });
@@ -942,6 +1424,9 @@ impl Config {
         }
         if self.executor_program_id()? == executor_placeholder() {
             return Err(ConfigError::PlaceholderExecutorInLive);
+        }
+        if self.streams.act_without_outcome {
+            return Err(ConfigError::Range { field: "streams.act_without_outcome", rule: "is a shadow measurement: a transaction read from a shred may have failed, and acting on it is outside the study's triggers — the user decides on the shadow numbers before a run that sends (DECISIONS 91(m))" });
         }
         Ok(())
     }

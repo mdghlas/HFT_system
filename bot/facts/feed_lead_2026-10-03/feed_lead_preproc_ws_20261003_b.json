@@ -1,0 +1,50 @@
+{
+  "credits": {
+    "preproc": 1930.9,
+    "ws": 1091.71116
+  },
+  "feeds": [
+    "preproc",
+    "ws"
+  ],
+  "program": "pump",
+  "report": {
+    "coverage_of_reference": {
+      "preproc": 1.0
+    },
+    "evicted": 0,
+    "first_by_feed": {
+      "preproc": 5022,
+      "ws": 1057
+    },
+    "pairs": {
+      "preproc>ws": {
+        "both": 6079,
+        "first_earlier": 5022,
+        "first_earlier_share": 0.826122717552229,
+        "hist": {
+          "0-1ms": 68,
+          "1-3ms": 132,
+          "10-20ms": 2275,
+          "20-50ms": 250,
+          "3-5ms": 89,
+          "5-10ms": 1950,
+          "50-100ms": 132,
+          ">100ms": 126,
+          "later": 1057
+        },
+        "lead_ms_mean": 10.481527392498768,
+        "lead_ms_p10": -2.042362,
+        "lead_ms_p50": 9.577996,
+        "lead_ms_p90": 18.429123
+      }
+    },
+    "reference": "ws",
+    "seen": {
+      "preproc": 19299,
+      "ws": 6079
+    }
+  },
+  "seconds": 90,
+  "shred": null
+}

@@ -15,6 +15,9 @@ pub struct SlotClock {
     per_stream: [AtomicU64; StreamId::ALL.len()],
     /// the highest slot over all streams
     highest: AtomicU64,
+    /// the highest slot a BACKBONE stream has carried (`StreamId::is_backbone`): the slot boundary
+    /// follows this one, never `highest` (2026-10-03)
+    backbone: AtomicU64,
     /// the latest monotonic ns fed by a frame or clock mark (live: the ingest thread's
     /// `Instant`-derived value; replay: the record's `recv_mono_ns`)
     mono_ns: AtomicU64,
@@ -27,16 +30,22 @@ pub struct SlotClock {
 pub enum SlotAdvance {
     /// the frame's slot is at or below what this stream had already seen
     Same,
-    /// this stream moved to a higher slot (`from` → `to`); `global` = the whole clock moved too —
-    /// the exit engine's slot boundary on the backbone (SPEC §3.6)
+    /// this stream moved to a higher slot (`from` → `to`).  `global` = it is a BACKBONE stream
+    /// and no backbone stream had carried this slot yet — the exit engine's slot boundary (SPEC
+    /// §3.6).  A trigger feed never sets it: until 2026-10-03 `global` meant "the whole clock
+    /// moved", so a pre-confirmation frame that was the first sight of a slot took the boundary
+    /// away from the backbone frame behind it and every open position was evaluated one slot
+    /// late.  With the shred feed ahead of the backbone on every slot that would have been the
+    /// rule, not the exception.
     Higher { from: u64, to: u64, global: bool },
 }
 
 impl SlotClock {
     pub const fn new() -> Self {
         Self {
-            per_stream: [AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0)],
+            per_stream: [AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0)],
             highest: AtomicU64::new(0),
+            backbone: AtomicU64::new(0),
             mono_ns: AtomicU64::new(0),
             unix_ns: AtomicU64::new(0),
         }
@@ -51,8 +60,9 @@ impl SlotClock {
         if slot <= before {
             return SlotAdvance::Same;
         }
-        let global_before = self.highest.fetch_max(slot, Ordering::AcqRel);
-        SlotAdvance::Higher { from: before, to: slot, global: slot > global_before }
+        self.highest.fetch_max(slot, Ordering::AcqRel);
+        let global = stream.is_backbone() && slot > self.backbone.fetch_max(slot, Ordering::AcqRel);
+        SlotAdvance::Higher { from: before, to: slot, global }
     }
 
     /// A clock mark without a slot (kind-7 record, ping, pong): only the time moves.
@@ -64,6 +74,11 @@ impl SlotClock {
     /// The highest slot carried by any data frame (SPEC §3.6).
     pub fn now_slot(&self) -> u64 {
         self.highest.load(Ordering::Relaxed)
+    }
+
+    /// The highest slot a backbone stream has carried: the slot the boundary last ran for.
+    pub fn backbone_slot(&self) -> u64 {
+        self.backbone.load(Ordering::Relaxed)
     }
 
     pub fn slot_of(&self, stream: StreamId) -> u64 {
@@ -106,5 +121,30 @@ mod tests {
         // time is fed, never read from the OS: a lower mark does not move it back
         c.tick(1, 5);
         assert_eq!(c.now_mono_ns(), 13);
+    }
+
+    #[test]
+    fn a_trigger_feed_never_takes_the_slot_boundary_from_the_backbone() {
+        // the shred feed (and a pre-confirmation frame) shows a slot before the backbone does.
+        // It moves `now_slot`, and it is NOT the boundary; the backbone's first frame of that
+        // slot still is.
+        for early in [StreamId::Shred, StreamId::Preconf, StreamId::Preproc] {
+            let c = SlotClock::new();
+            assert_eq!(c.observe(StreamId::Laser, 100, 1, 10), SlotAdvance::Higher { from: 0, to: 100, global: true });
+            assert_eq!(c.observe(early, 101, 2, 11), SlotAdvance::Higher { from: 0, to: 101, global: false }, "{early:?} is not a boundary");
+            assert_eq!(c.now_slot(), 101, "the clock knows the newer slot");
+            assert_eq!(c.backbone_slot(), 100);
+            assert_eq!(c.observe(StreamId::Laser, 101, 3, 12), SlotAdvance::Higher { from: 100, to: 101, global: true }, "the backbone's first frame of 101 is the boundary");
+            assert_eq!(c.backbone_slot(), 101);
+            // two slots ahead, then the backbone catches up in one step: still one boundary
+            assert_eq!(c.observe(early, 104, 4, 13), SlotAdvance::Higher { from: 101, to: 104, global: false });
+            assert_eq!(c.observe(StreamId::Laser, 104, 5, 14), SlotAdvance::Higher { from: 101, to: 104, global: true });
+            assert_eq!(c.observe(StreamId::Laser, 104, 6, 15), SlotAdvance::Same);
+        }
+        // two backbones (shadow with the WebSocket beside LaserStream): the first one is the
+        // boundary, the second is not — the rule the clock had before
+        let c = SlotClock::new();
+        assert!(matches!(c.observe(StreamId::Ws, 7, 1, 1), SlotAdvance::Higher { global: true, .. }));
+        assert!(matches!(c.observe(StreamId::Laser, 7, 2, 2), SlotAdvance::Higher { global: false, .. }));
     }
 }

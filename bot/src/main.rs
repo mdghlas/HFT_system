@@ -25,9 +25,12 @@ use hft_bot::streams::replay::{Pace, ReplaySource};
 use hft_bot::streams::rpc::CreditMeter;
 use hft_bot::streams::merge::{inject_channel, DynamicInclude, IdleWait, Injector, MergedLive, TryNextSource};
 use solana_pubkey::Pubkey;
+use hft_bot::streams::shred::{DeshredCfg, LeaderSchedule, LiveShredSource, ShredSourceCfg, Verify};
 use hft_bot::streams::ws::{Feed, LiveWsSource, WsSourceCfg};
 use hft_bot::streams::{stamp_utc, LiveClock};
 use hft_bot::types::StreamId;
+
+mod tools;
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
@@ -88,9 +91,29 @@ fn main() -> ExitCode {
                 }
             }
         }
+        Some(Cmd::ShredProbe { bind, seconds, replay, capture, capture_mb, no_verify, check_blocks, selftest, bench, layout, json, dump_sigs }) => {
+            init_logging();
+            match tools::shred_probe(tools::ProbeArgs { config: config_path, bind, seconds, replay, capture, capture_mb, no_verify, check_blocks, selftest, bench, layout, json, dump_sigs }) {
+                Ok(code) => code,
+                Err(e) => {
+                    eprintln!("FATAL {e}");
+                    ExitCode::from(2)
+                }
+            }
+        }
+        Some(Cmd::FeedLead { seconds, feeds, program, json, with_list, dump }) => {
+            init_logging();
+            match tools::feed_lead(config_path, seconds, feeds, program, json, with_list, dump) {
+                Ok(code) => code,
+                Err(e) => {
+                    eprintln!("FATAL {e}");
+                    ExitCode::from(2)
+                }
+            }
+        }
         None => {
             eprintln!(
-                "hft-bot {} (build {}): use `check-config <file>`, `run --duration-s N --out DIR`, `record --duration-s N --out DIR`, `replay --pace fast|slot FILES… --out DIR` or `--version`",
+                "hft-bot {} (build {}): use `check-config <file>`, `run --duration-s N --out DIR`, `record --duration-s N --out DIR`, `replay --pace fast|slot FILES… --out DIR`, `shred-probe`, `feed-lead` or `--version`",
                 hft_bot::BOT_VERSION,
                 hft_bot::BUILD_UNIX
             );
@@ -221,8 +244,11 @@ fn start_run_mode(
         let table = engine.landing.burst.as_ref().ok_or_else(|| {
             format!("landing.burst_buys is set but the engine {} carries no landing.burst table: refused (a burst without its fee table would send copies whose fees are typed nowhere)", cfg.paths.engine_json.display())
         })?;
-        let plan = hft_bot::burst::BurstPlan::resolve(table, engine.landing.priority_fee.0, &cfg.relays, !cfg.mode.shadow).map_err(|e| format!("landing.burst: {e}"))?;
-        eprintln!("burst: {}", plan.summary());
+        let mut plan = hft_bot::burst::BurstPlan::resolve(table, engine.landing.priority_fee.0, &cfg.relays, !cfg.mode.shadow).map_err(|e| format!("landing.burst: {e}"))?;
+        // 2026-10-02 (DECISIONS 88): the first batch is an operational knob of the config, not a
+        // rule of the engine's table
+        plan.first_batch = usize::from(cfg.landing.burst_first_batch);
+        eprintln!("burst: {} (first batch: {})", plan.summary(), if plan.first_batch == 0 { "all".to_string() } else { plan.first_batch.to_string() });
         Some(Arc::new(plan))
     } else {
         None
@@ -240,6 +266,7 @@ fn start_run_mode(
         engine.fee_rule_summary(),
         engine.guard_rule_summary(cfg.landing.guard_rule)
     );
+    #[cfg_attr(not(feature = "live"), allow(unused_variables))]
     let engine_relays = engine.landing.relays.clone();
     eprintln!(
         "engine {} sha256 {} generated {} — {} classes, keys_missing {} ({})",
@@ -329,8 +356,9 @@ fn start_run_mode(
         // step 3A (2026-09-30): the relay has its own runtime thread (`relay-rt`), so a send never
         // queues behind LaserStream's decode tasks on the shared runtime; the stamps in its log
         // are on `clock`, the triggers' base
-        let sender = LiveSender::spawn_dedicated(clock, lanes, out, stamp).map_err(|e| e.to_string())?;
-        eprintln!("relay client: {} lanes live on their own thread → relay_log_{stamp}.jsonl", sender.summary().len());
+        let threads = usize::from(cfg.landing.relay_threads);
+        let sender = LiveSender::spawn_dedicated_threads(threads, clock, lanes, out, stamp).map_err(|e| e.to_string())?;
+        eprintln!("relay client: {} lanes live on their own runtime ({threads} worker thread{}) → relay_log_{stamp}.jsonl", sender.summary().len(), if threads == 1 { "" } else { "s" });
         runtime.live_sender = Some(Box::new(sender));
     }
     #[cfg(not(feature = "live"))]
@@ -468,6 +496,7 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
     let key = load_api_key()?;
     // live: the hot key's pubkey is needed by the LaserStream `own` filter before the runtime
     // exists; the keypair itself is read again (once) in `start_run_mode`
+    #[cfg_attr(not(feature = "laserstream"), allow(unused_variables))]
     let hot_pubkey = if cfg.mode.shadow {
         solana_signer::Signer::pubkey(&hft_bot::landing::shadow_keypair(&cfg.shadow_seed().map_err(|e| e.to_string())?))
     } else {
@@ -524,6 +553,13 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
         eprintln!("credit meter: {carried:.1} credits carried over from {}", meter_path.display());
     }
     let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().map_err(|e| e.to_string())?;
+    // 2026-10-03 (DECISIONS 91): each trigger feed reads its socket on a runtime of its own — one
+    // worker thread — so a backbone burst (a LaserStream catch-up after a reconnect is thousands
+    // of updates at once) never sits in front of a pre-confirmation frame on a shared worker.
+    // The runtimes live until this function returns.
+    let trigger_rt = |name: &str| tokio::runtime::Builder::new_multi_thread().worker_threads(1).thread_name(name).enable_all().build().map_err(|e| format!("{name} runtime: {e}"));
+    let rt_preconf = if preconf { Some(trigger_rt("rt-preconf")?) } else { None };
+    let rt_preproc = if cfg.streams.preprocessed.enabled { Some(trigger_rt("rt-preproc")?) } else { None };
     let silence_warn = Duration::from_secs(cfg.streams.silence_warn_s);
     let silence_reconnect = Duration::from_secs(cfg.streams.silence_reconnect_s);
     let extra = if cfg.streams.ws.slot_clock { vec![hft_bot::streams::ws::slot_subscribe_request(2)] } else { Vec::new() };
@@ -537,18 +573,120 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
     let mut dynamic: Option<Arc<DynamicInclude>> = None;
     if preconf {
         let d = Arc::new(DynamicInclude::new(addresses.clone()));
-        let required: Vec<Pubkey> = cfg.streams.preconf.require_programs.iter().filter_map(|n| match n.as_str() { "pump" => Some(hft_bot::wire::PUMP), "pamm" => Some(hft_bot::wire::PAMM), other => other.parse().ok() }).collect();
+        // every name checked (`config::programs_of`): an unknown one used to be dropped silently
+        let (required, any, exclude) = cfg.streams.preconf.preconf_filters().map_err(|e| e.to_string())?;
         if !required.is_empty() {
             eprintln!("preconf: accountRequired {:?}", cfg.streams.preconf.require_programs);
         }
-        let feed = Feed::Preconf { include: addresses.clone(), regions: cfg.streams.preconf.regions.clone(), include_bam: cfg.streams.preconf.include_bam, required };
+        if cfg.streams.preconf.match_signer {
+            eprintln!("preconf: the list goes out as signerInclude (only transactions a listed address signed)");
+        }
+        if !any.is_empty() {
+            eprintln!("preconf: accountInclude {:?} (and only these: a buy or a launch)", cfg.streams.preconf.require_any);
+        }
+        if !exclude.is_empty() {
+            eprintln!("preconf: accountExclude {:?}", cfg.streams.preconf.exclude);
+        }
+        let feed = Feed::Preconf { include: addresses.clone(), regions: cfg.streams.preconf.regions.clone(), include_bam: cfg.streams.preconf.include_bam, required, by_signer: cfg.streams.preconf.match_signer, any, exclude };
         let req = feed.request();
         let rec = Recorder::spawn(&frames_dir, StreamId::Preconf, header(StreamId::Preconf, run_id, &preconf_url, &req, &list), channel_capacity, record_keep).map_err(|e| e.to_string())?;
         // the preconf feed is not continuous: only a missing pong reconnects (SPEC §3.2)
         let cfg_pre = WsSourceCfg { url: preconf_url.clone(), feed, channel_capacity, silence_warn: silence_reconnect, silence_reconnect, dynamic: Some(d.clone()), extra_requests: Vec::new() };
-        let src = LiveWsSource::spawn(rt.handle(), cfg_pre, key.clone(), clock, meter.clone());
+        let handle = rt_preconf.as_ref().map(|r| r.handle()).unwrap_or(rt.handle());
+        let src = LiveWsSource::spawn(handle, cfg_pre, key.clone(), clock, meter.clone());
         preconf_src = Some((src, rec));
         dynamic = Some(d);
+    }
+
+    // the shred tier, decoded by Helius (2026-10-03, DECISIONS 91): `preprocessedSubscribe` on
+    // the follow list — every leader's slot, no outcome, 0.1 credits a message.  Its list is its
+    // own `DynamicInclude` (it may be narrowed differently from the pre-confirmation one).
+    let mut preproc_src: Option<(LiveWsSource, Recorder)> = None;
+    let mut preproc_dynamic: Option<Arc<DynamicInclude>> = None;
+    let preproc_role = if cfg.streams.preprocessed.wallets_only { Some(hft_bot::list::Role2::Wallet) } else { None };
+    if let Some(rt_p) = rt_preproc.as_ref() {
+        let pc = &cfg.streams.preprocessed;
+        let include = list.addresses_filtered(preproc_role, &pc.classes);
+        let required = pc.programs().map_err(|e| e.to_string())?;
+        let exclude = pc.excluded().map_err(|e| e.to_string())?;
+        if include.is_empty() && required.is_empty() {
+            return Err("streams.preprocessed: the list and require_programs are both empty — the method has no unfiltered stream".into());
+        }
+        eprintln!("preprocessed: {} of {} addresses as accountInclude, accountRequired {:?}, accountExclude {:?} → {}", include.len(), list.len(), pc.require_programs, pc.exclude, pc.url);
+        let d = Arc::new(DynamicInclude::new(include.clone()));
+        let feed = Feed::Preprocessed { include, required, exclude };
+        let req = feed.request();
+        let rec = Recorder::spawn(&frames_dir, StreamId::Preproc, header(StreamId::Preproc, run_id, &pc.url, &req, &list), channel_capacity, record_keep).map_err(|e| e.to_string())?;
+        let cfg_p = WsSourceCfg { url: pc.url.clone(), feed, channel_capacity, silence_warn: silence_reconnect, silence_reconnect, dynamic: Some(d.clone()), extra_requests: Vec::new() };
+        let src = LiveWsSource::spawn(rt_p.handle(), cfg_p, key.clone(), clock, meter.clone());
+        preproc_src = Some((src, rec));
+        preproc_dynamic = Some(d);
+    }
+
+    // the shred tier, raw (2026-10-03, DECISIONS 91): Helius Shred Delivery over UDP, deshredded
+    // on a thread of its own (`streams/shred`).  The follow list reaches its filter through a
+    // handle the reloader swaps; the leaders for the signature check come from the RPC.
+    let mut shred_src: Option<(LiveShredSource, Recorder)> = None;
+    let mut shred_list: Option<Arc<ListHandle>> = None;
+    // the raw feed's copy of the decision thread's mutes (it has no subscription to change)
+    let mut shred_mutes: Option<Arc<DynamicInclude>> = None;
+    let mut shred_refresher: Option<tokio::task::JoinHandle<()>> = None;
+    if cfg.streams.shreds.enabled {
+        let sc = &cfg.streams.shreds;
+        let bind = sc.bind_addr().map_err(|e| e.to_string())?;
+        let verify = if sc.verifies_leader().map_err(|e| e.to_string())? { Verify::Leader } else { Verify::Off };
+        let leaders = Arc::new(LeaderSchedule::new());
+        if verify == Verify::Leader {
+            // the first window before the first datagram: without one every shred is dropped
+            let client = hft_bot::streams::rpc::RpcClient::new(&cfg.streams.backfill.url, key.clone(), None).map_err(|e| e.to_string())?;
+            match rt.block_on(hft_bot::streams::shred::leaders::refresh_once(&client, &meter, &clock, &leaders)) {
+                Ok((start, n)) => eprintln!("shreds: leaders of slots {start}..{} loaded", start + n as u64),
+                Err(e) => eprintln!("WARN shreds: the leader window could not be loaded ({e}); shreds are dropped until a refresh succeeds"),
+            }
+        } else {
+            eprintln!("WARN shreds: verify = off — datagrams are taken without the leader's signature (a private link or a capture only)");
+        }
+        let lh = Arc::new(ListHandle::new(list.clone()));
+        let shred_role = if sc.wallets_only { Some(hft_bot::list::Role2::Wallet) } else { None };
+        let mutes = Arc::new(DynamicInclude::new(list.addresses_filtered(shred_role, &sc.classes)));
+        let scfg = ShredSourceCfg {
+            bind,
+            allowed_sources: sc.sources().map_err(|e| e.to_string())?,
+            deshred: DeshredCfg { verify, max_slots: sc.max_slots, shred_version: sc.shred_version, recover_after_ns: sc.recover_after_us.saturating_mul(1_000) },
+            verify_tx_signature: sc.verify_tx_signature,
+            required_programs: sc.programs().map_err(|e| e.to_string())?,
+            role: shred_role,
+            classes: sc.classes.clone(),
+            match_all: false,
+            core: sc.core,
+            rcvbuf_bytes: sc.rcvbuf_bytes,
+            busy_spin: sc.busy_spin,
+            channel_capacity,
+            silence_warn,
+            exclude: sc.excluded().map_err(|e| e.to_string())?,
+            muted: Some(mutes.clone()),
+        };
+        let about = format!("shred delivery: verify {} · tx signature {} · require {:?} · exclude {:?} · wallets_only {} · classes {:?} · allowed_sources {:?}", sc.verify, sc.verify_tx_signature, sc.require_programs, sc.exclude, sc.wallets_only, sc.classes, sc.allowed_sources);
+        let rec = Recorder::spawn(&frames_dir, StreamId::Shred, header(StreamId::Shred, run_id, &format!("udp://{bind}"), &about, &list), channel_capacity, record_keep).map_err(|e| e.to_string())?;
+        let src = LiveShredSource::spawn(scfg, lh.clone(), leaders.clone(), clock).map_err(|e| format!("streams.shreds.bind {bind}: {e}"))?;
+        let granted = src.report().rcvbuf_bytes;
+        eprintln!("shreds: listening on udp://{} — receive buffer {granted} bytes granted, {} asked{}", src.local_addr, sc.rcvbuf_bytes, if granted < sc.rcvbuf_bytes { " (raise net.core.rmem_max: deploy/VPS_RUNBOOK.md §13)" } else { "" });
+        if verify == Verify::Leader {
+            shred_refresher = Some(hft_bot::streams::shred::leaders::spawn_refresher(
+                rt.handle(),
+                hft_bot::streams::shred::leaders::RefreshArgs { url: cfg.streams.backfill.url.clone(), key: key.clone(), meter: meter.clone(), clock, sched: leaders, stop: src.stop_flag(), every: Duration::from_secs(sc.leader_refresh_s) },
+            ));
+        }
+        shred_src = Some((src, rec));
+        shred_list = Some(lh);
+        shred_mutes = Some(mutes);
+    }
+    if cfg.streams.shreds.enabled || cfg.streams.preprocessed.enabled {
+        if cfg.streams.act_without_outcome {
+            eprintln!("shred tier: a shred copy DECIDES (streams.act_without_outcome) — one unconfirmed trigger per lead; a lead is held back {} slots after one the backbone never confirmed", cfg.streams.unconfirmed_suspend_slots);
+        } else {
+            eprintln!("shred tier: measured only — a shred copy carries no outcome, so the decision waits for the first copy that does (streams.act_without_outcome = false)");
+        }
     }
 
     // the LaserStream backbone (SPEC §3.2), wired 2026-09-21: its own recorder and source, merged
@@ -596,6 +734,9 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
     pipeline.set_status_interval_s(cfg.ops.status_interval_s);
     // §7.6 / §7.5: their OWN cadences, not the status interval
     pipeline.set_ops_intervals_s(cfg.ops.book_checkpoint_interval_s, cfg.ops.orphan_sweep_interval_s);
+    pipeline.set_outcome_rule(cfg.streams.act_without_outcome, cfg.streams.unconfirmed_suspend_slots);
+    // the mute acts on the two billed trigger subscriptions; the raw shred feed is flat-rate
+    pipeline.set_mute(cfg.streams.mute_after_unconfirmed, cfg.streams.mute_window_slots, dynamic.iter().chain(preproc_dynamic.iter()).chain(shred_mutes.iter()).cloned().collect());
     pipeline.set_meter(meter.clone(), cfg.streams.credit_budget);
     // the lookup-table cache (DECISIONS 46) and the drift alarm (49(a), 50(e))
     match pipeline.set_alt(&cfg.alt) {
@@ -616,6 +757,15 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
         pipeline.set_recorder(StreamId::Laser, rec.handle());
         pipeline.set_stream_stats(StreamId::Laser, s.stats.clone());
     }
+    if let Some((s, rec)) = preproc_src.as_ref() {
+        pipeline.set_recorder(StreamId::Preproc, rec.handle());
+        pipeline.set_stream_stats(StreamId::Preproc, s.stats.clone());
+    }
+    if let Some((s, rec)) = shred_src.as_ref() {
+        pipeline.set_recorder(StreamId::Shred, rec.handle());
+        pipeline.set_stream_stats(StreamId::Shred, s.stats.clone());
+        pipeline.set_shred_report(s.report.clone());
+    }
     // the list snapshot record first (SPEC §3.3: at start and on every reload)
     pipeline.record(pipeline.list_record(unix0, mono0));
 
@@ -630,6 +780,12 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
     let mut stops: Vec<Arc<AtomicBool>> = source.as_ref().map(|s| s.stop_flag()).into_iter().chain(preconf_src.as_ref().map(|(s, _)| s.stop_flag())).collect();
     #[cfg(feature = "laserstream")]
     if let Some((s, _)) = laser_src.as_ref() {
+        stops.push(s.stop_flag());
+    }
+    if let Some((s, _)) = preproc_src.as_ref() {
+        stops.push(s.stop_flag());
+    }
+    if let Some((s, _)) = shred_src.as_ref() {
         stops.push(s.stop_flag());
     }
     let signalled = Arc::new(AtomicBool::new(false));
@@ -661,6 +817,9 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
         clock,
         injector: injector.clone(),
         dynamic: dynamic.clone(),
+        preproc: preproc_dynamic.clone().map(|d| (d, cfg.streams.preprocessed.wallets_only, cfg.streams.preprocessed.classes.clone())),
+        shred_list: shred_list.clone(),
+        shred_mutes: shred_mutes.clone().map(|d| (d, cfg.streams.shreds.wallets_only, cfg.streams.shreds.classes.clone())),
         stops: stops.clone(),
         failures: reload_failures.clone(),
     });
@@ -708,12 +867,13 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
     // channel, the thread performs them, every request/response pair returns as a kind-5
     // record through the injector — recorded, replayable, off the hot path
     let stall_watchdog = if args.run_mode && !cfg.mode.shadow {
+        // 2026-10-03 (DECISIONS 91): the BACKBONE feeds only.  The watchdog exists to keep the
+        // slot boundary — the exit loop — running when the feed that drives it goes silent; a
+        // pre-confirmation frame or a shred record is not a boundary, so counting it as life
+        // would hide exactly the stall the watchdog is for.
         let mut srcs: Vec<Arc<hft_bot::streams::ws::WsStats>> = Vec::new();
         if let Some(src) = source.as_ref() {
             srcs.push(src.stats.clone());
-        }
-        if let Some((p, _)) = preconf_src.as_ref() {
-            srcs.push(p.stats.clone());
         }
         #[cfg(feature = "laserstream")]
         if let Some((l, _)) = laser_src.as_ref() {
@@ -788,6 +948,12 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
         if let Some((las, _)) = laser_src.as_mut() {
             live.push(las);
         }
+        if let Some((pp, _)) = preproc_src.as_mut() {
+            live.push(pp);
+        }
+        if let Some((sh, _)) = shred_src.as_mut() {
+            live.push(sh);
+        }
         // spinning is for the isolated core only: an unpinned consumer yields, then sleeps
         let idle = if pinned { IdleWait::Spin } else { IdleWait::Yield };
         let mut merged = MergedLive::with_injector(live, Some(inject_rx), idle);
@@ -810,6 +976,17 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
     });
     #[cfg(not(feature = "laserstream"))]
     let laser_summary: Option<(serde_json::Value, bool, u64, serde_json::Value)> = None;
+    let preproc_summary = preproc_src.map(|(s, r)| {
+        let f = s.stats.fatal.load(Ordering::Relaxed);
+        (r.close(), f, s.stats.health())
+    });
+    let shred_summary = shred_src.map(|(mut s, r)| {
+        s.join();
+        (r.close(), s.report())
+    });
+    if let Some(h) = shred_refresher {
+        h.abort();
+    }
     if let Some(t) = source.as_mut().and_then(|s| s.take_task()) {
         rt.block_on(async { let _ = tokio::time::timeout(Duration::from_secs(5), t).await; });
     }
@@ -865,7 +1042,9 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
         "ws": source.as_ref().map(|src| serde_json::json!({ "recorder": ws_summary, "stats": src.stats.health(), "connections": src.stats.connections.load(Ordering::Relaxed), "control_drops": src.stats.control_drops.load(Ordering::Relaxed), "last_error": src.stats.last_error(), "fatal": fatal })),
         "preconf": pre_summary.as_ref().map(|(r, f)| serde_json::json!({"recorder": r, "fatal": f})),
         "laserstream": laser_summary.as_ref().map(|(r, f, hi, h)| serde_json::json!({"recorder": r, "fatal": f, "highest_slot": hi, "stats": h})),
-        "credits": { "lifetime_total": meter.lifetime_total(), "carried_in": carried, "budget": cfg.streams.credit_budget, "stopped": credit_stopped, "ws": meter.lifetime(StreamId::Ws), "preconf": meter.lifetime(StreamId::Preconf) },
+        "preprocessed": preproc_summary.as_ref().map(|(r, f, h)| serde_json::json!({"recorder": r, "fatal": f, "stats": h})),
+        "shreds": shred_summary.as_ref().map(|(r, rep)| serde_json::json!({"recorder": r, "report": rep})),
+        "credits": { "lifetime_total": meter.lifetime_total(), "carried_in": carried, "budget": cfg.streams.credit_budget, "stopped": credit_stopped, "ws": meter.lifetime(StreamId::Ws), "preconf": meter.lifetime(StreamId::Preconf), "preproc": meter.lifetime(StreamId::Preproc), "laser": meter.lifetime(StreamId::Laser), "rpc": meter.lifetime(StreamId::Rpc) },
         "list": { "path": list_path.display().to_string(), "reload_failures": reload_failures.load(Ordering::Relaxed) },
         "ws_programs": cfg.streams.ws.programs,
         "metrics_socket": socket_path,
@@ -1001,7 +1180,9 @@ fn spawn_watchdog(a: WatchdogArgs) -> std::thread::JoinHandle<()> {
                 let _ = a.meter.save(&a.meter_path);
                 break;
             }
-            if elapsed >= a.duration_s {
+            // 0 = until SIGINT / SIGTERM, as the CLI help says (2026-10-02: it stopped the run
+            // after one second)
+            if a.duration_s > 0 && elapsed >= a.duration_s {
                 a.drain.run("duration reached");
                 for s in &a.stops {
                     s.store(true, Ordering::Relaxed);
@@ -1208,6 +1389,12 @@ struct ReloadArgs {
     clock: LiveClock,
     injector: Injector,
     dynamic: Option<Arc<DynamicInclude>>,
+    /// the preprocessed feed's list and how it is narrowed (`wallets_only`, `classes`)
+    preproc: Option<(Arc<DynamicInclude>, bool, Vec<String>)>,
+    /// the shred source's filter list
+    shred_list: Option<Arc<ListHandle>>,
+    /// the shred source's mute holder, which must know the list to accept a mute
+    shred_mutes: Option<(Arc<DynamicInclude>, bool, Vec<String>)>,
     stops: Vec<Arc<AtomicBool>>,
     failures: Arc<AtomicU64>,
 }
@@ -1252,6 +1439,17 @@ fn spawn_list_reloader(a: ReloadArgs) -> std::thread::JoinHandle<()> {
                         if let Some(d) = a.dynamic.as_ref() {
                             d.set(new.addresses_filtered(if a.wallets_only { Some(hft_bot::list::Role2::Wallet) } else { None }, &a.classes));
                         }
+                        // the shred tier follows the same list: the preprocessed subscription is
+                        // re-sent, the raw feed's filter swaps its address set on the spot
+                        if let Some((d, wallets_only, classes)) = a.preproc.as_ref() {
+                            d.set(new.addresses_filtered(if *wallets_only { Some(hft_bot::list::Role2::Wallet) } else { None }, classes));
+                        }
+                        if let Some((d, wallets_only, classes)) = a.shred_mutes.as_ref() {
+                            d.set(new.addresses_filtered(if *wallets_only { Some(hft_bot::list::Role2::Wallet) } else { None }, classes));
+                        }
+                        if let Some(h) = a.shred_list.as_ref() {
+                            h.swap(new.clone());
+                        }
                     }
                     if !a.injector.push_with(&a.clock, |u, m| hft_bot::ingest::list_record_of(&new, u, m)) {
                         break;
@@ -1282,6 +1480,8 @@ fn replay(config_path: &Path, pace: &str, out: &Path, list: Option<&Path>, files
     let mut pipeline = Pipeline::new(out, &stamp, handle).map_err(|e| e.to_string())?;
     pipeline.set_status_interval_s(cfg.ops.status_interval_s);
     pipeline.set_ops_intervals_s(cfg.ops.book_checkpoint_interval_s, cfg.ops.orphan_sweep_interval_s);
+    pipeline.set_outcome_rule(cfg.streams.act_without_outcome, cfg.streams.unconfirmed_suspend_slots);
+    pipeline.set_mute(cfg.streams.mute_after_unconfirmed, cfg.streams.mute_window_slots, Vec::new());
     // the same ALT cache and the same drift baselines as the live run (DECISIONS 46, 49(a)), or
     // the replay would judge the run's frames by different rules.  The cache fills from the run's
     // OWN recorded `getMultipleAccounts` records (kind 5), never from a fetch of its own — which
@@ -1308,7 +1508,9 @@ fn replay(config_path: &Path, pace: &str, out: &Path, list: Option<&Path>, files
     // replay builds the same copies and sends nothing; the leader map comes from the frames
     let burst: Option<Arc<hft_bot::burst::BurstPlan>> = if cfg.landing.burst_buys {
         let table = engine.landing.burst.as_ref().ok_or_else(|| format!("landing.burst_buys is set but the engine {} carries no landing.burst table", cfg.paths.engine_json.display()))?;
-        Some(Arc::new(hft_bot::burst::BurstPlan::resolve(table, engine.landing.priority_fee.0, &cfg.relays, false).map_err(|e| format!("landing.burst: {e}"))?))
+        let mut plan = hft_bot::burst::BurstPlan::resolve(table, engine.landing.priority_fee.0, &cfg.relays, false).map_err(|e| format!("landing.burst: {e}"))?;
+        plan.first_batch = usize::from(cfg.landing.burst_first_batch);
+        Some(Arc::new(plan))
     } else {
         None
     };

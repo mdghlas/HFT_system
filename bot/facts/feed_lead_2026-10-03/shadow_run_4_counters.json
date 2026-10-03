@@ -1,0 +1,228 @@
+{
+  "records": 39075,
+  "records_by_kind": {
+    "1": 15399,
+    "4": 16,
+    "5": 6,
+    "7": 360,
+    "11": 23294
+  },
+  "trigger_log_dropped": 0,
+  "frames_ws": 15399,
+  "frames_preconf": 0,
+  "frames_laser": 0,
+  "frames_shred": 0,
+  "frames_preproc": 23294,
+  "bytes_ws": 135764635,
+  "bytes_preconf": 0,
+  "bytes_laser": 0,
+  "bytes_shred": 0,
+  "bytes_preproc": 53541714,
+  "shred_parse_fail": 0,
+  "preproc_parse_fail": 0,
+  "ws_replies": 0,
+  "ws_parse_fail": 0,
+  "ws_no_body": 0,
+  "ws_failed_tx": 0,
+  "envelope_fail": 0,
+  "envelope_legacy": 2631,
+  "envelope_v0": 7975,
+  "envelope_v1": 28087,
+  "preconf_status_unexpected": 0,
+  "preconf_status_success": 0,
+  "preconf_status_failed": 0,
+  "preconf_status_unknown": 0,
+  "preconf_parse_fail": 0,
+  "laser_parse_fail": 0,
+  "laser_non_tx": 0,
+  "laser_failed_tx": 0,
+  "laser_meta": 0,
+  "laser_account": 0,
+  "laser_own_tx": 0,
+  "dup_trigger_feed": 2,
+  "dup_events_feed": 0,
+  "feed_lead": {
+    "preproc>ws": {
+      "n": 27,
+      "sum_ms": 203.74257200000005,
+      "max_ms": 61.838038,
+      "negative": 0,
+      "hist": {
+        "le_0001ms": 1,
+        "le_0005ms": 21,
+        "le_0010ms": 3,
+        "le_0050ms": 1,
+        "le_0100ms": 1
+      }
+    },
+    "ws>preproc": {
+      "n": 2,
+      "sum_ms": 3.179275,
+      "max_ms": 2.853761,
+      "negative": 0,
+      "hist": {
+        "le_0001ms": 1,
+        "le_0005ms": 1
+      }
+    }
+  },
+  "merge_reordered": 0,
+  "merge_reorder_max_ns": 0,
+  "merge_injector_waits": 0,
+  "stall_ticks": 0,
+  "not_listed": 33284,
+  "no_pump_ix": 0,
+  "triggers": 58,
+  "triggers_first_preconf": 0,
+  "triggers_first_laser": 0,
+  "triggers_first_ws": 29,
+  "triggers_first_shred": 0,
+  "triggers_first_preproc": 0,
+  "triggers_unconfirmed": 0,
+  "unconfirmed_by_feed": {},
+  "triggers_pending_confirm": 0,
+  "sightings_held": 27,
+  "sightings_held_by_reason": {
+    "observe": 27
+  },
+  "sightings_first_shred": 0,
+  "sightings_first_preproc": 27,
+  "sightings_decided_later": 27,
+  "sightings_unconfirmed": 0,
+  "acted_without_outcome": 0,
+  "leads_suspended": 0,
+  "triggers_by_terminal": {
+    "axiom": 50,
+    "direct": 4,
+    "pump-mobile": 4
+  },
+  "buys_by_terminal": {
+    "axiom": 26,
+    "direct": 4,
+    "pump-mobile": 4
+  },
+  "sells_by_terminal": {
+    "axiom": 24
+  },
+  "launches": 4,
+  "bound_sizes": 24,
+  "discards": 5351,
+  "discards_by_terminal": {
+    "axiom": {
+      "non_wsol_quote": 4
+    },
+    "pump-mobile": {
+      "alt_unknown_table": 4,
+      "percentage_sell": 2
+    },
+    "router:DhpyNWkdxFh3DRPsBrwRwrK3TYC5t7Q4arnSvf3t84HY": {
+      "router": 5341
+    }
+  },
+  "discards_by_hour": {
+    "20261003T13": {
+      "axiom/non_wsol_quote": 4,
+      "pump-mobile/alt_unknown_table": 4,
+      "pump-mobile/percentage_sell": 2,
+      "router:DhpyNWkdxFh3DRPsBrwRwrK3TYC5t7Q4arnSvf3t84HY/router": 5341
+    }
+  },
+  "ignores_by_terminal": {},
+  "duplicates": 0,
+  "xcheck_by_terminal": {
+    "axiom": {
+      "n": 25,
+      "matched": 25,
+      "side_mismatch": 0,
+      "size_mismatch": 0,
+      "bound_violated": 0,
+      "no_event": 0,
+      "launch_match": 0,
+      "launch_mismatch": 0
+    },
+    "direct": {
+      "n": 2,
+      "matched": 0,
+      "side_mismatch": 0,
+      "size_mismatch": 0,
+      "bound_violated": 0,
+      "no_event": 0,
+      "launch_match": 2,
+      "launch_mismatch": 0
+    },
+    "pump-mobile": {
+      "n": 2,
+      "matched": 2,
+      "side_mismatch": 0,
+      "size_mismatch": 0,
+      "bound_violated": 0,
+      "no_event": 0,
+      "launch_match": 0,
+      "launch_mismatch": 0
+    }
+  },
+  "xcheck_mismatches": 0,
+  "holder_flag_checked": 2,
+  "holder_flag_mismatch": 0,
+  "holder_flag_unparsed": 0,
+  "alt": {
+    "alt_unknown_table": 150,
+    "alt_index_oob": 0,
+    "alt_index_past_message": 0,
+    "alt_resolved_tx": 4,
+    "alt_resolved_addrs": 80,
+    "alt_short_tx": 8,
+    "alt_coin_from_table": 0,
+    "tables_cached": 1,
+    "tables_wanted": 1,
+    "tables_fetched": 1,
+    "table_shrank": 0,
+    "alt_refresh_requested": 0,
+    "want_dropped": 0,
+    "fetch_failures": 0,
+    "truth": {
+      "direct": {
+        "n": 1,
+        "agree": 0,
+        "missing": 1,
+        "wrong": 0
+      },
+      "pump-mobile": {
+        "n": 5,
+        "agree": 2,
+        "missing": 3,
+        "wrong": 0
+      }
+    }
+  },
+  "drift_alarms": 0,
+  "decode_kits": 0,
+  "decode_kits_suppressed": 0,
+  "late_default_buys": 1,
+  "late_default_wrong_side": 1,
+  "late_default_unknown": 2,
+  "late_default_untradable": 5347,
+  "gaps": 0,
+  "trigger_feed_gaps": 0,
+  "drops_reported": 0,
+  "controls": {
+    "ack": 2,
+    "connect": 2,
+    "pong": 10,
+    "subscribe_sent": 2
+  },
+  "list_reloads": 0,
+  "list_reload_failures": 0,
+  "clock_marks": 360,
+  "first_slot": 452941772,
+  "last_slot": 452942451,
+  "first_unix_ns": 1791032714742141910,
+  "last_unix_ns": 1791032895258537907,
+  "duration_s": 180.516395997,
+  "frames_per_s": 214.34618050231316,
+  "bytes_per_s": 1048693.3774322977,
+  "list_len": 500,
+  "list_sha256": "fade7de6b5bcbc189ce387d9de683293ef6233574a165e330272fb789ceb7d48",
+  "recorder_dropped": 0,
+  "max_rss_kb": 61940
+}

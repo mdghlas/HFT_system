@@ -15,6 +15,7 @@
 use std::collections::BTreeSet;
 
 use solana_instruction::{AccountMeta, Instruction};
+use solana_keypair::Keypair;
 use solana_pubkey::Pubkey;
 use solana_signer::Signer;
 
@@ -218,121 +219,179 @@ pub fn build_buy_many(p: &BuyParams<'_>, tips: &[Tip]) -> Result<Vec<BuyBuilt>, 
 /// `build_buy_many` with each copy's OWN fees (the burst): the shared instructions are built
 /// once at `p.budget`; a copy whose priority differs gets its own `SetComputeUnitPrice` (same
 /// index, same role), a copy with `tip: None` has no tip instruction (the map is the others'
-/// without `Role::Tip`).  The CU limit is shared — the engine's one `cu_limit_buy`.
+/// without `Role::Tip`).  The CU limit is shared — the engine's one `cu_limit_buy`.  One batch of
+/// `BuyCopyBuilder` (below), which the runtime uses in two.
 pub fn build_buy_copies(p: &BuyParams<'_>, copies: &[CopyFees]) -> Result<Vec<BuyBuilt>, TemplateError> {
-    // --- asserts (refuse to sign; SPEC §6.3 / templates.md §9)
-    if p.min_tokens_out == 0 {
-        return Err(Refusal::MinTokensOutZero.into());
-    }
-    if p.sol_in == 0 {
-        return Err(Refusal::SolInZero.into());
-    }
-    if p.rent_lamports == 0 {
-        return Err(Refusal::RentZero.into());
-    }
-    if p.budget.cu_limit == 0 {
-        return Err(Refusal::CuLimitZero.into());
-    }
-    check_deadline(p.bot_slot, p.deadline_slot)?;
-    let nonce = match &p.lifetime {
-        Lifetime::Nonce(n) => *n,
-        Lifetime::Blockhash(_) => return Err(Refusal::BuyOnBlockhash.into()),
-    };
-    if p.seeds_used.contains(&p.seed) {
-        return Err(Refusal::SeedReused.into());
-    }
-    if p.t_quote >= p.curve.real_token_reserves {
-        return Err(Refusal::QuoteExceedsReserves { t_quote: p.t_quote, real_token_reserves: p.curve.real_token_reserves }.into());
-    }
-    if p.curve.is_mayhem {
-        return Err(Refusal::MayhemCoin.into());
-    }
-    if p.curve.complete {
-        return Err(Refusal::CurveComplete.into());
-    }
-    p.recipients.check(p.global)?;
-    let token_program = p.curve.token_program()?;
-    let guard_accounts: Vec<AccountMeta> = if p.guard.tracked_min == 0 {
-        Vec::new()
-    } else {
-        let t = p.guard.tracked.ok_or(Refusal::GuardAccountsMissing)?;
-        vec![
-            AccountMeta::new_readonly(p.curve.mint, false),
-            AccountMeta::new_readonly(t.wallet, false),
-            AccountMeta::new_readonly(t.token_account, false),
-        ]
-    };
+    BuyCopyBuilder::new(p)?.build(p.sig.hot, copies)
+}
 
-    // --- derived addresses (templates.md §5): the coin's come CACHED (`CoinAddrs`, one
-    // derivation set per coin at first sight) and are checked against the ctx — a stale set
-    // refuses rather than signs; only the per-intent seeded account is derived here (one
-    // sha256, no curve check).  `wire::pda_derivations()` measures this path at zero loops.
-    if !p.addrs.matches(&p.curve.mint, &p.curve.creator, &token_program) {
-        return Err(Refusal::CoinAddrsStale.into());
-    }
-    let hot = p.sig.hot.pubkey();
-    let seed_str = std::str::from_utf8(&p.seed).map_err(|_| wire::WireError::BadSeed)?;
-    let seeded = wire::seeded(&hot, seed_str, &token_program)?;
-    let uva = p.uva;
-    let bonding_curve = p.addrs.bonding_curve;
-    let associated_bonding_curve = p.addrs.associated_bonding_curve.ok_or(Refusal::CoinAddrsStale)?;
-    let creator_vault = p.addrs.creator_vault;
-    let bonding_curve_v2 = p.addrs.bonding_curve_v2;
-    let space = wire::seeded_space(&token_program);
+/// The shared part of one intent's copies (2026-10-02, DECISIONS 88): `new` runs the asserts once
+/// and builds the seven shared instructions (ix0–ix6) once; `build` signs any subset of the copies,
+/// in order — so the runtime signs and hands off the table's first paths before it signs the rest
+/// (`runtime/build.rs`, `landing.burst_first_batch`) instead of every copy waiting ~30 µs for each
+/// copy signed before it (35 copies ≈ 1 ms before the first leaves).  The builder borrows nothing
+/// of the runtime's state: the signer is passed to `build` and must be the payer `new` compiled
+/// for.  The bytes of a copy equal what `build_buy` yields with that tip, whatever the batching
+/// (`landing_tests::a_second_batch_of_the_same_intent_is_checked_against_the_first`).
+pub struct BuyCopyBuilder {
+    executor: Pubkey,
+    intent_id: u64,
+    provisional: bool,
+    shadow: bool,
+    envelope: EnvelopeKind,
+    lifetime: Lifetime,
+    budget: Budget,
+    v1: V1Config,
+    /// ix0..ix6, shared by every copy; a copy adds its own CU price and tip
+    prefix: Vec<(Role, Instruction)>,
+    hot: Pubkey,
+    seeded: Pubkey,
+    uva: Pubkey,
+    token_program: Pubkey,
+}
 
-    // --- instructions (SPEC_CORE §7.1), ix0..ix6 shared by every copy, ix7 (the tip) per copy;
-    // the legacy form (v1 drops ix1–ix2)
-    let prefix: Vec<(Role, Instruction)> = vec![
-        (Role::AdvanceNonce, advance_nonce_ix(&nonce.account, &hot)),
-        (Role::CuLimit, cu_limit_ix(p.budget.cu_limit)),
-        (Role::CuPrice, cu_price_ix(p.budget.cu_price_micro_lamports())),
-        (
-            Role::Guard,
-            Instruction { program_id: p.sig.executor, accounts: guard_accounts, data: wire::ix_data(OP_GUARD, p.deadline_slot, p.guard.tracked_min) },
-        ),
-        (
-            Role::CreateSeed,
-            solana_system_interface::instruction::create_account_with_seed(&hot, &seeded, &hot, seed_str, p.rent_lamports, space, &token_program),
-        ),
-        (Role::Init3, initialize_account3_ix(token_program, seeded, p.curve.mint, &hot)),
-        (
-            Role::Buy,
-            buy_exact_sol_in_ix(
-                buy_metas(BuyKeys {
-                    fee_recipient: p.recipients.fee_recipient,
-                    mint: p.curve.mint,
-                    bonding_curve,
-                    associated_bonding_curve,
-                    seeded,
-                    hot,
-                    token_program,
-                    creator_vault,
-                    uva,
-                    bonding_curve_v2,
-                    buyback_fee_recipient: p.recipients.buyback_fee_recipient,
-                }),
-                p.sol_in,
-                p.min_tokens_out,
+impl BuyCopyBuilder {
+    /// The asserts (refuse to sign; SPEC §6.3 / templates.md §9), the derived addresses and the
+    /// shared instructions — once per intent.
+    pub fn new(p: &BuyParams<'_>) -> Result<Self, TemplateError> {
+        // --- asserts (refuse to sign; SPEC §6.3 / templates.md §9)
+        if p.min_tokens_out == 0 {
+            return Err(Refusal::MinTokensOutZero.into());
+        }
+        if p.sol_in == 0 {
+            return Err(Refusal::SolInZero.into());
+        }
+        if p.rent_lamports == 0 {
+            return Err(Refusal::RentZero.into());
+        }
+        if p.budget.cu_limit == 0 {
+            return Err(Refusal::CuLimitZero.into());
+        }
+        check_deadline(p.bot_slot, p.deadline_slot)?;
+        let nonce = match &p.lifetime {
+            Lifetime::Nonce(n) => *n,
+            Lifetime::Blockhash(_) => return Err(Refusal::BuyOnBlockhash.into()),
+        };
+        if p.seeds_used.contains(&p.seed) {
+            return Err(Refusal::SeedReused.into());
+        }
+        if p.t_quote >= p.curve.real_token_reserves {
+            return Err(Refusal::QuoteExceedsReserves { t_quote: p.t_quote, real_token_reserves: p.curve.real_token_reserves }.into());
+        }
+        if p.curve.is_mayhem {
+            return Err(Refusal::MayhemCoin.into());
+        }
+        if p.curve.complete {
+            return Err(Refusal::CurveComplete.into());
+        }
+        p.recipients.check(p.global)?;
+        let token_program = p.curve.token_program()?;
+        let guard_accounts: Vec<AccountMeta> = if p.guard.tracked_min == 0 {
+            Vec::new()
+        } else {
+            let t = p.guard.tracked.ok_or(Refusal::GuardAccountsMissing)?;
+            vec![
+                AccountMeta::new_readonly(p.curve.mint, false),
+                AccountMeta::new_readonly(t.wallet, false),
+                AccountMeta::new_readonly(t.token_account, false),
+            ]
+        };
+
+        // --- derived addresses (templates.md §5): the coin's come CACHED (`CoinAddrs`, one
+        // derivation set per coin at first sight) and are checked against the ctx — a stale set
+        // refuses rather than signs; only the per-intent seeded account is derived here (one
+        // sha256, no curve check).  `wire::pda_derivations()` measures this path at zero loops.
+        if !p.addrs.matches(&p.curve.mint, &p.curve.creator, &token_program) {
+            return Err(Refusal::CoinAddrsStale.into());
+        }
+        let hot = p.sig.hot.pubkey();
+        let seed_str = std::str::from_utf8(&p.seed).map_err(|_| wire::WireError::BadSeed)?;
+        let seeded = wire::seeded(&hot, seed_str, &token_program)?;
+        let uva = p.uva;
+        let bonding_curve = p.addrs.bonding_curve;
+        let associated_bonding_curve = p.addrs.associated_bonding_curve.ok_or(Refusal::CoinAddrsStale)?;
+        let creator_vault = p.addrs.creator_vault;
+        let bonding_curve_v2 = p.addrs.bonding_curve_v2;
+        let space = wire::seeded_space(&token_program);
+
+        // --- instructions (SPEC_CORE §7.1), ix0..ix6 shared by every copy, ix7 (the tip) per copy;
+        // the legacy form (v1 drops ix1–ix2)
+        let prefix: Vec<(Role, Instruction)> = vec![
+            (Role::AdvanceNonce, advance_nonce_ix(&nonce.account, &hot)),
+            (Role::CuLimit, cu_limit_ix(p.budget.cu_limit)),
+            (Role::CuPrice, cu_price_ix(p.budget.cu_price_micro_lamports())),
+            (
+                Role::Guard,
+                Instruction { program_id: p.sig.executor, accounts: guard_accounts, data: wire::ix_data(OP_GUARD, p.deadline_slot, p.guard.tracked_min) },
             ),
-        ),
-    ];
-
-    let mut out = Vec::with_capacity(copies.len());
-    for c in copies {
-        let mut ixs = prefix.clone();
-        let budget = Budget { cu_limit: p.budget.cu_limit, priority_fee_lamports: c.priority_fee_lamports };
-        if c.priority_fee_lamports != p.budget.priority_fee_lamports {
-            if let Some(slot) = ixs.iter_mut().find(|(r, _)| *r == Role::CuPrice) {
-                slot.1 = cu_price_ix(budget.cu_price_micro_lamports());
-            }
-        }
-        if let Some(tip) = c.tip.as_ref() {
-            ixs.push((Role::Tip, tip_ix(&hot, tip)));
-        }
-        let built = finish(&p.sig, Template::Buy, p.envelope, &p.lifetime, Some(budget), Some(p.v1), ixs)?;
-        out.push(BuyBuilt { built, seeded, user_volume_accumulator: uva, token_program });
+            (
+                Role::CreateSeed,
+                solana_system_interface::instruction::create_account_with_seed(&hot, &seeded, &hot, seed_str, p.rent_lamports, space, &token_program),
+            ),
+            (Role::Init3, initialize_account3_ix(token_program, seeded, p.curve.mint, &hot)),
+            (
+                Role::Buy,
+                buy_exact_sol_in_ix(
+                    buy_metas(BuyKeys {
+                        fee_recipient: p.recipients.fee_recipient,
+                        mint: p.curve.mint,
+                        bonding_curve,
+                        associated_bonding_curve,
+                        seeded,
+                        hot,
+                        token_program,
+                        creator_vault,
+                        uva,
+                        bonding_curve_v2,
+                        buyback_fee_recipient: p.recipients.buyback_fee_recipient,
+                    }),
+                    p.sol_in,
+                    p.min_tokens_out,
+                ),
+            ),
+        ];
+        Ok(Self {
+            executor: p.sig.executor,
+            intent_id: p.sig.intent_id,
+            provisional: p.sig.provisional,
+            shadow: p.sig.shadow,
+            envelope: p.envelope,
+            lifetime: p.lifetime,
+            budget: p.budget,
+            v1: p.v1,
+            prefix,
+            hot,
+            seeded,
+            uva,
+            token_program,
+        })
     }
-    Ok(out)
+
+    /// Signs `copies` — any subset of the intent's, in order — with `hot`, each at its own
+    /// priority (its own `SetComputeUnitPrice`, same index, same role) and with its tip (`None` =
+    /// no tip instruction).  A signer other than the payer the copies were compiled for is refused.
+    pub fn build(&self, hot: &Keypair, copies: &[CopyFees]) -> Result<Vec<BuyBuilt>, TemplateError> {
+        if hot.pubkey() != self.hot {
+            return Err(TemplateError::Sign("the signer is not the payer the copies were compiled for".into()));
+        }
+        let sig = Signing { hot, executor: self.executor, intent_id: self.intent_id, provisional: self.provisional, shadow: self.shadow };
+        let mut out = Vec::with_capacity(copies.len());
+        for c in copies {
+            let mut ixs = self.prefix.clone();
+            let budget = Budget { cu_limit: self.budget.cu_limit, priority_fee_lamports: c.priority_fee_lamports };
+            if c.priority_fee_lamports != self.budget.priority_fee_lamports {
+                if let Some(slot) = ixs.iter_mut().find(|(r, _)| *r == Role::CuPrice) {
+                    slot.1 = cu_price_ix(budget.cu_price_micro_lamports());
+                }
+            }
+            if let Some(tip) = c.tip.as_ref() {
+                ixs.push((Role::Tip, tip_ix(&self.hot, tip)));
+            }
+            let built = finish(&sig, Template::Buy, self.envelope, &self.lifetime, Some(budget), Some(self.v1), ixs)?;
+            out.push(BuyBuilt { built, seeded: self.seeded, user_volume_accumulator: self.uva, token_program: self.token_program });
+        }
+        Ok(out)
+    }
 }
 
 /// `InitializeAccount3`: `12 ‖ owner[32]`, accounts `[account (w), mint (r)]` (`e2e.rs:327-345`).

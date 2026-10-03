@@ -119,8 +119,8 @@
       ],
       "min_tip_lamports": 1000000,
       "rate_limit_tps": 5,
-      "_source": "node1.gitbook.io fast-landing pages, fetched 2026-09-20; user-confirmed 0.001 SOL minimum; auth = 16-byte account UUID on the first QUIC stream (DECISIONS 59); 2 TPS default; quinn keep-alive 2 s under a 30 s idle timeout are the plan's values (S2 C2), not node1's; connect at start (DECISIONS 78)",
-      "cert_pin_sha256": "70ca09e19d04cd54533cadfad82a9c19eaf41c9749016f22b8a6e1bab42eabf7"
+      "_source": "node1.gitbook.io fast-landing pages, fetched 2026-09-20; user-confirmed 0.001 SOL minimum; auth = 16-byte account UUID on the first QUIC stream (DECISIONS 59); 2 TPS default; quinn keep-alive 2 s under a 30 s idle timeout are the plan's values (S2 C2), not node1's; connect at start (DECISIONS 78); certificate pin re-probed 2026-10-01 with hft-quic-pin (node1 rotated it since 2026-09-22): re-probe before every run",
+      "cert_pin_sha256": "1c674d98e934a550bf03f8ccd86f885a71f75b96c5e2f4038e7e2579db711c84"
     },
     "helius_rpc": {
       "endpoint": "https://mainnet.helius-rpc.com",

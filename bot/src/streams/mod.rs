@@ -14,10 +14,14 @@
 
 #[cfg(feature = "laserstream")]
 pub mod laser;
+/// which feed shows a transaction first (`hft-bot feed-lead`, 2026-10-03)
+pub mod lead;
 pub mod merge;
 pub mod recorder;
 pub mod replay;
 pub mod rpc;
+/// Helius Shred Delivery: raw shreds over UDP, deshredded here (2026-10-03, DECISIONS 91)
+pub mod shred;
 pub mod ws;
 pub mod wsframe;
 

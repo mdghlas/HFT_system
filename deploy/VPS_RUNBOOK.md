@@ -167,3 +167,71 @@ in the bot since 2026-09-30, so a sell inside a burst's second is refused `rate_
 
 `isolcpus=7 nohz_full=7 rcu_nocbs=7` is in the kernel line (rebooted 2026-09-21 16:33Z); `ops.hot_core = 7`,
 `ops.require_pinning = true` in every bot config: the bot refuses to start if the pin fails.
+
+## 13. The shred tier (2026-10-03, DECISIONS 91; never run on any box)
+
+Design and evidence: `docs/SHRED_FEED.md`. Config: `bot/config.tiers.json` (shadow; pre-confirmations by signer, decoded
+shreds on, raw shreds off, LaserStream backbone). Nothing in this section spends SOL.
+
+**A. Decoded shreds — no purchase, any paid plan.**
+```
+bot/target/release/hft-bot check-config bot/config.tiers.json
+# two at once, a few seconds apart: the lead against LaserStream, and how far two connections differ
+bot/target/release/hft-bot --config bot/config.tiers.json feed-lead --feeds preproc,laser --with-list --seconds 120 --dump /tmp/fl_a.csv &
+sleep 8; bot/target/release/hft-bot --config bot/config.tiers.json feed-lead --feeds preproc,laser --with-list --seconds 110 --dump /tmp/fl_b.csv
+printf 'HFT_BOT_CONFIG=bot/config.tiers.json\nHFT_BOT_DURATION_S=14400\nHFT_BOT_OUT=bot/out_tiers/window_1\n' > bot/.run.env
+sudo systemctl start hft-bot
+```
+`feed-lead --with-list` sends the subscription a run sends (the list + pump; 450–1,200 credits a minute on the decoded feed
+at 0.1 a message, measured 2026-10-03; LaserStream's are its own). From the laptop one connection's lead differed from
+another's by 4–5 ms, and the median lead ranged from −1.4 to +9.7 ms: read both processes' numbers, not one.
+
+The shadow window runs with `streams.act_without_outcome: false` — a shred copy is a `sighting`, the decision is made
+on the first copy with an outcome, and the bot's decisions are what they would be without the tier. Read
+`counters.json`: `sightings_first_preproc`, `sightings_decided_later` (the tier showed a real trigger first),
+`feed_lead["preproc>laser"]` (by how much), `sightings_unconfirmed`, `leads_suspended` (sightings the backbone never
+showed: failed buys the bot did not act on), `triggers_first_preconf` / `_laser`, `trigger_feed_gaps`, and the credit
+line (a listed bot whose transactions fail floods this feed: 65–165 messages a second on 2026-10-03).
+`bot/scripts/analysis/feed_lead_from_frames.py <run>/frames` gives the lead on every transaction both feeds recorded.
+The pre-confirmation feed is filtered to listed signers' pump buys and launches, minus five bot programs, from every
+region (`streams.preconf.require_any` / `exclude`, `regions: []`, DECISIONS 91(n), (p)); check its message rate on the status line against the
+trial's 13–19 a second, and `leads_muted` in `counters.json` (a listed wallet whose transactions keep failing is
+muted on the trigger feeds for ten minutes). `bot/scripts/analysis/filter_markers_check.py <run>/frames` re-checks
+that the filter keeps every buy (it needs a run whose decoded feed asked for the markers network-wide).
+Setting `act_without_outcome: true` (a shadow config only — a config that sends is refused) shows what deciding on the
+shred copy would do: `acted_without_outcome`, `triggers_unconfirmed`.
+
+**B. Raw shreds — USER's spend: one seat, $1,000 a month ($800 on Professional), bound to this box's IP.**
+1. Helius dashboard → Shreds tab → add a seat → enter `<box public IPv4>:20000` (Helius picks the region closest to
+   the IP; each seat binds to one IP). Changing
+   the IP later issues a new token for the seat; **ask Helius how the token is used** (not in the public pages) and
+   which source IPs the datagrams come from.
+2. The receive buffer — a busy slot is several megabytes of shreds in a quarter of a second:
+   ```
+   printf 'net.core.rmem_max=134217728\nnet.core.rmem_default=8388608\nnet.core.netdev_max_backlog=30000\n' | sudo tee /etc/sysctl.d/90-hft-shreds.conf
+   sudo sysctl --system
+   ```
+   The bot prints the buffer it was granted at start and writes it to `counters.json` (`shred.rcvbuf_bytes`).
+3. The port — UDP 20000 from Helius only, once the source IPs are known (until then the leader-signature check is the
+   authentication; a stranger's datagram costs one parse):
+   ```
+   sudo ufw allow proto udp from <helius source ip> to any port 20000      # or the nftables equivalent
+   ```
+   and put the same addresses in `streams.shreds.allowed_sources`.
+4. The feed alone, before the bot uses it:
+   ```
+   bot/target/release/hft-bot --config bot/config.tiers.json shred-probe --seconds 60 --check-blocks 5 --json bot/logs_tiers/shred_probe.json
+   ```
+   Pass: `sets verified` grows, `sig` / `root` / `no_leader` refusals stay at 0, `kernel drops` 0, and the five whole
+   slots compared with `getBlock` are `Identical` (5 credits). Read `set_fill` (how long an erasure set takes to arrive)
+   and set `streams.shreds.recover_after_us` from it: under 1 ms for most sets → leave 1000; several ms → 0. If the probe
+   reports data shreds only (no `code`), recovery never runs and that is fine. `--capture <file>` keeps the datagrams
+   for a replay (`--replay`).
+5. The lead: `hft-bot --config bot/config.tiers.json feed-lead --feeds shred,preproc,laser --seconds 120`.
+6. Then set `streams.shreds.enabled: true`, `streams.shreds.core` to a free core that is NOT `ops.hot_core` (the config
+   check refuses the same core), and run the shadow window as in A. `counters.json` gains the `shred` block and
+   `sightings_first_shred`.
+
+Stop rule: `shred.socket_drops` or `shred.channel_drops` growing means the receive thread is behind — raise the buffer,
+pin the core, or set `busy_spin: true` on an isolated core; a shred lost is repaired from the set's repair shreds, a
+datagram the kernel dropped before the bot read it is counted only there.

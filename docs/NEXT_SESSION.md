@@ -10,7 +10,8 @@ the send path, and bring our on-chain program to parity with his.
 
 ## Rules the user set on 2026-09-27
 
-- **Streams:** Helius only — LaserStream and pre-confirmations.
+- **Streams:** Helius only — LaserStream and pre-confirmations; since 2026-10-03 also Helius shreds for the leaders the
+  pre-confirmation feed does not cover (the user's instruction; decision 91, `docs/SHRED_FEED.md`).
 - **Sending:** any relay that closes the gap — node1, Jito, Helius Sender and the other relays the target pays.
 - Standing rules from CLAUDE.md still hold: compile and test on the VPS; nothing that spends SOL without the user's
   approval; no mainnet deploy or program upgrade without the user and the cold key.
@@ -25,6 +26,60 @@ the send path, and bring our on-chain program to parity with his.
 | our send path today | `bot/src/relay/` (`mod.rs`, `http.rs`, `quic.rs`; one file `relay.rs` until 2026-09-30), `bot/src/landing.rs`, `bot/src/runtime/build.rs`, `bot/src/templates/` |
 | the ranked levers and the test plan | `docs/PLACEMENT_LEVERS.md` §5 and §6 |
 | relay facts | Helius Sender: `docs/DECISIONS.md` 73; node1: decision 59 and the user's vendor facts; Jito: its public docs |
+
+## Added 2026-10-03: the shred tier — built on the laptop, to be measured on the box (`docs/SHRED_FEED.md`)
+
+Pre-confirmations cover leaders with 49.55% of stake (Helius's own number, 2026-10-03). The shred tier sees every
+leader. Both variants are built and off by default: Helius-decoded shreds over a WebSocket (`streams.preprocessed`,
+0.1 credit a message, no purchase) and raw Shred Delivery over UDP with our own deshredder (`streams.shreds`, a
+$1,000-a-month seat — **the user's spend**).
+
+Two findings from running it on the laptop (`bot/facts/feed_lead_2026-10-03/RESULTS.md`):
+- **No latency gain is established.** The decoded feed missed none of the processed WebSocket's transactions, but its
+  median lead ranged from 1.4 ms behind to 9.7 ms ahead over eleven connection pairs; two connections to the same feed
+  differed by a steady 4.5 ms.
+- **A shred carries no outcome.** One listed wallet sent 3,209 buys in 110 s that never landed. So a shred copy is
+  measured (`sighting` rows) and the decision waits for the first copy with a known outcome
+  (`streams.act_without_outcome = false`); `true` is shadow-only.
+
+On the box, in this order (`deploy/VPS_RUNBOOK.md` §13):
+1. `feed-lead --feeds preproc,laser --with-list`, two processes at once with `--dump` — the decoded feed's lead
+   against LaserStream, and whether connections differ at the box as they do from the laptop.
+2. The shadow window on `bot/config.tiers.json`: `sightings_first_*` and `sightings_decided_later` (how often the tier
+   showed a real trigger first), `feed_lead` (by how much), `sightings_unconfirmed` (false ones), and the
+   pre-confirmation message rate with the new signer filter (`match_signer`) against the trial's 13–19 messages a second.
+3. Decide from 1 and 2 (the user): the raw seat, and whether a shred copy may decide in a run that sends. If the seat
+   is bought: the probe with `--check-blocks`, then `feed-lead --feeds shred,preproc,laser`. Ask Helius: how the
+   seat's token is used, the source IPs, whether repair shreds are sent.
+4. The scorer (DECISIONS 92, built 2026-10-03, uncommitted): wallets the gates would list are now also refused as
+   `undecodable`, `no_motion` or `not_leader`; the two bots found on the list are out by those rules. It takes effect
+   when the scorer is rebuilt and restarted on the box (`deploy/systemd/hft-scorer.service`, which already carries
+   `--dev-trigger-no-buy`); restart only on your go. High-failure wallets are deliberately kept (they lead the most
+   inflow); a failure audit by RPC is offered, not built.
+5. Unchanged by all this: about 40 ms of the ≈ 50 ms gap to the crowd is after our send. The feed tier is the smaller
+   part; the send-path probes below stay first.
+
+## Found 2026-10-02 by the project map — settle before the box (read this first; `docs/PROJECT_MAP.md` §5, §6)
+
+1. **Build the stale-nonce probe tool on the laptop.** No subcommand, binary or script sends a stale-nonce copy, and a
+   shadow run opens no relay. Every "stale-nonce probe" below (the per-lane v1 check, the warm pools, Jito's idle cost,
+   bloXroute's spellings, Nozomi's 429s) depends on it; without it the first real test of Nozomi, bloXroute, the Jito
+   regions and the node1 regional hosts is the first live buy.
+2. **The scorer runs through every bot run** (your go): the bot counts the list's age from its own load and stops new
+   buys after `list.max_age_s` = 7,200 s; the laptop's list is from 2026-09-21.
+3. **Lower `risk.max_sol_per_position`** in `bot/config.burst.json` (1.0 today) to the approved 0.01–0.05 SOL.
+4. **Re-arm the cron guard:** `deploy/scripts/guard.sh` watches the swept key and the old folders; `bot/.guard.env`
+   needs `SCORER_BASE`, or the guard KILLs the bot within a minute against a 3M cap; cron needs a sudoers rule.
+5. **A real `keys.shadow_seed`** in every config used (`python3 -c "import secrets; print(secrets.token_hex(32))"`).
+6. **The box's `.env` carries four keys**, `NOZOMI_API_KEY` and `BLOXROUTE_AUTH_HEADER` included; `check-config` does not
+   check them.
+7. **node1's tip floor:** 0.001 SOL (your 2026-09-20 word) vs 0.002 (its public page) — re-confirm.
+8. **Copy `program/target/deploy/pump_copy_executor.so`** to the box for the SVM tests (sha256 `06e7cd8712c64cfcf8c7aef0…`).
+9. **End of trial, before releasing the box:** drain, no open position, close the nonce accounts, sweep the hot key to
+   your address, copy the run folders off. Frames run ≈ 1.85 GB/h; decide where they go.
+10. **Design questions** (PROJECT_MAP §5): the side-wallet allowance `tight` turned off; the unwired error map
+    (`classify.rs`); measurement work before the decision on the trading thread; paper arms running live; crash safety of
+    in-flight intents.
 
 ## Agreed on 2026-10-01: the server, the two-day trial, and the relay endpoints (read this first)
 
@@ -54,18 +109,28 @@ at execution); the crowd executed ~17 ms after our sighting, we ~67 ms after: **
 our hand-off and execution at the leader (`docs/PLACEMENT_LEVERS.md` status note and addendum 2026-10-01). Shred Delivery
 is not faster than the pre-confirmation on a covered leader; the user's 2026-09-22 decision not to buy it stands.
 
-**Relays and endpoints — the idea to build and test first on the box (config + burst table, little code):**
+**Relays and endpoints — BUILT 2026-10-01 (DECISIONS 83) in `bot/config.burst.json` and the engine's `landing.burst` (15 paths); the box measures it:**
 
 | relay | today | the idea | quota and constraint |
 |---|---|---|---|
-| Helius Sender | Max at the leader's region + Max fra + SWQoS-only fra | **one copy to each of the 7 regions** (slc, ewr, lon, fra, ams, sg, tyo) during the probes and the first live round; read which region's copy wins per leader; prune to the winners | 50 TPS; the nonce makes extra copies free (only the winner pays); each copy needs a distinct tip account so signatures differ (10 accounts configured, the burst rotates them) |
-| node1 | Frankfurt, QUIC, one copy | **2 copies per intent: Frankfurt + the leader's region** (known regions: fra, ams, ny, lon) | **5 TPS since 2026-10-01** (the user asked node1; all configs updated). Ask node1 whether the quota is per account or per region; per account, 2 copies keep room for a second intent in the same second |
-| Jito | Frankfurt, plain send + bundle | **one bundle per region** (ams, fra, lon, ny, slc, sg, tyo) | 1 request/s **per IP per region**, no auth at that rate; each region needs its own config relay (`jito_<region>`) so it gets its own bucket — the code buckets per config relay. A third intent within 2 s loses its Jito copies unless the user gets a higher limit (Jito's form) |
+| Helius Sender | built: Max to all 7 regions (fixed copies, rotated tip lists) + SWQoS-only fra + the leader-region copy as a SECOND copy into the leader's region (`on_shared_lane: second_copy`, DECISIONS 84) | **one copy to each of the 7 regions** (slc, ewr, lon, fra, ams, sg, tyo) during the probes and the first live round; read which region's copy wins per leader; prune to the winners | 50 TPS; the nonce makes extra copies free (only the winner pays); each copy needs a distinct tip account so signatures differ (10 accounts configured, the burst rotates them) |
+| node1 | built: all five hosts (fra, ams, lon, ny, fra2), pins re-probed 2026-10-01 (**node1 rotated its Frankfurt certificate since 09-22**); since 2026-10-02 each region its own bucket of 5 TPS (fra and fra2 share Frankfurt's, DECISIONS 89) | **5 copies per intent, one per host**; up to five intents a second per region go out whole | **5 TPS PER REGION** (the user confirmed with node1 on 2026-10-02; `config.burst.json` updated) — the per-account question is closed |
+| Jito | built: bundles only, in all eight regions (`jito_<region>` relays, each its own 1/s bucket; Dublin added 2026-10-02, DECISIONS 88); the plain Jito send stays for sells | **one bundle per region** (ams, fra, lon, ny, slc, sg, tyo, dub) | 1 request/s **per IP per region**, no auth at that rate; each region needs its own config relay (`jito_<region>`) so it gets its own bucket — the code buckets per config relay. A third intent within 2 s loses its Jito copies unless the user gets a higher limit (Jito's form) |
 | Helius RPC, tipless | built as a burst path | keep | staked path when the fee ≥ the Priority Fee API's recommendation (VENDOR_FACTS 4.15) |
-| missing vs the target | — | **Nozomi, bloXroute (bloom)**, then the smaller ones (LandXXx, J4cL8c22, Sp1x, ste11) in the order of his wins (node1 24%, tipless 23%, Jito 16%, Sender 11%, Nozomi 8%, bloom 5.5%) | needs the user's accounts/keys; stop at about ten paths |
+| Nozomi | built 2026-10-02 (DECISIONS 85, `docs/RELAY_FACTS.md`): nine direct regional hosts, API v2, `NOZOMI_API_KEY` as `?c=`, 17 tip accounts rotated, 5 TPS per region, `/ping` after 30 s idle | one copy per region per intent (Frankfurt sixth in the table) | the key must also be put on the box's env file; Nozomi warns that durable-nonce copies "may reduce landing on some paths" — measure |
+| bloXroute | built 2026-10-02 (DECISIONS 86, 87, `docs/RELAY_FACTS.md`): plain-text submit with the fastest documented options, `BLOXROUTE_AUTH_HEADER` as the Authorization header (in `scorer/.env` on the laptop; the box's env file still needs it), 17 tip wallets rotated, six relays on ONE shared bucket of 60 copies per calendar minute (the account's measured free tier), **three paths in the table** (germany, global, amsterdam) | 20 intents a minute inside the budget; a higher tier raises `rate_limit_per_minute` and the path count | the header on the box; watch `rate_limited` on the bloXroute lanes in the shadow run |
+| missing vs the target | — | the smaller ones (LandXXx, J4cL8c22, Sp1x, ste11), together under 4% of his wins each | not worth their access terms yet |
 
 Rules for the burst: paths are sent in priority order (leader-region copy first, extras last) so a quota drop always hits the
 least valuable copy; three intents inside two seconds go out whole on Sender and node1 and lose only Jito on the third.
+
+**The send path's warmth and hand-off — BUILT 2026-10-02 (DECISIONS 88), unmeasured:** every HTTP lane keeps
+`relays.<name>.warm_connections` connections warm (default 2; fra Sender 3; bloXroute 1) — that many pings at once per tick,
+one per HTTP/1.1 connection — so a second copy on a lane (the leader second copy, or two intents inside one round trip) never
+pays a handshake inside the send; the relay runtime has `landing.relay_threads` workers (`config.burst.json` 2; on 48 cores
+try 4); the copies are signed and handed off in two batches (`landing.burst_first_batch` 7: node1 fra, the Sender leader
+copy, Sender fra, SWQoS, Jito fra, Nozomi fra, bloXroute germany leave ≈ 0.8 ms before the other 28 are signed); the HTTP
+request timeout is 2 s; the bloXroute URL carries both spellings of `skipPreFlight` / `useStakedRPCs`.
 Expected gain: nothing on Frankfurt-led slots; single-digit to low-double-digit ms on far-led slots; the main value is the
 measurement — which path reaches each leader first.
 
@@ -187,7 +252,21 @@ transaction-side and already engine or template keys.**
 Unit and SVM tests; a shadow run on the new server with the full feed set; the probe numbers from step 2 re-measured
 after steps 3A to 3D. Added 2026-09-30: the per-lane v1 probe (a stale-nonce copy through every lane, no SOL) that fills
 `relays.<name>.accepts_v1` before any config selects v1; the nonce accounts created on the server (runbook §12 step 0);
-the SVM harness on a recorded burst intents line; the isolated-core check.
+the SVM harness on a recorded burst intents line; the isolated-core check. Added 2026-10-02 (DECISIONS 88), all from the
+same stale-nonce probes and the relay log, no SOL: (1) **the warm pools** — per lane, the `kind: "ping"` lines' `rtt_us`
+must settle at the path's round trip after the first tick (the first tick carries the handshakes), and no copy's `rtt_us`
+may carry a handshake while the lane is warm; two copies inside one round trip on `helius_sender_fra` both warm; (2) **Jito's
+cold cost** — a stale-nonce bundle after idle gaps of 5, 30, 60, 120 and 300 s per region: the gap after which `rtt_us`
+jumps is Jito's idle close, and decides whether a `ping_path` / `ping_method: HEAD` on the bundle host is worth probing
+against the 1 req/s; (3) **bloXroute** — a 400 on the first plain-text send means the server refuses one of the two
+parameter spellings (drop the curl sample's); the rate-limit reply's `count` after the warm ticks says whether `HEAD /`
+costs a credit (then `warm_connections` stays 1 or the ping goes); (4) **node1's tip floor** — the user re-confirms 0.001 SOL
+with node1 (its public page shows 0.002 on the entry tier); under a 0.002 floor the node1 paths need a 2.0M-lamport tip or
+are wasted; (5) **Nozomi** — nine regional copies of one intent that differ by tip account: watch for 429s whose body names
+spam on any `nozomi_*` lane in the shadow run; if seen, fall back to the same bytes to every region (one signature, one lane
+name in the report) or fewer regions; (6) **threads** — `relay_threads` 2 vs 4 on the box: the spread of `wire_mono_ns`
+across the 35 copies of one intent (first to last) is the number to compare, with the relay workers pinned off the hot
+path's isolated core.
 
 ### Step 5 — live, only on the user's approval
 
@@ -205,7 +284,8 @@ per ms of block time.
 | decision thread: book write, precomputed addresses, merge hold | up to about 1 ms | measured: the whole in-box path is 1.0 ms |
 | warm relay connections | about 3 to 8 ms on sends that found a cold connection | inferred: one to two extra round trips of 3.6–3.9 ms |
 | server in Frankfurt instead of Nuremberg | about 2.5 ms per loop | measured round trips vs a vendor figure |
-| pre-confirmations acted on first | 7 to 9 ms on the triggers they deliver first; about 2 to 4 ms averaged | measured, decision 70 |
+| pre-confirmations acted on first | 7 to 9 ms on the triggers they deliver first; about 2 to 4 ms averaged | measured, decision 70 (every frame in the trial reported success). If BAM frames now carry status "unknown", as Helius's page says, they decide only with `streams.act_without_outcome`, and the default would lose this lead on BAM leaders (decision 91(t)) |
+| shred tier on the leaders pre-confirmations miss | from the laptop −1.4 to +9.7 ms against the processed WebSocket, by connection; decides only with `act_without_outcome` | measured, decision 91(j) |
 | four to six independent paths | about 5 to 15 ms | inferred: relay answers ranged 4–42 ms and no relay wins more than a quarter of his fills |
 | relay region chosen by the slot's leader | 0 to tens of ms, on slots led from outside Europe | unknown until step 2 |
 | priority per lamport, compute limits | wins more ties among queued transactions; not a time gain | Agave's scheduler |

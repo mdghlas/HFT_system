@@ -16,7 +16,7 @@ use crate::burst::burst_targets;
 use crate::landing::{relay_targets, send_copies, SendStamps};
 use crate::metrics::Event as MetricsEvent;
 use crate::templates::{
-    build_buy, build_buy_copies, build_sell, price_buy_with_reference, price_sell, Budget, BuyParams, CopyFees, CurveCtx, GuardArgs, Recipients, SellAllowance,
+    build_buy, build_sell, price_buy_with_reference, price_sell, Budget, BuyCopyBuilder, BuyParams, CopyFees, CurveCtx, GuardArgs, Recipients, SellAllowance,
     SellKind, SellParams, Signing, Template, Tip, TrackedAccounts, V1Config,
 };
 use crate::types::{EnvelopeKind, Lane, Lifetime};
@@ -159,7 +159,7 @@ impl Runtime {
         // step 3A part 3 (2026-09-30, `burst.rs`): with the burst, one target per engine path —
         // its own lane, tip and priority, the Sender region of the slot's leader where the path
         // says so; without it, one copy per engine relay at the rung, as before
-        let targets = match self.cfg.burst.as_ref() {
+        let mut targets = match self.cfg.burst.as_ref() {
             Some(burst) => {
                 let leader = self.leader_region_for(t.key.slot);
                 let b = burst_targets(burst, &self.cfg.tip_accounts, self.cfg.tip_placeholder, alloc.id, leader, rule_rung);
@@ -214,7 +214,24 @@ impl Runtime {
             .iter()
             .map(|target| CopyFees { priority_fee_lamports: target.priority_fee_lamports, tip: (!target.tipless).then_some(Tip { account: target.tip_account, lamports: target.tip_lamports }) })
             .collect();
-        let built = match build_buy_copies(&params, &fees) {
+        // 2026-10-02 (DECISIONS 88): the shared part once, then the copies in up to two batches —
+        // the table's first `first_batch` paths are signed and handed to the sender before the
+        // rest are signed, so the first copies do not wait ~30 µs for every copy behind them
+        // (35 copies ≈ 1 ms); 0 = one batch, the 2026-09-30 form.  The builder borrows nothing of
+        // `self`, so the nonce commit and the journal below are free to take `&mut self`.
+        let builder = match BuyCopyBuilder::new(&params) {
+            Ok(b) => b,
+            Err(e) => {
+                self.landing.abort(&alloc);
+                self.note_refusal(&format!("build_buy:{e:?}"));
+                return None;
+            }
+        };
+        let first_batch = match self.cfg.burst.as_ref().map(|b| b.first_batch).unwrap_or(0) {
+            0 => targets.len(),
+            n => n.min(targets.len()),
+        };
+        let built = match builder.build(&self.hot, &fees[..first_batch]) {
             Ok(b) => b,
             Err(e) => {
                 self.landing.abort(&alloc);
@@ -223,6 +240,7 @@ impl Runtime {
             }
         };
         let seeded = built.first().map(|b| b.seeded).unwrap_or_default();
+        let rest_targets = targets.split_off(first_batch);
         let copies: Vec<(crate::landing::RelayTarget, crate::templates::Built)> = targets.into_iter().zip(built.into_iter().map(|b| b.built)).collect();
         let Some((_, first)) = copies.first() else {
             self.landing.abort(&alloc);
@@ -295,6 +313,27 @@ impl Runtime {
             }
             self.journal_intent(bix);
             return None;
+        }
+        // the second batch (2026-10-02, DECISIONS 88): signed only now, with the first batch
+        // already with the sender; its signatures join the book record and the journal BEFORE its
+        // send (SPEC §7.6 holds per batch).  A refusal here leaves the first batch out and the
+        // intent `Sent`; it is counted by name, never undone.
+        if !rest_targets.is_empty() {
+            match builder.build(&self.hot, &fees[first_batch..]) {
+                Ok(b2) => {
+                    let copies2: Vec<(crate::landing::RelayTarget, crate::templates::Built)> = rest_targets.into_iter().zip(b2.into_iter().map(|b| b.built)).collect();
+                    if let Some(b) = self.book.intents.get_mut(bix) {
+                        b.copy_sigs.extend(copies2.iter().map(|(_, b)| copy_signature(b)));
+                    }
+                    self.journal_intent(bix);
+                    let stamps2 = SendStamps { trigger_recv_mono_ns: t.recv_mono_ns, send_mono_ns: self.cfg.live_clock.mono_ns() };
+                    match send_copies(&mut intent, &copies2, self.active_sender(), stamps2, self.cfg.shadow) {
+                        Ok(_) => self.counters.burst_second_batches += 1,
+                        Err(e) => self.note_refusal(&format!("send_copies_batch2:{e:?}")),
+                    }
+                }
+                Err(e) => self.note_refusal(&format!("build_buy_batch2:{e:?}")),
+            }
         }
         self.counters.intents_built += 1;
         *self.counters.intents_by_template.entry("buy".into()).or_insert(0) += 1;

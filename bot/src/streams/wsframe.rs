@@ -47,8 +47,8 @@ pub enum FrameError {
 impl std::fmt::Display for FrameError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            FrameError::Short(n) => write!(f, "preconf frame of {n} bytes is shorter than the prefix"),
-            FrameError::Version(v) => write!(f, "preconf payload version {v} unsupported"),
+            FrameError::Short(n) => write!(f, "binary frame of {n} bytes is shorter than its prefix"),
+            FrameError::Version(v) => write!(f, "binary frame payload version {v} unsupported"),
             FrameError::Json(e) => write!(f, "ws frame json: {e}"),
             FrameError::NoBody => f.write_str("ws frame without a transaction body"),
             FrameError::Base64(e) => write!(f, "ws frame base64: {e}"),
@@ -91,6 +91,110 @@ impl<'a> PreconfFrame<'a> {
         out.extend_from_slice(&slot.to_le_bytes());
         out.extend_from_slice(&tx_index.to_le_bytes());
         out.push(status);
+        out.extend_from_slice(tx);
+        out
+    }
+}
+
+// ------------------------------------------------------------------ the two shred-tier frames
+
+/// Bytes before the transaction in a derived shred frame (the pre-confirmation prefix's shape).
+pub const SHRED_PREFIX_LEN: usize = 18;
+pub const SHRED_FRAME_VERSION: u8 = 1;
+/// `tx_index` of a transaction read behind a hole in its slot: its position is not known.
+pub const SHRED_TXI_UNKNOWN: u64 = u64::MAX;
+
+/// One transaction our deshredder read out of raw shreds (record kind 10, 2026-10-03):
+/// `version u8 ‖ slot u64 LE ‖ tx_index u64 LE ‖ flags u8 ‖ wire tx`.  The layout is the
+/// pre-confirmation frame's with a flags byte (0 today) where that frame has the execution
+/// status — a shred carries the signed transaction and not its outcome, so there is none to give.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ShredFrame<'a> {
+    pub version: u8,
+    pub slot: u64,
+    /// the transaction's index in its block, or `SHRED_TXI_UNKNOWN`
+    pub tx_index: u64,
+    pub flags: u8,
+    pub tx: &'a [u8],
+}
+
+impl<'a> ShredFrame<'a> {
+    pub fn parse(frame: &'a [u8]) -> Result<Self, FrameError> {
+        if frame.len() < SHRED_PREFIX_LEN {
+            return Err(FrameError::Short(frame.len()));
+        }
+        if frame[0] != SHRED_FRAME_VERSION {
+            return Err(FrameError::Version(frame[0]));
+        }
+        Ok(Self {
+            version: frame[0],
+            slot: u64::from_le_bytes(frame[1..9].try_into().unwrap_or([0; 8])),
+            tx_index: u64::from_le_bytes(frame[9..17].try_into().unwrap_or([0; 8])),
+            flags: frame[17],
+            tx: &frame[SHRED_PREFIX_LEN..],
+        })
+    }
+
+    /// The index as the detector takes it: `TXI_UNKNOWN` when the frame does not know it.
+    pub fn txi(&self) -> u32 {
+        if self.tx_index == SHRED_TXI_UNKNOWN {
+            crate::types::TXI_UNKNOWN
+        } else {
+            self.tx_index.min(u32::MAX as u64 - 1) as u32
+        }
+    }
+
+    pub fn encode(slot: u64, tx_index: Option<u32>, flags: u8, tx: &[u8]) -> Vec<u8> {
+        let mut out = Vec::with_capacity(SHRED_PREFIX_LEN + tx.len());
+        out.push(SHRED_FRAME_VERSION);
+        out.extend_from_slice(&slot.to_le_bytes());
+        out.extend_from_slice(&tx_index.map(u64::from).unwrap_or(SHRED_TXI_UNKNOWN).to_le_bytes());
+        out.push(flags);
+        out.extend_from_slice(tx);
+        out
+    }
+}
+
+/// Bytes before the transaction in a `preprocessedSubscribe` frame.
+pub const PREPROC_PREFIX_LEN: usize = 73;
+/// "Payload schema version. Currently `1`." (helius.dev/docs/preprocessed-transactions, 2026-10-03)
+pub const PREPROC_VERSION: u8 = 1;
+
+/// A `preprocessedSubscribe` frame (record kind 11): `version u8 ‖ slot u64 LE ‖ signature[64] ‖
+/// wire tx` — Helius-decoded shreds, "the slot the transaction was observed in", no index, no
+/// status.  "Always read and check the `version` byte first."
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PreprocFrame<'a> {
+    pub version: u8,
+    pub slot: u64,
+    /// "the transaction's first signature, in binary form"
+    pub signature: &'a [u8],
+    pub tx: &'a [u8],
+}
+
+impl<'a> PreprocFrame<'a> {
+    pub fn parse(frame: &'a [u8]) -> Result<Self, FrameError> {
+        if frame.len() < PREPROC_PREFIX_LEN {
+            return Err(FrameError::Short(frame.len()));
+        }
+        if frame[0] != PREPROC_VERSION {
+            return Err(FrameError::Version(frame[0]));
+        }
+        Ok(Self { version: frame[0], slot: u64::from_le_bytes(frame[1..9].try_into().unwrap_or([0; 8])), signature: &frame[9..PREPROC_PREFIX_LEN], tx: &frame[PREPROC_PREFIX_LEN..] })
+    }
+
+    /// The slot from bytes 1–8 without validating the rest (the recorder's `slot_hint`; the
+    /// same bytes on all three binary frames).
+    pub fn slot_hint(frame: &[u8]) -> u64 {
+        PreconfFrame::slot_hint(frame)
+    }
+
+    /// Builds a frame (tests, fixtures).
+    pub fn encode(slot: u64, signature: &[u8; 64], tx: &[u8]) -> Vec<u8> {
+        let mut out = Vec::with_capacity(PREPROC_PREFIX_LEN + tx.len());
+        out.push(PREPROC_VERSION);
+        out.extend_from_slice(&slot.to_le_bytes());
+        out.extend_from_slice(signature);
         out.extend_from_slice(tx);
         out
     }
@@ -338,6 +442,46 @@ mod tests {
         let mut bad = f.clone();
         bad[0] = 2;
         assert_eq!(PreconfFrame::parse(&bad), Err(FrameError::Version(2)));
+    }
+
+    #[test]
+    fn shred_frame_has_the_preconf_prefix_shape_and_an_unknown_index() {
+        let tx = vec![0x01u8, 0xAA, 0xBB];
+        let f = ShredFrame::encode(452_914_319, Some(612), 0, &tx);
+        assert_eq!(f.len(), SHRED_PREFIX_LEN + 3);
+        let p = ShredFrame::parse(&f).expect("frame");
+        assert_eq!((p.version, p.slot, p.tx_index, p.flags, p.tx), (1, 452_914_319, 612, 0, &tx[..]));
+        assert_eq!(p.txi(), 612);
+        // the same 18 bytes a pre-confirmation frame has: slot at 1..9, index at 9..17
+        assert_eq!(PreconfFrame::slot_hint(&f), 452_914_319);
+        assert_eq!(PreconfFrame::parse(&f).map(|q| (q.slot, q.tx_index)), Ok((452_914_319, 612)));
+        // behind a hole the index is not known, and the detector is told so
+        let u = ShredFrame::encode(7, None, 0, &tx);
+        let p = ShredFrame::parse(&u).expect("frame");
+        assert_eq!(p.tx_index, SHRED_TXI_UNKNOWN);
+        assert_eq!(p.txi(), crate::types::TXI_UNKNOWN);
+        assert_eq!(ShredFrame::parse(&f[..17]), Err(FrameError::Short(17)));
+        let mut bad = f.clone();
+        bad[0] = 9;
+        assert_eq!(ShredFrame::parse(&bad), Err(FrameError::Version(9)));
+    }
+
+    #[test]
+    fn preprocessed_frame_prefix_73() {
+        // helius.dev/docs/preprocessed-transactions/preprocessed-subscribe (2026-10-03): bytes 0
+        // version, 1–8 slot LE, 9–72 the first signature, 73+ the wire transaction
+        let sig = [0x5Au8; 64];
+        let tx = vec![0x81u8, 0x01, 0xAA];
+        let f = PreprocFrame::encode(452_914_319, &sig, &tx);
+        assert_eq!(f.len(), PREPROC_PREFIX_LEN + 3);
+        assert_eq!((f[0], &f[9..73], &f[73..]), (1, &sig[..], &tx[..]));
+        let p = PreprocFrame::parse(&f).expect("frame");
+        assert_eq!((p.version, p.slot, p.signature, p.tx), (1, 452_914_319, &sig[..], &tx[..]));
+        assert_eq!(PreprocFrame::slot_hint(&f), 452_914_319);
+        assert_eq!(PreprocFrame::parse(&f[..72]), Err(FrameError::Short(72)));
+        let mut bad = f.clone();
+        bad[0] = 2;
+        assert_eq!(PreprocFrame::parse(&bad), Err(FrameError::Version(2)), "a new payload version is refused, not guessed at");
     }
 
     const NOTIF: &str = r#"{"jsonrpc":"2.0","method":"transactionNotification","params":{"subscription":24040,"result":{"signature":"5Ym1StBNknffN7j6gS3pjCERbLwzES39fMUVLDdvp2BBRbs18uxqXLfv6zWXajjtHitVRne8Xju2qUBYA8JLMc9c","slot":444527597,"transactionIndex":612,"transaction":{"transaction":["AQID","base64"],"meta":{"err":null,"status":{"Ok":null},"fee":5000,"innerInstructions":[{"index":2,"instructions":[{"programIdIndex":5,"accounts":[1],"data":"3Bxs4h24hBtQy9rw","stackHeight":2}]}],"loadedAddresses":{"writable":["So11111111111111111111111111111111111111112"],"readonly":[]},"computeUnitsConsumed":41000}}}}}"#;

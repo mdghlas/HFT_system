@@ -42,6 +42,17 @@ pub enum Variant {
     /// Jito `sendBundle` with the copy as a one-transaction bundle; the copy's own tip transfer
     /// (to a Jito tip account) is the bundle's tip
     JitoBundle,
+    /// Nozomi (Temporal) API v2 on a `nozomi_<region>` relay: a tip ≥ 0.001 SOL to one of its
+    /// 17 tip accounts inside the copy, the key as `?c=`, 5 requests/s per key per region
+    /// (`use.temporal.xyz/nozomi`, read 2026-10-02; DECISIONS 85) — his Nozomi copies, 8% of his
+    /// placed wins
+    Nozomi,
+    /// bloXroute Trader API plain-text submit on a `bloxroute_<region>` relay: a tip ≥ 0.001 SOL
+    /// to one of its 17 tip wallets inside the copy (required by `useStakedRPCs`), the account's
+    /// authorization string in a header, 1 credit per submit against a per-account budget per
+    /// minute (`docs.bloxroute.com/solana/trader-api`, read 2026-10-02; DECISIONS 86) — his
+    /// "bloom" copies, 5.5% of his placed wins
+    Bloxroute,
     /// a plain `sendTransaction` on the Helius RPC (staked connections, 4.15): a priority fee
     /// and NO tip transfer at all — his "none" copies, 23% of his placed wins
     Plain,
@@ -54,6 +65,8 @@ impl Variant {
             "sender_swqos" => Some(Variant::SenderSwqos),
             "quic" => Some(Variant::Quic),
             "jito_bundle" => Some(Variant::JitoBundle),
+            "nozomi" => Some(Variant::Nozomi),
+            "bloxroute" => Some(Variant::Bloxroute),
             "plain" => Some(Variant::Plain),
             _ => None,
         }
@@ -65,6 +78,8 @@ impl Variant {
             Variant::SenderSwqos => "sender_swqos",
             Variant::Quic => "quic",
             Variant::JitoBundle => "jito_bundle",
+            Variant::Nozomi => "nozomi",
+            Variant::Bloxroute => "bloxroute",
             Variant::Plain => "plain",
         }
     }
@@ -96,9 +111,10 @@ impl Variant {
         }
     }
 
-    /// Helius requires `skipPreflight: true`; Jito documents it nowhere (`relay/mod.rs`).
+    /// Helius requires `skipPreflight: true`; Jito documents it nowhere; Nozomi's API v2 has no
+    /// JSON to carry it (`relay/mod.rs`).
     pub const fn skip_preflight(self) -> bool {
-        !matches!(self, Variant::JitoBundle)
+        !matches!(self, Variant::JitoBundle | Variant::Nozomi | Variant::Bloxroute)
     }
 }
 
@@ -131,6 +147,13 @@ pub struct BurstPath {
     /// the least priority the path carries whatever the rung (Sender: Helius's recommended
     /// minimum, so the copy stays valid at a rung of 0)
     pub priority_floor_lamports: u64,
+    /// a leader path only (`on_shared_lane`): `false` = "drop" — when a fixed path already goes
+    /// through the lane the leader resolves to, the leader copy is not sent (the 2026-09-30
+    /// rule; right for a relay with a per-region quota such as Jito's 1/s); `true` =
+    /// "second_copy" — the leader copy goes as a SECOND copy through that lane, on the next tip
+    /// account no fixed copy signs with, so the leader's region gets two chances and the faster
+    /// one executes (the user's design of 2026-10-01, DECISIONS 84; Sender's 50 TPS carries it)
+    pub second_copy: bool,
 }
 
 impl BurstPath {
@@ -181,7 +204,7 @@ impl BurstTable {
                 return Err(format!("landing.burst.buy[{path}]: relay is missing"));
             }
             let vs = r.get("variant").and_then(|x| x.as_str()).unwrap_or("");
-            let variant = Variant::parse(vs).ok_or_else(|| format!("landing.burst.buy[{path}]: variant {vs:?} is not one of sender_max, sender_swqos, quic, jito_bundle, plain"))?;
+            let variant = Variant::parse(vs).ok_or_else(|| format!("landing.burst.buy[{path}]: variant {vs:?} is not one of sender_max, sender_swqos, quic, jito_bundle, nozomi, bloxroute, plain"))?;
             let rs = r.get("region").and_then(|x| x.as_str()).unwrap_or("");
             let region = if rs == "leader" {
                 if variant != Variant::SenderMax {
@@ -203,7 +226,15 @@ impl BurstTable {
             if !variant.tipless() && tip_lamports == 0 {
                 return Err(format!("landing.burst.buy[{path}]: a {} path needs a tip (a 0-lamport transfer buys nothing)", variant.name()));
             }
-            buy.push(BurstPath { path, relay, variant, region, tip_lamports, priority_multiplier, priority_floor_lamports });
+            let second_copy = match r.get("on_shared_lane").and_then(|x| x.as_str()) {
+                None | Some("drop") => false,
+                Some("second_copy") => true,
+                Some(other) => return Err(format!("landing.burst.buy[{path}]: on_shared_lane {other:?} is not \"drop\" or \"second_copy\"")),
+            };
+            if second_copy && region != PathRegion::Leader {
+                return Err(format!("landing.burst.buy[{path}]: on_shared_lane applies to a \"leader\" path only (a fixed path is its own lane)"));
+            }
+            buy.push(BurstPath { path, relay, variant, region, tip_lamports, priority_multiplier, priority_floor_lamports, second_copy });
         }
         if buy[0].variant.tipless() {
             return Err("landing.burst.buy: the first path must carry a tip (its record is the intent's record, and every other copy is checked against it)".into());
@@ -283,6 +314,8 @@ pub struct PlannedPath {
     /// another rung (step 3B: the fee rule's output replaces the rung per intent)
     pub priority_multiplier: f64,
     pub priority_floor_lamports: u64,
+    /// `BurstPath::second_copy`: a leader copy is sent as a second copy on a shared lane
+    pub second_copy: bool,
 }
 
 impl PlannedPath {
@@ -303,6 +336,10 @@ pub struct BurstPlan {
     pub region_lanes: [Option<String>; 7],
     pub max_bid_lamports: u64,
     pub rung: u64,
+    /// 2026-10-02 (DECISIONS 88, `landing.burst_first_batch`): how many of the table's first
+    /// paths are signed and handed to the sender BEFORE the rest are signed; 0 = every copy in
+    /// one batch.  Set by `main` from the config after `resolve`; not a money rule.
+    pub first_batch: usize,
 }
 
 impl BurstPlan {
@@ -320,7 +357,7 @@ impl BurstPlan {
             if live {
                 let need = |key: &str, v: Option<u64>| v.ok_or_else(|| format!("landing.burst.buy[{}]: relays.{}.{key} is not declared; a live run needs the provider's published minimum (CLAUDE.md §3.5)", p.path, p.relay));
                 match p.variant {
-                    Variant::SenderMax | Variant::Quic | Variant::JitoBundle => {
+                    Variant::SenderMax | Variant::Quic | Variant::JitoBundle | Variant::Nozomi | Variant::Bloxroute => {
                         let min = need("min_tip_lamports", r.min_tip_lamports)?;
                         if p.tip_lamports < min {
                             return Err(format!("landing.burst.buy[{}]: tip {} is under relays.{}.min_tip_lamports {min}", p.path, p.tip_lamports, p.relay));
@@ -356,6 +393,7 @@ impl BurstPlan {
                 priority_fee_lamports: priority,
                 priority_multiplier: p.priority_multiplier,
                 priority_floor_lamports: p.priority_floor_lamports,
+                second_copy: p.second_copy,
             });
         }
         let mut region_lanes: [Option<String>; 7] = Default::default();
@@ -371,7 +409,7 @@ impl BurstPlan {
                 }
             }
         }
-        Ok(BurstPlan { paths, region_lanes, max_bid_lamports: table.max_bid_lamports, rung })
+        Ok(BurstPlan { paths, region_lanes, max_bid_lamports: table.max_bid_lamports, rung, first_batch: 0 })
     }
 
     /// Every lane the plan can send through, distinct: `(lane, relay, variant)` — the fixed
@@ -504,7 +542,7 @@ pub fn burst_targets(plan: &BurstPlan, tip_accounts: &BTreeMap<String, Vec<Pubke
                 }
             },
         };
-        if p.region == PathRegion::Leader && plan.paths.iter().any(|q| q.region != PathRegion::Leader && q.lane == lane && q.variant == p.variant) {
+        if p.region == PathRegion::Leader && !p.second_copy && plan.paths.iter().any(|q| q.region != PathRegion::Leader && q.lane == lane && q.variant == p.variant) {
             out.leader_dropped = true;
             continue;
         }
@@ -753,5 +791,49 @@ mod tests {
         assert_eq!(fees, vec![(1_100_000, 3_600_000), (1_100_000, 3_600_000), (5_000, 3_600_000), (1_100_000, 0), (1_100_000, 3_600_000), (0, 3_600_000)]);
         assert_eq!(plan.max_bid_at(3_600_000), 4_700_000, "the costliest path at that rung: node1's tip + priority");
         assert_eq!(plan.max_bid_at(0), 1_110_000, "at a rung of 0 the costliest path is Sender Max: its 1.1M tip + the 10,000 floor");
+    }
+
+    /// 2026-10-01 (DECISIONS 84): a leader path with `on_shared_lane: second_copy` is sent as a
+    /// second copy through a lane a fixed path already uses — on the next tip account no fixed
+    /// copy signs with — instead of being dropped; with one shared account it is still dropped.
+    #[test]
+    fn a_second_copy_leader_path_doubles_the_leaders_region() {
+        let mut v = table_json(10_000_000);
+        v["buy"][1]["on_shared_lane"] = "second_copy".into();
+        let t = BurstTable::parse(&v).unwrap();
+        assert!(t.buy[1].second_copy && !t.buy[0].second_copy);
+        let plan = BurstPlan::resolve(&t, 1_800_000, &relays_live(), true).unwrap();
+        let mut accounts: BTreeMap<String, Vec<Pubkey>> = BTreeMap::new();
+        let sender_list = vec![Pubkey::new_from_array([1; 32]), Pubkey::new_from_array([2; 32])];
+        accounts.insert("helius_sender_fra".into(), sender_list.clone());
+        accounts.insert("helius_sender_tyo".into(), sender_list.clone());
+        accounts.insert("jito_fra".into(), vec![Pubkey::new_from_array([4; 32])]);
+        accounts.insert("node1_fra".into(), vec![Pubkey::new_from_array([5; 32])]);
+        let placeholder = Pubkey::new_from_array([0x7A; 32]);
+        // the leader is in fra, where the fixed fra copy goes: six copies, two of them on the fra
+        // lane with different tip accounts
+        let b = burst_targets(&plan, &accounts, placeholder, 11, Some(Region::Fra), None);
+        assert!(b.leader_used && !b.leader_fallback && !b.leader_dropped, "{b:?}");
+        assert_eq!(b.targets.len(), 6);
+        let fra: Vec<&RelayTarget> = b.targets.iter().filter(|t| t.relay == "helius_sender_fra").collect();
+        assert_eq!(fra.len(), 2);
+        assert_ne!(fra[0].tip_account, fra[1].tip_account, "two copies, two signatures");
+        assert_eq!((fra[0].tip_lamports, fra[0].priority_fee_lamports), (fra[1].tip_lamports, fra[1].priority_fee_lamports));
+        // no leader known: the fallback is fra too — still a second copy, both facts counted
+        let b = burst_targets(&plan, &accounts, placeholder, 11, None, None);
+        assert!(!b.leader_used && b.leader_fallback && !b.leader_dropped);
+        assert_eq!(b.targets.len(), 6);
+        // one shared account: the second copy would repeat the fixed copy's bytes — dropped
+        let mut one = accounts.clone();
+        one.insert("helius_sender_fra".into(), vec![Pubkey::new_from_array([1; 32])]);
+        let b = burst_targets(&plan, &one, placeholder, 11, Some(Region::Fra), None);
+        assert!(b.leader_dropped && b.targets.len() == 5);
+        // the key is refused on a fixed path and with an unknown value
+        let mut bad = table_json(10_000_000);
+        bad["buy"][0]["on_shared_lane"] = "second_copy".into();
+        assert!(BurstTable::parse(&bad).unwrap_err().contains("leader"));
+        let mut bad2 = table_json(10_000_000);
+        bad2["buy"][1]["on_shared_lane"] = "twice".into();
+        assert!(BurstTable::parse(&bad2).unwrap_err().contains("on_shared_lane"));
     }
 }

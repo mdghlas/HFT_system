@@ -38,9 +38,21 @@ pub mod kind {
     /// 73a).  Old recordings still hold such records (they were routed to the WS file); the
     /// pipeline counts them in `records_by_kind` and skips them (`ingest::Pipeline::handle`).
     pub const RETIRED_NODE1: u8 = 9;
+    /// one transaction our own deshredder read out of Helius raw shreds (2026-10-03, DECISIONS
+    /// 91): `streams::wsframe::ShredFrame` — `version u8 ‖ slot u64 LE ‖ tx_index u64 LE ‖ flags
+    /// u8 ‖ wire tx`, the pre-confirmation frame's 18-byte prefix with a flags byte where the
+    /// status is.  A DERIVED record: the raw shreds (megabytes a second) are not recorded, the
+    /// transactions that passed the follow-list filter are.
+    pub const SHRED_TX: u8 = 10;
+    /// a `preprocessedSubscribe` binary frame, byte-exact: `version u8 ‖ slot u64 LE ‖
+    /// signature[64] ‖ wire tx` (Helius-decoded shreds over a WebSocket)
+    pub const PREPROC: u8 = 11;
+    /// a TEXT frame on the `preprocessedSubscribe` socket (a JSON-RPC reply), the twin of
+    /// `PRECONF_TEXT`: recorded in the preproc file, never parsed as a notification
+    pub const PREPROC_TEXT: u8 = 12;
 
     /// The kinds the bot writes today (the retired 9 is not among them).
-    pub const ALL: [u8; 9] = [HEADER, WS_TEXT, PRECONF, LASER, CONTROL, RPC, LIST, CLOCK, PRECONF_TEXT];
+    pub const ALL: [u8; 12] = [HEADER, WS_TEXT, PRECONF, LASER, CONTROL, RPC, LIST, CLOCK, PRECONF_TEXT, SHRED_TX, PREPROC, PREPROC_TEXT];
 }
 
 /// The recorder's record (SPEC §3.1): `u32 LE len ‖ u8 kind ‖ u64 LE recv_unix_ns ‖ u64 LE
@@ -155,11 +167,14 @@ impl Control {
 
 impl Record {
     /// The stream a record belongs to, for routing to its recorder (kind 1 → WS, 2 → preconf,
-    /// 3 → LaserStream, control / clock → the stream they name, header / list / RPC → WS).
+    /// 3 → LaserStream, 10 → shreds, 11 → preprocessed, control / clock → the stream they name,
+    /// header / list / RPC → WS).
     pub fn stream(&self) -> StreamId {
         match self.kind {
             kind::WS_TEXT => StreamId::Ws,
             kind::PRECONF | kind::PRECONF_TEXT => StreamId::Preconf,
+            kind::SHRED_TX => StreamId::Shred,
+            kind::PREPROC | kind::PREPROC_TEXT => StreamId::Preproc,
             kind::LASER => StreamId::Laser,
             kind::RPC => StreamId::Rpc,
             kind::CONTROL => self.as_control().map(|c| c.stream()).unwrap_or(StreamId::Ws),
@@ -247,6 +262,8 @@ pub fn stream_name(s: StreamId) -> &'static str {
         StreamId::Laser => "laser",
         StreamId::Rpc => "rpc",
         StreamId::Replay => "replay",
+        StreamId::Shred => "shred",
+        StreamId::Preproc => "preproc",
     }
 }
 

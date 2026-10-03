@@ -22,6 +22,16 @@
 //! Every HTTP lane keeps its pooled connections: `pool_idle_timeout(None)`, `SO_KEEPALIVE` every
 //! `tcp_keepalive`, HTTP/1.1 only (`http.rs`).
 //!
+//! **How many connections** (2026-10-02, DECISIONS 88).  One HTTP/1.1 connection carries one
+//! request at a time, and hyper's pool hands an idle connection to the request that asks first;
+//! a second request while the first is out gets a NEW connection — a TCP (+TLS) handshake inside
+//! that copy's `rtt_us`.  The lane therefore keeps `connections` of them warm (`RelayCfg::
+//! warm_connections`, default 2): each tick spawns that many pings at once, each holds its own
+//! connection while in flight, and the pool is left with that many idle connections for the
+//! copies.  One ping a tick would refresh only one of them (the pool is last-in-first-out) and
+//! the relay would close the rest as idle.  A copy that finds all of them busy still gets a
+//! fresh connection — later, with the handshake — never a refusal.
+//!
 //! **QUIC lanes (node1).**  quinn sends its own keep-alive every `quic_keep_alive` and closes a
 //! connection idle for `quic_idle_timeout` (the effective idle timeout is the smaller of the two
 //! peers'; the keep-alive must sit well under it — the config refuses a keep-alive at or above
@@ -38,7 +48,7 @@
 
 use std::time::Duration;
 
-use crate::config::{RelayCfg, QUIC_IDLE_TIMEOUT_MS_DEFAULT, QUIC_KEEP_ALIVE_MS_DEFAULT, RELAY_TCP_KEEPALIVE_S_DEFAULT, RELAY_WARM_AFTER_MS_DEFAULT};
+use crate::config::{RelayCfg, QUIC_IDLE_TIMEOUT_MS_DEFAULT, QUIC_KEEP_ALIVE_MS_DEFAULT, RELAY_TCP_KEEPALIVE_S_DEFAULT, RELAY_WARM_AFTER_MS_DEFAULT, RELAY_WARM_CONNECTIONS_DEFAULT};
 
 /// The HTTP method of the warm request.  Helius's example is a plain `fetch` (GET).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,6 +84,9 @@ pub struct WarmCfg {
     /// the idle gap after which the lane warms itself (HTTP: a ping; QUIC: a connect if the
     /// connection is missing); the first warm action fires at start
     pub after: Duration,
+    /// HTTP lanes: how many connections each tick warms (= pings in flight at once); QUIC lanes
+    /// have one connection and ignore it
+    pub connections: usize,
     /// HTTP lanes: `SO_KEEPALIVE` on the pooled sockets; `None` = the kernel default (off)
     pub tcp_keepalive: Option<Duration>,
     /// QUIC lanes: quinn's keep-alive interval; `None` = off
@@ -89,6 +102,7 @@ impl WarmCfg {
         Self {
             ping: None,
             after: Duration::from_millis(RELAY_WARM_AFTER_MS_DEFAULT),
+            connections: 1,
             tcp_keepalive: Some(Duration::from_secs(RELAY_TCP_KEEPALIVE_S_DEFAULT)),
             quic_keep_alive: Some(Duration::from_millis(QUIC_KEEP_ALIVE_MS_DEFAULT)),
             quic_idle_timeout: Duration::from_millis(QUIC_IDLE_TIMEOUT_MS_DEFAULT),
@@ -117,6 +131,7 @@ impl WarmCfg {
         Ok(Self {
             ping,
             after: ms(r.warm_after_ms, RELAY_WARM_AFTER_MS_DEFAULT),
+            connections: usize::from(r.warm_connections.unwrap_or(RELAY_WARM_CONNECTIONS_DEFAULT)),
             tcp_keepalive: (tcp > 0).then(|| Duration::from_secs(tcp)),
             quic_keep_alive: (keep_alive > 0).then(|| Duration::from_millis(keep_alive)),
             quic_idle_timeout: ms(r.quic_idle_timeout_ms, QUIC_IDLE_TIMEOUT_MS_DEFAULT),
@@ -157,18 +172,19 @@ mod tests {
     #[test]
     fn warm_cfg_from_the_config_defaults_derives_and_refuses() {
         let none = WarmCfg::from_relay("jito_fra", &RelayCfg::default(), "https://frankfurt.mainnet.block-engine.jito.wtf/api/v1/transactions").unwrap();
-        assert_eq!(none, WarmCfg::none(), "no ping_path = no ping; every timer at its default");
+        assert_eq!(none, WarmCfg { connections: 2, ..WarmCfg::none() }, "no ping_path = no ping; every timer at its default; two warm connections (RELAY_WARM_CONNECTIONS_DEFAULT)");
         assert_eq!(none.after, Duration::from_secs(5), "Helius: gaps longer than 5 seconds (VENDOR_FACTS 4.7)");
         assert_eq!(none.tcp_keepalive, Some(Duration::from_secs(15)));
         assert_eq!((none.quic_keep_alive, none.quic_idle_timeout), (Some(Duration::from_secs(2)), Duration::from_secs(30)));
         let sender = RelayCfg { ping_path: Some("/ping".into()), ..RelayCfg::default() };
         let w = WarmCfg::from_relay("helius_sender_fra", &sender, "http://fra-sender.helius-rpc.com/fast").unwrap();
         assert_eq!(w.ping, Some(Ping { method: PingMethod::Get, url: "http://fra-sender.helius-rpc.com/ping".into() }), "GET is the default method (Helius's example is a plain fetch)");
-        let head = RelayCfg { ping_path: Some("/api/v1/transactions".into()), ping_method: Some("HEAD".into()), warm_after_ms: Some(7_000), tcp_keepalive_s: Some(0), quic_keep_alive_ms: Some(0), quic_idle_timeout_ms: Some(20_000), ..RelayCfg::default() };
+        let head = RelayCfg { ping_path: Some("/api/v1/transactions".into()), ping_method: Some("HEAD".into()), warm_after_ms: Some(7_000), warm_connections: Some(3), tcp_keepalive_s: Some(0), quic_keep_alive_ms: Some(0), quic_idle_timeout_ms: Some(20_000), ..RelayCfg::default() };
         let w = WarmCfg::from_relay("jito_fra", &head, "https://frankfurt.mainnet.block-engine.jito.wtf/api/v1/transactions").unwrap();
         assert_eq!(w.ping.as_ref().map(|p| p.method), Some(PingMethod::Head));
         assert_eq!(w.ping.as_ref().map(|p| p.url.as_str()), Some("https://frankfurt.mainnet.block-engine.jito.wtf/api/v1/transactions"));
         assert_eq!((w.after, w.tcp_keepalive, w.quic_keep_alive, w.quic_idle_timeout), (Duration::from_secs(7), None, None, Duration::from_secs(20)), "0 = off for the two keep-alives");
+        assert_eq!(w.connections, 3, "warm_connections is the lane's count");
         let bad = RelayCfg { ping_path: Some("/ping".into()), ping_method: Some("PUT".into()), ..RelayCfg::default() };
         assert!(WarmCfg::from_relay("x", &bad, "http://h/").unwrap_err().contains("ping_method"));
         let quic = RelayCfg { ping_path: Some("/ping".into()), ..RelayCfg::default() };

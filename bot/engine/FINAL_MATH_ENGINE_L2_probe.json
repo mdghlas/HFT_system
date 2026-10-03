@@ -3192,6 +3192,16 @@
           "relay": "helius_sender_fra",
           "variant": "sender_max",
           "region": "leader",
+          "on_shared_lane": "second_copy",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 1.0,
+          "priority_floor_lamports": 10000
+        },
+        {
+          "path": "sender_max_fra",
+          "relay": "helius_sender_fra",
+          "variant": "sender_max",
+          "region": "fra",
           "tip_lamports": 1100000,
           "priority_multiplier": 1.0,
           "priority_floor_lamports": 10000
@@ -3215,13 +3225,265 @@
           "priority_floor_lamports": 0
         },
         {
-          "path": "sender_max_fra",
-          "relay": "helius_sender_fra",
-          "variant": "sender_max",
+          "path": "nozomi_fra",
+          "relay": "nozomi_fra",
+          "variant": "nozomi",
           "region": "fra",
           "tip_lamports": 1100000,
           "priority_multiplier": 1.0,
+          "priority_floor_lamports": 0
+        },
+        {
+          "path": "bloxroute_germany",
+          "relay": "bloxroute_germany",
+          "variant": "bloxroute",
+          "region": "fra",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 1.0,
+          "priority_floor_lamports": 0
+        },
+        {
+          "path": "sender_max_ams",
+          "relay": "helius_sender_ams",
+          "variant": "sender_max",
+          "region": "ams",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 1.0,
           "priority_floor_lamports": 10000
+        },
+        {
+          "path": "sender_max_lon",
+          "relay": "helius_sender_lon",
+          "variant": "sender_max",
+          "region": "lon",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 1.0,
+          "priority_floor_lamports": 10000
+        },
+        {
+          "path": "sender_max_ewr",
+          "relay": "helius_sender_ewr",
+          "variant": "sender_max",
+          "region": "ewr",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 1.0,
+          "priority_floor_lamports": 10000
+        },
+        {
+          "path": "sender_max_slc",
+          "relay": "helius_sender_slc",
+          "variant": "sender_max",
+          "region": "slc",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 1.0,
+          "priority_floor_lamports": 10000
+        },
+        {
+          "path": "sender_max_sg",
+          "relay": "helius_sender_sg",
+          "variant": "sender_max",
+          "region": "sg",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 1.0,
+          "priority_floor_lamports": 10000
+        },
+        {
+          "path": "sender_max_tyo",
+          "relay": "helius_sender_tyo",
+          "variant": "sender_max",
+          "region": "tyo",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 1.0,
+          "priority_floor_lamports": 10000
+        },
+        {
+          "path": "nozomi_ams",
+          "relay": "nozomi_ams",
+          "variant": "nozomi",
+          "region": "ams",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 1.0,
+          "priority_floor_lamports": 0
+        },
+        {
+          "path": "nozomi_lon",
+          "relay": "nozomi_lon",
+          "variant": "nozomi",
+          "region": "lon",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 1.0,
+          "priority_floor_lamports": 0
+        },
+        {
+          "path": "nozomi_ewr",
+          "relay": "nozomi_ewr",
+          "variant": "nozomi",
+          "region": "ewr",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 1.0,
+          "priority_floor_lamports": 0
+        },
+        {
+          "path": "bloxroute_global",
+          "relay": "bloxroute_global",
+          "variant": "bloxroute",
+          "region": "fra",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 1.0,
+          "priority_floor_lamports": 0
+        },
+        {
+          "path": "bloxroute_amsterdam",
+          "relay": "bloxroute_amsterdam",
+          "variant": "bloxroute",
+          "region": "ams",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 1.0,
+          "priority_floor_lamports": 0
+        },
+        {
+          "path": "node1_quic_ams",
+          "relay": "node1_ams",
+          "variant": "quic",
+          "region": "ams",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 1.0,
+          "priority_floor_lamports": 0
+        },
+        {
+          "path": "node1_quic_lon",
+          "relay": "node1_lon",
+          "variant": "quic",
+          "region": "lon",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 1.0,
+          "priority_floor_lamports": 0
+        },
+        {
+          "path": "node1_quic_ny",
+          "relay": "node1_ny",
+          "variant": "quic",
+          "region": "ewr",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 1.0,
+          "priority_floor_lamports": 0
+        },
+        {
+          "path": "node1_quic_fra2",
+          "relay": "node1_fra2",
+          "variant": "quic",
+          "region": "fra",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 1.0,
+          "priority_floor_lamports": 0
+        },
+        {
+          "path": "nozomi_pit",
+          "relay": "nozomi_pit",
+          "variant": "nozomi",
+          "region": "ewr",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 1.0,
+          "priority_floor_lamports": 0
+        },
+        {
+          "path": "nozomi_ash",
+          "relay": "nozomi_ash",
+          "variant": "nozomi",
+          "region": "ewr",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 1.0,
+          "priority_floor_lamports": 0
+        },
+        {
+          "path": "nozomi_lax",
+          "relay": "nozomi_lax",
+          "variant": "nozomi",
+          "region": "slc",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 1.0,
+          "priority_floor_lamports": 0
+        },
+        {
+          "path": "nozomi_tyo",
+          "relay": "nozomi_tyo",
+          "variant": "nozomi",
+          "region": "tyo",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 1.0,
+          "priority_floor_lamports": 0
+        },
+        {
+          "path": "nozomi_sgp",
+          "relay": "nozomi_sgp",
+          "variant": "nozomi",
+          "region": "sg",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 1.0,
+          "priority_floor_lamports": 0
+        },
+        {
+          "path": "jito_bundle_ams",
+          "relay": "jito_ams",
+          "variant": "jito_bundle",
+          "region": "ams",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 0.0,
+          "priority_floor_lamports": 0
+        },
+        {
+          "path": "jito_bundle_lon",
+          "relay": "jito_lon",
+          "variant": "jito_bundle",
+          "region": "lon",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 0.0,
+          "priority_floor_lamports": 0
+        },
+        {
+          "path": "jito_bundle_ny",
+          "relay": "jito_ny",
+          "variant": "jito_bundle",
+          "region": "ewr",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 0.0,
+          "priority_floor_lamports": 0
+        },
+        {
+          "path": "jito_bundle_slc",
+          "relay": "jito_slc",
+          "variant": "jito_bundle",
+          "region": "slc",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 0.0,
+          "priority_floor_lamports": 0
+        },
+        {
+          "path": "jito_bundle_sg",
+          "relay": "jito_sg",
+          "variant": "jito_bundle",
+          "region": "sg",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 0.0,
+          "priority_floor_lamports": 0
+        },
+        {
+          "path": "jito_bundle_tyo",
+          "relay": "jito_tyo",
+          "variant": "jito_bundle",
+          "region": "tyo",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 0.0,
+          "priority_floor_lamports": 0
+        },
+        {
+          "path": "jito_bundle_dub",
+          "relay": "jito_dub",
+          "variant": "jito_bundle",
+          "region": "lon",
+          "tip_lamports": 1100000,
+          "priority_multiplier": 0.0,
+          "priority_floor_lamports": 0
         },
         {
           "path": "plain_tipless",
@@ -3234,7 +3496,7 @@
         }
       ],
       "max_bid_lamports": 10000000,
-      "derivation": "Step 3A part 3 (2026-09-30, DECISIONS 79; bot/src/burst.rs). Source: research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md, the target's 728 placed copy-lane fills, table 'which relay's copy was included': node1 178 fills, cu_price p50 43.96M ulam/CU, tip 1.1M lamports; 'none' (no tip at all) 165, cu_price p50 564.4M/CU; jito 114, cu_price 0, tip p50 103M; helius_sender 78, cu_price p50 0 (p90 9.3M), tip p50 31.24M; by contention (0 / 1 / 2-3 / 4+ others) his landed cu_price p50 1.30M / 10.38M / 21.92M / 47.36M per CU with the tip flat at 1.1M. The rung is this file's landing.priority_fee_lamports.buy (see rung_note); a path's priority = max(priority_floor_lamports, round(rung x priority_multiplier)). Multipliers: 1.0 on node1, both Sender Max copies, SWQoS-only and the plain copy (the rung is his all-relay landed p50 at L1 and his node1 p50 at L2); 0.0 on the Jito bundle (his Jito winners carried no priority fee: the bundle auction ranks by tip). Tips: 1,100,000 = his flat tip, the engine's tips_lamports.buy, on every tipped relay (>= Sender Max's 0.001 SOL tip-buffer floor, VENDOR_FACTS 4.3/4.4, and node1's 0.001 SOL minimum); SWQoS-only 5,000 = Sender's stated minimum for that tier (0.000005 SOL, 4.3), a route through the staked connection and not the tip buffer; plain 0 (his 'none' copies carry no tip transfer). Priority floors: 10,000 on the Sender variants = Helius's recommended minimum (5,000 required, 4.6), so the copies stay valid at a rung of 0 (v2). NOT scaled to our sizes, stated as such: his Sender tip p50 31.24M and Jito tip p50 103M sit on 2.74 SOL mean positions and are not divided by that mean (a mean over a different set; the plan's per-SOL join is pending); his tipless cu_price (564M/CU, 12.8x his node1 winners) is unaffordable under the 0.01 SOL bar at any rung, so the plain path carries the rung and is expected to win uncontested slots only (his landed cu_price p50 at 0 others: 1.30M/CU). Per-SOL scaling and the contention ladder (about 1 / 8 / 17 / 36 by rivals at a flat tip) wait for step 3B's fee rule from the scorer's hints. Bar: max_bid_lamports 10,000,000 = 0.01 SOL, the largest single path's tip + priority (docs/PLACEMENT_LEVERS.md section 5 row 10: a winning bid up to about 0.01 SOL per 1 SOL fill keeps the bar when misses cost nothing); one nonce, one landing, so the intent's cost is the max over paths, never the sum; a losing Sender / node1 / plain copy is never included and pays nothing; a losing bundle is dropped by Jito. Order = send order, fastest first (plan S2 C3(c)): node1 QUIC, Sender Max at the slot leader's region (falls back to fra and is dropped when it resolves to the lane the fixed fra copy already uses), Sender SWQoS-only, the Jito bundle, Sender Max fra, the plain tipless send. The regional choice is the config's helius_sender_<region> lanes plus the leader map (bot/scripts/ops/leader_regions.py, bot/src/leader_map.rs).",
+      "derivation": "Step 3A part 3 (2026-09-30, DECISIONS 79; bot/src/burst.rs). Source: research/docs/study_final/results/21_placement_levers/RESULT_target_copies.md, the target's 728 placed copy-lane fills, table 'which relay's copy was included': node1 178 fills, cu_price p50 43.96M ulam/CU, tip 1.1M lamports; 'none' (no tip at all) 165, cu_price p50 564.4M/CU; jito 114, cu_price 0, tip p50 103M; helius_sender 78, cu_price p50 0 (p90 9.3M), tip p50 31.24M; by contention (0 / 1 / 2-3 / 4+ others) his landed cu_price p50 1.30M / 10.38M / 21.92M / 47.36M per CU with the tip flat at 1.1M. The rung is this file's landing.priority_fee_lamports.buy (see rung_note); a path's priority = max(priority_floor_lamports, round(rung x priority_multiplier)). Multipliers: 1.0 on node1, both Sender Max copies, SWQoS-only and the plain copy (the rung is his all-relay landed p50 at L1 and his node1 p50 at L2); 0.0 on the Jito bundle (his Jito winners carried no priority fee: the bundle auction ranks by tip). Tips: 1,100,000 = his flat tip, the engine's tips_lamports.buy, on every tipped relay (>= Sender Max's 0.001 SOL tip-buffer floor, VENDOR_FACTS 4.3/4.4, and node1's 0.001 SOL minimum); SWQoS-only 5,000 = Sender's stated minimum for that tier (0.000005 SOL, 4.3), a route through the staked connection and not the tip buffer; plain 0 (his 'none' copies carry no tip transfer). Priority floors: 10,000 on the Sender variants = Helius's recommended minimum (5,000 required, 4.6), so the copies stay valid at a rung of 0 (v2). NOT scaled to our sizes, stated as such: his Sender tip p50 31.24M and Jito tip p50 103M sit on 2.74 SOL mean positions and are not divided by that mean (a mean over a different set; the plan's per-SOL join is pending); his tipless cu_price (564M/CU, 12.8x his node1 winners) is unaffordable under the 0.01 SOL bar at any rung, so the plain path carries the rung and is expected to win uncontested slots only (his landed cu_price p50 at 0 others: 1.30M/CU). Per-SOL scaling and the contention ladder (about 1 / 8 / 17 / 36 by rivals at a flat tip) wait for step 3B's fee rule from the scorer's hints. Bar: max_bid_lamports 10,000,000 = 0.01 SOL, the largest single path's tip + priority (docs/PLACEMENT_LEVERS.md section 5 row 10: a winning bid up to about 0.01 SOL per 1 SOL fill keeps the bar when misses cost nothing); one nonce, one landing, so the intent's cost is the max over paths, never the sum; a losing Sender / node1 / plain copy is never included and pays nothing; a losing bundle is dropped by Jito. Order = send order, fastest first (plan S2 C3(c)): node1 QUIC, Sender Max at the slot leader's region (falls back to fra and is dropped when it resolves to the lane the fixed fra copy already uses), Sender SWQoS-only, the Jito bundle, Sender Max fra, the plain tipless send. The regional choice is the config's helius_sender_<region> lanes plus the leader map (bot/scripts/ops/leader_regions.py, bot/src/leader_map.rs). 2026-10-01/02 (DECISIONS 83–87): the ALL-REGIONS burst for the measurement phase, 34 paths in send order = priority order (a quota drop hits the last paths): node1 fra; the Sender Max LEADER copy as a SECOND copy into the slot leader's region (on_shared_lane second_copy); Sender Max fra; Sender SWQoS fra; Jito bundle fra; Nozomi fra (API v2, tip to one of Nozomi's 17 accounts, 0.001 SOL minimum, 5/s per key per region — docs/RELAY_FACTS.md); bloXroute germany (plain-text submit, tip to one of its 17 wallets, 0.001 SOL minimum, useStakedRPCs; the account's budget measured 2026-10-02 at 60 credits per calendar minute, 1 per submit, shared by every bloXroute relay — a per-minute bucket in the bot, DECISIONS 87); Sender Max ams/lon/ewr/slc/sg/tyo; Nozomi ams/lon/ewr; bloXroute global and amsterdam (three bloXroute copies per intent = 20 intents a minute inside the 60-credit budget; beyond it the later copies of the minute are dropped, germany's first); node1 ams/lon/ny/fra2 (five hosts, 5 TPS per account = 1 per host); Nozomi pit/ash/lax/tyo/sgp; Jito bundles ams/lon/ny/slc/sg/tyo (1/s per IP per region, bundles only); plain tipless. Bids unchanged (1.1M tip, 1.0x rung on every tipped path; Nozomi says to put the bid in the tip and that a priority fee is diluted by over-requested CU — our CU limit is sized, step 3B), so the intent's cost stays the single winner's bid; copies differ only in relay and tip account (each regional relay's tip list is a rotation). Expected gain: none on fra leaders, a few ms on ams/lon, up to low tens on far leaders; the purpose is to measure which region's and relay's copy wins per leader, then prune (docs/NEXT_SESSION.md 2026-10-01 section). 34 signatures per intent ≈ 1.7 ms on the hot thread.",
       "written": {
         "at": "2026-09-30",
         "by": "step 3A part 3 (I5-burst-lanes)",

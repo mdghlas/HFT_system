@@ -1,0 +1,18 @@
+   Compiling pump-scorer v0.1.0 (/home/mdghlas/pump_scorer)
+    Finished `release` profile [optimized] target(s) in 1m 50s
+     Running unittests src/main.rs (target/release/deps/pump_scorer-782ea90f6e6235a5)
+
+running 1 test
+registry: 1,259 wallets, 255 creators loaded (saved 2026-09-21T15:28:16Z at slot 449095528); archive: 0 records read, 0 indexed, 0 corrupt, 0 lines; archive cap 2,000 rejected records per role: 0 wallet and 0 creator records over it, dropped (and the file rewritten) at the first registry write; 0 wallet and 0 creator records not rejected, kept outside the cap
+resumed checkpoint: wallets 144,050, creators 42,176, rings 29,787, credits 7,595,331, last slot 449095528 (saved 2026-09-21T15:28:16.628950889+00:00)
+registry merged: 0 accumulators seeded from active or idle registry entries, 0 histories refreshed (checkpoint older), 1514 kept (checkpoint newer), 0 dormant entries left for re-attachment on their next trigger, 0 histories refreshed from the archive index; 0 wallets and 0 creators protected from eviction
+backfill: 40 files (0 not read to the end), 398407 lines (0 unparsed), 250803 rows of tracked wallets -> Applied { matched: 171190, own_filled: 0, creator_filled: 0, creation_raised: 0 }
+crowd baseline: 140 cells, 651516 triggers; same-entity folded 773
+verdicts over every scored wallet: {"buys_tops": 10035, "creation_buyer": 19016, "crowd_rider": 4822, "dev_side": 2223, "inconsistent": 892, "leader": 824, "no_motion": 1623, "not_leader": 895, "same_entity": 773, "thin": 102572, "undecodable": 375}
+follow counts: {"total":0,"stable":0,"confirmed":0,"provisional":0,"listed":0,"probation":0,"act_now":0,"demoted":0,"excluded_dormant":1186,"excluded_negative_class":0,"excluded_by_flags":0,"excluded_wallet":0,"excluded_by_gates":737,"gate_verdicts":{"no_motion":358,"not_leader":227,"same_entity":27,"undecodable":125},"written":0,"cut_by_top":0}
+wrote /tmp/claude-1000/-home-mdghlas-HFT-system/e803cb3c-227e-4b98-baf6-4e2a8145bd72/scratchpad/scorer_dryrun/follow_list.dry_run.json and gates.dry_run.jsonl (0 entries listed)
+test tests::a_real_checkpoint_dry_runs_the_wallet_gates ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 370 filtered out; finished in 44.88s
+
+exit 0

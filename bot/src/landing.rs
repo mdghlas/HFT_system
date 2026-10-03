@@ -746,7 +746,9 @@ impl SendStamps {
 /// "Sends" one built copy per target through `sender` and records each `CopyRecord`.
 /// Every copy is checked against the intent FIRST (`check_copy`): one refused copy refuses the
 /// whole batch and nothing is sent or recorded.  The intent moves to `Sent` only if at least
-/// one copy was not `Failed`.  The caller builds `copies` — one per target (a relay, or a burst
+/// one copy was not `Failed`.  An intent's copies may come in more than one batch (2026-10-02,
+/// `landing.burst_first_batch`): a later batch is checked against the copies already sent too,
+/// and joins them in order.  The caller builds `copies` — one per target (a relay, or a burst
 /// path), the same nonce and seed, that target's tip and priority — and has checkpointed the
 /// intent's id before calling (SPEC §2).
 /// `shadow` = `mode.shadow`: a placeholder tip account is refused outside it (SPEC §6.6).
@@ -777,6 +779,12 @@ pub fn send_copies(
     for (i, (target, built)) in copies.iter().enumerate() {
         let sig = built.tx.signatures.first();
         if copies[..i].iter().any(|(t, b)| b.tx.signatures.first() == sig && !(t.placeholder && target.placeholder)) {
+            return Err(CopyMismatch::DuplicateSignature { relay: target.relay.clone() });
+        }
+        // and against the intent's copies an earlier batch already sent (2026-10-02, DECISIONS
+        // 88: the runtime signs and hands off the table's first paths before it signs the rest)
+        let bytes = sig.map(|s| s.as_ref());
+        if intent.copies.iter().any(|c| Some(&c.sig[..]) == bytes && !(c.tip_account_placeholder && target.placeholder)) {
             return Err(CopyMismatch::DuplicateSignature { relay: target.relay.clone() });
         }
     }

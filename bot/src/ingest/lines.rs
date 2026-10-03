@@ -194,9 +194,19 @@ pub struct Counters {
     pub frames_preconf: u64,
     /// LaserStream records (kind 3), wired 2026-09-21
     pub frames_laser: u64,
+    /// the shred tier (2026-10-03): transactions our deshredder handed over (kind 10) and
+    /// `preprocessedSubscribe` frames (kind 11)
+    pub frames_shred: u64,
+    pub frames_preproc: u64,
     pub bytes_ws: u64,
     pub bytes_preconf: u64,
     pub bytes_laser: u64,
+    pub bytes_shred: u64,
+    pub bytes_preproc: u64,
+    /// a kind-10 / kind-11 record whose prefix did not parse (a frame version this build does
+    /// not read): each feed on its own line, like `preconf_parse_fail`
+    pub shred_parse_fail: u64,
+    pub preproc_parse_fail: u64,
     pub ws_replies: u64,
     pub ws_parse_fail: u64,
     pub ws_no_body: u64,
@@ -206,6 +216,12 @@ pub struct Counters {
     pub envelope_v0: u64,
     pub envelope_v1: u64,
     pub preconf_status_unexpected: u64,
+    /// 2026-10-03: the pre-confirmation frames by their status byte — 1 success (acted on), 0
+    /// failed, 2 unknown (a BAM frame carries no outcome).  With `include_bam` on, `unknown` is
+    /// what the bot receives, pays for and does not act on.
+    pub preconf_status_success: u64,
+    pub preconf_status_failed: u64,
+    pub preconf_status_unknown: u64,
     /// a pre-confirmation frame whose 18-byte prefix did not parse — its own counter, never
     /// `ws_parse_fail`: the frame format documents "always check the version byte first"
     /// (`streams.md`), so a version change on that feed must be visible on its own line
@@ -246,6 +262,44 @@ pub struct Counters {
     pub triggers_first_preconf: u64,
     pub triggers_first_laser: u64,
     pub triggers_first_ws: u64,
+    /// 2026-10-03: … and by the shred tier.  `shred + preproc` over all five is the share of
+    /// triggers the backbone would have shown first without it; `feed_lead["shred>laser"]` says
+    /// by how many milliseconds it was earlier.
+    pub triggers_first_shred: u64,
+    pub triggers_first_preproc: u64,
+    /// triggers decided on a trigger feed that the backbone never showed within
+    /// `ingest::CONFIRM_SLOTS` — the lead's transaction failed, or its block did not stay — and
+    /// the same per feed.  Over `triggers_first_<feed>` it is the rate at which a sighting
+    /// without an outcome was a false one.
+    pub triggers_unconfirmed: u64,
+    pub unconfirmed_by_feed: BTreeMap<String, u64>,
+    /// still waiting for the backbone when the run ended
+    pub triggers_pending_confirm: u64,
+    /// 2026-10-03, the outcome rule (DECISIONS 91(m)).  A trigger read from a shred carries no
+    /// outcome.  `sightings_held`: such a first copy that was NOT decided (rows `ev: "sighting"`),
+    /// by reason — `observe` (the tier is not allowed to act), `lead_pending` (the lead already
+    /// has an acted trigger the backbone has not confirmed), `lead_suspended` (the lead had a
+    /// trigger the backbone never confirmed) — and by feed.  `sightings_decided_later`: held
+    /// sightings decided when a copy WITH an outcome arrived (their lead over that copy is in
+    /// `feed_lead`).  `sightings_unconfirmed`: held sightings the backbone never showed — the
+    /// false triggers the rule kept the bot from acting on.  `acted_without_outcome`: decided
+    /// on the shred copy itself (only with `streams.act_without_outcome`).  `leads_suspended`:
+    /// suspensions started.
+    pub sightings_held: u64,
+    pub sightings_held_by_reason: BTreeMap<String, u64>,
+    pub sightings_first_shred: u64,
+    pub sightings_first_preproc: u64,
+    /// … and on the pre-confirmation feed with status "unknown" — BAM frames (DECISIONS 91(q))
+    pub sightings_first_preconf: u64,
+    pub sightings_decided_later: u64,
+    pub sightings_unconfirmed: u64,
+    pub acted_without_outcome: u64,
+    pub leads_suspended: u64,
+    /// 2026-10-03 (DECISIONS 91(o)): listed addresses left out of the trigger feeds'
+    /// subscriptions after `streams.mute_after_unconfirmed` failures in a row (rows
+    /// `ev: "muted"`), and put back when their time was up (`ev: "unmuted"`)
+    pub leads_muted: u64,
+    pub leads_unmuted: u64,
     pub triggers_by_terminal: BTreeMap<String, u64>,
     pub buys_by_terminal: BTreeMap<String, u64>,
     pub sells_by_terminal: BTreeMap<String, u64>,
@@ -293,6 +347,9 @@ pub struct Counters {
     /// count keeps it auditable (`ingest::late_default_applies`)
     pub late_default_untradable: u64,
     pub gaps: u64,
+    /// 2026-10-03: gaps on a trigger feed (a pre-confirmation reconnect, a recorder drop on the
+    /// shred file).  Logged, and they void nothing: the backbone carries the state.
+    pub trigger_feed_gaps: u64,
     pub drops_reported: u64,
     pub controls: BTreeMap<String, u64>,
     pub list_reloads: u64,
@@ -309,6 +366,10 @@ pub struct Counters {
     pub list_sha256: String,
     pub recorder_dropped: u64,
     pub max_rss_kb: u64,
+    /// the shred source's own numbers (2026-10-03): packets, erasure sets, recoveries, what the
+    /// follow-list filter handed over.  Absent when the feed is off, and on replay.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shred: Option<crate::streams::shred::ShredReport>,
 }
 
 impl Counters {
@@ -336,8 +397,8 @@ impl Counters {
         self.duration_s = ns as f64 / 1e9;
         if ns > 0 {
             let s = self.duration_s;
-            self.frames_per_s = (self.frames_ws + self.frames_preconf + self.frames_laser) as f64 / s;
-            self.bytes_per_s = (self.bytes_ws + self.bytes_preconf + self.bytes_laser) as f64 / s;
+            self.frames_per_s = (self.frames_ws + self.frames_preconf + self.frames_laser + self.frames_shred + self.frames_preproc) as f64 / s;
+            self.bytes_per_s = (self.bytes_ws + self.bytes_preconf + self.bytes_laser + self.bytes_shred + self.bytes_preproc) as f64 / s;
         }
         self.max_rss_kb = max_rss_kb();
     }

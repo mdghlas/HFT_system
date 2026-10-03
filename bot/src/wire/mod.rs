@@ -43,6 +43,11 @@ pub const PUMP_GLOBAL: Pubkey = pk("4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf
 pub const PUMP_EVENT_AUTHORITY: Pubkey = pk("Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1");
 /// pump `global_volume_accumulator` = PDA(PUMP, ["global_volume_accumulator"]) — `templates.md:25`.
 pub const PUMP_GLOBAL_VOLUME_ACCUMULATOR: Pubkey = pk("Hq2wp8uJ9jCPsYgNHex8RtqdvMPfVGoYwjvF1ATiwn2Y");
+/// pump `mint_authority` = PDA(PUMP, ["mint-authority"]) — `padre_route.md:301-302`.  An
+/// account of `create` and `create_v2` and of no trade: the stream filters' "a launch" marker
+/// (`config::programs_of` `pump_create`), as `PUMP_GLOBAL_VOLUME_ACCUMULATOR` is their "a buy"
+/// marker (`buy` / `buy_exact_sol_in` carry it at 12, `sell` does not, `templates.md:97`).
+pub const PUMP_MINT_AUTHORITY: Pubkey = pk("TSLvdd1pWpHVjahSpsvCXUbgwsL3JAcvokwaKt1eokM");
 /// pump `fee_config` = PDA(PFEE, ["fee_config", PUMP]) — `templates.md:25,99`.
 pub const PUMP_FEE_CONFIG: Pubkey = pk("8Wf5TiAheLUqBrKXeYg2JtAFFMWtKdG2BSFgqUcPVwTt");
 /// AMM `global_config` = PDA(PAMM, ["global_config"]) — `program/SPEC_CORE.md:147`.
@@ -257,6 +262,10 @@ pub fn pump_global_volume_accumulator() -> Pubkey {
     find_pda(&[b"global_volume_accumulator"], &PUMP).0
 }
 
+pub fn pump_mint_authority() -> Pubkey {
+    find_pda(&[b"mint-authority"], &PUMP).0
+}
+
 /// `PDA(PFEE, ["fee_config", program])` — `pump_wire.md:166`; `dump_fixtures.py:557`.
 pub fn fee_config(program: &Pubkey) -> Pubkey {
     find_pda(&[b"fee_config", program.as_ref()], &PFEE).0
@@ -389,6 +398,7 @@ mod tests {
         assert_eq!(pump_global(), PUMP_GLOBAL);
         assert_eq!(pump_event_authority(), PUMP_EVENT_AUTHORITY);
         assert_eq!(pump_global_volume_accumulator(), PUMP_GLOBAL_VOLUME_ACCUMULATOR);
+        assert_eq!(pump_mint_authority(), PUMP_MINT_AUTHORITY);
         assert_eq!(fee_config(&PUMP), PUMP_FEE_CONFIG);
         assert_eq!(amm_global_config(), AMM_GLOBAL_CONFIG);
         assert_eq!(amm_event_authority(), AMM_EVENT_AUTHORITY);

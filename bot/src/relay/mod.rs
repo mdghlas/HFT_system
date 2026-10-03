@@ -30,7 +30,10 @@
 //! quinn's keep-alive on node1 with a background connect at start and whenever the connection is
 //! missing.  A warm action is its own task, never awaited in the loop and never on the hot thread;
 //! each one that touched the network is a `kind: "ping"` line in the same log, so a lane's cold-start
-//! cost and its warm round trip are both on record.
+//! cost and its warm round trip are both on record.  Since 2026-10-02 (DECISIONS 88) an HTTP lane
+//! warms `WarmCfg::connections` connections a tick (that many pings at once), so a copy sent while
+//! another copy of the lane is still on the wire finds a warm connection too; and the runtime may
+//! have several worker threads (`spawn_dedicated_threads`, `landing.relay_threads`).
 //!
 //! **Why fire-and-forget is correct here** (SPEC §6.6, `SPEC_CORE.md:252`): every BUY copy of an
 //! intent carries the same durable nonce, so the first copy any relay lands advances it and every
@@ -281,6 +284,19 @@ pub enum RpcWire {
     /// `params: [[tx_b64], {"encoding": "base64"}]`; the copy's own tip transfer (to a Jito
     /// tip account) is the bundle's tip; `accepted` = a `result` (the bundle id)
     SendBundle,
+    /// Nozomi's API v2 (`use.temporal.xyz/nozomi/transaction-submission-api-v2`, read
+    /// 2026-10-02): `POST <host>/api/sendTransaction2?c=<key>`, body = the base64 transaction as
+    /// `text/plain`, `200` with an empty body on success and no signature returned — the lowest
+    /// overhead form they offer (no JSON on either side).  Nozomi retries against a recent
+    /// blockhash itself; a nonce copy that lost its nonce is simply dropped.  `accepted` = a 2xx.
+    NozomiV2,
+    /// bloXroute's Trader API plain-text submit (`docs.bloxroute.com/solana/trader-api`, read
+    /// 2026-10-02): `POST <host>/api/v2/submit-plain-text?skipPreFlight=true&frontRunningProtection=false&useStakedRPCs=true&submitProtection=low`
+    /// (with the curl sample's spellings `skipPreflight` / `useStakedRpcs` sent beside the table's, `wire.rs`),
+    /// body = the base64 transaction as `text/plain`, the account's authorization string in the
+    /// `Authorization` header (never a query parameter), `{"signature": …}` on success.
+    /// `accepted` = a 2xx with a `signature`.
+    BloxrouteText,
 }
 
 /// One lane's configuration, built by `relay::wire::lanes_from_config` from `config.relays[name]`
@@ -295,6 +311,10 @@ pub struct LaneCfg {
     pub wire: RpcWire,
     /// the provider's published limit; `None` = unlimited from our side
     pub rate_limit_tps: Option<u32>,
+    /// relays sharing one provider budget share one bucket under this name (`config::RelayCfg`)
+    pub rate_limit_group: Option<String>,
+    /// a fixed clock-minute budget (bloXroute's credits); replaces the per-second bucket when set
+    pub rate_limit_per_minute: Option<u32>,
     /// node1: the account UUID; Helius Sender: the optional higher-tier key; Jito: none
     pub api_key: Option<ApiKey>,
     /// Jito documents `skipPreflight` nowhere; Helius requires it.  Sent only when true.
@@ -436,7 +456,10 @@ impl LiveSender {
         for cfg in lanes {
             let (tx, rx) = amp::channel::<SendJob>(LANE_QUEUE);
             let stats = Arc::new(LaneStats::default());
-            let bucket = buckets.entry(relay_of_lane(&cfg.relay).to_string()).or_insert_with(|| Arc::new(std::sync::Mutex::new(Bucket::new(cfg.rate_limit_tps)))).clone();
+            // the bucket's key: the relay's group when it names one (a provider budget shared across
+            // regions, DECISIONS 87), else the config relay
+            let bucket_key = cfg.rate_limit_group.clone().unwrap_or_else(|| relay_of_lane(&cfg.relay).to_string());
+            let bucket = buckets.entry(bucket_key).or_insert_with(|| Arc::new(std::sync::Mutex::new(Bucket::new(cfg.rate_limit_tps, cfg.rate_limit_per_minute)))).clone();
             let worker = Arc::new(Worker { cfg: cfg.clone(), stats: stats.clone(), shared: shared.clone(), bucket });
             rt.spawn(async move { worker.run(rx).await });
             map.insert(cfg.relay.clone(), Lane { tx, stats });
@@ -449,7 +472,21 @@ impl LiveSender {
     /// runtime (plan C3's risk note).  The workers are spawned onto the runtime before its thread
     /// enters `block_on`; they start the moment it does.
     pub fn spawn_dedicated(clock: LiveClock, lanes: Vec<LaneCfg>, out_dir: &std::path::Path, stamp: &str) -> std::io::Result<Self> {
-        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build()?;
+        Self::spawn_dedicated_threads(1, clock, lanes, out_dir, stamp)
+    }
+
+    /// `spawn_dedicated` with `threads` worker threads (`landing.relay_threads`, 2026-10-02,
+    /// DECISIONS 88): 1 = the `current_thread` runtime above; more = a multi-thread runtime whose
+    /// workers (`relay-rt-w`) put the burst's copies on the wire from several cores at once — the
+    /// per-copy work (base64, the body, TLS, the socket write) is a few tens of microseconds, so
+    /// on one thread the last of 35 copies leaves about a millisecond after the first.  The
+    /// `relay-rt` thread still owns the runtime and the drain at shutdown.
+    pub fn spawn_dedicated_threads(threads: usize, clock: LiveClock, lanes: Vec<LaneCfg>, out_dir: &std::path::Path, stamp: &str) -> std::io::Result<Self> {
+        let rt = if threads <= 1 {
+            tokio::runtime::Builder::new_current_thread().enable_all().build()?
+        } else {
+            tokio::runtime::Builder::new_multi_thread().worker_threads(threads).thread_name("relay-rt-w").enable_all().build()?
+        };
         let mut sender = Self::spawn(rt.handle(), clock, lanes, out_dir, stamp)?;
         let (stop_tx, stop_rx) = tokio::sync::oneshot::channel::<()>();
         let shared = sender.shared.clone();
@@ -558,27 +595,67 @@ fn relay_of_lane(lane: &str) -> &str {
     lane.split('/').next().unwrap_or(lane)
 }
 
-/// A token bucket of `tps` tokens refilled continuously; a copy that finds it empty is DROPPED,
-/// never queued (a delayed copy is a stale copy).  One per config relay, shared by its lanes.
-struct Bucket {
-    tokens: f64,
-    tps: f64,
-    last: Instant,
+/// The rate limiter of one provider budget; a copy that finds it exhausted is DROPPED, never
+/// queued (a delayed copy is a stale copy).  One per config relay, shared by its lanes — or one
+/// per `rate_limit_group` when relays share a provider's budget (2026-10-02, DECISIONS 87).
+/// * `Rate`: a token bucket of `tps` tokens refilled continuously (Jito's 1/s per region, node1's
+///   per-host share, Nozomi's 5/s per region).
+/// * `Window`: a fixed clock-minute budget — bloXroute's credits: `limit` copies per calendar
+///   minute, the count reset when the minute changes (their docs: a request at 00:01:23 counts
+///   towards the 00:01:00 minute; at 00:02:00 the count resets).
+enum Bucket {
+    Rate { tokens: f64, tps: f64, last: Instant },
+    Window { limit: u32, count: u32, minute: u64 },
+}
+
+/// The current Unix minute (the window's clock: the provider's minute boundaries are wall time).
+fn unix_minute() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() / 60).unwrap_or(0)
 }
 
 impl Bucket {
-    fn new(tps: Option<u32>) -> Option<Bucket> {
-        tps.map(|t| Bucket { tokens: t as f64, tps: t as f64, last: Instant::now() })
+    fn new(tps: Option<u32>, per_minute: Option<u32>) -> Option<Bucket> {
+        match (per_minute, tps) {
+            (Some(limit), _) => Some(Bucket::Window { limit, count: 0, minute: unix_minute() }),
+            (None, Some(t)) => Some(Bucket::Rate { tokens: t as f64, tps: t as f64, last: Instant::now() }),
+            (None, None) => None,
+        }
     }
     fn take(&mut self) -> bool {
-        let now = Instant::now();
-        self.tokens = (self.tokens + now.duration_since(self.last).as_secs_f64() * self.tps).min(self.tps);
-        self.last = now;
-        if self.tokens >= 1.0 {
-            self.tokens -= 1.0;
-            true
-        } else {
-            false
+        match self {
+            Bucket::Rate { tokens, tps, last } => {
+                let now = Instant::now();
+                *tokens = (*tokens + now.duration_since(*last).as_secs_f64() * *tps).min(*tps);
+                *last = now;
+                if *tokens >= 1.0 {
+                    *tokens -= 1.0;
+                    true
+                } else {
+                    false
+                }
+            }
+            Bucket::Window { .. } => {
+                let m = unix_minute();
+                self.take_in_minute(m)
+            }
+        }
+    }
+    /// The window's take at a given minute (the test's clock).
+    fn take_in_minute(&mut self, m: u64) -> bool {
+        match self {
+            Bucket::Window { limit, count, minute } => {
+                if *minute != m {
+                    *minute = m;
+                    *count = 0;
+                }
+                if *count < *limit {
+                    *count += 1;
+                    true
+                } else {
+                    false
+                }
+            }
+            Bucket::Rate { .. } => self.take(),
         }
     }
 }
@@ -635,7 +712,15 @@ impl Worker {
         });
         let permits = Arc::new(tokio::sync::Semaphore::new(self.cfg.in_flight.max(1)));
         let warms = transport.warms();
-        let warming = Arc::new(tokio::sync::Semaphore::new(1));
+        // how many warm actions one tick fires (2026-10-02, DECISIONS 88): an HTTP lane's
+        // `warm.connections` — one HTTP/1.1 connection carries one request at a time, so that
+        // many pings in flight together hold that many connections and leave them idle in the
+        // pool, one for each copy the lane may have on the wire at once; a QUIC lane has one
+        let fan = match &*transport {
+            Transport::Http(_) => self.cfg.warm.connections.max(1),
+            Transport::Quic(_) => 1,
+        };
+        let warming = Arc::new(tokio::sync::Semaphore::new(fan));
         let after = self.cfg.warm.after;
         let mut warm_due = tokio::time::Instant::now();
         loop {
@@ -649,18 +734,22 @@ impl Worker {
                 }
                 _ = tokio::time::sleep_until(warm_due), if warms => {
                     warm_due = tokio::time::Instant::now() + after;
-                    match warming.clone().try_acquire_owned() {
-                        Ok(permit) => {
-                            let worker = self.clone();
-                            let transport = transport.clone();
-                            tokio::spawn(async move {
-                                worker.warm_one(&transport).await;
-                                drop(permit);
-                            });
-                        }
-                        Err(_) => {
-                            self.stats.ping_skipped.fetch_add(1, Ordering::Relaxed);
-                        }
+                    // one task per free permit, all spawned before any of them runs, so they are
+                    // on the wire together; a tick that finds every permit taken (the previous
+                    // tick's pings still out) is skipped and counted
+                    let mut fired = 0;
+                    for _ in 0..fan {
+                        let Ok(permit) = warming.clone().try_acquire_owned() else { break };
+                        fired += 1;
+                        let worker = self.clone();
+                        let transport = transport.clone();
+                        tokio::spawn(async move {
+                            worker.warm_one(&transport).await;
+                            drop(permit);
+                        });
+                    }
+                    if fired == 0 {
+                        self.stats.ping_skipped.fetch_add(1, Ordering::Relaxed);
                     }
                 }
             }

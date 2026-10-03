@@ -339,6 +339,12 @@ impl Runtime {
             self.counters.live.creator_moves += 1;
             self.write_live_line(serde_json::json!({ "event": "creator_moved", "mint": mint.to_string(), "creator": bc.creator.to_string(), "slot": slot }));
         }
+        // 2026-10-02 (DECISIONS 90): the book is written only when a HELD position changed.  The
+        // `curves` filter delivers every pump bonding-curve update and the cache follows every
+        // coin it has seen, but the curve cache is not part of `book.json` (`Book::to_file`); a
+        // whole-book serialisation plus two queued fsync'd writes on the pinned thread for every
+        // price move of any cached coin was latency on the trigger path for nothing
+        let mut book_changed = false;
         for (id, m) in held {
             if m != mint {
                 continue;
@@ -348,6 +354,7 @@ impl Runtime {
                 if let Some(p) = self.book.position_mut(id) {
                     if matches!(p.state, PosState::Selling) {
                         p.state = PosState::Open;
+                        book_changed = true;
                     }
                 }
             }
@@ -355,6 +362,7 @@ impl Runtime {
                 if let Some(p) = self.book.position_mut(id) {
                     if matches!(p.state, PosState::Open | PosState::Selling) {
                         p.state = PosState::Paused { why: crate::exit_loop::PauseReason::AmmPersistent };
+                        book_changed = true;
                         self.counters.positions_paused += 1;
                         self.counters.live.completed_while_held += 1;
                         let _ = self.metrics.push(MetricsEvent::Alarm { level: 4, code: "sell_paused".into(), text: format!("position {id}: the curve completed at slot {slot} — sell on PumpSwap by hand"), position: Some(id) });
@@ -363,7 +371,9 @@ impl Runtime {
                 }
             }
         }
-        self.queue_book_write();
+        if book_changed {
+            self.queue_book_write();
+        }
     }
 
     /// The verdict on a SELL intent every live copy of which failed on chain, with the codes

@@ -338,3 +338,31 @@ the scorer's rows (§5) cannot be turned back into frames.
 5. Gatekeeper (`beta.helius-rpc.com`) latency gain on `transactionSubscribe` for the shadow feed. [open]
 6. Frame compression ratio and the recorder's disk rate at live volume. [open]
 7. `helius-laserstream` (tonic 0.12) vs `yellowstone-grpc-client` (tonic 0.14): one stack, chosen in `bot/SPEC.md`, compiled with `--jobs 1` per `PHASE2_PLAN.md`. [design]
+
+## 8. Addendum 2026-10-03 — the shred tier (DECISIONS 91; design in `docs/SHRED_FEED.md`)
+
+The vendor pages as fetched on 2026-10-03 are kept verbatim in `bot/facts/helius_docs_2026-10-03/` (public pages, no
+key); the research pass's notes on the shred format and the cluster are `RESEARCH_NOTES.md` in the same folder.
+
+| fact | tag | source |
+|---|---|---|
+| `preconfSubscribe` gained `signerInclude` ("signed by at least one of these accounts", cap 500) beside `accountInclude` | [doc] | `api-reference_pre-confirmations_preconfsubscribe.md` |
+| `getPreConfCoverage` 14:29Z: 49.53% of network stake; of the covered stake fra 0.25, ams 0.24, sqq 0.09, tyo 0.09, iad 0.07, sgp 0.07, ewr 0.06, lon 0.05, sea 0.03, dub 0.02, hkg / lax / pit / slc 0.01 each, dal 0.00 | [measured] | `bot/facts/feed_lead_2026-10-03/preconf_coverage_20261003T142937Z.json` |
+| the pre-confirmation region is where Helius took the transaction in (Helius) or the BAM endpoint that emitted it (BAM); it is a subscription filter, not in the message; with `regionInclude` set, messages without region information are dropped | [doc] | `pre-confirmations_preconf-subscribe.md` §Location filtering |
+| pre-confirmations cover only leaders that forward to Helius or run BAM; "the stream is not continuous … fall back to … LaserStream or Shred Delivery" | [doc] | `pre-confirmations_overview.md` §Coverage |
+| `getPreConfCoverage` = 49.55% of network stake, 2026-10-03 11:02Z | [measured] | one call on the Developer key |
+| `preprocessedSubscribe`: `wss://beta.helius-rpc.com`, every paid plan, 0.1 credit a message, filters `accountInclude` / `accountExclude` / `accountRequired` (≤ 5,000; no signer filter, no `failed` flag), frame `version u8 ‖ slot u64 LE ‖ signature[64] ‖ wire transaction`, sources "primarily shreds decoded directly as they arrive at the validator, supplemented by preconfirmation signals", "typically after Preconfirmations, before `processed`" | [doc] | `preprocessed-transactions_preprocessed-subscribe.md`, `_overview.md` |
+| the decoded-shred feed against the processed WebSocket, from the laptop, eleven connection pairs: every transaction the WebSocket showed was on the decoded feed (12,496 of 12,496 unfiltered; 97 of 97 listed trades in the bot); its median lead ranged from −1.4 to +9.7 ms (+9.7 / +9.6 unfiltered; −1.1 … +9.1 with the list filter; −1.4 … +3.2 inside the bot) — **no single lead can be claimed** | [measured] | `bot/facts/feed_lead_2026-10-03/RESULTS.md` (`bot/logs` is not in git) |
+| two connections to the decoded feed, opened seconds apart on one machine, differed by a steady 4.5 ms on the same 461 signatures; two WebSocket connections by up to 9 ms on a tenth of the transactions | [measured] | same, §2 |
+| a shred carries no outcome: 16,949 and 19,299 signatures on the unfiltered decoded feed against 6,417 and 6,079 on the WebSocket (`failed: false`); with the list filter 94–99% of the decoded feed was one listed bot's failing transactions (65–165 messages a second); one listed wallet sent 3,209 never-landed 4-SOL buys in 110 s | [measured] | same, §4 |
+| Raw Shred Delivery: UDP to an `IP:PORT` set in the dashboard, one seat per IP, $1,000 a month ($800 on Professional), no credits, regions ams / fra / ewr / lon / pit / sgp / tyo; a new token is issued when a seat's IP changes | [doc] | `shred-delivery_raw-shreds.md`, `shred-delivery.md`, `shred-delivery_llms.txt` (the regions; "We auto-detect the closest region to your server") |
+| not in the public pages: whether repair (coding) shreds are sent, any wrapper around the datagram, duplicates, source IPs, how the token is used | [pending] | first `shred-probe` run on the box; a question to Helius |
+| shred format (Agave 4.3 `f1d3533c`, master `ffa314a0`): data shred 1,203 bytes, coding 1,228; variant byte `0x90` / `0xB0` data, `0x60` / `0x70` coding; fixed 32 + 32 erasure sets; Merkle proof 6 × 20 bytes; one leader signature per set, over the 32-byte root | [doc] | the source trees; reproduced byte for byte by `streams/shred/encode.rs` against Agave's two golden shreds |
+| mainnet on 2026-10-03: shred version 50093; slot ≈ 267 ms; Agave 4.3 ≈ 84% of stake, the Firedancer family ≈ 15.5%; v1 transactions 6.7% of 8,314 sampled | [measured by the research pass on the public RPC, not re-run here] | `RESEARCH_NOTES.md` |
+| an Agave leader batches entries for up to 50 ms before shredding (`ENTRY_COALESCE_DURATION`) — a shred cannot be earlier than that batching, a pre-confirmation is | [doc] | Agave source |
+| Jito's ShredStream was shut down on 2026-09-05 and its proxy cannot decode v1 transactions | [reported by the research pass, not re-checked] | `RESEARCH_NOTES.md` |
+
+Open question 2 of §7 stays open: from the laptop the decoded feed is somewhere between 1 ms behind and 10 ms ahead
+of the processed WebSocket, by connection; against LaserStream at the box it is the first measurement of
+`deploy/VPS_RUNBOOK.md` §13. It cannot "stand in for `preconfSubscribe`" as that question put it: it has no outcome,
+and the bot decides only on a copy that has one (DECISIONS 91(m)).

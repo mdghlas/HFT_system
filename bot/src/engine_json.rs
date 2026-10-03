@@ -884,17 +884,29 @@ mod tests {
             let e = EngineConfig::load(&root.join(format!("bot/engine/{name}.json"))).unwrap_or_else(|err| panic!("{name}: {err}"));
             let t = e.landing.burst.as_ref().unwrap_or_else(|| panic!("{name}: landing.burst is absent"));
             let paths: Vec<&str> = t.buy.iter().map(|p| p.path.as_str()).collect();
-            assert_eq!(paths, vec!["node1_quic", "sender_max_leader", "sender_swqos", "jito_bundle", "sender_max_fra", "plain_tipless"], "{name}");
+            // 2026-10-01/02 (DECISIONS 83–88): the all-regions burst for the measurement phase, in send order
+            assert_eq!(
+                paths,
+                vec![
+                    "node1_quic", "sender_max_leader", "sender_max_fra", "sender_swqos", "jito_bundle", "nozomi_fra", "bloxroute_germany", "sender_max_ams",
+                    "sender_max_lon", "sender_max_ewr", "sender_max_slc", "sender_max_sg", "sender_max_tyo", "nozomi_ams", "nozomi_lon", "nozomi_ewr",
+                    "bloxroute_global", "bloxroute_amsterdam", "node1_quic_ams", "node1_quic_lon", "node1_quic_ny", "node1_quic_fra2", "nozomi_pit",
+                    "nozomi_ash", "nozomi_lax", "nozomi_tyo", "nozomi_sgp", "jito_bundle_ams", "jito_bundle_lon", "jito_bundle_ny", "jito_bundle_slc",
+                    "jito_bundle_sg", "jito_bundle_tyo", "jito_bundle_dub", "plain_tipless",
+                ],
+                "{name}"
+            );
             assert!(t.derivation.contains("RESULT_target_copies.md"), "{name}: the derivation names its source");
             t.check_bar(e.landing.priority_fee.0).unwrap_or_else(|err| panic!("{name}: {err}"));
             assert_eq!(t.max_bid_lamports, 10_000_000, "{name}: PLACEMENT_LEVERS §5 row 10, 0.01 SOL");
             // the plan resolves in shadow against the shipped config's relay names (tips only)
             let mut relays = std::collections::BTreeMap::new();
-            for r in ["helius_sender_fra", "jito_fra", "node1_fra", "helius_rpc"] {
-                relays.insert(r.to_string(), crate::config::RelayCfg::default());
+            for r in t.relay_names() {
+                relays.insert(r, crate::config::RelayCfg::default());
             }
+            assert_eq!(relays.len(), 33, "{name}: the 33 config relays the table names (7 Sender regions, 8 Jito regions, 5 node1 hosts, 9 Nozomi regions, 3 bloXroute regions, helius_rpc)");
             let plan = crate::burst::BurstPlan::resolve(t, e.landing.priority_fee.0, &relays, false).unwrap_or_else(|err| panic!("{name}: {err}"));
-            assert_eq!(plan.paths.len(), 6);
+            assert_eq!(plan.paths.len(), 35);
             assert_eq!(plan.max_bid(), t.max_bid(e.landing.priority_fee.0).0);
             seen += 1;
         }

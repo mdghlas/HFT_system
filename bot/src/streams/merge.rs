@@ -31,23 +31,70 @@ use crate::types::StreamId;
 /// reply would have to be re-parsed out of the data path; the reconnect costs one honest
 /// `gap` on the preconf stream (≈ 1 s, §3.4 voids the windows it overlaps) and nothing else.
 /// The in-session path is owed before the preconf feed carries a live entry (BUILD_LOG.md).
+///
+/// 2026-10-03 (DECISIONS 91(o)): addresses can be MUTED — left out of the subscription while
+/// they stay in the list — when the decision thread finds a listed wallet whose transactions keep
+/// failing to land (`ingest::Pipeline`, `streams.mute_after_unconfirmed`).  A list reload keeps
+/// the mutes; the last address is never muted (an empty `signerInclude` is "every signer").
 #[derive(Debug)]
 pub struct DynamicInclude {
     addrs: Mutex<Vec<Pubkey>>,
+    muted: Mutex<std::collections::HashSet<Pubkey>>,
     version: AtomicU64,
 }
 
 impl DynamicInclude {
     pub fn new(addrs: Vec<Pubkey>) -> Self {
-        Self { addrs: Mutex::new(addrs), version: AtomicU64::new(0) }
+        Self { addrs: Mutex::new(addrs), muted: Mutex::new(std::collections::HashSet::new()), version: AtomicU64::new(0) }
     }
 
     pub fn version(&self) -> u64 {
         self.version.load(Ordering::Acquire)
     }
 
+    /// The list as subscribed: every address that is not muted.
     pub fn addrs(&self) -> Vec<Pubkey> {
-        self.addrs.lock().map(|g| g.clone()).unwrap_or_else(|p| p.into_inner().clone())
+        let all = self.addrs.lock().map(|g| g.clone()).unwrap_or_else(|p| p.into_inner().clone());
+        let muted = self.muted.lock().unwrap_or_else(|p| p.into_inner());
+        if muted.is_empty() {
+            return all;
+        }
+        all.into_iter().filter(|a| !muted.contains(a)).collect()
+    }
+
+    /// Leaves `addr` out of the subscription (the session ends at its next mark and the next one
+    /// subscribes without it).  `false` = already muted, not in the list, or the last address.
+    pub fn mute(&self, addr: Pubkey) -> bool {
+        let listed = self.addrs.lock().map(|g| g.contains(&addr)).unwrap_or(false);
+        let left = self.addrs().len();
+        let mut muted = self.muted.lock().unwrap_or_else(|p| p.into_inner());
+        if !listed || left <= 1 || !muted.insert(addr) {
+            return false;
+        }
+        drop(muted);
+        self.version.fetch_add(1, Ordering::Release);
+        true
+    }
+
+    /// Puts a muted address back (re-subscribes).  `false` = it was not muted.
+    pub fn unmute(&self, addr: &Pubkey) -> bool {
+        let removed = self.muted.lock().map(|mut g| g.remove(addr)).unwrap_or(false);
+        if removed {
+            self.version.fetch_add(1, Ordering::Release);
+        }
+        removed
+    }
+
+    pub fn muted_len(&self) -> usize {
+        self.muted.lock().map(|g| g.len()).unwrap_or(0)
+    }
+
+    /// The muted addresses, sorted (a feed that matches on any MENTION of an address — the
+    /// decoded-shred feed — also excludes them, `Feed::request_dynamic`).
+    pub fn muted(&self) -> Vec<Pubkey> {
+        let mut v: Vec<Pubkey> = self.muted.lock().map(|g| g.iter().copied().collect()).unwrap_or_default();
+        v.sort();
+        v
     }
 
     /// Replaces the list and bumps the version (the running session ends at its next mark).
@@ -488,5 +535,27 @@ mod tests {
         d.set(vec![PUMP, PAMM]);
         assert_ne!(d.version(), v0, "a list change must end the preconf session");
         assert_eq!(d.addrs(), vec![PUMP, PAMM]);
+    }
+
+    #[test]
+    fn a_muted_address_leaves_the_subscription_and_a_reload_keeps_the_mute() {
+        let (a, b, c) = (Pubkey::new_from_array([1; 32]), Pubkey::new_from_array([2; 32]), Pubkey::new_from_array([3; 32]));
+        let d = DynamicInclude::new(vec![a, b]);
+        let v0 = d.version();
+        assert!(d.mute(a));
+        assert_ne!(d.version(), v0, "a mute ends the session");
+        assert_eq!(d.addrs(), vec![b]);
+        let v1 = d.version();
+        assert!(!d.mute(a), "already muted: no second re-subscribe");
+        assert!(!d.mute(c), "not in the list");
+        assert!(!d.mute(b), "never the last address: an empty signerInclude is every signer");
+        assert_eq!(d.version(), v1);
+        d.set(vec![a, b, c]);
+        assert_eq!(d.addrs(), vec![b, c], "the reloaded list keeps the mute");
+        assert_eq!(d.muted(), vec![a]);
+        assert!(d.unmute(&a));
+        assert_eq!(d.addrs(), vec![a, b, c]);
+        assert!(!d.unmute(&a));
+        assert_eq!(d.muted_len(), 0);
     }
 }

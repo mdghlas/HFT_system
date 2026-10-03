@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::coin_addrs::CoinAddrs;
-use crate::templates::{build_buy, build_buy_copies, build_reclaim, test_support, Budget, BuyParams, CopyFees, CurveCtx, GuardArgs, Recipients, Refusal, Signing, V1Config};
+use crate::templates::{build_buy, build_buy_copies, build_reclaim, test_support, Budget, BuyCopyBuilder, BuyParams, CopyFees, CurveCtx, GuardArgs, Recipients, Refusal, Signing, TemplateError, V1Config};
 use crate::types::{EnvelopeKind, Lifetime};
 use crate::wire::layout::Global;
 use solana_signer::Signer;
@@ -228,7 +228,11 @@ fn shadow_sender_records_and_opens_no_socket() {
     assert!(recs.iter().all(|r| r.tip_account_placeholder), "empty relay lists → the shadow placeholder, recorded as such");
     assert!(sender.is_empty(), "drained");
     // no socket: the default build has no relay client at all (see the binary-strings test
-    // in tests/no_relay_strings.rs); this type holds only a Mutex<Vec<_>>.
+    // in tests/no_relay_strings.rs); this type holds only a Mutex<Vec<_>>.  The assertion is
+    // the shadow contract of the DEFAULT build; a test run with the live feature compiled in
+    // (`--features live`, the box's suite) would fail it by construction, so it is gated
+    // (2026-10-02; the 2026-09-30 build logs carried the failure as a known one).
+    #[cfg(not(feature = "live"))]
     assert!(!crate::live_feature());
 }
 
@@ -446,6 +450,47 @@ fn a_batch_with_two_copies_of_one_signature_is_refused() {
     let copies = vec![(target("helius_sender_fra", a), built[0].built.clone()), (target("helius_sender_tyo", b), built[2].built.clone())];
     assert_eq!(send_copies(&mut intent, &copies, &sender, SendStamps::at(1), true).unwrap().len(), 2, "another tip account: two signatures, two copies");
     assert_eq!(intent.copies.iter().map(|c| c.sig).collect::<BTreeSet<[u8; 64]>>().len(), 2);
+}
+
+/// 2026-10-02 (DECISIONS 88): the copies of one intent may go in two batches (`runtime/build.rs`,
+/// `landing.burst_first_batch`).  `BuyCopyBuilder` signs the batches separately and yields the
+/// bytes one `build_buy_copies` would; the second batch is checked against the first — a copy
+/// whose signature the first batch already sent is refused by lane name and nothing of the second
+/// batch is sent — and a second batch of fresh signatures joins the intent's copies in order; a
+/// signer other than the payer the copies were compiled for is refused.
+#[test]
+fn a_second_batch_of_the_same_intent_is_checked_against_the_first() {
+    let w = buy_world();
+    let sig = Signing { hot: &w.hot, executor: test_support::executor(), intent_id: w.alloc.id, provisional: true, shadow: true };
+    let empty = BTreeSet::new();
+    let p = buy_params(sig, w.alloc.nonce.unwrap(), w.alloc.seed, &empty, &w.curve, &w.global, &w.addrs);
+    let accounts: Vec<Pubkey> = (1u8..=3).map(|b| Pubkey::new_from_array([0x80 + b; 32])).collect();
+    let fees = |i: usize| CopyFees { priority_fee_lamports: 1_800_000, tip: Some(crate::templates::Tip { account: accounts[i], lamports: 1_100_000 }) };
+    let builder = BuyCopyBuilder::new(&p).unwrap();
+    let first = builder.build(&w.hot, &[fees(0), fees(1)]).unwrap();
+    let second = builder.build(&w.hot, &[fees(2), fees(0)]).unwrap();
+    let all = build_buy_copies(&p, &[fees(0), fees(1), fees(2), fees(0)]).unwrap();
+    assert_eq!(first.iter().chain(second.iter()).map(|b| b.built.wire.clone()).collect::<Vec<_>>(), all.iter().map(|b| b.built.wire.clone()).collect::<Vec<_>>(), "batched signing yields the bytes of one build");
+    let target = |lane: &str, i: usize| RelayTarget { relay: lane.into(), path: lane.into(), region: "fra".into(), tip_account: accounts[i], tip_lamports: 1_100_000, priority_fee_lamports: 1_800_000, placeholder: false, tipless: false };
+    let mut intent = w.landing.intent(&w.alloc, Template::Buy, w.curve.mint, 447_836_528, &first[0].built);
+    let sender = ShadowSender::new();
+    let batch1 = vec![(target("node1_fra", 0), first[0].built.clone()), (target("helius_sender_fra", 1), first[1].built.clone())];
+    assert_eq!(send_copies(&mut intent, &batch1, &sender, SendStamps::at(1), true).unwrap().len(), 2);
+    assert_eq!((sender.len(), intent.copies.len()), (2, 2));
+    assert!(intent.state == IntentState::Sent);
+    // the second batch repeats the first batch's first copy (same account, tip and priority = the
+    // same bytes): refused by the lane that repeats it, nothing of the batch sent or recorded
+    let bad = vec![(target("helius_sender_tyo", 2), second[0].built.clone()), (target("helius_sender_ams", 0), second[1].built.clone())];
+    assert_eq!(send_copies(&mut intent, &bad, &sender, SendStamps::at(2), true), Err(CopyMismatch::DuplicateSignature { relay: "helius_sender_ams".into() }));
+    assert_eq!((sender.len(), intent.copies.len()), (2, 2), "the refused second batch sent and recorded nothing; the first stands");
+    // a second batch of fresh signatures joins the intent in order
+    let good = vec![(target("helius_sender_tyo", 2), second[0].built.clone())];
+    assert_eq!(send_copies(&mut intent, &good, &sender, SendStamps::at(3), true).unwrap().len(), 1);
+    assert_eq!(intent.copies.iter().map(|c| c.relay.as_str()).collect::<Vec<_>>(), vec!["node1_fra", "helius_sender_fra", "helius_sender_tyo"]);
+    assert_eq!(intent.copies.iter().map(|c| c.sig).collect::<BTreeSet<[u8; 64]>>().len(), 3);
+    assert_eq!(sender.drain().len(), 3);
+    let other = crate::landing::shadow_keypair(&[0x33; 32]);
+    assert!(matches!(builder.build(&other, &[fees(0)]), Err(TemplateError::Sign(_))), "another signer than the payer is refused");
 }
 
 /// Step 3A part 3 (2026-09-30, `burst.rs`): six copies of one intent — six paths, six distinct

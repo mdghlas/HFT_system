@@ -1348,8 +1348,21 @@ fn live_curve_account_completion_pauses_the_position() {
     let bytes = crate::runtime::build::encode_bonding_curve(&done, 1_000_000_000_000_000);
     rt.on_curve_account(wire::bonding_curve(&other), &bytes, 1_004);
     assert_eq!(rt.counters.live.curve_updates, 0, "a coin nobody holds is ignored");
+    // 2026-10-02 (DECISIONS 90): a price move of the held coin, and of a cached coin nobody
+    // holds, changes no position, so no whole-book write is queued on the hot thread
+    let snaps = rt.counters.book_snapshots;
+    let moving = crate::runtime::build::encode_bonding_curve(&st, 1_000_000_000_000_000);
+    rt.on_curve_account(wire::bonding_curve(&mint), &moving, 1_003);
+    let cached = pk(0x34);
+    seed_coin(&mut rt, cached, 1_000);
+    let cached_bytes = crate::runtime::build::encode_bonding_curve(rt.cache.get(&cached).expect("seeded"), 1_000_000_000_000_000);
+    rt.on_curve_account(wire::bonding_curve(&cached), &cached_bytes, 1_003);
+    assert_eq!(rt.counters.live.curve_updates, 2, "both updates were followed");
+    assert_eq!(rt.counters.book_snapshots, snaps, "no position changed: no book write");
+    assert!(matches!(rt.book.positions[0].state, PosState::Open));
     rt.on_curve_account(wire::bonding_curve(&mint), &bytes, 1_004);
-    assert_eq!(rt.counters.live.curve_updates, 1);
+    assert_eq!(rt.counters.live.curve_updates, 3);
+    assert_eq!(rt.counters.book_snapshots, snaps + 1, "the pause changed the book: one write");
     assert_eq!(rt.counters.live.completed_while_held, 1);
     assert!(matches!(rt.book.positions[0].state, PosState::Paused { why: crate::exit_loop::PauseReason::AmmPersistent }));
     assert!(rt.cache.get(&mint).unwrap().complete);
@@ -1683,10 +1696,26 @@ fn guard_rule_per_lead_widens_only_high() {
 fn the_leader_copy_follows_the_slot_leader_window_joined_with_the_map() {
     let dir = std::env::temp_dir().join(format!("hft-rt-leader-{}", std::process::id()));
     let v2 = EngineConfig::parse(&engine_v2_text(), std::path::Path::new("<v2>")).expect("v2");
-    let table = v2.landing.burst.clone().expect("v2 carries landing.burst");
+    // 2026-10-01: the shipped table is the all-regions burst (every region a fixed copy, no leader
+    // path), so the leader mechanism is exercised on the 2026-09-30 six-path table instead
+    let table = crate::burst::BurstTable::parse(&serde_json::json!({
+        "buy": [
+            {"path": "node1_quic", "relay": "node1_fra", "variant": "quic", "region": "fra", "tip_lamports": 1100000, "priority_multiplier": 1.0, "priority_floor_lamports": 0},
+            {"path": "sender_max_leader", "relay": "helius_sender_fra", "variant": "sender_max", "region": "leader", "tip_lamports": 1100000, "priority_multiplier": 1.0, "priority_floor_lamports": 10000},
+            {"path": "sender_swqos", "relay": "helius_sender_fra", "variant": "sender_swqos", "region": "fra", "tip_lamports": 5000, "priority_multiplier": 1.0, "priority_floor_lamports": 10000},
+            {"path": "jito_bundle", "relay": "jito_fra", "variant": "jito_bundle", "region": "fra", "tip_lamports": 1100000, "priority_multiplier": 0.0, "priority_floor_lamports": 0},
+            {"path": "sender_max_fra", "relay": "helius_sender_fra", "variant": "sender_max", "region": "fra", "tip_lamports": 1100000, "priority_multiplier": 1.0, "priority_floor_lamports": 10000},
+            {"path": "plain_tipless", "relay": "helius_rpc", "variant": "plain", "region": "fra", "tip_lamports": 0, "priority_multiplier": 1.0, "priority_floor_lamports": 0}
+        ],
+        "max_bid_lamports": 10000000,
+        "derivation": "test fixture: the 2026-09-30 shipped table (RESULT_target_copies.md), kept here to exercise the leader-region path"
+    })).expect("the six-path table with a leader path");
     let mut relays: BTreeMap<String, crate::config::RelayCfg> = BTreeMap::new();
     for n in table.relay_names() {
         relays.insert(n, crate::config::RelayCfg::default());
+    }
+    for r in crate::leader_map::Region::ALL {
+        relays.entry(r.sender_relay()).or_default();
     }
     let plan = crate::burst::BurstPlan::resolve(&table, v2.landing.priority_fee.0, &relays, false).expect("a shadow plan");
     assert!(plan.region_lanes[crate::leader_map::Region::Tyo.index()].is_some());
@@ -1759,6 +1788,72 @@ fn the_leader_copy_follows_the_slot_leader_window_joined_with_the_map() {
     assert_eq!(sent.len(), 5);
     assert!(sent.iter().all(|s| s.path != "sender_max_leader"));
     assert_eq!((rt.counters.leader_region_used, rt.counters.leader_region_fallback, rt.counters.leader_region_dropped), (1, 1, 1));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 2026-10-02 (DECISIONS 88, `landing.burst_first_batch`): with a first batch of 2 on a six-path
+/// table the copies still go out in table order under six distinct signatures; the journal
+/// carries the intent TWICE — the line queued before the first send with the first two
+/// signatures, the line queued before the second send with all six, both `built` — and the
+/// counters see one second batch.  SPEC §7.6 (journaled before the send) holds per batch.
+#[test]
+fn the_first_batch_is_signed_and_handed_off_before_the_rest() {
+    let dir = std::env::temp_dir().join(format!("hft-rt-batches-{}", std::process::id()));
+    let v2 = EngineConfig::parse(&engine_v2_text(), std::path::Path::new("<v2>")).expect("v2");
+    let table = crate::burst::BurstTable::parse(&serde_json::json!({
+        "buy": [
+            {"path": "node1_quic", "relay": "node1_fra", "variant": "quic", "region": "fra", "tip_lamports": 1100000, "priority_multiplier": 1.0, "priority_floor_lamports": 0},
+            {"path": "sender_max_fra", "relay": "helius_sender_fra", "variant": "sender_max", "region": "fra", "tip_lamports": 1100000, "priority_multiplier": 1.0, "priority_floor_lamports": 10000},
+            {"path": "sender_swqos", "relay": "helius_sender_fra", "variant": "sender_swqos", "region": "fra", "tip_lamports": 5000, "priority_multiplier": 1.0, "priority_floor_lamports": 10000},
+            {"path": "jito_bundle", "relay": "jito_fra", "variant": "jito_bundle", "region": "fra", "tip_lamports": 1100000, "priority_multiplier": 0.0, "priority_floor_lamports": 0},
+            {"path": "sender_max_tyo", "relay": "helius_sender_tyo", "variant": "sender_max", "region": "tyo", "tip_lamports": 1100000, "priority_multiplier": 1.0, "priority_floor_lamports": 10000},
+            {"path": "plain_tipless", "relay": "helius_rpc", "variant": "plain", "region": "fra", "tip_lamports": 0, "priority_multiplier": 1.0, "priority_floor_lamports": 0}
+        ],
+        "max_bid_lamports": 10000000, "derivation": "test fixture: six fixed paths (RESULT_target_copies.md shape), to exercise the two-batch hand-off"
+    }))
+    .expect("table");
+    let mut relays: BTreeMap<String, crate::config::RelayCfg> = BTreeMap::new();
+    for n in table.relay_names() {
+        relays.insert(n, crate::config::RelayCfg::default());
+    }
+    let mut plan = crate::burst::BurstPlan::resolve(&table, v2.landing.priority_fee.0, &relays, false).expect("a shadow plan");
+    assert_eq!(plan.first_batch, 0, "resolve leaves one batch; the config sets the split");
+    plan.first_batch = 2;
+    let mut rt = a_runtime(&dir);
+    let mut cfg = rt.cfg.clone();
+    cfg.burst = Some(Arc::new(plan));
+    cfg.tip_accounts.insert("helius_sender_fra".into(), vec![pk(0x11), pk(0x12)]);
+    cfg.tip_accounts.insert("helius_sender_tyo".into(), vec![pk(0x13)]);
+    cfg.tip_accounts.insert("jito_fra".into(), vec![pk(0x21)]);
+    cfg.tip_accounts.insert("node1_fra".into(), vec![pk(0x22)]);
+    let hot = crate::landing::shadow_keypair(&[0x5A; 32]);
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("mkdir");
+    rt = Runtime::new(&dir, "t", Arc::new(v2), cfg, hot, MetricsTx::disabled(), Arc::new(AtomicU8::new(0))).expect("runtime");
+    rt.global = Some(crate::templates::test_support::test_support_global());
+    rt.rent = Some(Rent { lamports_per_byte_year: 3_480, exemption_threshold: 2.0 });
+    let (mint, lead) = (pk(1), pk(4));
+    let list = a_list(lead, "hot");
+    seed_coin(&mut rt, mint, 1_000);
+    assert!(rt.on_trigger(&a_trigger(mint, lead, 1_002, 2_000_000_000), &list, 1_002, 0, "sig").is_act(), "{:?}", rt.counters.build_refusals);
+    let sent = rt.sender.drain();
+    let paths: Vec<&str> = sent.iter().map(|s| s.path.as_str()).collect();
+    assert_eq!(paths, vec!["node1_quic", "sender_max_fra", "sender_swqos", "jito_bundle", "sender_max_tyo", "plain_tipless"], "table order across both batches");
+    assert_eq!(sent.iter().map(|s| s.sig).collect::<std::collections::BTreeSet<[u8; 64]>>().len(), 6, "six signatures");
+    assert!(sent[2].mono_ns >= sent[1].mono_ns, "the second batch is handed off after the first");
+    assert_eq!(sent[0].mono_ns, sent[1].mono_ns, "one hand-off stamp per batch");
+    assert_eq!((rt.counters.burst_second_batches, rt.counters.intents_built, rt.counters.copies_recorded), (1, 1, 6));
+    assert_eq!(rt.counters.journal_appends, 2, "one journal line per batch, each queued before its send");
+    assert_eq!(rt.book.intents[0].copy_sigs.len(), 6);
+    rt.writer.finish();
+    let text = std::fs::read_to_string(dir.join(crate::runtime::journal::JOURNAL_FILE)).expect("the journal");
+    let lines: Vec<crate::runtime::journal::JournalLine> = text.lines().map(|l| serde_json::from_str(l).expect("a journal line")).collect();
+    assert_eq!(lines.len(), 2);
+    assert_eq!((lines[0].intent.copy_sigs.len(), lines[1].intent.copy_sigs.len()), (2, 6), "the first line carries the first batch's signatures, the second every signature");
+    assert!(lines.iter().all(|l| l.intent.phase == crate::exit_loop::IntentPhase::Built), "both lines were queued before their sends");
+    assert_eq!(lines[1].intent.copy_sigs[..2], lines[0].intent.copy_sigs[..]);
+    let sigs: Vec<String> = sent.iter().map(|s| bs58::encode(s.sig).into_string()).collect();
+    assert_eq!(lines[1].intent.copy_sigs, sigs, "the journal's signatures are the sent copies', in order");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

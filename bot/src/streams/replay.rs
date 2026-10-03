@@ -370,7 +370,7 @@ mod tests {
         assert_eq!(src.stats(), vec![(StreamId::Ws, 3, 0)]);
         assert_eq!(ReplaySource::run_id_of(&files), Some(crate::streams::recorder::test_header(StreamId::Ws).run_id), "the run id comes from a live stream's header, the retired file sorting first notwithstanding");
         // a set that holds only retired files is refused, not replayed as nothing
-        assert!(ReplaySource::open(&[retired.clone()], Pace::Fast).is_err());
+        assert!(ReplaySource::open(std::slice::from_ref(&retired), Pace::Fast).is_err());
         // a file that is not HFTF at all still refuses the whole run
         fs::write(dir.join("junk_20260923T005600Z.hftf"), b"not a recording").unwrap();
         assert!(ReplaySource::open(&frame_files(&dir).unwrap(), Pace::Fast).is_err());

@@ -1,6 +1,6 @@
 //! JSON-RPC reads with the credit meter (bot/SPEC.md §0, §3.2, §3.5, §9.7).
 //!
-//! **Closed method set**: `RpcMethod` is the only thing the client can POST — ten read methods,
+//! **Closed method set**: `RpcMethod` is the only thing the client can POST — twelve read methods,
 //! no free-form string exists (SPEC §0).  `sendTransaction`, `simulateTransaction` and
 //! `sendBundle` are not variants and cannot be added without a code change that the
 //! `no_relay_strings` test would catch.  Every transport error passes `redact()` before it is
@@ -54,6 +54,12 @@ pub enum RpcMethod {
     /// A Helius-only method (`helius-priority-fees.md`: `params: [{accountKeys, options:
     /// {includeAllPriorityFeeLevels, lookbackSlots 1..=150}}]`, µlamports per CU).
     GetPriorityFeeEstimate { account_keys: Vec<Pubkey>, lookback_slots: u16 },
+    /// the node's current slot at `processed` — where the shred feed's leader window starts
+    /// (2026-10-03, `streams/shred/leaders.rs`)
+    GetSlot,
+    /// the signatures of one block, in block order (`transactionDetails: "signatures"`, version
+    /// 1): what `hft-bot shred-probe --check-blocks` compares the deshredder's output with
+    GetBlockSignatures { slot: u64 },
 }
 
 /// `getTokenAccountsByOwner`'s second parameter: one of the two filters the RPC accepts.
@@ -63,8 +69,8 @@ pub enum TokenAccountFilter {
     Program(Pubkey),
 }
 
-/// The ten method names, and nothing else (`rpc_method_enum_is_closed`).
-pub const METHOD_NAMES: [&str; 10] = [
+/// The twelve method names, and nothing else (`rpc_method_enum_is_closed`).
+pub const METHOD_NAMES: [&str; 12] = [
     "getAccountInfo",
     "getMultipleAccounts",
     "getSignatureStatuses",
@@ -75,6 +81,8 @@ pub const METHOD_NAMES: [&str; 10] = [
     "getLatestBlockhash",
     "getSlotLeaders",
     "getPriorityFeeEstimate",
+    "getSlot",
+    "getBlock",
 ];
 
 impl RpcMethod {
@@ -90,6 +98,8 @@ impl RpcMethod {
             RpcMethod::GetLatestBlockhash => METHOD_NAMES[7],
             RpcMethod::GetSlotLeaders { .. } => METHOD_NAMES[8],
             RpcMethod::GetPriorityFeeEstimate { .. } => METHOD_NAMES[9],
+            RpcMethod::GetSlot => METHOD_NAMES[10],
+            RpcMethod::GetBlockSignatures { .. } => METHOD_NAMES[11],
         }
     }
 
@@ -132,6 +142,12 @@ impl RpcMethod {
                 let keys: Vec<String> = account_keys.iter().map(|k| k.to_string()).collect();
                 json!([{"accountKeys": keys, "options": {"includeAllPriorityFeeLevels": true, "lookbackSlots": lookback_slots}}])
             }
+            RpcMethod::GetSlot => json!([{"commitment": "processed"}]),
+            // `confirmed`: a block the cluster voted on, so the comparison is against the block
+            // that stayed; version 1 as a JSON integer like every fetch (CLAUDE.md §3.2)
+            RpcMethod::GetBlockSignatures { slot } => {
+                json!([slot, {"encoding": "base64", "transactionDetails": "signatures", "rewards": false, "maxSupportedTransactionVersion": 1, "commitment": "confirmed"}])
+            }
         }
     }
 
@@ -158,6 +174,12 @@ pub const MICRO_PER_STREAMED_BYTE: u64 = 20;
 pub const MICRO_PER_CONNECTION: u64 = MICRO;
 /// 10 credits per pre-confirmation message (`streams.md:12`).
 pub const MICRO_PER_PRECONF_MESSAGE: u64 = 10 * MICRO;
+/// 0.1 credits per `preprocessedSubscribe` message ("metered at 0.1 credits per message (one
+/// message per delivered transaction)", helius.dev/docs/preprocessed-transactions, read 2026-10-03).
+/// Raw shreds cost no credits ("Raw shreds do not consume credits": the seat is a flat fee).
+pub const MICRO_PER_PREPROC_MESSAGE: u64 = MICRO / 10;
+/// One slot per stream of `StreamId::ALL`.
+pub const METER_STREAMS: usize = StreamId::ALL.len();
 /// 1 credit per RPC call.
 pub const MICRO_PER_RPC_CALL: u64 = MICRO;
 
@@ -166,7 +188,7 @@ pub const MICRO_PER_RPC_CALL: u64 = MICRO;
 /// the derived one: a derived `Ring` has no buckets and would silently drop the 24 h ring.
 #[derive(Debug)]
 pub struct CreditMeter {
-    lifetime_micro: [AtomicU64; 5],
+    lifetime_micro: [AtomicU64; METER_STREAMS],
     ring: Mutex<Ring>,
 }
 
@@ -180,14 +202,16 @@ struct Ring {
 
 impl Ring {
     fn fresh() -> Self {
-        Self { buckets: vec![vec![0; 24]; 5], hours: [0; 24] }
+        Self { buckets: vec![vec![0; 24]; METER_STREAMS], hours: [0; 24] }
     }
 }
 
-/// `meter.json` (SPEC §3.5).
+/// `meter.json` (SPEC §3.5).  `lifetime_micro` and `ring_buckets` hold one entry per stream in
+/// `StreamId::ALL` order; a file written before 2026-10-03 holds five and loads with the two
+/// newer streams at zero (`from_file`), so the lifetime totals survive the upgrade.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct MeterFile {
-    pub lifetime_micro: [u64; 5],
+    pub lifetime_micro: Vec<u64>,
     pub ring_buckets: Vec<Vec<u64>>,
     pub ring_hours: [u64; 24],
 }
@@ -211,7 +235,7 @@ impl CreditMeter {
             Ok(g) => g,
             Err(p) => p.into_inner(),
         };
-        if ring.buckets.len() != 5 {
+        if ring.buckets.len() != METER_STREAMS {
             *ring = Ring::fresh();
         }
         if ring.hours[slot] != hour {
@@ -235,6 +259,10 @@ impl CreditMeter {
     pub fn preconf_message(&self, unix_ns: u64) {
         self.add(StreamId::Preconf, MICRO_PER_PRECONF_MESSAGE, unix_ns);
     }
+    /// `preprocessedSubscribe`: one message.
+    pub fn preproc_message(&self, unix_ns: u64) {
+        self.add(StreamId::Preproc, MICRO_PER_PREPROC_MESSAGE, unix_ns);
+    }
     /// LaserStream: streamed bytes.
     pub fn laser_bytes(&self, bytes: u64, unix_ns: u64) {
         self.add(StreamId::Laser, bytes.saturating_mul(MICRO_PER_STREAMED_BYTE), unix_ns);
@@ -255,14 +283,14 @@ impl CreditMeter {
     }
 
     /// Credits of the last 24 hours (the ring), per stream and total, at `unix_ns`.
-    pub fn last_24h(&self, unix_ns: u64) -> ([f64; 5], f64) {
+    pub fn last_24h(&self, unix_ns: u64) -> ([f64; METER_STREAMS], f64) {
         let hour = unix_ns / 3_600_000_000_000;
         let ring = match self.ring.lock() {
             Ok(g) => g,
             Err(p) => p.into_inner(),
         };
-        let mut per = [0f64; 5];
-        if ring.buckets.len() == 5 {
+        let mut per = [0f64; METER_STREAMS];
+        if ring.buckets.len() == METER_STREAMS {
             for (s, buckets) in ring.buckets.iter().enumerate() {
                 let sum: u64 = buckets.iter().zip(ring.hours.iter()).filter(|(_, h)| hour.saturating_sub(**h) < 24).map(|(b, _)| *b).sum();
                 per[s] = sum as f64 / MICRO as f64;
@@ -282,21 +310,22 @@ impl CreditMeter {
             Ok(g) => g.clone(),
             Err(p) => p.into_inner().clone(),
         };
-        let mut lifetime = [0u64; 5];
-        for (i, a) in self.lifetime_micro.iter().enumerate() {
-            lifetime[i] = a.load(Ordering::Relaxed);
-        }
+        let lifetime: Vec<u64> = self.lifetime_micro.iter().map(|a| a.load(Ordering::Relaxed)).collect();
         MeterFile { lifetime_micro: lifetime, ring_buckets: ring.buckets, ring_hours: ring.hours }
     }
 
     pub fn from_file(f: &MeterFile) -> Self {
         let m = Self::new();
-        for (i, v) in f.lifetime_micro.iter().enumerate() {
+        // a file from before the two newer streams holds five entries: they keep their place
+        // (the first five indexes never moved) and the rest start at zero
+        for (i, v) in f.lifetime_micro.iter().take(METER_STREAMS).enumerate() {
             m.lifetime_micro[i].store(*v, Ordering::Relaxed);
         }
-        if f.ring_buckets.len() == 5 && f.ring_buckets.iter().all(|b| b.len() == 24) {
+        if (1..=METER_STREAMS).contains(&f.ring_buckets.len()) && f.ring_buckets.iter().all(|b| b.len() == 24) {
             if let Ok(mut r) = m.ring.lock() {
-                r.buckets = f.ring_buckets.clone();
+                for (i, b) in f.ring_buckets.iter().enumerate() {
+                    r.buckets[i] = b.clone();
+                }
                 r.hours = f.ring_hours;
             }
         }
@@ -475,6 +504,8 @@ mod tests {
             RpcMethod::GetLatestBlockhash,
             RpcMethod::GetSlotLeaders { start_slot: 1_000, limit: 200 },
             RpcMethod::GetPriorityFeeEstimate { account_keys: vec![Pubkey::default()], lookback_slots: 150 },
+            RpcMethod::GetSlot,
+            RpcMethod::GetBlockSignatures { slot: 452_914_319 },
         ];
         let names: Vec<&str> = all.iter().map(|m| m.name()).collect();
         assert_eq!(names, METHOD_NAMES.to_vec());
@@ -490,6 +521,13 @@ mod tests {
         let by_mint = RpcMethod::GetTokenAccountsByOwner { owner: Pubkey::default(), filter: TokenAccountFilter::Mint(Pubkey::default()) };
         assert_eq!(by_mint.params()[1]["mint"], Pubkey::default().to_string());
         assert_eq!(all[7].params()[0]["commitment"], "processed");
+        // the shred feed's two reads (2026-10-03)
+        assert_eq!(all[10].params()[0]["commitment"], "processed");
+        let blk = all[11].params();
+        assert_eq!(blk[0], 452_914_319u64);
+        assert_eq!(blk[1]["transactionDetails"], "signatures");
+        assert_eq!(blk[1]["maxSupportedTransactionVersion"], Value::Number(1.into()));
+        assert_eq!(blk[1]["rewards"], Value::Bool(false));
         for n in METHOD_NAMES {
             assert!(n.starts_with("get"), "{n}: reads only");
         }
@@ -538,6 +576,38 @@ mod tests {
         let back = CreditMeter::from_file(&f);
         assert_eq!(back.lifetime_total(), 44.0);
         assert_eq!(back.to_file(), f);
+        // the two feeds of 2026-10-03: a preprocessed message is 0.1 credits, raw shreds are free
+        let m3 = CreditMeter::new();
+        for _ in 0..25 {
+            m3.preproc_message(t);
+        }
+        assert_eq!(m3.lifetime(StreamId::Preproc), 2.5);
+        assert_eq!(m3.lifetime(StreamId::Shred), 0.0);
+        assert_eq!(m3.last_24h(t).0[StreamId::Preproc.index()], 2.5);
+    }
+
+    #[test]
+    fn a_meter_file_from_before_the_shred_feeds_still_loads() {
+        // `meter.json` as every run before 2026-10-03 wrote it: five streams.  The lifetime
+        // totals are what the credit budget stops on, so they must survive the upgrade.
+        let old = r#"{"lifetime_micro":[3000000,20000000,20000000,1000000,0],
+                      "ring_buckets":[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+                                      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+                                      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],
+                      "ring_hours":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}"#;
+        let f: MeterFile = serde_json::from_str(old).expect("the old shape parses");
+        let m = CreditMeter::from_file(&f);
+        assert_eq!(m.lifetime(StreamId::Ws), 3.0);
+        assert_eq!(m.lifetime(StreamId::Preconf), 20.0);
+        assert_eq!(m.lifetime_total(), 44.0);
+        assert_eq!(m.lifetime(StreamId::Shred), 0.0);
+        // the ring keeps the old buckets and has room for the new streams
+        let now = m.to_file();
+        assert_eq!(now.lifetime_micro.len(), METER_STREAMS);
+        assert_eq!(now.ring_buckets.len(), METER_STREAMS);
+        assert_eq!(now.ring_buckets[0][23], 7);
+        // and what this build writes loads back
+        assert_eq!(CreditMeter::from_file(&now).to_file(), now);
     }
 
     #[test]

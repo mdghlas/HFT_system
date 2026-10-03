@@ -3104,3 +3104,189 @@ detector debt review: 10 applied, 2 rejected, tests 280/280
   connection kept by `SO_KEEPALIVE` and no pool idle timeout, no application ping until a box probe shows a HEAD is not counted
   against its 1/s). `cargo test --features laserstream --lib config --jobs 2`: see `bot/logs/node1_tps5_config_test_20261001.log`
   (every config still loads). `docs/NEXT_SESSION.md` quota lines marked done. Nothing committed.
+- 2026-10-01 — **The all-regions burst (DECISIONS 83) and node1's rotated certificate.** Config and engine only, no bot code:
+  `bot/config.burst.json` gains `jito_ams`, `jito_lon`, `jito_ny` (Jito's regional block engines, hosts resolved today, each
+  its own 1/s bucket) and `node1_ams` (ams.node1.me:16666); every regional Sender/Jito/node1 relay carries the shared tip list
+  rotated by its index so copies of one intent differ in bytes (burst_targets takes list[intent_id % n]; equal bytes would be
+  refused as a duplicate signature). `landing.burst.buy` in all six engine files is now 15 paths in send order (node1 fra,
+  Sender Max fra, SWQoS, Jito bundle fra, Sender Max ams/lon/ewr/slc/sg/tyo, node1 ams, Jito bundles ams/lon/ny, plain);
+  the leader-region path is removed (every region is a fixed copy); bids and max_bid unchanged; derivation extended.
+  **node1 rotated the Frankfurt QUIC certificate since 2026-09-22**: `hft-quic-pin` (built with the live feature on the
+  laptop, --jobs 2) shows `1c674d98…` where every config pinned `70ca09e1…` — the lane would have failed every handshake.
+  New pin in all nine configs (four had none); ams/lon/ny pins taken and recorded in `node1_ams._source`; rule: re-probe
+  before every run. Tests touched: `engine_without_burst_loads_and_the_shipped_tables_hold_their_bar` (15 paths, 14 relays),
+  `the_leader_copy_follows_the_slot_leader_window_joined_with_the_map` (its own six-path table with a leader path, so the
+  leader mechanism stays covered). `cargo test --features laserstream --lib --jobs 2`: **297 passed / 0 failed**
+  (`bot/logs/regional_burst_test2_20261001.log`); clippy not re-run (no non-test Rust changed). Open: node1's 5 TPS per
+  account or per region (the user asks node1); Jito slc/sg/tyo bundles left out (9% of leaders, three more signatures per
+  intent); 15 signatures per intent ≈ 0.75 ms on the hot thread — prune after the first measured round. Uncommitted.
+- 2026-10-01 — **Maximum copies for the measurement phase (DECISIONS 84): the leader path as a second Sender copy, node1 to all
+  five hosts, Jito bundles in all seven regions.** Code: `bot/src/burst.rs` gains the per-path key `on_shared_lane`
+  (`drop` = the 2026-09-30 rule, default; `second_copy` = the leader copy is sent on a lane a fixed copy already uses, on the
+  next tip account no fixed copy signs with, dropped only when none remains; leader paths only), carried as
+  `BurstPath::second_copy` / `PlannedPath::second_copy` and read by `burst_targets`. Config: `bot/config.burst.json` now 20
+  relays — `node1_lon`, `node1_ny`, `node1_fra2` (pins taken today; all five node1 relays at 1 TPS = the 5 TPS account quota),
+  `jito_slc`, `jito_sg`, `jito_tyo`; every regional relay's tip list is a rotation of the shared list. Engine: `landing.burst.buy`
+  in all six files is 22 paths in send order (node1 fra, Sender leader as second copy, Sender fra, SWQoS, Jito fra, Sender
+  ams/lon/ewr/slc/sg/tyo, node1 ams/lon/ny/fra2, Jito ams/lon/ny/slc/sg/tyo, plain); bids unchanged. Tests: new
+  `a_second_copy_leader_path_doubles_the_leaders_region`; the shipped-table test pins 22 paths and 20 relays.
+  `cargo test --features laserstream --lib --jobs 2`: **298 passed / 0 failed** (`bot/logs/regional_burst_test3_20261001.log`).
+  Not done: clippy on the test code; Nozomi and bloXroute lanes (await the user's keys, endpoints and tip accounts).
+  Open: node1's quota per account or per region (the user asks); 22 signatures per intent ≈ 1.1 ms on the hot thread, prune
+  after the first measured round. Nothing committed.
+- 2026-10-02 — **Nozomi (Temporal) built as a buy relay in all nine regions (DECISIONS 85; `docs/RELAY_FACTS.md`).** The user
+  handed the API key (5 requests/s per region, 0.001 SOL minimum tip, 9 regions, 17 tip accounts); the docs at
+  `use.temporal.xyz/nozomi/*` were read today and every fact is in `docs/RELAY_FACTS.md` with its page. Key: `NOZOMI_API_KEY`
+  in the ignored env file the bot reads (`scorer/.env`, outside this repository; must also go on the box), sent as `?c=`.
+  Code: `relay/mod.rs` `RpcWire::NozomiV2` (API v2: `POST <host>/api/sendTransaction2`, the base64 transaction as
+  `text/plain`, 200 empty = accepted, no signature returned); `relay/http.rs` picks the key parameter by wire (`c` for
+  Nozomi, `api-key` otherwise) and posts the text body; `relay/wire.rs` `LaneKind::Nozomi` on any `nozomi_*` relay (endpoint
+  = the host + the fixed path, key required by name, `/ping` warm-up from the config); `burst.rs` `Variant::Nozomi` (tipped,
+  min-tip check, no preflight flag). Config: nine `nozomi_<region>` relays on the direct hosts (fra2, ams1, lon1, ewr1, pit1,
+  ash1, lax1, tyo1, sgp1), 17 tip accounts rotated per region, 5 TPS each, `ping_path /ping`, `warm_after_ms 30000` (their idle
+  timeout is 65 s); `config.burst.json` now 29 relays. Engine: 31 paths in all six files (Nozomi fra sixth, ams/lon/ewr after
+  the Sender regionals, the five American/Asian hosts after node1's); derivation extended. Tests: `relay::wire::tests::
+  a_nozomi_lane_posts_api_v2_with_its_key_param` (the missing-key refusal is checked only where no env file carries the
+  key); the shipped-table test pins 31 paths and 29 relays; the by-construction shadow guard
+  (`shadow_sender_records_and_opens_no_socket`) is now gated to the default build. Results: `cargo test --features laserstream
+  --lib --jobs 2` **298 passed / 0 failed**; `cargo test --features laserstream,live --lib --jobs 2` **318 passed / 0 failed**
+  (`bot/logs/nozomi_test_live3_20261002.log`); `cargo clippy --features laserstream,live -- -D warnings` clean. Open: Nozomi
+  warns that durable-nonce copies "may reduce landing on some paths" — measure on the box; Nozomi cross-forwards between its
+  regions, so the nine may prune to two or three after the first measured round; Nozomi bundles and its QUIC client not built;
+  bloXroute next when the user provides the auth header and tip account. 31 signatures per intent ≈ 1.5 ms on the hot thread.
+  Nothing committed.
+- 2026-10-02 — **bloXroute Solana Trader API built as a buy relay (DECISIONS 86; `docs/RELAY_FACTS.md`).** From
+  `docs.bloxroute.com/solana/trader-api/*` read today. Code: `relay/mod.rs` `RpcWire::BloxrouteText`; `relay/http.rs` carries
+  the account's authorization string in the `Authorization` header (never the URL) on sends and pings and posts the base64
+  transaction as `text/plain`, accepted = 2xx with a `signature`; `relay/wire.rs` `LaneKind::Bloxroute` on any `bloxroute_*`
+  relay — endpoint = the host + `/api/v2/submit-plain-text?skipPreFlight=true&frontRunningProtection=false&useStakedRPCs=true&submitProtection=low`
+  (their "fastest" settings), the header from `BLOXROUTE_AUTH_HEADER` (required by name); `burst.rs` `Variant::Bloxroute`
+  (tipped ≥ 0.001 SOL, no preflight flag). Config: six `bloxroute_<region>` relays (germany, global, amsterdam, uk, ny, tokyo)
+  over HTTPS (bloXroute suggests plain HTTP for speed; a billing credential does not cross the internet in clear), 17 tip
+  wallets rotated, `HEAD /` after 30 s idle, a placeholder 1 TPS each — their quota is credits per ACCOUNT per minute
+  (Introductory 60, Enterprise 660, Enterprise-Elite 3,060; 1 per submit), so the copies per intent wait for the user's tier;
+  `config.burst.json` now 35 relays. Engine: 32 paths in all six files (`bloxroute_germany` after `nozomi_fra`). The portal's
+  "Setup Instructions" artifacts (certificate + key under `external_gateway/registration_only`) are the mTLS credentials of
+  bloXroute's QUIC path and BDN gateway — not needed for the Cloud API over HTTP. Tests:
+  `a_bloxroute_lane_posts_plain_text_with_the_authorization_header` (asserts the header never enters the URL). Results:
+  `cargo test --features laserstream,live --lib --jobs 2` **319 passed / 0 failed**; `cargo test --features laserstream --lib
+  --jobs 2` **298 passed / 0 failed**; clippy (live, `-D warnings`) clean (`bot/logs/blxr_*_20261002.log`). Waiting on the user:
+  the authorization string into `scorer/.env` as `BLOXROUTE_AUTH_HEADER=…` (and the box's env file later) and the account's
+  credit tier. Nothing committed.
+- 2026-10-02 — **bloXroute sized to the measured free tier (DECISIONS 87).** The user's authorization string is in `scorer/.env`
+  (`BLOXROUTE_AUTH_HEADER`, never printed). One authenticated `GET /api/v2/rate-limit` on uk and ny (1 credit each) returned
+  `limit 60`, `interval second × 60`, `tier ""` (the free Introductory tier), `count 0`; the docs make it a fixed clock-minute
+  window, 1 credit per submit, per account across all regions. Code: `config.rs` `RelayCfg.rate_limit_group` (relays sharing one
+  provider budget share one bucket) and `rate_limit_per_minute` (a fixed calendar-minute counter that replaces the per-second
+  bucket), validated (≥ 1; a group must be named); `relay/mod.rs` `Bucket` is now `Rate { … }` | `Window { limit, count, minute }`
+  with `take_in_minute` for the tests, and the bucket map is keyed by the group when a relay names one; `relay/wire.rs` passes
+  both fields into `LaneCfg`. Config: the six bloXroute relays carry `rate_limit_group: bloxroute`, `rate_limit_per_minute: 60`
+  and no per-second limit. Engine: 34 paths in all six files — `bloxroute_global` and `bloxroute_amsterdam` after the Nozomi
+  regionals, three bloXroute copies per intent = 20 intents a minute inside the budget; beyond it the minute's later copies are
+  dropped, never queued. Tests: `window_bucket_counts_per_calendar_minute_and_resets_at_the_boundary`,
+  `a_rate_limit_group_shares_one_bucket_across_relays` (two relays, one budget of 1: the second copy is `rate_limited`); the
+  bloXroute lane test asserts the group and the budget; the shipped-table test pins 34 paths and 32 relays. A slip on the way:
+  my validation closure used a `ConfigError::Rule` variant that does not exist and my cleanup removed the original closure — the
+  original was restored from `git show HEAD:bot/src/config.rs`. Results on the final tree: `cargo test --features
+  laserstream,live --lib --jobs 2` **321 passed / 0 failed**; `cargo test --features laserstream --lib --jobs 2` **298 passed /
+  0 failed**; clippy (live, `-D warnings`) clean (`bot/logs/blxr4_*_20261002.log`). Open: whether `HEAD /` costs a credit
+  (the rate-limit reply's `count` shows it in the shadow run); the header on the box's env file. Nothing committed.
+- 2026-10-02 — **The relay loop (DECISIONS 88): three passes over `bot/src/relay/`, the burst and the copy builder, each
+  green.** Research first (`docs/RELAY_FACTS.md` "2026-10-02, the relay loop"): Helius Sender (50 TPS per region, land time
+  ≤ 1.5 slots, `/ping` after 5 s idle), Jito (an eighth region, Dublin; 1 req/s per IP per region; no cheap call), Nozomi
+  (fan the same transaction to several regions, once per key per region; `/ping` every 60 s under a 65 s idle timeout),
+  bloXroute (closest region + global, "all regions simultaneously", keep-alive every 30 s; the plain-text page spells two
+  parameters two ways), node1 (`node1.me/docs.html`: ny/ams/fra HTTP hosts, `/ping` every 60 s, "Minimum tip 0.002" on the
+  entry tier against the user's confirmed 0.001 — to re-confirm), and the general practice (3–5 endpoints of different
+  providers in parallel, connected before the transaction exists). **Pass 1:** `config.rs` `RelayCfg.warm_connections`
+  (default `RELAY_WARM_CONNECTIONS_DEFAULT` 2, cap 8, validated) and `LandingCfg.relay_threads` (default 1, cap 16);
+  `relay/warm.rs` `WarmCfg.connections`; `relay/mod.rs` the worker's tick spawns one ping per free permit of `connections`
+  (a tick with none free is `ping_skipped`) and `LiveSender::spawn_dedicated_threads` (a multi-thread runtime, workers
+  `relay-rt-w`); `relay/http.rs` request timeout 5 s → 2 s and the JSON-RPC bodies formatted into one string; `main.rs` passes
+  the thread count; `config.burst.json` `relay_threads: 2`, `helius_sender_fra.warm_connections: 3`, relay `jito_dub`
+  (Dublin, tips rotated by 7); all six engine tables gain `jito_bundle_dub` after `jito_bundle_tyo` (35 paths). **Pass 2:**
+  `templates/buy.rs` `BuyCopyBuilder` (`new` = the asserts, the addresses and ix0–ix6 once; `build(hot, fees)` = any subset of
+  the copies, signed; `build_buy_copies` is one batch of it); `runtime/build.rs` signs the table's first
+  `landing.burst_first_batch` paths, journals the intent with their signatures, hands them off, then signs the rest, extends
+  the book record's `copy_sigs`, journals again and hands them off (a second-batch refusal is `send_copies_batch2:…` /
+  `build_buy_batch2:…`, counted, the first batch stands); `landing.rs` `send_copies` refuses a copy whose signature an earlier
+  batch of the intent already sent; `burst.rs` `BurstPlan.first_batch` (set by `main` from the config, 0 = one batch);
+  `runtime/mod.rs` counter `burst_second_batches`; `config.burst.json` `burst_first_batch: 7`. **Pass 3:** `relay/wire.rs`
+  sends both spellings of bloXroute's `skipPreFlight` / `useStakedRPCs`; the bloXroute relays keep one warm connection until
+  the HEAD's credit cost is known. Tests added: `a_lane_warms_two_connections_and_concurrent_copies_find_them` (two pings in
+  flight = two pooled connections; later ticks refresh both; two overlapping copies open no third),
+  `a_two_thread_relay_runtime_keeps_the_contract`, `a_second_batch_of_the_same_intent_is_checked_against_the_first` (batched
+  signing yields the bytes of one build; a repeated signature refuses the batch by lane; another signer than the payer is
+  refused), `the_first_batch_is_signed_and_handed_off_before_the_rest` (table order across the batches, six signatures, two
+  journal lines with 2 then 6 signatures, both `built`); the warm-key config test covers the two new keys; the shipped-table
+  test pins 35 paths / 33 relays. Results (laptop, `--jobs 2`): live suite **323 → 325 passed / 0 failed** across the passes
+  (`bot/logs/relay_loop_tests_pass{1,2,3}.log`); standard suite **300 / 0** (`relay_loop_tests_std.log`); clippy (live,
+  `-D warnings`) clean (`relay_loop_clippy*.log`). Expected effect, unmeasured: no handshake inside any copy of a warm lane
+  (was: every second copy on a lane, 2–4 ms to Frankfurt); the first seven copies ≈ 0.8 ms earlier; the last copy of 35
+  ≈ 0.5 ms earlier on two threads. Nothing committed.
+- 2026-10-02 — **node1's quota is per region (DECISIONS 89).** The user confirmed with node1 mid-session. `config.burst.json`:
+  every `node1_*` relay `rate_limit_tps: 5`; `node1_fra` and `node1_fra2` share `rate_limit_group: node1_fra` (one Frankfurt
+  region, one bucket); the `_source` notes corrected. No code change (the group and per-second buckets exist since
+  DECISIONS 87). Config tests re-run green (`bot/logs/relay_loop_tests_node1.log`). Nothing committed.
+- 2026-10-02 — **Project map and five fixes (DECISIONS 90).** `docs/PROJECT_MAP.md` written from a seven-reader workflow
+  with skeptic checks (`wf_21ec78d4-8a0`; 13 agents, none failed). Code: `runtime/live.rs` `on_curve_account` writes the book
+  only when a held position changed (`book_changed`), was: every curve update of any cached coin, on the pinned thread;
+  `ingest/mod.rs` `recorder_for` (own → WebSocket → LaserStream → pre-confirmations) replaces the WebSocket-only fallback
+  that dropped kind-5/6, start-state and leader-map records in every LaserStream-only run; `main.rs` watchdog honours
+  `--duration-s 0` (until a signal). Ops: `deploy/systemd/hft-bot.service` `TimeoutStopSec` comment moved off the value line;
+  `deploy/scripts/watch_live.sh` shows `"accepted":false` relay lines. Tests: the curve test asserts no book write on a
+  price move of the held coin or of a cached coin nobody holds, one write on the pause; new
+  `a_record_without_its_own_recorder_goes_to_the_first_one_the_run_has`. Results (laptop, `--jobs 2`): live suite **326 / 0**
+  (`bot/logs/projmap_tests_live2.log`), standard **301 / 0** (`projmap_tests_std2.log`), `--test replay --test detector`
+  **37 / 0** (`projmap_tests_integ.log`), clippy (live, `-D warnings`) clean (`projmap_clippy2.log`). Nothing committed.
+- 2026-10-03 — **The shred tier (DECISIONS 91; design `docs/SHRED_FEED.md`; laptop, uncommitted, never run on a box).**
+  *New:* `streams/shred/` — `wire.rs` (header parse mirroring Agave's ingest filter, Merkle leaf / node / proof, the leader's
+  signature over the root), `fec.rs` (one 32 + 32 erasure set, Reed-Solomon rebuild that must reproduce the signed root),
+  `assemble.rs` (`Deshredder`: per-slot cursors, any arrival order, duplicates, a mid-slot join, the transaction index
+  handed from a catching-up cursor, a bounded slot window, state only for verified shreds), `entries.rs` (a streaming
+  reader of entry batches: a transaction is handed out when its last byte arrives; block markers; the three padding
+  layouts), `txscan.rs` (where one transaction ends — legacy, v0, v1 — without decoding it), `leaders.rs`
+  (`getSlotLeaders` window and its refresher), `source.rs` (the UDP thread: `recvmmsg`, receive buffer, kernel drop
+  counter, pinning, `TxFilter` = listed signer or listed creator argument, required program, signer's signature;
+  `ShredReport` into `counters.json`), `probe.rs` + `encode.rs` (capture files, the `getBlock` comparison, self-made
+  shreds in the Agave 4.3 / 4.4 / Firedancer layouts), `streams/lead.rs` (which feed showed a signature first),
+  `tools.rs` (`shred-probe`, `feed-lead`). *Changed:* `types.rs` (`StreamId::Shred` / `Preproc`, feed roles, file
+  bytes 6 / 7), `frame.rs` (kinds 10–12), `clock.rs` (only the backbone moves the slot boundary), `ingest/mod.rs`
+  (`on_shred_tx`, `on_preproc`, trigger-feed gaps counted not acted on, the `unconfirmed` sweep), `ingest/lines.rs`
+  and `status.rs` (counters), `streams/ws.rs` + `wsframe.rs` (`preprocessedSubscribe`, `signerInclude`), `streams/rpc.rs`
+  (the 0.1-credit meter, `getSlot`, `getBlock` signatures), `config.rs` (`streams.shreds`, `streams.preprocessed`,
+  `streams.preconf.match_signer`), `main.rs` (one runtime per trigger feed, the shred thread, the watchdog on backbone
+  feeds only, list reload to every feed). New config `config.tiers.json`; no shipped config changed.
+  *Verified on real data:* Agave's two golden shreds reproduced byte for byte; mainnet capture slots 440,711,993–996
+  (6,000 datagrams): 100 of 100 erasure sets under the real leaders' signatures, 3 sets rebuilt, 0 failed, slot
+  440,711,995 whole with 1,609 of 1,609 signatures equal to `getBlock` in order, the partial slots 994 and 996 with every
+  decoded signature in their block; an Alpenglow slot 64 of 64; Firedancer-made sets 44 of 44 incl. a rebuild from
+  repair shreds alone and a 1,280-transaction demo batch in order; testnet slots 356,797,362 (2,293 of 2,293) and
+  417,955,322 (417 of 417). Three of these are in the tree (`tests/shred_fixtures.rs`, `tests/fixtures/shreds/`); the
+  rest ran from converted captures that are not (13 MB).
+  *Tools run:* `shred-probe --bench` 344,000–366,000 shreds/s with signature checks, 450,000–486,000 without, one laptop
+  core; `--selftest` over loopback UDP 11,776 shreds → 8 of 8 slots whole, 4,800 of 4,800 transactions, 0 drops (the
+  laptop grants 425,984 bytes of the 64 MiB receive buffer asked); `feed-lead --feeds preproc,ws` and four shadow runs
+  of the whole bot (decoded shreds + processed WebSocket, the real list) — eleven connection pairs, about 31,400 credits,
+  `bot/facts/feed_lead_2026-10-03/RESULTS.md`: the decoded feed showed every transaction the WebSocket showed; its
+  median lead ranged from −1.4 to +9.7 ms by connection (two decoded connections opened seconds apart differed by a
+  steady 4.5 ms), so no lead is claimed.
+  *The outcome rule (DECISIONS 91(m)), built after the shadow runs:* the first build let a shred copy decide; one run
+  then showed 3,209 never-landed buys from one listed wallet in 110 s, each a would-be trigger. Now
+  `streams.act_without_outcome` (default `false`): `ingest/mod.rs` writes a shred copy as a `sighting` row
+  (`Sighting.decided = false`), decides on the first copy with an outcome (`StreamId::carries_outcome`), carries the
+  sighting's feed and lead on the deciding row, and sweeps never-confirmed sightings into `unconfirmed` rows; with
+  `true` (refused by `Config::live_rules`) the shred copy decides, one unconfirmed trigger per lead (`lead_pending`),
+  and a lead is held back `unconfirmed_suspend_slots` after a false one (`lead_suspended_until`). Counters
+  `sightings_*`, `acted_without_outcome`, `leads_suspended`. Tests `tests/shred_tier.rs` (5: the sighting and its
+  deciding copy, a pre-confirmation success deciding a held sighting, false sightings never decided, the per-lead
+  limits with the switch on, trigger-feed gaps and the slot boundary). A 180 s shadow run with the rule: 27 of 29
+  listed trades sighted first on the decoded feed, 0 decided there, 0 false; `hft-bot replay` of its frames gives the
+  same 58 rows in order. `feed-lead` gained `--with-list` and `--dump`; `scripts/analysis/feed_lead_from_frames.py`
+  and `feed_stamps_cross.py` are new.
+  *Fixed on the way:* a slot's completeness when shreds arrive back to front; the transaction index lost on slightly
+  out-of-order arrival; slot 0 refused as old; zero padding across sets counted as a marker; the final report missing the
+  leader window; two loopback tests that waited 20 ms for a once-a-second report.
+  *Results (laptop, `--jobs 2`):* live suite **368 / 0** + integration 79 / 0 (`logs/shred_tests_live_all_20261003.log`),
+  standard **343 / 0** + 80 / 0 (`shred_tests_std_all_20261003.log`), default **338 / 0** + 80 / 0
+  (`shred_tests_default_20261003.log`), clippy `--all-targets -D warnings` clean on the three builds. Nothing committed.

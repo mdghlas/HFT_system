@@ -45,6 +45,13 @@ pub enum Venue {
 }
 
 /// The stream a frame arrived on (SPEC §2, §3).
+///
+/// Roles since 2026-10-03 (DECISIONS 91): `Preconf`, `Shred` and `Preproc` are TRIGGER feeds —
+/// they carry a listed wallet's signed transaction and nothing else (no events, no account
+/// state); `Laser` and `Ws` are the BACKBONE — events, curve accounts, our own transactions, the
+/// slot boundary.  A trigger is decided on whichever feed shows it first (`ingest`), so on a slot
+/// whose leader the pre-confirmation feed covers that feed is first, on any other slot the shred
+/// feed is, and the backbone is the last resort for both.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum StreamId {
     Ws,
@@ -52,23 +59,29 @@ pub enum StreamId {
     Laser,
     Rpc,
     Replay,
+    /// Helius Shred Delivery: raw shreds over UDP, deshredded by `streams::shred`
+    Shred,
+    /// Helius `preprocessedSubscribe`: the same shreds decoded by Helius, over a WebSocket
+    Preproc,
 }
 
 /// Stream bytes that `.hftf` files once carried and that no `StreamId` maps to any more: 5 was
 /// node1's Tx Stream (`Node1`, 2026-09-23, retired 2026-09-30 — streams are Helius-only, DECISIONS
 /// 73a; node1 stays a relay).  Never reused: an old file with this prefix is skipped by the replay
-/// (`streams/replay.rs`), not misread as another stream.  Record kind 9 is reserved the same way
-/// (`frame::kind`).
+/// (`streams/replay.rs`), not misread as another stream — which is why `StreamId::file_byte` is
+/// its own mapping and not `index()`.  Record kind 9 is reserved the same way (`frame::kind`).
 pub const RETIRED_STREAM_BYTES: [u8; 1] = [5];
 
 impl StreamId {
     /// Every variant, in the order `clock::SlotClock` indexes them (`index()` is the position).
-    pub const ALL: [StreamId; 5] = [
+    pub const ALL: [StreamId; 7] = [
         StreamId::Ws,
         StreamId::Preconf,
         StreamId::Laser,
         StreamId::Rpc,
         StreamId::Replay,
+        StreamId::Shred,
+        StreamId::Preproc,
     ];
 
     /// The lowercase name on the status line and in the counters (`Debug` prints `Ws`).
@@ -79,11 +92,14 @@ impl StreamId {
             StreamId::Laser => "laser",
             StreamId::Rpc => "rpc",
             StreamId::Replay => "replay",
+            StreamId::Shred => "shred",
+            StreamId::Preproc => "preproc",
         }
     }
 
-    /// The position in `ALL`, the recorder's stream byte and the clock's slot (5 is retired, see
-    /// `RETIRED_STREAM_BYTES`).
+    /// The position in `ALL`: the clock's slot, the meter's slot and the pipeline's recorder slot.
+    /// Dense, and NOT the byte a `.hftf` file carries — that is `file_byte()`, which skips the
+    /// retired byte 5.
     pub const fn index(self) -> usize {
         match self {
             StreamId::Ws => 0,
@@ -91,7 +107,58 @@ impl StreamId {
             StreamId::Laser => 2,
             StreamId::Rpc => 3,
             StreamId::Replay => 4,
+            StreamId::Shred => 5,
+            StreamId::Preproc => 6,
         }
+    }
+
+    /// The stream byte of a `.hftf` file prefix (`streams/recorder.rs`).  The first five are their
+    /// `index()`; 5 was node1's Tx Stream and is never reused (`RETIRED_STREAM_BYTES`), so the two
+    /// feeds of 2026-10-03 take 6 and 7.
+    pub const fn file_byte(self) -> u8 {
+        match self {
+            StreamId::Ws => 0,
+            StreamId::Preconf => 1,
+            StreamId::Laser => 2,
+            StreamId::Rpc => 3,
+            StreamId::Replay => 4,
+            StreamId::Shred => 6,
+            StreamId::Preproc => 7,
+        }
+    }
+
+    /// The stream a file byte names; `None` for the retired byte and for anything unknown.
+    pub const fn from_file_byte(b: u8) -> Option<StreamId> {
+        match b {
+            0 => Some(StreamId::Ws),
+            1 => Some(StreamId::Preconf),
+            2 => Some(StreamId::Laser),
+            3 => Some(StreamId::Rpc),
+            4 => Some(StreamId::Replay),
+            6 => Some(StreamId::Shred),
+            7 => Some(StreamId::Preproc),
+            _ => None,
+        }
+    }
+
+    /// A feed that carries execution results — pump events, account state, our own transactions
+    /// — and therefore the slot boundary and the windows (`clock::SlotClock`, `ingest`).  A gap
+    /// on any other feed loses early sightings and nothing else.
+    pub const fn is_backbone(self) -> bool {
+        matches!(self, StreamId::Ws | StreamId::Laser)
+    }
+
+    /// A feed whose only job is to show a listed wallet's transaction early.
+    pub const fn is_trigger_only(self) -> bool {
+        matches!(self, StreamId::Preconf | StreamId::Shred | StreamId::Preproc)
+    }
+
+    /// Whether a transaction that reaches the detector from this feed is known to have
+    /// SUCCEEDED.  The backbone feeds deliver successful transactions only, and a
+    /// pre-confirmation frame is taken only with status "success".  A transaction read out of a
+    /// shred has no outcome at all: it may have failed (`ingest::Pipeline`, the outcome rule).
+    pub const fn carries_outcome(self) -> bool {
+        !matches!(self, StreamId::Shred | StreamId::Preproc)
     }
 }
 
@@ -100,16 +167,47 @@ mod stream_id_tests {
     use super::*;
 
     #[test]
-    fn stream_id_indexes_are_dense_and_five() {
-        // the recorder's stream byte, the clock's slot and the pipeline's recorder slot are all
-        // `index()`: it must be the position in `ALL`, with no hole and no reuse of the retired byte
-        assert_eq!(StreamId::ALL.len(), 5, "node1's Tx Stream is gone (2026-09-30)");
+    fn stream_id_indexes_are_dense_and_file_bytes_skip_the_retired_one() {
+        // the clock's slot, the meter's slot and the pipeline's recorder slot are all `index()`:
+        // the position in `ALL`, with no hole
+        assert_eq!(StreamId::ALL.len(), 7, "node1's Tx Stream is gone (2026-09-30); Shred and Preproc joined on 2026-10-03");
         for (i, s) in StreamId::ALL.iter().enumerate() {
             assert_eq!(s.index(), i, "{s:?}");
-            assert!(!RETIRED_STREAM_BYTES.contains(&(i as u8)), "{s:?} sits on a retired byte");
+        }
+        // the byte a file carries is its own mapping: it never lands on a retired byte, it is
+        // distinct per stream, it round-trips, and the five streams that existing recordings hold
+        // keep the byte they were written with
+        let mut seen = std::collections::HashSet::new();
+        for s in StreamId::ALL {
+            let b = s.file_byte();
+            assert!(!RETIRED_STREAM_BYTES.contains(&b), "{s:?} sits on a retired byte");
+            assert!(seen.insert(b), "{s:?} shares byte {b}");
+            assert_eq!(StreamId::from_file_byte(b), Some(s));
+        }
+        for (s, b) in [(StreamId::Ws, 0u8), (StreamId::Preconf, 1), (StreamId::Laser, 2), (StreamId::Rpc, 3), (StreamId::Replay, 4)] {
+            assert_eq!(s.file_byte(), b, "{s:?}: recordings made before 2026-10-03 carry this byte");
         }
         assert_eq!(RETIRED_STREAM_BYTES, [5]);
+        assert_eq!(StreamId::from_file_byte(5), None, "the retired byte names no stream");
+        assert_eq!(StreamId::from_file_byte(8), None);
         assert!(serde_json::from_str::<StreamId>("\"Node1\"").is_err(), "the old name no longer parses; the replay skips such files");
+    }
+
+    #[test]
+    fn every_stream_has_one_role_or_none() {
+        for s in StreamId::ALL {
+            assert!(!(s.is_backbone() && s.is_trigger_only()), "{s:?}");
+        }
+        assert!(StreamId::Laser.is_backbone() && StreamId::Ws.is_backbone());
+        assert!(StreamId::Preconf.is_trigger_only() && StreamId::Shred.is_trigger_only() && StreamId::Preproc.is_trigger_only());
+        // the chain reads and the replay are neither
+        assert!(!StreamId::Rpc.is_backbone() && !StreamId::Rpc.is_trigger_only());
+        assert!(!StreamId::Replay.is_backbone() && !StreamId::Replay.is_trigger_only());
+        // only the two shred feeds deliver a transaction without its outcome
+        for s in StreamId::ALL {
+            assert_eq!(s.carries_outcome(), !matches!(s, StreamId::Shred | StreamId::Preproc), "{s:?}");
+        }
+        assert!(StreamId::Laser.carries_outcome() && StreamId::Preconf.carries_outcome());
     }
 }
 

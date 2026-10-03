@@ -29,7 +29,7 @@ use crate::types::{EnvelopeKind, Lifetime};
 use crate::wire::{self, layout::Fees, quote, WireError, MAX_DEADLINE_HORIZON, MTU};
 
 pub use amm::{build_amm_sell, AmmSellParams, PoolCtx, PoolPolicy};
-pub use buy::{build_buy, build_buy_copies, build_buy_many, BuyBuilt, BuyParams, CopyFees, CurveCtx, GuardArgs, Recipients, TrackedAccounts};
+pub use buy::{build_buy, build_buy_copies, build_buy_many, BuyBuilt, BuyCopyBuilder, BuyParams, CopyFees, CurveCtx, GuardArgs, Recipients, TrackedAccounts};
 pub use sell::{build_sell, SellKind, SellParams};
 
 // ------------------------------------------------------------------ §2 types

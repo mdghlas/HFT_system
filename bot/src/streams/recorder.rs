@@ -30,11 +30,11 @@ pub const FILE_PREFIX_LEN: usize = 7;
 pub const MAX_RECORD_LEN: usize = 64 << 20;
 
 fn stream_byte(s: StreamId) -> u8 {
-    s.index() as u8
+    s.file_byte()
 }
 
 fn stream_from_byte(b: u8) -> Option<StreamId> {
-    StreamId::ALL.get(b as usize).copied()
+    StreamId::from_file_byte(b)
 }
 
 /// Writes the 7-byte file prefix.

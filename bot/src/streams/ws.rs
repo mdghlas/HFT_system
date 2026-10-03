@@ -87,17 +87,48 @@ pub fn transaction_subscribe_request(id: u64, include: &[Pubkey], commitment: &s
 
 /// The `preconfSubscribe` request (SPEC §3.2; `streams.md:106-126`): `includeBam` and
 /// `regionInclude` from the config (2026-09-21: were hard-coded false / fra+ams — an empty region
-/// list OMITS the field so every region streams), `failed: false`, the follow list (≤ 500) as
-/// `accountInclude`.
-pub fn preconf_subscribe_request(id: u64, include: &[Pubkey], regions: &[String], include_bam: bool, required: &[Pubkey]) -> String {
-    let include: Vec<String> = include.iter().take(500).map(|k| k.to_string()).collect();
-    let required: Vec<String> = required.iter().take(500).map(|k| k.to_string()).collect();
-    let mut params = serde_json::json!({ "includeBam": include_bam, "failed": false,
-                                         "accountInclude": include, "accountExclude": [], "accountRequired": required });
+/// list OMITS the field so every region streams), `failed: false`, and the follow list (≤ 500).
+///
+/// `by_signer` (2026-10-03, DECISIONS 91): the list goes out as `signerInclude` ("the transaction
+/// must be signed by at least one of these accounts", a filter Helius added after the trial)
+/// instead of `accountInclude` ("must reference at least one").  The detector acts on a listed
+/// SIGNER, so `accountInclude` paid 10 credits for every transaction that merely names a listed
+/// address — the reason creators were kept off this feed (`wallets_only`): a creator is named in
+/// every trade of its coins.  With `signerInclude` the server applies the detector's own tier-1
+/// test; a launch that names a listed creator only in its instruction data is matched by neither
+/// filter and arrives on the shred tier and the backbone.
+///
+/// `any` / `exclude` (2026-10-03, DECISIONS 91(n)): `accountInclude` beside `signerInclude` — the
+/// transaction must also reference one of these (pump's buy and launch markers keep a listed
+/// signer's buys and launches only) — and `accountExclude`.  Helius ANDs every set field.  `any`
+/// needs `by_signer` (without it the list IS `accountInclude`); it is ignored otherwise, and the
+/// config refuses that combination.
+#[allow(clippy::too_many_arguments)]
+pub fn preconf_subscribe_request(id: u64, include: &[Pubkey], regions: &[String], include_bam: bool, required: &[Pubkey], by_signer: bool, any: &[Pubkey], exclude: &[Pubkey]) -> String {
+    let keys = |v: &[Pubkey]| -> Vec<String> { v.iter().take(500).map(|k| k.to_string()).collect() };
+    let mut params = serde_json::json!({ "includeBam": include_bam, "failed": false, "accountExclude": keys(exclude), "accountRequired": keys(required) });
+    // an absent list is "no constraint"; the one that is set is the only list filter
+    params[if by_signer { "signerInclude" } else { "accountInclude" }] = serde_json::json!(keys(include));
+    if by_signer && !any.is_empty() {
+        params["accountInclude"] = serde_json::json!(keys(any));
+    }
     if !regions.is_empty() {
         params["regionInclude"] = serde_json::json!(regions);
     }
     serde_json::json!({ "jsonrpc": "2.0", "id": id, "method": "preconfSubscribe", "params": [params] }).to_string()
+}
+
+/// The `preprocessedSubscribe` request (helius.dev/docs/preprocessed-transactions, 2026-10-03):
+/// `params` is an OBJECT here (the pre-confirmation method takes an array), each list holds up
+/// to 5,000 addresses, `accountInclude` and `accountRequired` "must specify at least one account
+/// between them", and lookup-table addresses are matched server-side.  There is no signer filter
+/// on this method: the follow list goes out as `accountInclude`, the programs as
+/// `accountRequired`, and the detector drops what a listed wallet did not sign.
+pub fn preprocessed_subscribe_request(id: u64, include: &[Pubkey], required: &[Pubkey], exclude: &[Pubkey]) -> String {
+    let keys = |v: &[Pubkey]| -> Vec<String> { v.iter().take(5_000).map(|k| k.to_string()).collect() };
+    serde_json::json!({ "jsonrpc": "2.0", "id": id, "method": "preprocessedSubscribe",
+                        "params": { "accountInclude": keys(include), "accountExclude": keys(exclude), "accountRequired": keys(required) } })
+    .to_string()
 }
 
 /// `preconfUnsubscribe` (`streams.md:112`).
@@ -196,8 +227,11 @@ pub enum Feed {
     /// `transactionSubscribe` on the programs (shadow's trigger + backbone)
     Transactions { include: Vec<Pubkey>, commitment: String },
     /// `preconfSubscribe` on the follow list, with the Gatekeeper's region filter (empty = all)
-    /// and the BAM switch
-    Preconf { include: Vec<Pubkey>, regions: Vec<String>, include_bam: bool, required: Vec<Pubkey> },
+    /// and the BAM switch; `by_signer` sends the list as `signerInclude`; `any` / `exclude` are
+    /// `accountInclude` / `accountExclude` (`preconf_subscribe_request`)
+    Preconf { include: Vec<Pubkey>, regions: Vec<String>, include_bam: bool, required: Vec<Pubkey>, by_signer: bool, any: Vec<Pubkey>, exclude: Vec<Pubkey> },
+    /// `preprocessedSubscribe` on the follow list: Helius-decoded shreds (2026-10-03)
+    Preprocessed { include: Vec<Pubkey>, required: Vec<Pubkey>, exclude: Vec<Pubkey> },
 }
 
 impl Feed {
@@ -205,13 +239,44 @@ impl Feed {
         match self {
             Feed::Transactions { .. } => StreamId::Ws,
             Feed::Preconf { .. } => StreamId::Preconf,
+            Feed::Preprocessed { .. } => StreamId::Preproc,
+        }
+    }
+
+    /// A feed that is silent between listed transactions: only a missing pong means the socket
+    /// is dead (SPEC §3.2), and its binary frames are its data.
+    pub fn is_sparse(&self) -> bool {
+        matches!(self, Feed::Preconf { .. } | Feed::Preprocessed { .. })
+    }
+
+    /// The request with `include` in place of the feed's own list (a reloaded follow list).
+    pub fn request_with(&self, include: &[Pubkey]) -> String {
+        match self {
+            Feed::Transactions { commitment, .. } => transaction_subscribe_request(SUBSCRIBE_REQUEST_ID, include, commitment),
+            Feed::Preconf { regions, include_bam, required, by_signer, any, exclude, .. } => preconf_subscribe_request(SUBSCRIBE_REQUEST_ID, include, regions, *include_bam, required, *by_signer, any, exclude),
+            Feed::Preprocessed { required, exclude, .. } => preprocessed_subscribe_request(SUBSCRIBE_REQUEST_ID, include, required, exclude),
+        }
+    }
+
+    /// The request for a live list with mutes (`merge::DynamicInclude`): a muted address is left
+    /// out of the list; on the decoded-shred feed, which matches any transaction that MENTIONS a
+    /// listed address, it is also excluded — a muted wallet's own transactions that name other
+    /// listed wallets would match through them (measured 2026-10-03, DECISIONS 91(o)).  The
+    /// pre-confirmation feed matches on the signer, so leaving it out is enough there.
+    pub fn request_dynamic(&self, include: &[Pubkey], muted: &[Pubkey]) -> String {
+        match self {
+            Feed::Preprocessed { required, exclude, .. } if !muted.is_empty() => {
+                let mut ex = exclude.clone();
+                ex.extend(muted.iter().filter(|m| !exclude.contains(m)));
+                preprocessed_subscribe_request(SUBSCRIBE_REQUEST_ID, include, required, &ex)
+            }
+            _ => self.request_with(include),
         }
     }
 
     pub fn request(&self) -> String {
         match self {
-            Feed::Transactions { include, commitment } => transaction_subscribe_request(SUBSCRIBE_REQUEST_ID, include, commitment),
-            Feed::Preconf { include, regions, include_bam, required } => preconf_subscribe_request(SUBSCRIBE_REQUEST_ID, include, regions, *include_bam, required),
+            Feed::Transactions { include, .. } | Feed::Preconf { include, .. } | Feed::Preprocessed { include, .. } => self.request_with(include),
         }
     }
 }
@@ -269,7 +334,7 @@ pub struct WsSourceCfg {
     pub channel_capacity: usize,
     pub silence_warn: Duration,
     pub silence_reconnect: Duration,
-    /// pre-confirmation only: the live `accountInclude`, re-read at every connect
+    /// pre-confirmation and preprocessed: the live follow list, re-read at every connect
     pub dynamic: Option<Arc<DynamicInclude>>,
     /// extra JSON-RPC subscriptions sent on the same socket right after the ack (2026-09-23:
     /// `slotSubscribe`, one small message per slot — the slot clock the node1 measurement is read
@@ -475,8 +540,8 @@ impl Task {
         // the pre-confirmation `accountInclude` is the follow list: read it now, and remember
         // the version this session subscribed with (`DynamicInclude`)
         let list_version = self.cfg.dynamic.as_ref().map(|d| d.version());
-        let request = match (&self.cfg.dynamic, &self.cfg.feed) {
-            (Some(d), Feed::Preconf { regions, include_bam, required, .. }) => preconf_subscribe_request(SUBSCRIBE_REQUEST_ID, &d.addrs(), regions, *include_bam, required),
+        let request = match &self.cfg.dynamic {
+            Some(d) if self.cfg.feed.is_sparse() => self.cfg.feed.request_dynamic(&d.addrs(), &d.muted()),
             _ => self.cfg.feed.request(),
         };
         sink.send(Message::Text(request.clone())).await.map_err(|e| Failure { error: self.redact(&format!("subscribe send: {e}")), rejected: false })?;
@@ -530,9 +595,10 @@ impl Task {
         let acked_at = Instant::now();
         self.stats.connected.store(true, Ordering::Relaxed);
         let now_ms = self.clock.mono_ns() / 1_000_000;
-        // preconf: data silence is expected (the feed is not continuous, SPEC §3.2); only a
-        // missing pong reconnects — the watchdog is fed by pongs, warn = reconnect = 60 s
-        let preconf = matches!(self.cfg.feed, Feed::Preconf { .. });
+        // preconf and preprocessed: data silence is expected (a listed wallet trades when it
+        // trades, SPEC §3.2); only a missing pong reconnects — the watchdog is fed by pongs, warn
+        // = reconnect = 60 s
+        let preconf = self.cfg.feed.is_sparse();
         let mut watchdog = if preconf {
             SilenceWatchdog::new(self.cfg.silence_reconnect, self.cfg.silence_reconnect, now_ms)
         } else {
@@ -635,6 +701,9 @@ impl Task {
                     self.meter.ws_bytes(n, u);
                     let slot = scan_slot(&t);
                     Record::new(kind::WS_TEXT, u, m, slot, t.into_bytes())
+                } else if self.stream() == StreamId::Preproc {
+                    // the same on the preprocessed socket: kind 12, the PREPROC file
+                    Record::new(kind::PREPROC_TEXT, u, m, 0, t.into_bytes())
                 } else {
                     // a JSON-RPC reply on the pre-confirmation socket (its data frames are
                     // binary): kind 8, so it lands in the PRECONF file and is never parsed as
@@ -650,6 +719,12 @@ impl Task {
                         self.meter.preconf_message(u);
                         let slot = PreconfFrame::slot_hint(&b);
                         Record::new(kind::PRECONF, u, m, slot, b)
+                    }
+                    StreamId::Preproc => {
+                        // 0.1 credits a message; the slot sits at the same bytes 1..9
+                        self.meter.preproc_message(u);
+                        let slot = PreconfFrame::slot_hint(&b);
+                        Record::new(kind::PREPROC, u, m, slot, b)
                     }
                     _ => {
                         self.meter.ws_bytes(n, u);
@@ -752,7 +827,7 @@ mod tests {
         assert!(req.contains("\"maxSupportedTransactionVersion\":1"));
         // the preconf request shape (`streams.md:109-110`)
         let keys: Vec<Pubkey> = (0..600u32).map(|i| Pubkey::new_from_array({ let mut a = [0u8; 32]; a[..4].copy_from_slice(&i.to_le_bytes()); a })).collect();
-        let p: serde_json::Value = serde_json::from_str(&preconf_subscribe_request(1, &keys, &["fra".into(), "ams".into()], false, &[PUMP])).expect("json");
+        let p: serde_json::Value = serde_json::from_str(&preconf_subscribe_request(1, &keys, &["fra".into(), "ams".into()], false, &[PUMP], false, &[], &[])).expect("json");
         assert_eq!(p["params"][0]["accountRequired"], serde_json::json!([PUMP.to_string()]), "accountRequired restricts the feed to pump trades");
         assert_eq!(p["method"], "preconfSubscribe");
         assert_eq!(p["params"][0]["includeBam"], false);
@@ -760,13 +835,89 @@ mod tests {
         assert_eq!(p["params"][0]["regionInclude"], serde_json::json!(["fra", "ams"]));
         assert_eq!(p["params"][0]["accountInclude"].as_array().map(|a| a.len()), Some(500), "capped at 500");
         // an empty region list OMITS the field (every region streams); the BAM switch passes through
-        let all: serde_json::Value = serde_json::from_str(&preconf_subscribe_request(1, &keys, &[], true, &[])).expect("json");
+        let all: serde_json::Value = serde_json::from_str(&preconf_subscribe_request(1, &keys, &[], true, &[], false, &[], &[])).expect("json");
         assert_eq!(all["params"][0]["accountRequired"], serde_json::json!([]));
         assert!(all["params"][0].get("regionInclude").is_none(), "no regionInclude → all regions");
         assert_eq!(all["params"][0]["includeBam"], true);
         assert_eq!(serde_json::from_str::<serde_json::Value>(&preconf_unsubscribe_request(2, 24040)).unwrap()["params"][0], 24040);
         assert_eq!(endpoint_with_key("wss://mainnet.helius-rpc.com", "K"), "wss://mainnet.helius-rpc.com/?api-key=K");
         assert_eq!(endpoint_with_key("wss://x/?a=1", "K"), "wss://x/?a=1&api-key=K");
+    }
+
+    #[test]
+    fn the_follow_list_goes_out_as_signers_on_preconf_and_as_accounts_on_preprocessed() {
+        let keys: Vec<Pubkey> = (0..600u32).map(|i| Pubkey::new_from_array({ let mut a = [0u8; 32]; a[..4].copy_from_slice(&i.to_le_bytes()); a })).collect();
+        // preconf, by signer: `signerInclude` carries the list and `accountInclude` is ABSENT (an
+        // empty list would still be "no constraint", an absent one cannot be misread)
+        let p: serde_json::Value = serde_json::from_str(&preconf_subscribe_request(1, &keys, &[], true, &[PUMP], true, &[], &[])).expect("json");
+        let f = &p["params"][0];
+        assert_eq!(f["signerInclude"].as_array().map(|a| a.len()), Some(500), "capped at 500 like every preconf list");
+        assert!(f.get("accountInclude").is_none());
+        assert_eq!(f["accountRequired"], serde_json::json!([PUMP.to_string()]));
+        assert_eq!(f["failed"], false);
+        assert_eq!(f["includeBam"], true);
+        // by account (the request of every run before 2026-10-03, to the byte of its fields)
+        let p: serde_json::Value = serde_json::from_str(&preconf_subscribe_request(1, &keys[..3], &[], false, &[PUMP], false, &[], &[])).expect("json");
+        assert_eq!(p["params"][0]["accountInclude"].as_array().map(|a| a.len()), Some(3));
+        assert!(p["params"][0].get("signerInclude").is_none());
+        // the feed builds the same request, and a reloaded list takes the same shape
+        let feed = Feed::Preconf { include: keys[..3].to_vec(), regions: vec![], include_bam: false, required: vec![PUMP], by_signer: true, any: vec![], exclude: vec![] };
+        assert_eq!(feed.request(), preconf_subscribe_request(SUBSCRIBE_REQUEST_ID, &keys[..3], &[], false, &[PUMP], true, &[], &[]));
+        assert_eq!(feed.request_with(&keys[..2]), preconf_subscribe_request(SUBSCRIBE_REQUEST_ID, &keys[..2], &[], false, &[PUMP], true, &[], &[]));
+        assert!(feed.is_sparse());
+        assert_eq!(feed.stream(), StreamId::Preconf);
+
+        // preprocessed: `params` is an object, the list is `accountInclude` (≤ 5,000), the
+        // programs are `accountRequired`
+        let req = preprocessed_subscribe_request(1, &keys, &[PUMP], &[]);
+        let v: serde_json::Value = serde_json::from_str(&req).expect("json");
+        assert_eq!(v["method"], "preprocessedSubscribe");
+        assert!(v["params"].is_object(), "an object, not the pre-confirmation method's array");
+        assert_eq!(v["params"]["accountInclude"].as_array().map(|a| a.len()), Some(600));
+        assert_eq!(v["params"]["accountRequired"], serde_json::json!([PUMP.to_string()]));
+        assert_eq!(v["params"]["accountExclude"], serde_json::json!([]));
+        assert!(v["params"].get("signerInclude").is_none() && v["params"].get("failed").is_none(), "this method has neither filter");
+        let feed = Feed::Preprocessed { include: keys[..4].to_vec(), required: vec![PUMP], exclude: vec![] };
+        assert_eq!(feed.request(), preprocessed_subscribe_request(SUBSCRIBE_REQUEST_ID, &keys[..4], &[PUMP], &[]));
+        assert!(feed.is_sparse());
+        assert_eq!(feed.stream(), StreamId::Preproc);
+        assert!(!Feed::Transactions { include: vec![PUMP], commitment: "processed".into() }.is_sparse());
+    }
+
+    /// DECISIONS 91(n): only what the bot acts on — a listed signer, on pump, referencing pump's
+    /// buy marker OR its launch marker — and nothing from an excluded program.
+    #[test]
+    fn the_preconf_request_carries_only_buys_and_launches_of_listed_signers() {
+        use crate::wire::{PUMP_GLOBAL_VOLUME_ACCUMULATOR as BUY, PUMP_MINT_AUTHORITY as CREATE};
+        let keys: Vec<Pubkey> = (0..3u8).map(|i| Pubkey::new_from_array([i + 1; 32])).collect();
+        let router = Pubkey::new_from_array([0xAB; 32]);
+        let feed = Feed::Preconf { include: keys.clone(), regions: vec![], include_bam: true, required: vec![PUMP], by_signer: true, any: vec![BUY, CREATE], exclude: vec![router] };
+        let v: serde_json::Value = serde_json::from_str(&feed.request()).expect("json");
+        let f = &v["params"][0];
+        assert_eq!(f["signerInclude"], serde_json::json!(keys.iter().map(|k| k.to_string()).collect::<Vec<_>>()), "signed by a listed address");
+        assert_eq!(f["accountRequired"], serde_json::json!([PUMP.to_string()]), "and touches pump");
+        assert_eq!(f["accountInclude"], serde_json::json!([BUY.to_string(), CREATE.to_string()]), "and is a buy or a launch");
+        assert_eq!(f["accountExclude"], serde_json::json!([router.to_string()]), "and not through an excluded program");
+        assert_eq!(f["failed"], false, "and did not fail on the leader");
+        // a reloaded list keeps every other filter
+        let w: serde_json::Value = serde_json::from_str(&feed.request_with(&keys[..1])).expect("json");
+        assert_eq!(w["params"][0]["signerInclude"].as_array().map(|a| a.len()), Some(1));
+        assert_eq!(w["params"][0]["accountInclude"], f["accountInclude"]);
+        // without the signer filter the list is `accountInclude` and `any` cannot be sent
+        let by_account: serde_json::Value = serde_json::from_str(&preconf_subscribe_request(1, &keys, &[], true, &[PUMP], false, &[BUY], &[])).expect("json");
+        assert_eq!(by_account["params"][0]["accountInclude"].as_array().map(|a| a.len()), Some(3), "the list, not the markers");
+        // the decoded-shred feed takes an exclude list too
+        let pre = Feed::Preprocessed { include: keys.clone(), required: vec![PUMP, BUY], exclude: vec![router] };
+        let p: serde_json::Value = serde_json::from_str(&pre.request()).expect("json");
+        assert_eq!(p["params"]["accountRequired"], serde_json::json!([PUMP.to_string(), BUY.to_string()]));
+        assert_eq!(p["params"]["accountExclude"], serde_json::json!([router.to_string()]));
+        // a muted wallet: out of the list everywhere, and excluded on the feed that matches mentions
+        let p: serde_json::Value = serde_json::from_str(&pre.request_dynamic(&keys[1..], &keys[..1])).expect("json");
+        assert_eq!(p["params"]["accountInclude"].as_array().map(|a| a.len()), Some(2));
+        assert_eq!(p["params"]["accountExclude"], serde_json::json!([router.to_string(), keys[0].to_string()]));
+        let f: serde_json::Value = serde_json::from_str(&feed.request_dynamic(&keys[1..], &keys[..1])).expect("json");
+        assert_eq!(f["params"][0]["signerInclude"].as_array().map(|a| a.len()), Some(2));
+        assert_eq!(f["params"][0]["accountExclude"], serde_json::json!([router.to_string()]), "the signer filter needs no exclusion");
     }
 
     #[test]

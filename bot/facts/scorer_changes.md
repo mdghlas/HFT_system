@@ -394,3 +394,14 @@ volume (`list::side_volumes_from_registry`, since 2026-09-22). A hint of the wro
 still loads. Any other spelling of the tercile reads as unknown. When the scorer emits the share without the tercile, the bot's
 engine bounds (`landing.guard_rule.tercile_bounds`, 0.62 / 0.80) stand in — a fixed cut, which drifts from the study's thirds as
 the list changes; the scorer's own tercile is preferred and wins when both are present.
+
+## 2026-10-03 — listing requirements (DECISIONS 92)
+
+`score.rs` `listing_requirements` (after `wallet_gate`, only on a wallet the gates would list): `undecodable` (share of
+attributed triggers through `route::BOT_DECODED_BUCKETS` = direct, axiom, padre, pump-mobile, gmgn, under
+`--min-decodable-share`, default 0.5), `no_motion` (`motion` false), `not_leader` (`unseparated`). New `WalletVerdict`
+variants appended at the end; `WalletGate.decodable_share` (serde default). Flags `--min-decodable-share`,
+`--no-motion-gate`, `--allow-unseparated` restore the old rules. Tests: `listing_requirements_drop_undecodable_motionless_and_unseparated_wallets`,
+`the_decodable_share_counts_the_routes_the_bot_reads`, config defaults and range; the demotion test runs under
+`require_leader: false` and asserts the new default. Dry run on the 2026-09-21 state: `bot/facts/list_audit_2026-10-03/scorer_dry_run.log`.
+When the bot's detector learns a new route, add its bucket to `BOT_DECODED_BUCKETS`.

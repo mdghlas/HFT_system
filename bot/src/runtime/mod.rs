@@ -193,6 +193,8 @@ pub struct RuntimeCounters {
     /// leader's own regional lane, fell back to its relay, or was dropped as a duplicate of a
     /// fixed-region copy; the slot-leader windows and leader maps installed
     pub leader_region_used: u64,
+    /// 2026-10-02 (DECISIONS 88): intents whose copies went in two batches (`landing.burst_first_batch`)
+    pub burst_second_batches: u64,
     pub leader_region_fallback: u64,
     pub leader_region_dropped: u64,
     pub slot_leaders_updates: u64,

@@ -79,8 +79,11 @@ impl Pipeline {
             // pre-confirmation feed delivered FIRST over all distinct triggers, once the backbone
             // has delivered any (2026-09-22; was never set — "hit -" on every plan)
             preconf_hit: {
-                let total = c.triggers_first_preconf + c.triggers_first_laser + c.triggers_first_ws;
-                if c.frames_preconf > 0 && total > 0 && (c.triggers_first_laser + c.triggers_first_ws) > 0 { Some(c.triggers_first_preconf as f64 / total as f64) } else { None }
+                // 2026-10-03: the shred tier's firsts are in the denominator — they are triggers
+                // the pre-confirmation feed did not bring first
+                let behind = c.triggers_first_laser + c.triggers_first_ws + c.triggers_first_shred + c.triggers_first_preproc;
+                let total = c.triggers_first_preconf + behind;
+                if c.frames_preconf > 0 && total > 0 && behind > 0 { Some(c.triggers_first_preconf as f64 / total as f64) } else { None }
             },
             ..crate::metrics::Status::default()
         };
@@ -121,6 +124,21 @@ impl Pipeline {
                 silent_ms: stats_of(StreamId::Preconf).map(|s| s.silent_ms.load(Ordering::Relaxed)).unwrap_or(0),
                 slot: c.last_slot,
             });
+        }
+        // the shred tier (2026-10-03): the same line shape, when the feed delivered anything
+        for (stream, messages, bytes) in [(StreamId::Shred, c.frames_shred, c.bytes_shred), (StreamId::Preproc, c.frames_preproc, c.bytes_preproc)] {
+            if messages > 0 {
+                st.streams.push(crate::metrics::StreamStat {
+                    stream,
+                    messages,
+                    bytes,
+                    per_s: messages as f64 / dur,
+                    gaps: 0,
+                    reconnects: 0,
+                    silent_ms: stats_of(stream).map(|s| s.silent_ms.load(Ordering::Relaxed)).unwrap_or(0),
+                    slot: stats_of(stream).map(|s| s.highest_slot.load(Ordering::Relaxed)).filter(|s| *s > 0).unwrap_or(c.last_slot),
+                });
+            }
         }
         for (_, s) in self.stream_stats.iter() {
             let e = s.last_error();

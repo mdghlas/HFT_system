@@ -9,7 +9,7 @@ use hft_bot::detector::tier2::{AXIOM, GMGN_PUMP, PADRE, PADRE_VALIDATE_NONCE_DIS
 use hft_bot::detector::{cross_check, CrossCheck, Detector, DiscardReason, Outcome, Terminal, Trigger};
 use hft_bot::frame::{kind, Record, Source};
 use hft_bot::ingest::Pipeline;
-use hft_bot::list::{ListHandle, Role2};
+use hft_bot::list::ListHandle;
 use hft_bot::streams::wsframe::PreconfFrame;
 use hft_bot::types::{Lane, Side, StreamId, Venue};
 use hft_bot::wire::events::{decode_event, Event};
@@ -719,8 +719,11 @@ impl Source for VecSource {
     }
 }
 
+/// 2026-10-03 (DECISIONS 91(q)): status 0 (failed on the leader) is dropped; status 2 (unknown —
+/// every BAM frame) is a SIGHTING with no outcome, decided by the first copy that has one; status
+/// 1 decides.  Until 2026-10-03 status 2 was dropped too (the trial's frames all carried status 1).
 #[test]
-fn preconf_status_not_1_dropped() {
+fn preconf_status_failed_dropped_and_unknown_is_a_sighting() {
     let user = kp(5);
     let l = list(&[(user.pubkey(), "wallet", "hot")]);
     let mut buy = BUY_EXACT_SOL_IN_DISC.to_vec();
@@ -733,26 +736,27 @@ fn preconf_status_not_1_dropped() {
     let mut p = Pipeline::new(&dir, "t", ListHandle::new(l)).expect("pipeline");
     let recs = vec![
         Record::new(kind::PRECONF, 1, 1, 100, PreconfFrame::encode(100, 3, 0, &bytes)), // failed on the leader
-        Record::new(kind::PRECONF, 2, 2, 100, PreconfFrame::encode(100, 4, 2, &bytes)), // BAM, unknown
+        Record::new(kind::PRECONF, 2, 2, 100, PreconfFrame::encode(100, 0, 2, &bytes)), // BAM, unknown
         Record::new(kind::PRECONF, 3, 3, 101, PreconfFrame::encode(101, 5, 1, &bytes)), // success
     ];
     let never = std::sync::atomic::AtomicBool::new(false);
     let c = p.run(&mut VecSource(recs.into()), &never).clone();
     assert_eq!(c.frames_preconf, 3);
-    assert_eq!(c.preconf_status_unexpected, 2);
-    assert_eq!(c.triggers, 1);
-    assert_eq!(c.envelope_legacy, 1, "only the accepted frame is parsed");
+    assert_eq!((c.preconf_status_failed, c.preconf_status_unknown, c.preconf_status_success), (1, 1, 1));
+    assert_eq!(c.preconf_status_unexpected, 1, "only the failed frame is dropped");
+    assert_eq!((c.sightings_first_preconf, c.sightings_decided_later, c.triggers_first_preconf), (1, 1, 1), "decided on the success copy");
+    assert_eq!(c.envelope_legacy, 2, "the two accepted frames are parsed");
     assert_eq!(c.last_slot, 101);
     let lines = hft_bot::ingest::read_trigger_log(&p.log_path).expect("log");
-    assert_eq!(lines.len(), 1);
-    assert_eq!(lines[0]["ev"], "trigger");
-    assert_eq!(lines[0]["stream"], "Preconf");
-    assert_eq!(lines[0]["slot"], 101);
-    assert_eq!(lines[0]["txi"], 5);
-    assert_eq!(lines[0]["role"], "wallet");
-    assert_eq!(lines[0]["size_lamports"], 1_000_000_000u64);
-    assert!(lines[0].get("xcheck").is_none(), "no event on a raw frame");
-    assert_eq!(Role2::Wallet, Role2::Wallet);
+    assert_eq!(lines.len(), 2);
+    assert_eq!((lines[0]["ev"].as_str(), lines[0]["stream"].as_str()), (Some("sighting"), Some("Preconf")), "the BAM frame: no outcome, not decided");
+    assert_eq!((lines[1]["ev"].as_str(), lines[1]["stream"].as_str()), (Some("trigger"), Some("Preconf")), "the success decides");
+    assert_eq!((lines[1]["first_seen"].as_str(), lines[1]["feed_lead_ns"].as_i64()), (Some("Preconf"), Some(1)));
+    assert_eq!(lines[1]["slot"], 101);
+    assert_eq!(lines[1]["txi"], 5);
+    assert_eq!(lines[1]["role"], "wallet");
+    assert_eq!(lines[1]["size_lamports"], 1_000_000_000u64);
+    assert!(lines[1].get("xcheck").is_none(), "no event on a raw frame");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

@@ -1,0 +1,232 @@
+{
+  "_comment": "THREE-TIER FEED config for the box (2026-10-03, DECISIONS 91), SHADOW. Trigger tiers: (1) Helius pre-confirmations, filtered by the list's SIGNERS; (2) the shred tier for the leaders the pre-confirmation feed does not cover \u2014 raw Shred Delivery over UDP (`shreds`, needs the seat bought in the Helius dashboard and its IP:PORT set to this box and `bind`'s port) and/or Helius-decoded shreds (`preprocessed`, any paid plan, 0.1 credits a message); (3) LaserStream, the backbone: events, curve state, our own transactions, confirmations, and the trigger of last resort. One decision per signature. A shred carries NO OUTCOME (the transaction may have failed), so with `act_without_outcome: false` a shred copy is logged as a `sighting` and timed, and the decision is made on the first copy with an outcome (pre-confirmation success or the backbone) \u2014 the run then reports who showed each trigger first, by how much, and how many sightings were false. `true` lets the shred copy decide (shadow only; a config that sends refuses it). Turn `shreds.enabled` on only once the seat exists. Needs the Professional key in scorer/.env (HELIUS_API_KEY). Runbook: deploy/VPS_RUNBOOK.md \u00a713; design: docs/SHRED_FEED.md. PRE-CONFIRMATION FILTER: every region (no regionInclude: a region filter keeps only the leaders whose pre-confirmations originate there and drops every message without region information; fra+ams held 49% of the covered stake on 2026-10-03, DECISIONS 91(p)); signed by a listed address (signerInclude) AND touches pump (accountRequired) AND is a buy or a launch (accountInclude: pump's global_volume_accumulator = every buy, mint_authority = every launch) AND not through a bot program the detector can never act on (accountExclude: five programs the detector can never act on, measured 2026-10-03 \u2014 four that send conditional no-op transactions carrying pump's buy accounts, and one whose buys name listed wallets without being signed by them) AND did not fail (failed: false). Drops sells (85% of them), transfers, other programs, transactions that merely name a listed address, other pump instructions. DECISIONS 91(n).",
+  "mode": {
+    "shadow": true
+  },
+  "paths": {
+    "follow_list": "scorer/out_v1/follow_list.json",
+    "engine_json": "bot/engine/FINAL_MATH_ENGINE_v2.json",
+    "out_dir": "bot/out_tiers",
+    "log_dir": "bot/logs_tiers",
+    "recorder_dir": "bot/out_tiers/frames"
+  },
+  "streams": {
+    "ws": {
+      "enabled": false,
+      "url": "wss://mainnet.helius-rpc.com",
+      "programs": [
+        "pump"
+      ]
+    },
+    "preconf": {
+      "enabled": true,
+      "url": "wss://beta.helius-rpc.com",
+      "regions": [],
+      "include_bam": true,
+      "wallets_only": false,
+      "classes": [],
+      "require_programs": [
+        "pump"
+      ],
+      "match_signer": true,
+      "require_any": [
+        "pump_buy",
+        "pump_create"
+      ],
+      "exclude": [
+        "DhpyNWkdxFh3DRPsBrwRwrK3TYC5t7Q4arnSvf3t84HY",
+        "4WLG3K2pM78eTz4iEKx8GLYvHnEec7TD2Hix5PbPN3vv",
+        "5k3Kt6rPfSdBeWdNBE11ys2pySR7vWzCTkr56Kd2rWd2",
+        "BYdq7NJXWHnTzzCogT6VByrPXvUQwkD5PuZQLS8JvZtw",
+        "fbA4qhy6Wsc8fXdGA7LBio4KHtPQyzsCDoCW9QcNaty"
+      ]
+    },
+    "shreds": {
+      "enabled": false,
+      "bind": "0.0.0.0:20000",
+      "allowed_sources": [],
+      "verify": "leader",
+      "verify_tx_signature": true,
+      "require_programs": [
+        "pump"
+      ],
+      "wallets_only": false,
+      "classes": [],
+      "core": 6,
+      "rcvbuf_bytes": 67108864,
+      "busy_spin": false,
+      "max_slots": 16,
+      "shred_version": 0,
+      "recover_after_us": 1000,
+      "leader_refresh_s": 120,
+      "exclude": [
+        "DhpyNWkdxFh3DRPsBrwRwrK3TYC5t7Q4arnSvf3t84HY",
+        "4WLG3K2pM78eTz4iEKx8GLYvHnEec7TD2Hix5PbPN3vv",
+        "5k3Kt6rPfSdBeWdNBE11ys2pySR7vWzCTkr56Kd2rWd2",
+        "BYdq7NJXWHnTzzCogT6VByrPXvUQwkD5PuZQLS8JvZtw",
+        "fbA4qhy6Wsc8fXdGA7LBio4KHtPQyzsCDoCW9QcNaty"
+      ]
+    },
+    "preprocessed": {
+      "enabled": true,
+      "url": "wss://beta.helius-rpc.com",
+      "require_programs": [
+        "pump"
+      ],
+      "wallets_only": false,
+      "classes": [],
+      "exclude": [
+        "DhpyNWkdxFh3DRPsBrwRwrK3TYC5t7Q4arnSvf3t84HY",
+        "4WLG3K2pM78eTz4iEKx8GLYvHnEec7TD2Hix5PbPN3vv",
+        "5k3Kt6rPfSdBeWdNBE11ys2pySR7vWzCTkr56Kd2rWd2",
+        "BYdq7NJXWHnTzzCogT6VByrPXvUQwkD5PuZQLS8JvZtw",
+        "fbA4qhy6Wsc8fXdGA7LBio4KHtPQyzsCDoCW9QcNaty"
+      ]
+    },
+    "act_without_outcome": false,
+    "unconfirmed_suspend_slots": 2250,
+    "laserstream": {
+      "enabled": true,
+      "url": "https://laserstream-mainnet-fra.helius-rpc.com"
+    },
+    "backfill": {
+      "enabled": true,
+      "url": "https://mainnet.helius-rpc.com"
+    },
+    "max_supported_transaction_version": 1,
+    "channel_capacity": 65536,
+    "silence_warn_s": 20,
+    "silence_reconnect_s": 60,
+    "credit_budget": 600000,
+    "record_keep": 400
+  },
+  "risk": {
+    "max_open_positions": 4,
+    "max_sol_per_position": 0.01,
+    "max_sol_per_hour": 0.4,
+    "failed_copy_fees_sol_per_hour": 0.05,
+    "credits_per_day": 1500000
+  },
+  "keys": {
+    "hot_keypair_path": "",
+    "nonce_pool": [],
+    "shadow_seed": "REPLACE_WITH_64_HEX_CHARS_GENERATED_ONCE_PER_INSTALL",
+    "executor_program_id": "GCkWCknJ46pyPNHC9DPjTxedvjLHYJUVioxe7X5o6xa4"
+  },
+  "relays": {
+    "helius_sender_fra": {
+      "endpoint": "http://fra-sender.helius-rpc.com/fast",
+      "protocol": "http_jsonrpc",
+      "ping_path": "/ping",
+      "warm_after_ms": 5000,
+      "tip_accounts": [
+        "4ACfpUFoaSD9bfPdeu6DBt89gB6ENTeHBXCAi87NhDEE",
+        "D2L6yPZ2FmmmTKPgzaMKdhu6EWZcTpLy1Vhx8uvZe7NZ",
+        "9bnz4RShgq1hAnLnZbP8kbgBg1kEmcJBYQq3gQbmnSta",
+        "5VY91ws6B2hMmBFRsXkoAAdsPHBJwRfBht4DXox3xkwn",
+        "2nyhqdwKcJZR2vcqCyrYsaPVdAnFoJjiksCXJ7hfEYgD",
+        "2q5pghRs6arqVjRvT5gfgWfWcHWmw1ZuCzphgd5KfWGJ",
+        "wyvPkWjVZz1M8fHQnMMCDTQDbkManefNNhweYk5WkcF",
+        "3KCKozbAaF75qEU33jtzozcJ29yJuaLJTy2jFdzUY8bT",
+        "4vieeGHPYPG2MmyPRcYjdiDmmhN3ww7hsFNap8pVN3Ey",
+        "4TQLFNWK8AovT1gFvda5jfw2oJeRMKEmw7aH6MGBJ3or"
+      ],
+      "min_tip_lamports": 1000000,
+      "rate_limit_tps": 50,
+      "_source": "helius.dev/docs/sending-transactions/sender, fetched 2026-09-21; priority fee MANDATORY; skipPreflight true, maxRetries 0; no api-key at the default 50 TPS; connection warming: GET /ping once at start and after 5 s idle (the page's own example, re-read 2026-09-30); SWQoS-only tier: `?swqos_only=true`, minimum tip 0.000005 SOL (5,000 lamports); priority fee at least 5,000 lamports, 10,000 recommended (VENDOR_FACTS 4.3, 4.6; re-read 2026-09-30, step 3A part 3)",
+      "min_tip_swqos_lamports": 5000,
+      "min_priority_fee_lamports": 5000
+    },
+    "jito_fra": {
+      "endpoint": "https://frankfurt.mainnet.block-engine.jito.wtf/api/v1/transactions",
+      "protocol": "http_jsonrpc",
+      "tip_accounts": [
+        "96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5",
+        "HFqU5x63VTqvQss8hp11i4wVV8bD44PvwucfZ2bU7gRe",
+        "Cw8CFyM9FkoMi7K7Crf6HNQqf4uEMzpKw6QNghXLvLkY",
+        "ADaUMid9yfUytqMBgopwjb2DTLSokTSzL1zt6iGPaS49",
+        "DfXygSm4jCyNCybVYYK6DwvWqjKee8pbDmJGcLWNDXjh",
+        "ADuUkR4vqLUMWXxW9gh6D6L8pMSawimctcNZ5pGwDcEt",
+        "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL",
+        "3AVi9Tg9Uo68tJfuvoKvqKNWKkC5wPdSSdeBnizKZ6jT"
+      ],
+      "min_tip_lamports": 1000,
+      "rate_limit_tps": 1,
+      "_source": "docs.jito.wtf/lowlatencytxnsend, fetched 2026-09-21; params [tx_b64, {encoding: base64}]; pick a tip account at RANDOM; 1 req/s/IP/region, no auth; no application ping: every documented call counts against the 1 req/s and nothing cheap is documented on the block-engine host (re-read 2026-09-30, DECISIONS 78); bundle_endpoint: `sendBundle` on /api/v1/bundles, params [[tx_b64], {encoding: base64}], the tip inside the transaction, same 1 req/s/IP budget (docs.jito.wtf, re-read 2026-09-30, step 3A part 3)",
+      "bundle_endpoint": "https://frankfurt.mainnet.block-engine.jito.wtf/api/v1/bundles"
+    },
+    "node1_fra": {
+      "endpoint": "fra.node1.me:16666",
+      "cert_pin_sha256": "1c674d98e934a550bf03f8ccd86f885a71f75b96c5e2f4038e7e2579db711c84",
+      "protocol": "quic",
+      "quic_keep_alive_ms": 2000,
+      "quic_idle_timeout_ms": 30000,
+      "tip_accounts": [
+        "node1PqAa3BWWzUnTHVbw8NJHC874zn9ngAkXjgWEej",
+        "node1UzzTxAAeBTpfZkQPJXBAqixsbdth11ba1NXLBG",
+        "node1Qm1bV4fwYnCurP8otJ9s5yrkPq7SPZ5uhj3Tsv",
+        "node1PUber6SFmSQgvf2ECmXsHP5o3boRSGhvJyPMX1",
+        "node1AyMbeqiVN6eoQzEAwCA6Pk826hrdqdAHR7cdJ3",
+        "node1YtWCoTwwVYTFLfS19zquRQzYX332hs1HEuRBjC"
+      ],
+      "min_tip_lamports": 1000000,
+      "rate_limit_tps": 5,
+      "_source": "node1.gitbook.io fast-landing pages, fetched 2026-09-20; user-confirmed 0.001 SOL minimum; auth = 16-byte account UUID on the first QUIC stream (DECISIONS 59); 2 TPS default; quinn keep-alive 2 s under a 30 s idle timeout are the plan's values (S2 C2), not node1's; connect at start (DECISIONS 78)"
+    },
+    "helius_rpc": {
+      "endpoint": "https://mainnet.helius-rpc.com",
+      "protocol": "http_jsonrpc",
+      "tip_accounts": [],
+      "min_tip_lamports": 0,
+      "rate_limit_tps": 10,
+      "_source": "the SERVICE lane (2026-09-21): plain sendTransaction for tipless RECLAIM / SWEEP; the Helius key is appended at run time, never written here"
+    }
+  },
+  "landing": {
+    "shadow_tip_placeholder": "9F74TjpF9PEe23WvDSo6VoA4nNfZAkm3AnK47NU69eMF",
+    "cu_limit_sweep": 50000,
+    "nonce_pool_size": 4,
+    "v1_record_every": 50,
+    "service_relay": "helius_rpc",
+    "sell_verdict_slots": 12,
+    "reclaim_grace_slots": 2
+  },
+  "list": {
+    "max_age_s": 7200
+  },
+  "ops": {
+    "status_interval_s": 60,
+    "metrics_ring": 8192,
+    "hot_core": 7,
+    "require_pinning": true,
+    "orphan_sweep_interval_s": 60,
+    "reclaim_wait_slots": 8,
+    "book_checkpoint_interval_s": 10
+  },
+  "alt": {
+    "enabled": true,
+    "refresh_s": 30,
+    "batch": 100
+  },
+  "drift": {
+    "enabled": true,
+    "baselines": {
+      "axiom/non_wsol_quote": 0.6114457831325302,
+      "axiom/unknown": 0.03012048192771084,
+      "padre/unknown": 0.21635883905013192,
+      "pump-mobile/unknown": 0.25,
+      "gmgn/unknown": 0.0,
+      "direct/unknown": 0.0
+    },
+    "watched": [
+      "unknown",
+      "non_wsol_quote"
+    ],
+    "z": 3.0,
+    "min_n": 50,
+    "no_pump_ix_baseline_per_hour": 18.0,
+    "max_kits": 32,
+    "max_kit_tx": 50,
+    "max_kit_bytes": 1048576
+  }
+}

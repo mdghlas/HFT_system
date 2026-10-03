@@ -398,11 +398,167 @@ fn relay_warm_keys_parse_default_and_are_bounded() {
     c.relays.get_mut("jito_fra").unwrap().quic_idle_timeout_ms = Some(500);
     assert!(matches!(c.validate(), Err(ConfigError::RelayRule { key: "quic_idle_timeout_ms", .. })));
     // the keys parse from JSON (`deny_unknown_fields`) and the error names the relay and the key
-    let text = valid_json().replace(r#""helius_sender_fra": { "tip_accounts": [] }"#, r#""helius_sender_fra": { "tip_accounts": [], "ping_path": "/ping", "ping_method": "GET", "warm_after_ms": 5000, "tcp_keepalive_s": 15, "quic_keep_alive_ms": 2000, "quic_idle_timeout_ms": 30000 }"#);
+    let text = valid_json().replace(r#""helius_sender_fra": { "tip_accounts": [] }"#, r#""helius_sender_fra": { "tip_accounts": [], "ping_path": "/ping", "ping_method": "GET", "warm_after_ms": 5000, "tcp_keepalive_s": 15, "quic_keep_alive_ms": 2000, "quic_idle_timeout_ms": 30000, "warm_connections": 3 }"#);
     assert!(text.contains("ping_path"), "the fixture's relays block was found");
     let c = Config::parse(&text).unwrap();
     assert_eq!((c.relays["helius_sender_fra"].ping_path.as_deref(), c.relays["helius_sender_fra"].warm_after_ms), (Some("/ping"), Some(5_000)));
+    assert_eq!(c.relays["helius_sender_fra"].warm_connections, Some(3));
+    assert_eq!(c.validate(), Ok(()));
+    // 2026-10-02 (DECISIONS 88): the warm connection count and the relay threads are bounded
+    let mut c = valid();
+    assert!(c.relays["helius_sender_fra"].warm_connections.is_none() && c.landing.relay_threads == 1, "defaults: the lane's RELAY_WARM_CONNECTIONS_DEFAULT, one relay thread");
+    c.relays.get_mut("helius_sender_fra").unwrap().warm_connections = Some(0);
+    assert!(matches!(c.validate(), Err(ConfigError::RelayRule { key: "warm_connections", .. })), "0 connections warms nothing");
+    c.relays.get_mut("helius_sender_fra").unwrap().warm_connections = Some(9);
+    assert!(matches!(c.validate(), Err(ConfigError::RelayRule { key: "warm_connections", .. })), "over the cap of 8");
+    c.relays.get_mut("helius_sender_fra").unwrap().warm_connections = Some(3);
+    assert_eq!(c.validate(), Ok(()));
+    c.landing.relay_threads = 0;
+    assert!(matches!(c.validate(), Err(ConfigError::Range { field: "landing.relay_threads", .. })));
+    c.landing.relay_threads = 17;
+    assert!(matches!(c.validate(), Err(ConfigError::Range { field: "landing.relay_threads", .. })));
+    c.landing.relay_threads = 4;
     assert_eq!(c.validate(), Ok(()));
     let e = ConfigError::RelayRule { relay: "x".into(), key: "warm_after_ms", rule: "r" };
     assert_eq!(e.to_string(), "relays.x.warm_after_ms: r");
+}
+
+/// The shred tier (2026-10-03, DECISIONS 91): a config written before it loads with both blocks
+/// off, the shipped defaults are the safe ones (leader verification on, signer check on, pump
+/// only), and every value that would open the port without a check or starve the socket is refused.
+#[test]
+fn shred_tier_keys_default_off_and_are_bounded() {
+    let c = valid();
+    let s = &c.streams.shreds;
+    assert!(!s.enabled && !c.streams.preprocessed.enabled, "a config without the blocks runs without the tier");
+    assert!(!c.streams.preconf.match_signer, "the pre-confirmation request is the one every earlier run sent");
+    assert_eq!((s.bind.as_str(), s.verify.as_str(), s.verify_tx_signature, s.core, s.max_slots, s.recover_after_us, s.leader_refresh_s), ("0.0.0.0:20000", "leader", true, -1, 16, 1_000, 120));
+    assert_eq!(s.rcvbuf_bytes, 64 << 20);
+    assert_eq!(s.programs().unwrap(), vec![crate::wire::PUMP]);
+    assert_eq!(c.streams.preprocessed.programs().unwrap(), vec![crate::wire::PUMP]);
+    assert_eq!(c.streams.preprocessed.url, "wss://beta.helius-rpc.com");
+    assert_eq!(s.verifies_leader(), Ok(true));
+
+    // the blocks parse from JSON, unknown keys are refused, and the values are read back
+    let text = valid_json().replace(
+        r#""max_supported_transaction_version": 1"#,
+        r#""shreds": { "enabled": true, "bind": "0.0.0.0:21000", "allowed_sources": ["64.130.50.1"], "verify": "leader", "require_programs": ["pump", "pamm", "pump"], "wallets_only": true, "core": 3, "recover_after_us": 0, "shred_version": 50093 },
+           "preprocessed": { "enabled": true, "require_programs": ["pump"], "classes": ["hot"] },
+           "max_supported_transaction_version": 1"#,
+    );
+    assert!(text.contains("21000"), "the fixture's streams block was found");
+    let c = Config::parse(&text).unwrap();
+    assert_eq!(c.validate(), Ok(()));
+    let s = &c.streams.shreds;
+    assert_eq!(s.bind_addr().unwrap(), "0.0.0.0:21000".parse().unwrap());
+    assert_eq!(s.sources().unwrap(), vec!["64.130.50.1".parse::<std::net::IpAddr>().unwrap()]);
+    assert_eq!(s.programs().unwrap(), vec![crate::wire::PUMP, crate::wire::PAMM], "a repeated program is kept once, in the config's order");
+    assert!(s.wallets_only && s.core == 3 && s.recover_after_us == 0 && s.shred_version == 50_093);
+    assert!(c.streams.preprocessed.enabled && c.streams.preprocessed.classes == vec!["hot".to_string()]);
+    assert!(Config::parse(&text.replace(r#""wallets_only": true"#, r#""wallets_only": true, "decode": "helius""#)).is_err(), "an unknown key in the block is refused");
+    let text = valid_json().replace(r#""preconf": { "enabled": false, "#, r#""preconf": { "enabled": false, "match_signer": true, "#);
+    assert!(Config::parse(&text).unwrap().streams.preconf.match_signer);
+
+    // the bounds — checked even while the tier is off, so turning it on later cannot surprise
+    let bad = |f: &dyn Fn(&mut Config), field: &'static str| {
+        let mut c = valid();
+        f(&mut c);
+        match c.validate() {
+            Err(ConfigError::Range { field: got, .. }) => assert_eq!(got, field),
+            other => panic!("{field}: expected a range error, got {other:?}"),
+        }
+    };
+    bad(&|c| c.streams.shreds.bind = "20000".into(), "streams.shreds.bind");
+    bad(&|c| c.streams.shreds.allowed_sources = vec!["helius.dev".into()], "streams.shreds.allowed_sources");
+    bad(&|c| c.streams.shreds.verify = "none".into(), "streams.shreds.verify");
+    bad(&|c| c.streams.shreds.max_slots = 1, "streams.shreds.max_slots");
+    bad(&|c| c.streams.shreds.max_slots = 513, "streams.shreds.max_slots");
+    bad(&|c| c.streams.shreds.rcvbuf_bytes = 65_536, "streams.shreds.rcvbuf_bytes");
+    bad(&|c| c.streams.shreds.leader_refresh_s = 5, "streams.shreds.leader_refresh_s");
+    bad(&|c| c.streams.shreds.leader_refresh_s = 901, "streams.shreds.leader_refresh_s");
+    bad(&|c| c.streams.shreds.recover_after_us = 1_000_001, "streams.shreds.recover_after_us");
+    bad(
+        &|c| {
+            c.streams.preprocessed.enabled = true;
+            c.streams.preprocessed.url = " ".into();
+        },
+        "streams.preprocessed.url",
+    );
+    // the receive thread never shares the decision thread's core
+    bad(
+        &|c| {
+            c.ops.hot_core = 3;
+            c.streams.shreds.enabled = true;
+            c.streams.shreds.core = 3;
+        },
+        "streams.shreds.core",
+    );
+    let mut c = valid();
+    c.ops.hot_core = 3;
+    c.streams.shreds.enabled = true;
+    c.streams.shreds.core = 2;
+    assert_eq!(c.validate(), Ok(()));
+    // the outcome rule: off by default, bounded, and never on a config that sends
+    let c = valid();
+    assert!(!c.streams.act_without_outcome && c.streams.unconfirmed_suspend_slots == 2_250);
+    let mut c = valid();
+    c.streams.act_without_outcome = true;
+    assert_eq!(c.validate(), Ok(()), "a shadow run may measure it");
+    bad(&|c| c.streams.unconfirmed_suspend_slots = 0, "streams.unconfirmed_suspend_slots");
+    let mut c = live_shaped();
+    c.keys.executor_program_id = Pubkey::new_from_array([0x55; 32]).to_string();
+    assert_eq!(c.live_rules(), Ok(()));
+    c.streams.act_without_outcome = true;
+    assert!(matches!(c.live_rules(), Err(ConfigError::Range { field: "streams.act_without_outcome", .. })), "{:?}", c.live_rules());
+    if crate::live_feature() {
+        assert!(matches!(c.validate(), Err(ConfigError::Range { field: "streams.act_without_outcome", .. })), "{:?}", c.validate());
+    }
+    let text = valid_json().replace(r#""max_supported_transaction_version": 1"#, r#""act_without_outcome": true, "unconfirmed_suspend_slots": 500, "max_supported_transaction_version": 1"#);
+    let c = Config::parse(&text).unwrap();
+    assert!(c.streams.act_without_outcome && c.streams.unconfirmed_suspend_slots == 500);
+    // DECISIONS 91(n): the trigger feeds carry only what the bot acts on — the buy and launch
+    // markers by name, an exclude list, and the any-of list only beside the signer filter
+    let c = valid();
+    assert!(c.streams.preconf.require_any.is_empty() && c.streams.preconf.exclude.is_empty() && c.streams.preprocessed.exclude.is_empty(), "off unless asked");
+    assert_eq!((c.streams.mute_after_unconfirmed, c.streams.mute_window_slots), (100, 225), "a rate: spam, not a run of failures");
+    let mut c = valid();
+    c.streams.preconf.match_signer = true;
+    c.streams.preconf.require_programs = vec!["pump".into()];
+    c.streams.preconf.require_any = vec!["pump_buy".into(), "pump_create".into()];
+    c.streams.preconf.exclude = vec!["DhpyNWkdxFh3DRPsBrwRwrK3TYC5t7Q4arnSvf3t84HY".into()];
+    assert_eq!(c.validate(), Ok(()));
+    let (req, any, exc) = c.streams.preconf.preconf_filters().unwrap();
+    assert_eq!(req, vec![crate::wire::PUMP]);
+    assert_eq!(any, vec![crate::wire::PUMP_GLOBAL_VOLUME_ACCUMULATOR, crate::wire::PUMP_MINT_AUTHORITY]);
+    assert_eq!(exc[0].to_string(), "DhpyNWkdxFh3DRPsBrwRwrK3TYC5t7Q4arnSvf3t84HY");
+    c.streams.preconf.match_signer = false;
+    assert!(matches!(c.validate(), Err(ConfigError::Range { field: "streams.preconf.require_any", .. })), "the list would take accountInclude");
+    let mut c = valid();
+    c.streams.preconf.exclude = vec!["routers".into()];
+    assert!(matches!(c.validate(), Err(ConfigError::BadPubkey { .. })), "an unknown name is refused, never dropped");
+    let mut c = valid();
+    c.streams.preconf.require_programs = vec!["pumpfun".into()];
+    assert!(matches!(c.validate(), Err(ConfigError::BadPubkey { .. })), "the old reader dropped it silently and widened the feed");
+    let mut c = valid();
+    c.streams.preprocessed.exclude = vec!["nope".into()];
+    assert!(matches!(c.validate(), Err(ConfigError::BadPubkey { .. })));
+    let mut c = valid();
+    c.streams.shreds.exclude = vec!["DhpyNWkdxFh3DRPsBrwRwrK3TYC5t7Q4arnSvf3t84HY".into()];
+    assert_eq!(c.validate(), Ok(()));
+    assert_eq!(c.streams.shreds.excluded().unwrap()[0].to_string(), "DhpyNWkdxFh3DRPsBrwRwrK3TYC5t7Q4arnSvf3t84HY");
+    c.streams.shreds.exclude = vec!["bots".into()];
+    assert!(matches!(c.validate(), Err(ConfigError::BadPubkey { .. })), "checked even while the raw feed is off");
+    bad(&|c| c.streams.mute_after_unconfirmed = 100_001, "streams.mute_after_unconfirmed");
+    bad(&|c| c.streams.mute_window_slots = 0, "streams.mute_window_slots");
+    let text = valid_json().replace(r#""preconf": { "enabled": false, "#, r#""preconf": { "enabled": false, "match_signer": true, "require_any": ["pump_buy", "pump_create"], "exclude": ["fbA4qhy6Wsc8fXdGA7LBio4KHtPQyzsCDoCW9QcNaty"], "#);
+    let c = Config::parse(&text).unwrap();
+    assert_eq!((c.streams.preconf.require_any.len(), c.streams.preconf.exclude.len()), (2, 1));
+    assert_eq!(c.validate(), Ok(()));
+    // an unknown program name would silently narrow or widen a feed
+    let mut c = valid();
+    c.streams.shreds.require_programs = vec!["raydium".into()];
+    assert!(matches!(c.validate(), Err(ConfigError::BadPubkey { .. })));
+    let mut c = valid();
+    c.streams.preprocessed.require_programs = vec!["not-a-key".into()];
+    assert!(matches!(c.validate(), Err(ConfigError::BadPubkey { .. })));
 }

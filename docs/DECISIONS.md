@@ -1625,3 +1625,433 @@ second Newark box earns its keep against ~18–20% US leader stake.
     agree with the code (ten RPC methods, the three-set relay rule, the start-time refusals, the binding test names per step);
     NEXT_SESSION marks every step-3 bullet; STATUS_LOG and CLAUDE.md say step 3 is built on the laptop and unrun.
     (h) One pre-existing clippy lint (`manual_contains`, `bot/src/list.rs:266`) was fixed mechanically so `-D warnings` passes.
+
+83. **2026-10-01 — The all-regions burst for the measurement phase, and node1's rotated certificate.** The user asked for
+    copies to every Helius Sender region, node1 region and Jito region, with the cost and the expected gain stated first.
+    (a) *Cost:* an extra copy costs nothing on chain unless it wins (one nonce per intent; losers fail validation unpaid), and
+    the relays charge no credits at our quotas, so the intent's cost stays the single winner's tip and priority; what a copy
+    spends is quota (Sender 50 TPS, node1 5 TPS shared by its regions, Jito 1/s per IP per region). (b) *Gain:* none on
+    Frankfurt-led slots (42% of the trial's), a few ms on Amsterdam/London (34%), up to low tens on far leaders (23%); the
+    purpose is the measurement — which region's copy wins per leader — then pruning. (c) *Built, config and engine only:*
+    `bot/config.burst.json` gains `jito_ams`, `jito_lon`, `jito_ny` (Jito's regional block engines, each its own bucket) and
+    `node1_ams` (ams.node1.me:16666, pinned today); every regional relay's tip list is a rotation of the shared list so the
+    copies of one intent differ in bytes (`burst_targets` takes `list[intent_id % n]`, and identical bytes would be refused
+    as a duplicate signature). The engine table `landing.burst.buy` in all six engine files becomes 15 paths in send order:
+    node1 fra, Sender Max fra, Sender SWQoS, Jito bundle fra, Sender Max ams/lon/ewr/slc/sg/tyo, node1 ams, Jito bundles
+    ams/lon/ny, plain tipless; the leader-region path is removed (every region is now a fixed copy, so it would be dropped as
+    a duplicate lane on every intent); bids unchanged (1.1M tip, 1.0× rung), `max_bid_lamports` unchanged. The live and probe
+    configs keep their three-lane shape; only `config.burst.json` carries the burst. (d) *Found on the way:* node1 rotated its
+    Frankfurt certificate since 2026-09-22 — the pin in every config (`70ca09e1…`) no longer matched (`hft-quic-pin` today:
+    `1c674d98…`); every node1 copy would have failed the handshake. All nine configs carry the new pin (four had none);
+    the Amsterdam, London and New York pins were taken today and recorded in `config.burst.json`'s `node1_ams._source`.
+    Rule: re-probe node1's pins before every run. (e) *Open:* whether node1's 5 TPS is per account or per region (asked of
+    the user to ask node1); whether a Jito HEAD counts against its 1/s (a box probe); the path count is 15 — about 0.75 ms of
+    signing per intent on the hot thread, to be pruned after the first measured round.
+
+84. **2026-10-01 — Maximum copies per relay for the measurement phase: the leader path as a second Sender copy, node1 to all
+    five hosts, Jito bundles in all seven regions (the user's design).** (a) *The leader path stays, as a second copy.* The user:
+    the Helius leader-region copy should exist beside the seven fixed regional copies, so the leader's region gets two Sender
+    copies and the faster executes. Built as a per-path table key `on_shared_lane`: `"drop"` (the 2026-09-30 rule, the default:
+    a leader copy on a lane a fixed copy already uses is not sent — right for a relay with a per-region quota) or
+    `"second_copy"` (sent on the next tip account no fixed copy signs with; dropped only when no distinct account remains;
+    valid on a `leader` path only). The shipped table sets `second_copy` on `sender_max_leader` (Sender's 50 TPS carries it).
+    (b) *node1:* all five hosts (fra, ams, lon, ny, fra2 — the second Frankfurt host on another network) at **1 TPS each**,
+    because the bot buckets per config relay and the account quota is 5 TPS: one copy per host per second, a second intent in
+    the same second loses its node1 copies after Frankfurt's. Raise per relay only if node1 confirms a per-region quota (the
+    user asks). Pins taken today for all five with `hft-quic-pin`; node1 had rotated Frankfurt's since 2026-09-22 (DECISIONS 83).
+    (c) *Jito: bundles only, one per region, all seven regions* (amsterdam, frankfurt, london, ny, slc, singapore, tokyo as
+    `jito_<code>` relays, each its own 1/s bucket). A plain send and a bundle to one region in one second is a 429 for one of
+    them, and the bundle is the path whose misses cost nothing; the plain Jito send stays for sells (`landing.relays`).
+    (d) *What the Helius leader path does not do:* Sender routes a copy over Helius's own pathways (its staked connections,
+    Jito, Harmonic, Rakurai, …) and pays those pathways' tips itself from our Sender tip (VENDOR_FACTS 4.2, 4.9); it never
+    reaches node1, Nozomi or bloXroute, so each of those needs its own lane and tip in its own copy — free under the nonce.
+    (e) *Nozomi and bloXroute:* to be added when the user provides the API key / auth header, endpoints and tip accounts
+    (Nozomi fits the JSON-RPC lane; bloXroute's submit API needs a small wire addition). (f) *Shape:* 22 paths per intent in
+    send order (table derivation), about 1.1 ms of signing on the hot thread; the leader map's `getSlotLeaders` asks stay on;
+    prune after the first measured round. Tests: `a_second_copy_leader_path_doubles_the_leaders_region`; the shipped-table test
+    pins the 22 paths and 20 relays. Config: `bot/config.burst.json` (20 relays). Nothing spent, nothing committed.
+
+85. **2026-10-02 — Nozomi (Temporal) built as a buy relay in all nine regions, from its own documentation and the user's
+    account facts.** The user handed the API key (5 requests/s per region, 0.001 SOL minimum tip, 9 regions, 17 tip accounts)
+    and asked for the relay to be built from `dashboard.nozomi.temporal.xyz/docs`; the docs live at `use.temporal.xyz/nozomi/*`
+    and were read 2026-10-02 (`docs/RELAY_FACTS.md`, every fact with its page). (a) *Key:* `NOZOMI_API_KEY` in the ignored env
+    file the bot already reads for node1's UUID (`scorer/.env`, outside this repository); sent as `?c=<key>`; never in a config
+    or a log (the lane's redaction replaces the key's value). (b) *Wire:* Nozomi's API v2 — `POST <host>/api/sendTransaction2`
+    with the base64 transaction as `text/plain`, `200` empty on success, no signature returned (we have ours) — their lowest
+    overhead form; a new `RpcWire::NozomiV2` in `bot/src/relay/`, lane kind `Nozomi` on any `nozomi_*` relay. (c) *Variant:*
+    `nozomi` in the burst table: tipped (≥ 0.001 SOL to one of the 17 accounts, rotated per region), priority at the rung
+    (Nozomi: put the bid in the tip; a priority fee is "evaluated per compute unit", which our sized CU limit respects).
+    (d) *Config:* nine `nozomi_<region>` relays on the DIRECT hosts (`fra2`, `ams1`, `lon1`, `ewr1`, `pit1`, `ash1`, `lax1`,
+    `tyo1`, `sgp1` `.nozomi.temporal.xyz`; the Cloudflare-fronted hosts add a proxy hop), 5 TPS each (= the per-region quota),
+    `GET /ping` after 30 s idle (their idle timeout is 65 s). (e) *Table:* 31 paths; Nozomi Frankfurt sixth (his Nozomi copies
+    carried 8% of his wins, after node1, tipless, Jito and Sender), Nozomi ams/lon/ewr after the Sender regionals, the five
+    American and Asian hosts after node1's. (f) *Open:* Nozomi's troubleshooting page lists "durable nonce usage (may reduce
+    landing on some paths)" — whether our nonce copies land through Nozomi as well as blockhash copies is a box measurement;
+    Nozomi says it cross-forwards between regions and that endpoint choice by leader is unnecessary, so after the measurement
+    the nine may prune to two or three; Nozomi bundles (`/api/sendBundle`, atomic, block-builder paths) and its QUIC client are
+    not built. Tests: `a_nozomi_lane_posts_api_v2_with_its_key_param`; the shipped-table test pins 31 paths and 29 relays.
+
+86. **2026-10-02 — bloXroute's Solana Trader API built as a buy relay, one region in the table until the account's credit tier is
+    known.** From `docs.bloxroute.com/solana/trader-api/*` read today (`docs/RELAY_FACTS.md`). (a) *Wire:* the plain-text submit —
+    `POST <host>/api/v2/submit-plain-text?skipPreFlight=true&frontRunningProtection=false&useStakedRPCs=true&submitProtection=low`
+    with the base64 transaction as `text/plain`, `{"signature": …}` back — the options their "best performance" page names as
+    the fastest; `RpcWire::BloxrouteText`, lane kind `Bloxroute` on any `bloxroute_*` relay. (b) *Authorization:* the account's
+    string in the `Authorization` header from `BLOXROUTE_AUTH_HEADER` in the ignored env file; never in a URL or a config; the
+    lane's redaction replaces its value. HTTPS kept although bloXroute suggests plain HTTP for speed: a billing credential must
+    not cross the internet in clear, and with the warm connection TLS costs microseconds per send. (c) *The portal's "Setup
+    Instructions"* (certificate and secret hash under `external_gateway/registration_only`) are the mTLS credentials for their
+    QUIC path and for running a BDN gateway; the Cloud API over HTTP needs only the header, so they are not used today — the
+    QUIC path (raw bytes, datagrams) is a later candidate and would need the two `.pem` files on the box. (d) *Tip:* 17 wallets
+    rotated per region, 1.1M lamports (≥ the 0.001 SOL minimum that `useStakedRPCs` requires). (e) *Quota:* credits per ACCOUNT
+    per minute (Introductory 60, Enterprise 660, Enterprise-Elite 3,060; 1 per submit), not per region, so the number of
+    bloXroute copies per intent is the tier's decision: one path (`bloxroute_germany`, after Nozomi Frankfurt, his bloom
+    share being 5.5%) until the user says the tier; six relays are configured (germany, global, amsterdam, uk, ny, tokyo) at a
+    placeholder 1 TPS each. (f) *Keep-alive:* they ask for warm connections every 30 s and document no ping path; `HEAD /` after
+    30 s idle, with the header. (g) *Not built:* bundles (`submit-batch`, atomic ≤ 4), the QUIC SDK. Tests:
+    `a_bloxroute_lane_posts_plain_text_with_the_authorization_header`; the shipped-table test pins 32 paths and 30 relays.
+
+87. **2026-10-02 — bloXroute's budget measured and modelled: one shared bucket of 60 copies per calendar minute, three paths.**
+    The user handed the authorization string (stored in `scorer/.env` only) and asked for the free account's credits to be checked
+    and the lane sized to them. (a) *Measured:* `GET /api/v2/rate-limit` on uk and ny with the header → `limit 60`, interval
+    60 seconds, `tier ""` (the free Introductory tier), `count 0`; the docs: a fixed clock-minute window, 1 credit per submit,
+    per account across all regions. (b) *Model:* two relay keys — `rate_limit_group` (relays sharing one provider budget share
+    one bucket) and `rate_limit_per_minute` (a fixed clock-minute counter, reset at the minute boundary, replacing the
+    per-second bucket) — `Bucket::Window` beside `Bucket::Rate` in `relay/mod.rs`; the bucket map is keyed by the group when a
+    relay names one. All six bloXroute relays: group `bloxroute`, 60 per minute, no per-second limit. (c) *Table:* three bloXroute
+    paths per intent (germany after Nozomi Frankfurt; global and amsterdam after the Nozomi regionals) = 20 intents a minute
+    inside the budget; past it the minute's later copies are dropped (germany's go first), never queued. Jito's 1/s per region,
+    node1's per-host share and Nozomi's 5/s per region stay per-second buckets. (d) *Why not six paths:* at ten intents a minute
+    the sixth copy would already cost the whole budget; three keeps headroom for clusters of launches, and a higher tier is one
+    key (`rate_limit_per_minute`) plus more paths. (e) *Open:* whether `HEAD /` counts as a credit (the rate-limit reply's
+    `count` will show it in the shadow run); the header on the box's env file. Tests:
+    `window_bucket_counts_per_calendar_minute_and_resets_at_the_boundary`, `a_rate_limit_group_shares_one_bucket_across_relays`;
+    the shipped-table test pins 34 paths and 32 relays. 34 signatures per intent ≈ 1.7 ms on the hot thread.
+
+88. **2026-10-02 — The relay loop: warm connections per lane, relay threads, the two-batch hand-off, Jito Dublin, a 2 s
+    request timeout, bloXroute's two spellings.** The user asked for "an optimized loop of fixing and optimizing the relay
+    code … the warm connection, the copies, the multiple endpoints for each relay, a deep web search of how something like
+    this should work … the lowest latency". Three passes on the laptop, each ending green (`bot/logs/relay_loop_*.log`);
+    nothing has run on a box. (a) *Warm connections per lane.* One HTTP/1.1 connection carries one request at a time, and
+    hyper's pool hands its idle connection to the first request that asks: the second copy a lane sent while its first was
+    still out — the leader second copy on the fra Sender lane under a Frankfurt leader, or two intents inside one relay round
+    trip — opened a NEW connection, a TCP + TLS handshake inside that copy's `rtt_us` (two round trips: 2–4 ms to Frankfurt,
+    hundreds to Tokyo). One ping a tick refreshed only one connection (the pool is last-in-first-out) and the relay closed
+    the rest as idle. New key `relays.<name>.warm_connections` (default 2, 1..=8, `relay/warm.rs`, `relay/mod.rs`): each
+    tick spawns that many pings at once, one per connection, so the pool is left with that many idle, warm connections;
+    `helius_sender_fra` carries 3; the bloXroute relays 1 until the box shows whether `HEAD /` costs a credit. A QUIC lane
+    has one connection (its streams multiplex) and ignores the key. (b) *Relay threads.* `landing.relay_threads` (default 1
+    = the 2026-09-30 one-thread runtime; `config.burst.json` 2; `LiveSender::spawn_dedicated_threads`): the relay runtime
+    becomes a multi-thread runtime, so the burst's copies go on the wire from several cores at once instead of one after
+    another on one thread (per copy: base64, the body, TLS, the socket write ≈ tens of µs; 35 copies ≈ 1 ms on one thread).
+    (c) *The two-batch hand-off.* `landing.burst_first_batch` (default 0 = one batch, the 2026-09-30 form; `config.burst.json`
+    7): the shared part of an intent's copies is built once (`templates::BuyCopyBuilder::new` — the asserts, the addresses,
+    ix0–ix6), the table's first N paths are signed and handed to the sender, THEN the rest are signed (`BuyCopyBuilder::build`
+    twice, `runtime/build.rs`). Each batch is journaled with its signatures before its own send, so SPEC §7.6 holds per batch;
+    `landing::send_copies` checks a later batch against the copies already sent (a repeated signature refuses that batch by
+    lane and sends nothing of it; the first batch stands); a refusal of the second batch is counted, never undone. The first
+    seven copies (node1 fra, Sender leader, Sender fra, SWQoS, Jito fra, Nozomi fra, bloXroute germany) leave ≈ 0.8 ms earlier
+    than when all 35 were signed before the first left; the rest leave as before. (d) *Timeout.* The HTTP request timeout
+    5 s → 2 s (`relay/http.rs`): a reply after five slots decides nothing, and a hung request holds one warm connection and
+    one in-flight permit for as long as it lasts. (e) *Bodies.* The JSON-RPC envelope is formatted into one string — no
+    `serde_json::Value` tree, no second serialisation on the send path. (f) *Jito Dublin.* The eighth mainnet region on
+    `docs.jito.wtf/lowlatencytxnsend` (re-read today): relay `jito_dub` (its own 1 req/s bucket, the 8 tip accounts rotated
+    by 7), path `jito_bundle_dub` after `jito_bundle_tyo` → 35 paths and 33 relays in all six engine tables, 36 relays in
+    `config.burst.json`. (g) *bloXroute's spellings.* Their parameter table spells `skipPreFlight` / `useStakedRPCs`, their
+    curl sample `skipPreflight` / `useStakedRpcs`; both spellings are sent (`relay/wire.rs`) — a server keyed on either reads
+    its own, one that refuses unknown keys answers 400 on the box's first stale-nonce probe (loud), where the wrong spelling
+    alone would be a silent fall to the unstaked path. (h) *What the research settled* (`docs/RELAY_FACTS.md`, the vendors
+    re-read today): Sender's 50 TPS is "per region" (its FAQ), so one bucket per regional relay stands; "only one warming
+    thread is required per region" on Helius's optimisation page is about its regional caches, not sockets; Nozomi asks that
+    one key send each transaction once per region and fan the same transaction out to several regions, and says it
+    cross-forwards between regions; bloXroute asks for the closest region AND the global edge, "all regions simultaneously",
+    keep-alive every 30 s, and a resolver with EDNS client subnet for its global edge; `node1.me/docs.html` lists the ny / ams /
+    fra HTTP hosts, `/ping` every 60 s, and "Minimum tip 0.002" on the entry tier — the user confirmed 0.001 on 2026-09-20;
+    **re-confirm before the live run**, because the 1.1M-lamport tip sits under a 0.002 floor. Practice outside the vendors
+    (RPC Fast's low-latency playbook, Helius's sending guides): broadcast one signed transaction to three to five endpoints of
+    different providers and let the fastest path win; have the submission path connected before the transaction is ready;
+    `skipPreflight`, `maxRetries: 0`. (i) *Not done, on purpose:* HTTP/2 (one multiplexed connection would do, but every
+    vendor example and limit is HTTP/1.1 and the pools are now measured as such); DNS pre-resolution (with warm pools DNS is a
+    reconnect cost only; the box's resolver is a runbook item); a Jito ping (every documented call counts against the 1 req/s;
+    the probe measures Jito's cold cost after idle gaps first); identical bytes to one provider's regions instead of rotated
+    tip accounts (the target's copies differ by tip account; the landing report is per lane); the sells' lanes are the same
+    lanes and gain the warm connections without a change. Tests: `a_lane_warms_two_connections_and_concurrent_copies_find_them`,
+    `a_two_thread_relay_runtime_keeps_the_contract`, `a_second_batch_of_the_same_intent_is_checked_against_the_first`,
+    `the_first_batch_is_signed_and_handed_off_before_the_rest`; the keys bounded in `relay_warm_keys_parse_default_and_are_bounded`;
+    the shipped-table test pins 35 paths and 33 relays. Final tree: `cargo test --features laserstream,live --lib --jobs 2`
+    325 passed / 0 failed; `cargo test --features laserstream --lib --jobs 2` 300 / 0; clippy (live, `-D warnings`) clean.
+
+89. **2026-10-02 — node1's 5 TPS is per region (the user, from node1): one bucket of 5/s per regional node1 relay.** The
+    user, mid-session: "node1 5 tps is per region … optimize node1 upon it". Before, `config.burst.json` modelled the quota
+    as per account — 1 TPS per host across the five hosts, so a second intent inside one second lost every node1 copy. Now
+    `node1_ams`, `node1_lon`, `node1_ny` carry `rate_limit_tps: 5` each, and `node1_fra` + `node1_fra2` — two hosts of the
+    one Frankfurt region — share one bucket of 5/s (`rate_limit_group: node1_fra`; conservative if node1 counts per host).
+    Effect: up to five intents a second per region go out whole on node1; nothing else changes — one copy per host per
+    intent stays (a second copy through the same host is the same path to the leader, not a faster one). The other configs
+    carry `node1_fra` alone at 5 TPS already. The open question in `docs/NEXT_SESSION.md` (per account or per region) is
+    closed; the node1 memory updated.
+
+90. **2026-10-02 — The project map, and five fixes it surfaced.** The user asked how many lines the bot and program
+    have, what each component is and why it exists, what is useless for live, how to run the bot by hand on the VPS,
+    whether the TUI is accounted for, and what the folders are. Answer: `docs/PROJECT_MAP.md`, from a workflow of seven
+    readers whose "not live" and "dead" claims were each re-checked by a skeptic, and whose run guide was checked command
+    by command (`wf_21ec78d4-8a0`). Sizes: the `hft-bot` binary 20,368 code lines, operator binaries 769, the program 388,
+    the scorer 18,848; about 2,400 lines of the binary do nothing for a live trade (≈ 740 dead, ≈ 880 paper arms that run
+    live unread, ≈ 700 shadow/replay-only, 368 switched-off levers). Fixed, all cheap and on the live path: (a) **every
+    bonding-curve update of any cached coin serialised the whole book and nonces and queued two fsync'd writes on the
+    pinned thread** (`runtime/live.rs` `on_curve_account`, live only — the `curves` filter is off in shadow); the curve
+    cache is not in `book.json`, so the write now happens only when a held position changes state; test extended
+    (`live_curve_account_completion_pauses_the_position`). (b) **A LaserStream-only run dropped its chain reads (kind 5),
+    list snapshots (kind 6), start-state and leader-map records without a count** — `Pipeline::record` fell back only to
+    the WebSocket recorder, which no live config starts — so the run could not be replayed (SPEC §11); `recorder_for` now
+    falls back to the WebSocket, LaserStream or pre-confirmation recorder, whichever the run has; the replay handles a
+    record by its kind, not its file (`ingest/mod.rs`, test `a_record_without_its_own_recorder_goes_to_the_first_one_the_run_has`).
+    (c) `deploy/systemd/hft-bot.service`: `TimeoutStopSec=200` carried an inline comment, which systemd rejects, so the
+    stop timeout was the 90 s default against a 120 s drain — a `systemctl stop` could SIGKILL the bot with a position
+    open; the comment is on its own line. (d) `deploy/scripts/watch_live.sh` filtered relay lines with `grep -v
+    '"accepted"'`, which hid every line; it now shows `"accepted":false`. (e) `--duration-s 0` stopped a run after one
+    second although the help says "until SIGINT / SIGTERM"; the watchdog now honours 0. Found and NOT fixed (listed in
+    `docs/PROJECT_MAP.md` §5 and `docs/NEXT_SESSION.md`): **no stale-nonce probe tool exists** (the plan's first box task
+    has no code); the follow list goes stale 2 h into any run unless the scorer runs; `config.burst.json` allows 1 SOL per
+    position; `guard.sh` is wired to the swept key and old folders; every config carries the placeholder `shadow_seed`;
+    the runbook's keys file lacks the Nozomi and bloXroute names; node1's tip floor (0.001 vs 0.002); the end-of-trial
+    sweep order; and the design questions (the side-wallet allowance lost with `tight`, the unwired error map
+    `classify.rs`, measurement work before the decision on the trading thread, crash safety of in-flight intents, HALT
+    freezing deadlines). Tests: live suite 326 passed / 0 failed, standard 301 / 0, the replay and detector integration
+    tests 37 / 0, clippy clean (`bot/logs/projmap_*.log`).
+
+91. **2026-10-03 — The shred tier: a second trigger feed for the leaders the pre-confirmation feed does not cover
+    (the user's instruction; reverses the 2026-09-22 choice not to build a shred client).** The user, from Helius:
+    pre-confirmations do not cover every leader and the uncovered slots are to be filled from Shred Delivery, decoded by
+    us or by Helius; "the primary stream is the preconfirmations then the shred for the uncovered slots, and the final
+    gRPC stream for the bonding curve updates and any confirmations"; the streams must work together without duplicate
+    transactions and without blocking each other, filtered for the follow list and the programs we listen to. Design,
+    evidence and limits: `docs/SHRED_FEED.md`; vendor pages as fetched: `bot/facts/helius_docs_2026-10-03/`. Built on
+    the laptop, uncommitted, never run on a box; the raw half has never received a Helius datagram.
+    (a) **Both variants are built, behind config, default off.** Raw Shred Delivery over UDP with our own deshredder
+    (`streams.shreds`, `bot/src/streams/shred/`) and Helius-decoded shreds over a WebSocket (`streams.preprocessed`,
+    `preprocessedSubscribe`). The decoded feed needs no purchase and runs on the current plan (0.1 credit a message);
+    **the raw seat ($1,000 a month per IP, $800 on Professional) is the user's spend and is not bought.** Order on the
+    box: decoded first, measure, then decide the seat (`deploy/VPS_RUNBOOK.md` §13).
+    (b) **"Backfill" is a race, not a switch.** Tiers 1 and 2 run together, a signature is decided once (the rule of
+    decision 75) and every other copy is a row with its lead. Helius publishes coverage by stake and region, not per
+    leader or slot, so there is nothing to switch on; the seat costs the same either way; and on covered slots the
+    shred copy measures the pre-confirmation's lead.
+    (c) **Feed roles** (`StreamId::is_trigger_only` — pre-confirmation, shred, decoded shred; `is_backbone` —
+    LaserStream, WebSocket), and three defects of treating them alike, fixed: a trigger feed's frame could move the
+    slot boundary (exits evaluated on a partial slot — the "one slot late" note of the runbook's §10) — now only the
+    backbone moves it; a trigger feed's gap voided every open position's observation window — now counted
+    (`trigger_feed_gaps`), only a backbone gap voids; the stall watchdog took any feed's frames as life — now backbone
+    feeds only.
+    (d) **A shred carries no outcome** — see (m), the rule that follows from it.
+    (e) **Filters.** Raw shreds: a listed signer (or a listed creator named in a launch), the program in the static
+    keys or a lookup table present, the listed signer's signature verified. Decoded shreds: `accountInclude` = the
+    list, `accountRequired` = pump (the method has no signer filter). Pre-confirmations: new key
+    `streams.preconf.match_signer` sends the list as `signerInclude` (a filter Helius added after the trial) instead of
+    `accountInclude`; default `false` = the request every earlier run sent. With it creators can be on the feed
+    (`wallets_only: false` in `config.tiers.json`): the reason they were kept off — a creator is named in every trade
+    of its coins, at 10 credits a message — is gone. To be measured on the box against the trial's 13–19 messages/s.
+    (f) **Authenticity of UDP.** An erasure set is used only when its Merkle root carries the slot leader's signature
+    (`getSlotLeaders`, 5,000 slots, refreshed every 120 s, 2 credits) and every shred hashes into that root; a rebuilt
+    set must reproduce the signed root; `allowed_sources` narrows the senders once Helius names them. `verify: "off"`
+    exists for capture files and is never to be used on an open port.
+    (g) **Recovery delay** `recover_after_us` default 1,000: a set that can be rebuilt waits 1 ms for its own data
+    shreds first; to be set from the probe's `set_fill` on the box.
+    (h) **No blocking.** One runtime thread per WebSocket trigger feed, an OS thread for the UDP receiver (its core
+    must not be `ops.hot_core` — refused by the config check), bounded queues with `try_send`.
+    (i) **Plumbing.** Stream bytes in recorder files: shred 6, decoded 7 (5 stays retired); record kinds 10–12; the
+    credit meter counts the decoded feed at 0.1 a message and still loads old meter files; new RPC reads `getSlot`,
+    `getSlotLeaders`, `getBlock` (signatures); tools `hft-bot shred-probe` and `hft-bot feed-lead`.
+    (j) **Measured** (laptop, Developer key, about 31,400 credits; `bot/facts/feed_lead_2026-10-03/RESULTS.md`).
+    `getPreConfCoverage`: 49.55% of stake. The deshredder on a real mainnet capture: 100 of 100 erasure sets verified
+    against the leaders' signatures, slot 440,711,995 whole, 1,609 of 1,609 signatures equal to `getBlock`. The decoded
+    feed against the processed WebSocket, eleven connection pairs: it showed every transaction the WebSocket showed
+    (12,496 of 12,496 unfiltered; 97 of 97 listed trades in four shadow runs); **its median lead ranged from 1.4 ms
+    behind to 9.7 ms ahead** — +9.7 and +9.6 on the two unfiltered pairs, −1.1 to +9.1 on five pairs with the list
+    filter, −1.4 to +3.2 inside the bot — because a connection's delay is its own: two connections to the decoded feed
+    opened seconds apart differed by a steady 4.5 ms on the same 461 signatures. **No latency gain is established**;
+    against LaserStream at the box it is the first measurement of `deploy/VPS_RUNBOOK.md` §13. My first reading of the
+    two unfiltered pairs ("about 9.6 ms ahead") was written into these documents and is withdrawn.
+    (k) **What it does not change.** A shred cannot precede the leader's own batching (up to 50 ms in Agave), so it
+    does not beat a pre-confirmation on a covered leader; and about 40 ms of the ≈ 50 ms gap to the crowd is after our
+    send (`docs/PLACEMENT_LEVERS.md` §4). The tier gives a sighting on every leader; in milliseconds it is worth a few
+    on half the slots at best, and is not the lever that reaches position 1. The send-path work of
+    `docs/NEXT_SESSION.md` stays first.
+    (l) **Corrected in passing:** two loopback tests waited 20 ms where the receiver publishes once a second (one
+    failed under load); two unused-variable warnings in the non-live builds. Test counts: (m)
+    (`bot/logs/shred_*_20261003.log`).
+    (m) **The outcome rule — a shred copy is measured, and the first copy whose outcome is known decides; found by
+    running the bot, and a correction of the request as first built.** The first build let a shred copy decide like any
+    first copy. Shadow runs of the whole bot on live feeds (`bot/out_tiers_smoke`, counters kept in
+    `bot/facts/feed_lead_2026-10-03/`) showed what that means: 62–68% of the pump transactions in shreds are not
+    successful ones; with the list filter 94–99% of the decoded feed was one listed bot's failing transactions; and in
+    one 110-second run a listed wallet (`7ovu7sqY…`) sent **3,209 direct 4-SOL buys of one coin, none of which reached
+    the backbone** — 3,209 lane-W buy triggers, skipped in that run only because the coin's age was unknown to a bot
+    started seconds before. The bot already had the invariant for pre-confirmations ("acted on only as a success":
+    status failed and unknown are dropped, `preconf_status_not_1_dropped`); the study's lane-W edge is measured on lead
+    buys that landed; and the guard's `tracked_min = 1` does not cover a lead that already holds the coin. So:
+    `streams.act_without_outcome`, default `false`: a shred copy (raw or decoded) is a `sighting` row — decoded,
+    timed, never decided; the first copy with an outcome (pre-confirmation "success", or the backbone) decides and its
+    row carries the sighting's feed and lead; a sighting the backbone has not shown 16 slots later is an `unconfirmed`
+    row. With the default the bot's decisions are exactly what they were before the tier existed, and the run reports
+    how often the tier was first, by how much, and how many sightings were false. `true` lets the shred copy decide,
+    with one unconfirmed trigger per lead at a time and a lead held back `unconfirmed_suspend_slots` (2,250 ≈ 10
+    minutes) after a trigger the backbone never confirmed — and **`live_rules` refuses it on a config that sends**:
+    acting on a transaction that may have failed is outside the study's triggers and is the user's decision, on the
+    shadow numbers. Counters `sightings_held` (+ by reason), `sightings_first_shred` / `_preproc`,
+    `sightings_decided_later`, `sightings_unconfirmed`, `acted_without_outcome`, `leads_suspended`. Tests
+    `bot/tests/shred_tier.rs` (5). Run with the rule (shadow, 180 s): 27 of 29 listed trades sighted first on the
+    decoded feed, 0 decided on a shred copy, 0 false; the replay of the run's frames gives the same 58 rows in order.
+    Also found there: the decoded feed with the list filter runs at 65–165 messages a second, nearly all one listed
+    bot's failing transactions through an unknown router (`DhpyNWkd…`) — 0.5–1.4 M credits a day; a wallet for the
+    scorer's gates to drop. `feed-lead` gained `--with-list` and `--dump`. Final tree: live 368 unit + 79 integration
+    / 0 failed, standard 343 + 80 / 0, default 338 + 80 / 0, clippy clean on the three builds.
+    (n) **The trigger feeds carry only what the bot acts on (the user, 2026-10-03: "not only the buys … but any
+    irrelevant TXs for our use case excluded").** The bot acts on a listed wallet's pump buy and a listed creator's
+    launch; exits are by time, so sells are irrelevant on a trigger feed. Helius ANDs every set filter; it cannot read
+    instructions but can require accounts, and pump has a buy-only account (`global_volume_accumulator`) and a
+    launch-only one (`mint_authority`) — config names `pump_buy`, `pump_create` (`config::programs_of`, PDA re-derived
+    in `wire::tests`). Pre-confirmation: `signerInclude` = the list, `accountRequired` = pump, new
+    `streams.preconf.require_any` → `accountInclude` = [pump_buy, pump_create] (only with `match_signer`; the config
+    refuses it otherwise), new `exclude` → `accountExclude`, `failed: false`. Decoded shreds: new `exclude`. Measured
+    (`bot/facts/feed_lead_2026-10-03/RESULTS.md` §5, `bot/scripts/analysis/filter_markers_check.py`): the markers keep
+    99.7–99.8% of buys (every buy that carries the marker, in the transaction or a lookup table) and 100% of launches,
+    13–15% of sells; five programs that the detector can never act on were measured and excluded — four that send
+    conditional no-op transactions carrying all of pump's buy accounts (`DhpyNWkd…`, `4WLG3K2p…`, `5k3Kt6rP…`,
+    `BYdq7NJX…`) and one whose buys name listed wallets (`fbA4qhy6…`); with them the network-wide filtered volume fell
+    81%. Replayed over 805 s of recorded traffic the new pre-confirmation filter passes 112 transactions where the
+    trial's passed 5,140 (−98%), keeping 90 of 91 listed buys and 9 of 9 launches. Missed by design: pump's
+    `BuyExactQuoteInV3` (no marker; 8 of 4,981 buys, all pump-mobile via Jupiter, all discarded by the detector).
+    Also fixed: the pre-confirmation `require_programs` reader in `main.rs` dropped an unknown name silently (widening
+    the feed); it now goes through `programs_of` and is refused. `feed-lead --with-list` sends the config's filters.
+    Not fixable on the decoded feed: it has no signer filter, so other bots' transactions that name listed wallets
+    match until their program is excluded by name (`Exw9h2Dt…` in the last run). The pre-confirmation feed matches on
+    the signer and is not exposed to it.
+    (o) **The mute.** Failed transactions are billed wherever no status filters them (BAM pre-confirmations; the
+    decoded feed). `7ovu7sqY…` (wallet, strict, rank 427) sent 3,209 and 6,854 never-landed 4-SOL buys in two-minute
+    runs, its transactions naming six or more other listed wallets — a copy bot on our list. New
+    `streams.mute_after_unconfirmed` (default 20; 0 = never): a listed address with that many trigger-feed sightings
+    in a row that the backbone never showed is left out of both trigger subscriptions for `unconfirmed_suspend_slots`
+    (2,250 ≈ 10 minutes) and, on the decoded feed, added to `accountExclude` (its transactions match through the
+    wallets they name); a landed transaction resets the count; it stays on the backbone. `merge::DynamicInclude`
+    holds the mutes (a list reload keeps them; the last address is never muted — an empty `signerInclude` is every
+    signer); rows `muted` / `unmuted` from records alone, so a replay writes them too. Live (run 8): muted at 31.9 s,
+    the decoded feed's 10-second counts fell from 115–182 to 3–13. **For the user / the scorer** (not changed here):
+    `7ovu7sqY…` and `2KP9miex…` (13,229 transactions through `DhpyNWkd…` in 11 minutes, no decodable trade) are on the
+    list and are not leaders; a scorer gate on a wallet's failed or undecodable share would drop both. Tests:
+    `tests/shred_tier.rs` (6), `merge::tests` (the mute), `ws::tests` (the requests), `config_tests` (the keys).
+    Final tree: live 450 / 0, standard 426 / 0, default 421 / 0, clippy clean on the three builds.
+    (p) **Pre-confirmations from every region (the user's question, 2026-10-03: would all regions lower the latency?).**
+    `bot/config.tiers.json` had inherited `regions: ["fra", "ams"]` from the 2026-09-21 feed-test config; it is now empty
+    (no `regionInclude`: every region). The region filter changes no message's path or speed — the bot reads one
+    connection from its box either way. It decides which leaders' slots are seen early: the region is where Helius took
+    the transaction in, or the BAM endpoint that emitted it, and "when `regionInclude` is set, transactions that don't
+    carry region information are dropped". `getPreConfCoverage` at 14:29Z: 49.53% of network stake covered, fra 25% and
+    ams 24% of it — so fra + ams kept at most 24% of network stake, before the region-less drops
+    (`bot/facts/feed_lead_2026-10-03/preconf_coverage_20261003T142937Z.json`). The trial measured the effect: 12% of
+    listed buys sighted first with fra + ams (DECISIONS 70, window 3) against 25–44% with every region in the guarded
+    runs (`docs/TRIAL_REPORT_2026-09-22.md`), 9 ms p50 ahead of LaserStream. So on the slots the filter dropped, every
+    region gives the trigger about 9 ms earlier at the median instead of waiting for the shred tier or the backbone.
+    Far leaders are not lost causes: in the trial the position-1-class fill rate was 23% on US leaders (5 of 22)
+    against 8% on European ones (10 of 132). Cost: the same signature can arrive once per region (the trial billed
+    55–72% duplicates with every region); with the filters of (n) the replayed traffic gives about 0.07 unique listed
+    buys and launches a second on covered leaders, so roughly 0.15–0.25 billed messages a second, ≈ 5–9k credits an hour,
+    against 17k an hour in the trial with the old filter — the bot's meter gives the real figure on the box. Also
+    corrected: the `regions` doc comment in `config.rs` said the region arrives on each message; it does not (a
+    subscription filter, not a payload field), so per-region lateness cannot be read from frames — only by comparing
+    runs with different region sets. Every later copy of a signature is a `duplicate_feed` row (`feed_lead`
+    `preconf>preconf`), which shows how far apart the regional copies arrive.
+    (q) **BAM pre-confirmations are sightings, not discards — a defect since the trial, found while answering the
+    user.** [The claim below about the TRIAL is WITHDRAWN by (t): the trial's frames all carried status 1.] BAM frames carry status 2 ("unknown"; "BAM never reports" 0 or 1), and with `failed: false` in the request
+    Helius's own unknown-status frames are not sent, so every status-2 frame is BAM. `on_preconf` dropped every frame
+    whose status was not 1 ("always 1 under §3.2's request", trial commit `e8fe513`). So in the trial's five
+    pre-confirmation runs every BAM frame was billed at 10 credits and never acted on: on BAM-covered slots the bot
+    decided on the LaserStream copy. The trial report's "sighted first on 25–44% of listed buys" came from
+    `preconf_ab.py`, which reads the recorded frames of every status — not from what the bot acted on — and its
+    "pre-confirmations did not change the fill rate measurably" therefore never tested acting on a BAM
+    pre-confirmation (correction appended to `docs/TRIAL_REPORT_2026-09-22.md` §6). Now a status-2 frame takes the
+    shred copies' path: a `sighting` with no outcome, timed and decided by the first copy with an outcome — or at once
+    with `streams.act_without_outcome` (shadow only), which on a BAM leader is the earliest sight there is, before
+    execution. Status 0 is still dropped. New counter `sightings_first_preconf`; tests
+    `preconf_status_failed_dropped_and_unknown_is_a_sighting` (replaces `preconf_status_not_1_dropped`),
+    `a_bam_pre_confirmation_is_a_sighting_and_with_the_switch_it_decides`.
+    (r) **The raw-shred feed drops excluded programs and muted leads in its receive thread** (the user: "how to exclude
+    the programs we shouldn't listen to in the raw shreds?"). Raw Shred Delivery is every shred of every block with no
+    filter at Helius and no per-message price, so excluding saves the decision thread's work, not credits. New
+    `streams.shreds.exclude` (same names as the other feeds; `config.tiers.json` carries the same five programs): a
+    transaction whose static keys name one is dropped (`Verdict::Excluded`) — exact on a raw shred, since a program
+    called at the top level is always a static key. The decision thread's mutes reach the raw filter through its own
+    `DynamicInclude` (`Verdict::Muted`; refreshed on a version change, one atomic load per batch otherwise). The buy
+    and launch markers are NOT required on raw shreds: 40% of buys carry the buy marker only through a lookup table,
+    which the receive thread does not resolve; the detector tells a buy from a sell exactly, and costs nothing per
+    message here. Counters `shred.excluded`, `shred.muted`. Test
+    `excluded_programs_and_muted_leads_are_dropped_in_the_receive_thread`. Final tree: live 452 / 0, standard 428 / 0,
+    default 423 / 0, clippy clean on the three builds; the loopback self-test passes.
+    (s) **The mute is a RATE, not a run of failures (amends (o)).** The list audit of decision 92 found that the
+    listed wallets failing 90% or more of their transactions are the list's strongest leaders (+0.234 per SOL in the
+    scorer; +0.179 ± 0.046 twelve days later), so "20 never-landed sightings in a row" would have muted the best
+    wallets again and again and cost them their early sightings. Now a lead is muted when `mute_after_unconfirmed`
+    (default 100) of its trigger-feed sightings never land within `mute_window_slots` (default 225 ≈ one minute) —
+    the spam case it exists for (`7ovu7sqY…`: ~3,400 a minute) — and a landed transaction no longer resets anything.
+    Test `a_lead_that_spams_failing_transactions_is_muted_and_one_that_fails_slowly_is_not`.
+
+92. **2026-10-03 — The scorer lists only wallets with their own real inflow behind them, and only what the bot can
+    copy (the user: "exclude the wallets which are not human trades, or have many failed TXs, and the ones with no
+    inflow"). Bot-like and high-failure wallets are NOT excluded: the evidence says they are the best leaders.**
+    `pump_scorer` (`src/score.rs` `listing_requirements`, `src/route.rs` `decodable_share`, three flags in
+    `src/config.rs`; uncommitted, the scorer not restarted). After every existing gate, a wallet those gates would list
+    is still not listed when: (1) **`undecodable`** — under `--min-decodable-share` (0.5) of its recorded triggers went
+    through a route the bot decodes (direct, axiom, padre, pump-mobile, gmgn; `BOT_DECODED_BUCKETS`, mirroring the
+    detector's `terminal_of`); unattributed routes are left out of the count; (2) **`no_motion`** — the scorer's own
+    declared `motion` is false (median net SOL of others behind the reachable fill < 0.5, or < 2 followers, or 1 SOL
+    within five slots on fewer than half its triggers); (3) **`not_leader`** — `unseparated`: crowd-adjusted edge
+    positive but within 1.96 SE of zero. `--min-decodable-share 0`, `--no-motion-gate`, `--allow-unseparated` restore
+    the old rules. Evidence (`bot/facts/list_audit_2026-10-03/`): on the 2026-09-21 list (399 wallets) the scorer's
+    own figures put the unseparated at +0.073 against +0.138 for leaders; twelve days later, on 184 buys by 61 listed
+    wallets recorded today, the price moved from the buy to the end of the next slot +0.136 ± 0.018 for leaders with
+    motion (49 wallets), +0.043 ± 0.011 without motion (8), +0.038 ± 0.026 for the unseparated (4, median inflow 0,
+    36% positive) — per-wallet means, gross. The dry run on the saved state (`scorer_dry_run.log`): of the 399 listed
+    wallets 292 stay (edge +0.150, inflow p50 2.21 SOL), 48 `no_motion`, 26 `undecodable` (`2KP9miex…`: 222 of 222
+    through `DhpyNWkd…`), 19 `not_leader` (`7ovu7sqY…`), 14 folded as one trader's second wallet; across the whole
+    registry 824 wallets pass everything, enough to refill the slots (the dry run itself publishes nothing: the
+    12-day-old state is dormant against today's clock). **Not built, and why:** the user asked to exclude non-human and
+    high-failure wallets. `getSignaturesForAddress` on all 498 listed addresses (498 credits): 42 wallets fail ≥ 90% of
+    their transactions and 96 hit > 100 transactions in one minute — and those groups carry the HIGHEST edge (≥ 90%
+    failed: +0.234 in-sample, inflow p50 4.8 SOL; +0.179 ± 0.046 twelve days later, 83% of buys followed by inflow);
+    the target wallet itself fails 57.6%. Excluding them would cut the strongest leaders. Their failures cost credits
+    and noise on the trigger feeds, which the bot handles (filters, the outcome rule, the rate mute of 91(s)); the two
+    harmful bots found today are caught by (2)–(3) and by (1). The scorer sees successful transactions only, so a
+    failure gate would need an RPC audit per round; offered, not built. **Creators:** the scorer scores holder-reward
+    ("rewards") launches, credited to the human launcher since its v5 rows (`engine.rs` 1520–1531), and the bot trades
+    them on lane C (decision 52); Mayhem-mode coins are skipped by both. The box's scorer unit already runs
+    `--dev-trigger-no-buy`, so creators are scored on launches without a dev buy too — the target does the same: its
+    creation snipes trigger on the create (100% in the create's slot, 27 / 93 / 379 transactions behind it), 9% of its
+    landed snipes had no dev buy and 302 attempts targeted zero-dev-buy launches (`research/ANALYSIS_REPORT.md` §4.2);
+    study v3 put no-dev-buy launches at position 1 at +0.129 per SOL flip, +0.239 hold5 (326 launches). Tests: scorer
+    363 / 0, clippy clean; bot 452 / 428 / 423, clippy clean.
+    (t) **Withdrawn: "in the trial every BAM frame was billed and never acted on" ((q), the trial report §6, CLAUDE.md).**
+    The trial's own A/B window measured "(A) the preconf copy leads the LaserStream copy by p50 9 ms, p90 27 ms (all
+    frames status 1)" with BAM on (`bot/BUILD_LOG.md`, 2026-09-22 10:54Z), and BAM added coverage (10.6% first without
+    it, 25–69% with it, decision 70). So the frames the trial received reported success and the trial's bot acted on
+    them; its "no fill-rate effect" did test acting on pre-confirmations. (q)'s claim read today's Helius page ("BAM
+    never reports" 0 or 1) back onto 2026-09-22 without checking the trial's measurement. What stands: the code change
+    of (q) — if BAM frames carry status 2 today, as the page says, the trial-era code would drop every one of them now,
+    and with the outcome rule's default a BAM-covered trigger would be decided on the LaserStream copy, about 9 ms
+    (p50; p90 27 ms) later than in the trial. Which status BAM frames carry today is [pending]: the box's
+    `preconf_status_success / _unknown` counters answer it in the first minutes.
+
+93. **2026-10-03 — The operator console (TUI): one command, three screens, used for live only after the live test
+    passes (the user's specification).** `docs/TUI_SPEC.md`; CLAUDE.md §3.7 and the new §8 (the system from A to Z).
+    `hft` opens it in tmux; Before (questions answered by choices from checked presets — never typed money numbers —
+    including which shadow arms run beside the live run; then the pre-live checks that used to be typed on the VPS, with
+    GO LIVE disabled until all pass and a typed confirmation), Live (the monitor fed only by the bot's lossy metrics
+    socket, with KILL / HALT / drain), After (drain or stop, report, copy the run off the box, profits and nonce
+    closing with typed confirmations). Closing the console never stops the bot or the scorer. It reads the bot's own
+    event types, never a re-typed copy; it shows no secret key; it adds no new way to trade; research tools, program
+    deployment and building code are out of scope. Order: the whole-system review first
+    (`docs/REVIEW_PROMPT_2026-10-03.md`), then the console in the code repository (after the repository split, on the
+    user's go), tested on recorded runs and a shadow window on the box; until the live test has passed, Claude runs the
+    same steps on the box from the command line. Needs from the bot: a landing event on the socket, switches for the
+    two paper-arm families (always on today), the stale-nonce probe, acting before a result per lane. Also found while
+    writing it: `deploy/scripts/guard.sh` is still wired to the swept trial key and folders, and no live config yet
+    combines the 35-path send with the new feeds.
+

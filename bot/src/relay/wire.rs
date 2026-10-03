@@ -11,8 +11,11 @@
 //! 3. the service lane (`landing.service_relay`) for tipless RECLAIM / SWEEP sends, and the
 //!    plain buy path, authenticated with the Helius key.
 //!
-//! Keys: node1's UUID from `NODE1_API_KEY` (required), Sender's optional `SENDER_API_KEY`, the
-//! Helius key on the plain lane; Jito none.  Nothing here moves money: the fees are the
+//! Keys: node1's UUID from `NODE1_API_KEY` (required), Sender's optional `SENDER_API_KEY`,
+//! Nozomi's `NOZOMI_API_KEY` (required, sent as `?c=`), bloXroute's `BLOXROUTE_AUTH_HEADER`
+//! (required, the `Authorization` header), the Helius key on the plain lane; Jito none.  A
+//! `nozomi_*` relay sends Nozomi's API v2 (`RpcWire::NozomiV2`), a `bloxroute_*` relay the
+//! Trader API's plain-text submit (`RpcWire::BloxrouteText`) — both 2026-10-02.  Nothing here moves money: the fees are the
 //! targets' (`burst.rs`, `landing.rs`); this is endpoints, methods and keys.
 
 use super::{LaneCfg, Protocol, RpcWire, WarmCfg, LANE_IN_FLIGHT};
@@ -28,6 +31,10 @@ enum LaneKind {
     /// Jito's transactions endpoint, `sendTransaction` (the sells' Jito lane)
     JitoTx,
     JitoBundle,
+    /// Nozomi (Temporal) API v2: `<host>/api/sendTransaction2?c=<key>`, base64 text
+    Nozomi,
+    /// bloXroute Trader API plain-text submit on a `bloxroute_*` relay, `Authorization` header
+    Bloxroute,
     Plain,
 }
 
@@ -38,6 +45,8 @@ impl LaneKind {
             Variant::SenderSwqos => LaneKind::SenderSwqos,
             Variant::Quic => LaneKind::Quic,
             Variant::JitoBundle => LaneKind::JitoBundle,
+            Variant::Nozomi => LaneKind::Nozomi,
+            Variant::Bloxroute => LaneKind::Bloxroute,
             Variant::Plain => LaneKind::Plain,
         }
     }
@@ -48,6 +57,8 @@ impl LaneKind {
             Some("quic") => Ok(LaneKind::Quic),
             Some("http_jsonrpc") if name.starts_with("helius_sender") => Ok(LaneKind::SenderMax),
             Some("http_jsonrpc") if name.starts_with("jito") => Ok(LaneKind::JitoTx),
+            Some("http_jsonrpc") if name.starts_with("nozomi") => Ok(LaneKind::Nozomi),
+            Some("http_jsonrpc") if name.starts_with("bloxroute") => Ok(LaneKind::Bloxroute),
             Some("http_jsonrpc") => Ok(LaneKind::Plain),
             _ => Err(format!("relays.{name}.protocol: must be http_jsonrpc or quic")),
         }
@@ -111,6 +122,16 @@ fn lane(lane_name: &str, relay: &str, r: &RelayCfg, kind: LaneKind, key: &ApiKey
         LaneKind::JitoBundle => r.bundle_endpoint.clone().ok_or_else(|| format!("relays.{relay}.bundle_endpoint: required for the jito_bundle path (lane {lane_name})"))?,
         // Sender's own switch for the single-SWQoS tier (VENDOR_FACTS 4.3); the key, if any, joins with `&` (`http.rs`)
         LaneKind::SenderSwqos => format!("{base}{}swqos_only=true", if base.contains('?') { "&" } else { "?" }),
+        // Nozomi: the config names the regional host; API v2 is a fixed path on it (2026-10-02)
+        LaneKind::Nozomi => format!("{}/api/sendTransaction2", base.trim_end_matches('/')),
+        // bloXroute: the fastest documented settings on the plain-text path (best-performance
+        // page, 2026-10-02): no simulation, no front-running delay, the staked path, low protection.
+        // Two names are spelled two ways on their own pages (the parameter table: `skipPreFlight`,
+        // `useStakedRPCs`; the curl sample: `skipPreflight`, `useStakedRpcs`), so both spellings
+        // are sent: a server that keys on either reads its own, one that refuses unknown keys
+        // answers 400 on the box's first stale-nonce probe — loud, where the wrong spelling alone
+        // would be a silent fall to the unstaked path (DECISIONS 88)
+        LaneKind::Bloxroute => format!("{}/api/v2/submit-plain-text?skipPreFlight=true&skipPreflight=true&frontRunningProtection=false&useStakedRPCs=true&useStakedRpcs=true&submitProtection=low", base.trim_end_matches('/')),
         _ => base,
     };
     let protocol = if kind == LaneKind::Quic { Protocol::Quic } else { Protocol::HttpJsonRpc };
@@ -120,6 +141,8 @@ fn lane(lane_name: &str, relay: &str, r: &RelayCfg, kind: LaneKind, key: &ApiKey
     let api_key = match kind {
         LaneKind::Quic => Some(load_named_key("NODE1_API_KEY").ok_or_else(|| format!("relays.{relay}: NODE1_API_KEY is not set (env or .env); node1 cannot authenticate"))?),
         LaneKind::SenderMax | LaneKind::SenderSwqos => load_named_key("SENDER_API_KEY"),
+        LaneKind::Nozomi => Some(load_named_key("NOZOMI_API_KEY").ok_or_else(|| format!("relays.{relay}: NOZOMI_API_KEY is not set (env or .env); Nozomi takes the key as ?c= (lane {lane_name})"))?),
+        LaneKind::Bloxroute => Some(load_named_key("BLOXROUTE_AUTH_HEADER").ok_or_else(|| format!("relays.{relay}: BLOXROUTE_AUTH_HEADER is not set (env or .env); bloXroute takes it as the Authorization header (lane {lane_name})"))?),
         LaneKind::Plain => Some(key.clone()),
         LaneKind::JitoTx | LaneKind::JitoBundle => None,
     };
@@ -128,8 +151,15 @@ fn lane(lane_name: &str, relay: &str, r: &RelayCfg, kind: LaneKind, key: &ApiKey
         relay: lane_name.to_string(),
         endpoint,
         protocol,
-        wire: if kind == LaneKind::JitoBundle { RpcWire::SendBundle } else { RpcWire::SendTransaction },
+        wire: match kind {
+            LaneKind::JitoBundle => RpcWire::SendBundle,
+            LaneKind::Nozomi => RpcWire::NozomiV2,
+            LaneKind::Bloxroute => RpcWire::BloxrouteText,
+            _ => RpcWire::SendTransaction,
+        },
         rate_limit_tps: r.rate_limit_tps,
+        rate_limit_group: r.rate_limit_group.clone(),
+        rate_limit_per_minute: r.rate_limit_per_minute,
         api_key,
         // Helius requires it (Sender, and the plain RPC lane as the service lane always did);
         // Jito documents it nowhere; QUIC has no such flag
@@ -260,5 +290,98 @@ mod tests {
         assert!(e.contains("relays.helius_rpc.accepts_v1"), "the plain path's relay is a buy lane too: {e}");
         cfg.relays.get_mut("helius_rpc").unwrap().accepts_v1 = Some(true);
         assert!(lanes_from_config(&cfg, &engine, Some(&plan), &key).is_ok(), "jito_fra and node1_fra carry only legacy sells here");
+    }
+
+    /// Nozomi (2026-10-02, DECISIONS 85): a `nozomi_*` relay is its own lane kind — API v2 on the
+    /// regional host, the key from `NOZOMI_API_KEY` as `?c=`, the `/ping` warm-up on the host,
+    /// no preflight flag (there is no JSON to put it in); missing key = refused by name.
+    #[test]
+    fn a_nozomi_lane_posts_api_v2_with_its_key_param() {
+        std::env::set_var("NODE1_API_KEY", "123e4567-e89b-12d3-a456-426614174000");
+        std::env::set_var("NOZOMI_API_KEY", "nozomi-test-key");
+        let a = solana_pubkey::Pubkey::new_from_array([7; 32]);
+        let text = crate::config::tests::valid_json().replace(
+            r#""relays": { "helius_sender_fra": { "tip_accounts": [] }, "jito_fra": { "tip_accounts": [] } }"#,
+            &format!(
+                r#""landing": {{ "burst_buys": true }},
+  "relays": {{
+    "helius_sender_fra": {{ "endpoint": "http://fra-sender.helius-rpc.com/fast", "protocol": "http_jsonrpc", "ping_path": "/ping", "min_tip_lamports": 1000000, "min_tip_swqos_lamports": 5000, "min_priority_fee_lamports": 5000, "tip_accounts": ["{a}"] }},
+    "nozomi_fra": {{ "endpoint": "https://fra2.nozomi.temporal.xyz", "protocol": "http_jsonrpc", "ping_path": "/ping", "warm_after_ms": 30000, "min_tip_lamports": 1000000, "rate_limit_tps": 5, "tip_accounts": ["{a}"] }},
+    "helius_rpc": {{ "endpoint": "https://mainnet.helius-rpc.com", "protocol": "http_jsonrpc", "min_tip_lamports": 0, "tip_accounts": [] }}
+  }}"#
+            ),
+        );
+        let cfg = Config::parse(&text).unwrap();
+        let table = crate::burst::BurstTable::parse(&serde_json::json!({
+            "buy": [
+                {"path": "sender_max_fra", "relay": "helius_sender_fra", "variant": "sender_max", "region": "fra", "tip_lamports": 1100000, "priority_multiplier": 1.0, "priority_floor_lamports": 10000},
+                {"path": "nozomi_fra", "relay": "nozomi_fra", "variant": "nozomi", "region": "fra", "tip_lamports": 1100000, "priority_multiplier": 1.0}
+            ],
+            "max_bid_lamports": 10000000, "derivation": "test"
+        }))
+        .unwrap();
+        let plan = BurstPlan::resolve(&table, 1_800_000, &cfg.relays, true).unwrap();
+        let key = ApiKey::test_key("helius-key");
+        let lanes = lanes_from_config(&cfg, &["helius_sender_fra".to_string()], Some(&plan), &key).unwrap();
+        let n = lanes.iter().find(|l| l.relay == "nozomi_fra").expect("the nozomi lane");
+        assert_eq!(n.endpoint, "https://fra2.nozomi.temporal.xyz/api/sendTransaction2");
+        assert!(n.wire == RpcWire::NozomiV2 && !n.skip_preflight && n.protocol == Protocol::HttpJsonRpc);
+        assert_eq!(n.api_key.as_ref().map(|k| k.expose()), Some("nozomi-test-key"));
+        assert_eq!(n.rate_limit_tps, Some(5));
+        assert_eq!(n.warm.ping.as_ref().map(|p| p.url.as_str()), Some("https://fra2.nozomi.temporal.xyz/ping"));
+        let http = super::super::http::HttpLane::new(n);
+        assert_eq!(http.url(), "https://fra2.nozomi.temporal.xyz/api/sendTransaction2?c=nozomi-test-key");
+        // without the key the lane is refused by name — only checkable where no `.env` file on
+        // this machine carries one (`load_named_key` reads the env, then `.env` / `scorer/.env`)
+        std::env::remove_var("NOZOMI_API_KEY");
+        if load_named_key("NOZOMI_API_KEY").is_none() {
+            let e = lanes_from_config(&cfg, &["helius_sender_fra".to_string()], Some(&plan), &key).unwrap_err();
+            assert!(e.contains("NOZOMI_API_KEY"), "{e}");
+        }
+    }
+
+    /// bloXroute (2026-10-02, DECISIONS 86): a `bloxroute_*` relay posts the plain-text submit
+    /// with the fastest documented options in the query, the account's authorization string in
+    /// the header (never the URL), and a HEAD warm-up; missing header = refused by name.
+    #[test]
+    fn a_bloxroute_lane_posts_plain_text_with_the_authorization_header() {
+        std::env::set_var("BLOXROUTE_AUTH_HEADER", "blxr-test-auth");
+        let a = solana_pubkey::Pubkey::new_from_array([7; 32]);
+        let text = crate::config::tests::valid_json().replace(
+            r#""relays": { "helius_sender_fra": { "tip_accounts": [] }, "jito_fra": { "tip_accounts": [] } }"#,
+            &format!(
+                r#""landing": {{ "burst_buys": true }},
+  "relays": {{
+    "helius_sender_fra": {{ "endpoint": "http://fra-sender.helius-rpc.com/fast", "protocol": "http_jsonrpc", "ping_path": "/ping", "min_tip_lamports": 1000000, "min_tip_swqos_lamports": 5000, "min_priority_fee_lamports": 5000, "tip_accounts": ["{a}"] }},
+    "bloxroute_germany": {{ "endpoint": "https://germany.solana.dex.blxrbdn.com", "protocol": "http_jsonrpc", "ping_path": "/", "ping_method": "HEAD", "warm_after_ms": 30000, "min_tip_lamports": 1000000, "rate_limit_group": "bloxroute", "rate_limit_per_minute": 60, "tip_accounts": ["{a}"] }},
+    "helius_rpc": {{ "endpoint": "https://mainnet.helius-rpc.com", "protocol": "http_jsonrpc", "min_tip_lamports": 0, "tip_accounts": [] }}
+  }}"#
+            ),
+        );
+        let cfg = Config::parse(&text).unwrap();
+        let table = crate::burst::BurstTable::parse(&serde_json::json!({
+            "buy": [
+                {"path": "sender_max_fra", "relay": "helius_sender_fra", "variant": "sender_max", "region": "fra", "tip_lamports": 1100000, "priority_multiplier": 1.0, "priority_floor_lamports": 10000},
+                {"path": "bloxroute_germany", "relay": "bloxroute_germany", "variant": "bloxroute", "region": "fra", "tip_lamports": 1100000, "priority_multiplier": 1.0}
+            ],
+            "max_bid_lamports": 10000000, "derivation": "test"
+        }))
+        .unwrap();
+        let plan = BurstPlan::resolve(&table, 1_800_000, &cfg.relays, true).unwrap();
+        let key = ApiKey::test_key("helius-key");
+        let lanes = lanes_from_config(&cfg, &["helius_sender_fra".to_string()], Some(&plan), &key).unwrap();
+        let b = lanes.iter().find(|l| l.relay == "bloxroute_germany").expect("the bloxroute lane");
+        assert_eq!(b.endpoint, "https://germany.solana.dex.blxrbdn.com/api/v2/submit-plain-text?skipPreFlight=true&skipPreflight=true&frontRunningProtection=false&useStakedRPCs=true&useStakedRpcs=true&submitProtection=low", "both spellings of the two parameters their pages spell two ways");
+        assert!(b.wire == RpcWire::BloxrouteText && !b.skip_preflight && b.protocol == Protocol::HttpJsonRpc);
+        assert_eq!(b.api_key.as_ref().map(|k| k.expose()), Some("blxr-test-auth"));
+        assert_eq!(b.warm.ping.as_ref().map(|p| p.url.as_str()), Some("https://germany.solana.dex.blxrbdn.com/"));
+        let http = super::super::http::HttpLane::new(b);
+        assert!(!http.url().contains("blxr-test-auth"), "the authorization string never enters the URL: {}", http.url());
+        assert_eq!((b.rate_limit_group.as_deref(), b.rate_limit_per_minute, b.rate_limit_tps), (Some("bloxroute"), Some(60), None), "the account's per-minute budget, shared by every bloXroute relay");
+        std::env::remove_var("BLOXROUTE_AUTH_HEADER");
+        if load_named_key("BLOXROUTE_AUTH_HEADER").is_none() {
+            let e = lanes_from_config(&cfg, &["helius_sender_fra".to_string()], Some(&plan), &key).unwrap_err();
+            assert!(e.contains("BLOXROUTE_AUTH_HEADER"), "{e}");
+        }
     }
 }
