@@ -1,0 +1,35 @@
+transactions (distinct sigs): 2371 {'v1': 2364, 'v0': 7}
+ws err: {'null': 2300, 'preproc-no-meta': 71}
+
+Route forms (envelope, data len, marker, n accounts) -> n, exits:
+   ('v1', 60, '051801', 39) 1263 {'LD1_count': 1263} e.g. 2b7enFcTXBcgvhdm
+   ('v1', 51, '051701', 36) 1030 {'LD1_count': 1030} e.g. 2DRrNZ7RRSup7ahU
+   ('v1', 82, '-', 59) 12 {'unknown_len': 12} e.g. 4w8pg6GuyepJXY5P
+   ('v1', 51, '051701', 33) 8 {'OK': 8} e.g. 2ah5PwdWFvTtB97A
+   ('v0', 60, '051801', 36) 7 {'OK': 7} e.g. 4yyvc7n8Bu4gcjbC
+   ('v1', 82, '-', 56) 7 {'unknown_len': 7} e.g. 3uKWmxca3XRYTpka
+   ('v1', 64, '-', 51) 6 {'unknown_len': 6} e.g. 64GNNGpuqkfYMBJJ
+   ('v1', 82, '-', 66) 5 {'unknown_len': 5} e.g. 216eZz4ndmSb9AEU
+   ('v1', 60, '051801', 36) 4 {'OK': 4} e.g. 3FwXfQp2tLJz4kcY
+   ('v1', 71, '-', 57) 3 {'unknown_len': 3} e.g. 2doDTrZusubtyWY4
+   ('v1', 63, '-', 58) 2 {'unknown_len': 2} e.g. 3vExrZGQXJ6GXQHh
+   ('v1', 82, '-', 65) 2 {'unknown_len': 2} e.g. 3xzcST7vK8jUn38p
+   ('v1', 95, '-', 86) 1 {'unknown_len': 1} e.g. FEYYT4G9FRiCmme1
+   ('v1', 77, '-', 79) 1 {'unknown_len': 1} e.g. 4343fRFztgYVE5YR
+   ('v1', 64, '-', 59) 1 {'unknown_len': 1} e.g. 4refbkzbJj1qAKZm
+
+exits overall: {'LD1_count': 2293, 'OK': 19, 'unknown_len': 40}
+
+SOL-form account positions:
+   (51, 33, 'v1') {'PUMP@(8,)': 8, 'WSOL@(7, 12, 32)': 8, 'curve@(9,)': 8, 'curve_v2@(30,)': 8, 'mint@(11,)': 8, 'nkeys_static=33': 8, 'payer@(0, 1)': 8}
+   (51, 36, 'v1') {'PUMP@(8,)': 1030, 'WSOL@(7, 12, 33, 35)': 1030, 'curve@(9,)': 1030, 'curve_v2@(30,)': 1030, 'mint@(11,)': 1030, 'nkeys_static=33': 1030, 'payer@(0, 1)': 1030}
+   (60, 36, 'v0') {'PUMP@()': 7, 'WSOL@()': 7, 'curve@(11,)': 7, 'curve_v2@(32,)': 7, 'mint@(9, 13)': 7, 'nkeys_static=19': 7, 'payer@(0, 1)': 7}
+   (60, 36, 'v1') {'PUMP@(10,)': 4, 'WSOL@(7, 14, 35)': 4, 'curve@(11,)': 4, 'curve_v2@(32,)': 4, 'mint@(9, 13)': 4, 'nkeys_static=34': 4, 'payer@(0, 1)': 4}
+   (60, 39, 'v1') {'PUMP@(10,)': 1263, 'WSOL@(7, 14, 36, 38)': 1263, 'curve@(11,)': 1263, 'curve_v2@(32,)': 1263, 'mint@(9, 13)': 1263, 'nkeys_static=34': 1263, 'payer@(0, 1)': 1263}
+
+SOL-form size / side / user checks vs TradeEvent (landed WS copies):
+   (51, 33, 'v1') {'event mint == mint True': 8, 'event user == ta0 True': 8, 'quote SOL': 8, 'sell exact': 8, 'sell pre==0 True': 8, 'side ok True': 8}
+   (51, 36, 'v1') {'event mint == mint True': 996, 'event user == ta0 True': 996, 'quote SOL': 996, 'sell exact': 996, 'sell pre==0 True': 996, 'side ok True': 996}
+   (60, 36, 'v0') {'buy exact': 7, 'buy pre==leg True': 7, 'event mint == mint True': 7, 'event user == ta0 True': 7, 'quote SOL': 7, 'side ok True': 7}
+   (60, 36, 'v1') {'buy exact': 4, 'buy pre==leg True': 4, 'event mint == mint True': 4, 'event user == ta0 True': 4, 'quote SOL': 4, 'side ok True': 4}
+   (60, 39, 'v1') {'buy declared>exec': 1226, 'buy pre==leg True': 1226, 'event mint == mint True': 1226, 'event user == ta0 True': 1226, 'quote SOL': 1226, 'side ok True': 1226}

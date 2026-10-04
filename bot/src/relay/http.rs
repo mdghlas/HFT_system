@@ -106,6 +106,15 @@ impl HttpLane {
     /// Jito bundle (`docs.jito.wtf` `sendBundle`: `[[tx_b64], {"encoding": "base64"}]`, the tip
     /// inside the transaction); its `result` is the bundle id.
     pub(crate) async fn send(&self, bytes: &[u8], clock: &LiveClock) -> Attempt {
+        self.send_with_body(bytes, clock).await.0
+    }
+
+    /// `send`, handing back the relay's reply body beside the attempt (2026-10-04, the stale-nonce
+    /// probe, `probe.rs`: its rows record what a relay answered when it ACCEPTED too — the
+    /// signature, the bundle id).  The live path calls `send` and drops the text, as it always
+    /// did; nothing about the request changes.  The body is the relay's own text, unredacted: the
+    /// caller redacts it before it is printed or written.  Empty when the transport failed.
+    pub(crate) async fn send_with_body(&self, bytes: &[u8], clock: &LiveClock) -> (Attempt, String) {
         use base64::Engine as _;
         let tx_b64 = base64::engine::general_purpose::STANDARD.encode(bytes);
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
@@ -119,38 +128,38 @@ impl HttpLane {
                 .header(reqwest::header::AUTHORIZATION, self.auth_header.as_ref().map(|a| a.expose().to_string()).unwrap_or_default())
                 .body(tx_b64);
             let wire = Stamp::now(clock);
-            let (accepted, status, error) = match request.send().await {
+            let (accepted, status, error, text) = match request.send().await {
                 Ok(resp) => {
                     let status = resp.status().as_u16();
                     let text = resp.text().await.unwrap_or_default();
                     let v: serde_json::Value = serde_json::from_str(&text).unwrap_or(serde_json::Value::Null);
                     if (200..300).contains(&status) && v.get("signature").is_some() {
-                        (true, status, String::new())
+                        (true, status, String::new(), text)
                     } else {
-                        (false, status, format!("http {status}: {}", text.chars().take(160).collect::<String>()))
+                        (false, status, format!("http {status}: {}", text.chars().take(160).collect::<String>()), text)
                     }
                 }
-                Err(e) => (false, 0, format!("transport: {e}")),
+                Err(e) => (false, 0, format!("transport: {e}"), String::new()),
             };
-            return Attempt { accepted, status, error, wire: Some(wire), retries: 0 };
+            return (Attempt { accepted, status, error, wire: Some(wire), retries: 0 }, text);
         }
         if self.wire == RpcWire::NozomiV2 {
             // API v2: the base64 bytes as text/plain; a 2xx with an empty body is the accept
             let request = self.client.post(&self.url).header(reqwest::header::CONTENT_TYPE, "text/plain").body(tx_b64);
             let wire = Stamp::now(clock);
-            let (accepted, status, error) = match request.send().await {
+            let (accepted, status, error, text) = match request.send().await {
                 Ok(resp) => {
                     let status = resp.status().as_u16();
                     let text = resp.text().await.unwrap_or_default();
                     if (200..300).contains(&status) {
-                        (true, status, String::new())
+                        (true, status, String::new(), text)
                     } else {
-                        (false, status, format!("http {status}: {}", text.chars().take(160).collect::<String>()))
+                        (false, status, format!("http {status}: {}", text.chars().take(160).collect::<String>()), text)
                     }
                 }
-                Err(e) => (false, 0, format!("transport: {e}")),
+                Err(e) => (false, 0, format!("transport: {e}"), String::new()),
             };
-            return Attempt { accepted, status, error, wire: Some(wire), retries: 0 };
+            return (Attempt { accepted, status, error, wire: Some(wire), retries: 0 }, text);
         }
         // the JSON-RPC envelope written straight into one string (2026-10-02): base64 needs no
         // JSON escaping, so no `serde_json::Value` tree and no second serialisation on the send
@@ -165,21 +174,21 @@ impl HttpLane {
         };
         let request = self.client.post(&self.url).header(reqwest::header::CONTENT_TYPE, "application/json").body(body);
         let wire = Stamp::now(clock);
-        let (accepted, status, error) = match request.send().await {
+        let (accepted, status, error, text) = match request.send().await {
             Ok(resp) => {
                 let status = resp.status().as_u16();
                 let text = resp.text().await.unwrap_or_default();
                 let v: serde_json::Value = serde_json::from_str(&text).unwrap_or(serde_json::Value::Null);
                 if let Some(e) = v.get("error") {
-                    (false, status, format!("rpc: {}", e.get("message").and_then(|m| m.as_str()).unwrap_or("?")))
+                    (false, status, format!("rpc: {}", e.get("message").and_then(|m| m.as_str()).unwrap_or("?")), text)
                 } else if v.get("result").is_some() && (200..300).contains(&status) {
-                    (true, status, String::new())
+                    (true, status, String::new(), text)
                 } else {
-                    (false, status, format!("http {status}: {}", text.chars().take(160).collect::<String>()))
+                    (false, status, format!("http {status}: {}", text.chars().take(160).collect::<String>()), text)
                 }
             }
-            Err(e) => (false, 0, format!("transport: {e}")),
+            Err(e) => (false, 0, format!("transport: {e}"), String::new()),
         };
-        Attempt { accepted, status, error, wire: Some(wire), retries: 0 }
+        (Attempt { accepted, status, error, wire: Some(wire), retries: 0 }, text)
     }
 }

@@ -1,0 +1,18 @@
+{
+ "surface": "C. The decision and the money rules",
+ "findings": [
+  {"id": "C1", "severity": "critical", "title": "Live config sizes every copy at 1 SOL (or most of the hot key), not the approved 0.01-0.05 SOL",
+   "evidence": "config.burst.json risk.max_sol_per_position 1.0; L1 risk 1/1.0/1000; decide.rs:487-495 + clamp_size decide.rs:244-258 -> min(1.0 SOL engine size, 1.0 cap, balance - fixed). 2 SOL key -> 1 SOL copy; 0.5 SOL key -> 0.482 SOL copy. Queued as NEXT_SESSION.md:70 item 3, not applied.",
+   "test": "tests/decide_tests_live_size.rs", "patch": "patches/02_burst_position_cap_0.01.diff"},
+  {"id": "C2", "severity": "high", "title": "A failed getBalance reply is read as 0 lamports; the first one disables max_loss_sol for the whole run",
+   "evidence": "runtime/mod.rs:618-633 unwrap_or(0); streams/rpc.rs:430-461 records transport/HTTP/JSON-RPC errors as pairs with no result; hot_lamports_start set once; realised_loss .max(0.0) at runtime/mod.rs:987-995. Before any reply hot_lamports None skips floor and loss stop (decide.rs:253-256, 268-272).",
+   "test": "tests/runtime_tests_balance_read.rs", "patch": "patches/01a_balance_read_failure_is_not_zero.diff, patches/01b_no_balance_read_is_fail_closed.diff (apply after 01a; live test fixtures must then set hot_lamports)"},
+  {"id": "C3", "severity": "medium", "title": "Lane-W guard checks 'lead holds >= 1 raw unit', not 'the lead's buy landed'; PARITY calls it the same question",
+   "evidence": "program/src/guard.rs:51-95; engine tracked_min W=1, C=0; target 0x1c = lamports < pre-buy snapshot (PARITY 2.2). 30/111 listed lane-W buys in bot/out_tiers_smoke runs 1,2,4-8 were repeat buys of a held mint (lower bound). Exposure today limited by act_without_outcome=false."},
+  {"id": "C4", "severity": "medium", "title": "Shadow would-be risk veto is saturated: 44/44 act rows say max_sol_per_position",
+   "evidence": "decide.rs:494-495 vetoes the unclamped paper size (1 SOL) against cap 0.01; bot/out_tiers_smoke decisions: 44/44 acts risk_veto=max_sol_per_position.", "patch": "patches/03_shadow_veto_on_clamped_size.diff"},
+  {"id": "C5", "severity": "low", "title": "risk.credits_per_day is a dead cap (credits_24h hard-coded 0.0)", "evidence": "runtime/mod.rs:1001; decide.rs:285"},
+  {"id": "C6", "severity": "low", "title": "protect.creator_sell_lamports is 1 SOL in all six engines; the study's protect is 0.5 SOL", "evidence": "engine files; interim_exit_replay/RESULT.md:1835; FINAL_MATH_ENGINE.md:72; no money effect today (flip: interrupt only at boundary k>=1; lane C: lead == creator, lead_sell 0.5)"},
+  {"id": "C7", "severity": "low", "title": "Paper P&L subtracts study tips only, no priority fee", "evidence": "runtime/boundary.rs:265 vs L1 priority 1.8M buy + 0.5M sell = 0.0023 SOL/round trip"}
+ ]
+}

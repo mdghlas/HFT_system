@@ -1,0 +1,15 @@
+{
+ "surface": "E relays and send path, stale-nonce probe",
+ "findings": [
+  {"id":"E-01","severity":"high","fix_class":"user_decision","title":"Flat 1.8M-lamport rung on every path: 13x his bid uncontested, 0.36-0.78x his landed bid where the edge is; Jito bundle tip 1/94 of his Jito winners; fee rule off","evidence":"tests/bids_vs_target.py over bot/engine/FINAL_MATH_ENGINE_L1.json vs RESULT_target_copies.md:17-20,45-50"},
+  {"id":"E-02","severity":"medium","fix_class":"box_measurement","title":"bloxroute_global posts submit-plain-text to the global edge; bloXroute's method page says only regional endpoints serve it","evidence":"relay/wire.rs:134; engine burst path 16; vendor_pages.md"},
+  {"id":"E-03","severity":"medium","fix_class":"routine","title":"Published minimums enforced only on burst BUY paths; sells/non-burst buys unchecked (v2 engine: priority 0 on Sender copies, 90 shadow rows)","evidence":"burst.rs:357-383 only readers; landing.rs:423; out_tiers_smoke intents"},
+  {"id":"E-04","severity":"medium","fix_class":"box_measurement","title":"node1 page floor 0.002 SOL vs 1.1M buy / 1.0M sell tips on five node1 paths and the sell lane","evidence":"node1.me/docs.html 2026-10-03; config min_tip 1,000,000; trial landed 2 fills via node1 at 1.1M"},
+  {"id":"E-05","severity":"medium","fix_class":"box_measurement","title":"node1 TPS scope contradicts itself: engine derivation 'per account', config/RELAY_FACTS per region, page silent","evidence":"FINAL_MATH_ENGINE_L1.json landing.burst.derivation; RELAY_FACTS.md:66; relay/mod.rs:461"},
+  {"id":"E-06","severity":"medium","fix_class":"box_measurement","title":"Nozomi documents that builders may deprioritise durable-nonce transactions; nine Nozomi paths carry only nonce copies","evidence":"use.temporal.xyz/nozomi/tipping-and-faq.md 2026-10-03"},
+  {"id":"E-07","severity":"low","fix_class":"routine","title":"accepts_v1 is recorded per relay, not per lane/method (jito sendTransaction clears jito sendBundle)","evidence":"relay/wire.rs:88-121"},
+  {"id":"E-08","severity":"low","fix_class":"box_measurement","title":"Jito lanes never warm (no ping, no start connect): first copy after start or a server idle close pays TCP+TLS","evidence":"warm.rs:16-22; mod.rs Transport::warms; config jito_* no ping_path"},
+  {"id":"E-09","severity":"low","fix_class":"routine","title":"Leader map age never checked; leader copy is only a second copy now that all seven regions get fixed copies","evidence":"leader_map.rs (generated_at unused); burst.rs:534-545"},
+  {"id":"E-10","severity":"low","fix_class":"routine","title":"relay/mod.rs:452-453 says the nine Sender lanes share one limit; buckets are per config relay (seven buckets)","evidence":"relay/mod.rs:461"}
+ ]
+}

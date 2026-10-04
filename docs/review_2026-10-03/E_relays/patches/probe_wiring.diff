@@ -1,0 +1,96 @@
+DRAFT wiring for the stale-nonce lane probe (review 2026-10-03, surface E, Q8). Not applied, not compiled.
+Hunks are written against the tree of 2026-10-03 (HEAD bb6e7cb + working tree); line numbers approximate.
+
+--- a/bot/src/relay/mod.rs
++++ b/bot/src/relay/mod.rs
+@@ -74,6 +74,8 @@
+ mod http;
+ mod quic;
+ #[cfg(test)]
+ mod tests;
+ mod warm;
+ /// lane construction from the config and the burst plan (step 3A part 3, 2026-09-30)
+ pub mod wire;
++/// the stale-nonce lane probe (`hft-bot probe-lanes`, review 2026-10-03): never lands, costs no SOL
++pub mod probe;
+
+--- a/bot/src/relay/http.rs
++++ b/bot/src/relay/http.rs
+@@ (HttpLane impl)
+-    pub(crate) async fn send(&self, bytes: &[u8], clock: &LiveClock) -> Attempt {
++    pub(crate) async fn send(&self, bytes: &[u8], clock: &LiveClock) -> Attempt {
++        self.send_with_body(bytes, clock).await.0
++    }
++
++    /// `send` that also hands back the relay's reply body (the probe records the accept body too:
++    /// the signature / bundle id).  The live path calls `send` and drops it.
++    pub(crate) async fn send_with_body(&self, bytes: &[u8], clock: &LiveClock) -> (Attempt, String) {
+         use base64::Engine as _;
+         ...
+-            return Attempt { accepted, status, error, wire: Some(wire), retries: 0 };
++            return (Attempt { accepted, status, error, wire: Some(wire), retries: 0 }, text);
+         ...  (the same change in the NozomiV2 and JSON-RPC branches: keep `text` alive past the match
+               and return it beside the Attempt; `Err(e)` branches return String::new())
+
+--- a/bot/src/config.rs
++++ b/bot/src/config.rs
+@@ pub enum Cmd {
++    /// the stale-nonce lane probe (review 2026-10-03): one BUY copy per lane of a LIVE config,
++    /// built like a live copy but on a nonce value the account cannot hold — it can never land
++    /// and costs no SOL; records each relay's answer, status, body and round trip, legacy and
++    /// v1, and suggests `accepts_v1` per relay.  Without `--yes` it builds and checks only.
++    ProbeLanes {
++        #[arg(long)]
++        mint: String,
++        #[arg(long)]
++        nonce_account: Option<String>,
++        #[arg(long, value_delimiter = ',')]
++        lanes: Vec<String>,
++        #[arg(long, value_delimiter = ',', default_value = "legacy,v1")]
++        envelopes: Vec<String>,
++        #[arg(long, default_value = "bot/out_probe_lanes")]
++        out: PathBuf,
++        #[arg(long)]
++        yes: bool,
++    },
+
+--- a/bot/src/main.rs
++++ b/bot/src/main.rs
+@@ fn main() -> ExitCode {
++        #[cfg(feature = "live")]
++        Some(Cmd::ProbeLanes { mint, nonce_account, lanes, envelopes, out, yes }) => {
++            init_logging();
++            let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().expect("runtime");
++            let parse = |s: &str| s.parse::<solana_pubkey::Pubkey>().map_err(|_| format!("not a pubkey: {s}"));
++            let args = (|| -> Result<tools::ProbeLanesArgs, String> {
++                Ok(tools::ProbeLanesArgs {
++                    config: config_path.clone(),
++                    mint: parse(&mint)?,
++                    nonce_account: nonce_account.as_deref().map(parse).transpose()?,
++                    lanes,
++                    envelopes: envelopes.iter().map(|e| match e.as_str() {
++                        "legacy" => Ok(hft_bot::relay::probe::ProbeEnvelope::Legacy),
++                        "v1" => Ok(hft_bot::relay::probe::ProbeEnvelope::V1),
++                        o => Err(format!("--envelopes: {o} is not legacy or v1")),
++                    }).collect::<Result<_, _>>()?,
++                    out,
++                    yes,
++                })
++            })();
++            match args.and_then(|a| rt.block_on(tools::probe_lanes(a))) {
++                Ok(code) => ExitCode::from(code as u8),
++                Err(e) => {
++                    eprintln!("FATAL {e}");
++                    ExitCode::from(2)
++                }
++            }
++        }
++        #[cfg(not(feature = "live"))]
++        Some(Cmd::ProbeLanes { .. }) => {
++            eprintln!("probe-lanes needs a binary built with --features live (it opens the live lanes)");
++            ExitCode::from(2)
++        }
+
+--- a/bot/src/tools.rs
++++ b/bot/src/tools.rs
++// the body of docs/review_2026-10-03/E_relays/patches/probe_cli.rs, behind #[cfg(feature = "live")]

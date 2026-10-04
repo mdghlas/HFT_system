@@ -14,6 +14,7 @@ use clap::{Parser, Subcommand};
 use serde::{Deserialize, Serialize};
 use solana_pubkey::Pubkey;
 
+pub use crate::outcome::{ActWithoutOutcome, LaneSwitch, OutcomeCell, OutcomeCells};
 use crate::wire::{parse_pubkey, WireError};
 
 // ------------------------------------------------------------------ the CLI (SPEC §1)
@@ -168,6 +169,52 @@ pub enum Cmd {
         #[arg(long)]
         dump: Option<PathBuf>,
     },
+    /// the stale-nonce lane probe: a BUY copy that can never land, through every send lane of a
+    /// LIVE config (no SOL; needs a build with `--features live`)
+    ///
+    /// Every lane a live run of `--config` sends through gets two copies per envelope, built by
+    /// the bot's own BUY builder with that lane's tip account, tip and priority, and sent through
+    /// the lane's own client.  Each copy is a durable-nonce transaction whose nonce value is one
+    /// the nonce account does not hold and can never hold, so the slot's leader rejects it before
+    /// any fee (no SOL moves, nothing enters a block); its guard deadline is 1,000 slots in the
+    /// past as a second layer.  The rows say, per lane and envelope, what the relay answered:
+    /// accepted, refused_after_parse (a refusal that names what the probe made wrong with the
+    /// copy — the blockhash or the nonce: the wire, the key and the format are proven), or failed.
+    ///
+    /// Without `--yes` it reads the chain (about 9 credits), builds and checks every copy, prints
+    /// the plan and the result of every safety check, and sends nothing.  It needs the hot key,
+    /// the relay keys, and one nonce account of `keys.nonce_pool`; the bot must not be running
+    /// (a KILL or HALT file does not matter: the probe is not a run).
+    ///
+    /// Exit codes: 0 every lane accepted or refused after parse (dry run: every check passed);
+    /// 1 at least one lane failed; 2 a bad flag or an unreadable file; 3 a safety check refused,
+    /// nothing was sent; 4 ALARM, the nonce account moved during the probe.
+    ///
+    /// Example: hft-bot --config bot/config.live_tiers.json probe-lanes --mint <a live pump mint> --yes
+    ProbeLanes {
+        /// a live pump.fun coin whose curve has not completed: the copies are built for it (read,
+        /// never bought)
+        #[arg(long)]
+        mint: String,
+        /// the nonce account the copies name.  Default: the first of `keys.nonce_pool`
+        #[arg(long)]
+        nonce_account: Option<String>,
+        /// probe only these lanes, by lane name (`node1_fra`, `helius_sender_fra/swqos`,
+        /// `jito_fra/bundle`, …).  Default: every lane of the config
+        #[arg(long, value_delimiter = ',')]
+        lanes: Vec<String>,
+        /// the envelopes to send: `legacy`, `v1`.  The v1 rows are the evidence
+        /// `relays.<name>.accepts_v1` needs
+        #[arg(long, value_delimiter = ',', default_value = "legacy,v1")]
+        envelopes: Vec<String>,
+        /// where the rows go: `probe_<stamp>.jsonl`, `summary_<stamp>.json`,
+        /// `accepts_v1.suggested.json`
+        #[arg(long, default_value = "bot/out_probe_lanes")]
+        out: PathBuf,
+        /// send.  Without it: the plan and every safety check, nothing sent
+        #[arg(long)]
+        yes: bool,
+    },
 }
 
 // ------------------------------------------------------------------ the file
@@ -199,6 +246,85 @@ pub struct Config {
     /// the drift alarm and its decode kit (DECISIONS 49(a), 50(e))
     #[serde(default)]
     pub drift: crate::drift::DriftCfg,
+    /// which paper ("shadow") arms run beside the bot's own exit (review batch 9, 2026-10-04);
+    /// every switch is on when the file does not say
+    #[serde(default)]
+    pub paper: PaperCfg,
+}
+
+/// The paper arms' switches (`docs/TUI_SPEC.md` §2.1, "Shadow arms beside the live run").
+/// Nothing here can move money: a paper arm builds, signs and sends nothing.  The first three
+/// default ON — what every run did while there was no switch; `age_out` (review batch 10)
+/// defaults ON too and ADDS rows (`paper_age_out`), leaving every other row as it was.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct PaperCfg {
+    #[serde(default)]
+    pub arms: PaperArms,
+    /// the late-default paper copies: a default-size paper entry on a trigger the detector
+    /// refused and the backbone later showed to be a buy (DECISIONS 49(b)); valued by the study
+    /// arms, so it needs `arms.study`
+    #[serde(default = "d_true")]
+    pub late_default: bool,
+    /// the age-out paper copies (review batch 10, 2026-10-04; DECISIONS 97(a)): a lane-W trigger
+    /// `decide` skips ONLY for the coin's age — age unknown, or the coin older than the engine
+    /// row's window — opens the paper position an acted trigger would (`paper_age_out` rows);
+    /// valued by the study arms, so it needs `arms.study`.  The engine's window does not change
+    #[serde(default = "d_true")]
+    pub age_out: bool,
+}
+
+/// Which arm families value a paper position — on every acted trigger (the study's fill at 1
+/// and 3 SOL) and, in a live run, on each of our own landed buys.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct PaperArms {
+    /// the study's ten (flip, hold5, hold6, flow_all, green1 × protect off / on; SPEC §8.3)
+    #[serde(default = "d_true")]
+    pub study: bool,
+    /// the reversed target's schedules and his conditional hold (seventeen arms, protect off);
+    /// read against the engine's own exit, which is a study arm, so it needs `study`
+    #[serde(default = "d_true")]
+    pub target: bool,
+}
+
+impl Default for PaperArms {
+    fn default() -> Self {
+        Self { study: true, target: true }
+    }
+}
+
+impl Default for PaperCfg {
+    fn default() -> Self {
+        Self { arms: PaperArms::default(), late_default: true, age_out: true }
+    }
+}
+
+impl PaperCfg {
+    /// The switches as the paper book takes them.
+    pub fn arm_switches(&self) -> crate::paper::ArmSwitches {
+        crate::paper::ArmSwitches { study: self.arms.study, target: self.arms.target }
+    }
+
+    /// The line `check-config` and the start print: which families are on, and how many arms.
+    pub fn summary(&self) -> String {
+        let on = |b: bool| if b { "on" } else { "off" };
+        let n = crate::paper::arms_for(self.arm_switches(), 0, 0, crate::paper::HORIZON_K).len();
+        format!(
+            "study arms {} (paper.arms.study), the target's arms {} (paper.arms.target), late-default copies {} (paper.late_default), copies of lane-W triggers skipped only for the coin's age {} (paper.age_out) — {n} arms on every acted trigger{}",
+            on(self.arms.study),
+            on(self.arms.target),
+            on(self.late_default),
+            on(self.age_out),
+            if n == 0 {
+                ": no paper position is opened"
+            } else if self.age_out {
+                " at 1 and 3 SOL, on each age-out copy, and on each of our own landed buys in a live run"
+            } else {
+                " at 1 and 3 SOL, and on each of our own landed buys in a live run"
+            }
+        )
+    }
 }
 
 /// The ALT cache's settings (DECISIONS 46).  Nothing here moves money; the one number that could
@@ -257,6 +383,15 @@ pub struct Paths {
     /// raw frames per stream, rotate 1 h, gzip, keep 48 (SPEC §3.3)
     pub recorder_dir: PathBuf,
 }
+
+/// The file under `paths.out_dir` a run holds an exclusive `flock` on for as long as it lives
+/// (`main.rs` `lock_out_dir`: one process per out_dir).  The stale-nonce probe takes the same lock
+/// for its round, so it never runs beside a bot on that folder and no bot starts under it
+/// (`relay/probe`).
+pub const OUT_DIR_LOCK_FILE: &str = ".hft-bot.lock";
+
+/// The metrics socket under `paths.out_dir` (`metrics::SocketWriter`): bound while a run lives.
+pub const METRICS_SOCKET_FILE: &str = "hft-bot.sock";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -652,10 +787,17 @@ pub struct Streams {
     /// on the first copy that carries an outcome (a pre-confirmation with status "success", or
     /// the backbone), exactly as before the tier existed.  `true`: the shred copy decides at
     /// once — one unconfirmed trigger per lead at a time, and a lead with a trigger the backbone
-    /// never confirmed is held back for `unconfirmed_suspend_slots`.  Shadow only: a config
-    /// that sends refuses it until the user has decided on the shadow numbers.
+    /// never confirmed is held back for `unconfirmed_suspend_slots`.  Until 2026-10-04 a config
+    /// that sent refused it (DECISIONS 91(m)); the user then decided to act on the first sight of
+    /// every trigger, and the live config switches every cell on (DECISIONS 98).
+    ///
+    /// Review 2026-10-03: the bool (`true` = every cell) or the four cells by name —
+    /// `{"bam_preconf": {"C": bool, "W": bool}, "shreds": {"C": bool, "W": bool}}`
+    /// (`outcome::ActWithoutOutcome`): a BAM pre-confirmation is not a shred, and a false
+    /// launch (lane C) costs a failed transaction's fee where a false wallet buy (lane W) buys a
+    /// position.  Every config written before keeps loading and means what it meant.
     #[serde(default)]
-    pub act_without_outcome: bool,
+    pub act_without_outcome: ActWithoutOutcome,
     /// how long a lead's shred-tier triggers are held after one the backbone never confirmed,
     /// and how long a muted lead stays muted, in slots (2,250 ≈ 10 minutes at 267 ms a slot)
     #[serde(default = "d_suspend_slots")]
@@ -728,6 +870,16 @@ pub struct Risk {
     /// seeded-account rent + this reserve; 0 = the reserve is the default 0.005 SOL.
     #[serde(default)]
     pub min_balance_reserve_sol: f64,
+    /// Review batch 8b (2026-10-04): the most positions of ours on ONE coin — open, selling, or a
+    /// BUY in flight; a trigger on a coin that already holds this many is skipped `mint_held`,
+    /// live and shadow alike.  Default 1 (what every run had while one position was the cap);
+    /// 1..=`max_open_positions`.  Config only, like the two keys above.
+    #[serde(default = "d_max_positions_per_mint")]
+    pub max_positions_per_mint: u32,
+}
+
+fn d_max_positions_per_mint() -> u32 {
+    1
 }
 
 #[derive(Clone, Serialize, Deserialize, PartialEq)]
@@ -1240,6 +1392,9 @@ pub enum ConfigError {
     NoncePoolInShadow,
     /// live needs a hot key path and 2–8 nonce accounts
     LiveKeysIncomplete,
+    /// live: fewer nonce accounts than `risk.max_open_positions` — each BUY in flight holds one
+    /// until the chain rules on it (review batch 8b, 2026-10-04)
+    NoncePoolBelowPositions { nonces: usize, positions: u32 },
     /// `keys.shadow_seed` absent or not 64 hex chars
     ShadowSeedInvalid,
     /// `keys.shadow_seed` is a public or degenerate seed (all 32 bytes equal — the harness's
@@ -1273,6 +1428,10 @@ impl fmt::Display for ConfigError {
             ConfigError::HotKeyInShadow => write!(f, "keys.hot_keypair_path must be empty while mode.shadow = true"),
             ConfigError::NoncePoolInShadow => write!(f, "keys.nonce_pool must be empty while mode.shadow = true"),
             ConfigError::LiveKeysIncomplete => write!(f, "live mode needs keys.hot_keypair_path and 2..=8 keys.nonce_pool entries"),
+            ConfigError::NoncePoolBelowPositions { nonces, positions } => write!(
+                f,
+                "live mode: keys.nonce_pool has {nonces} nonce accounts and risk.max_open_positions is {positions} — each buy in flight holds one nonce account until its verdict, so a live config needs at least {positions} (the pool takes 2..=8): add accounts (deploy/scripts/create_nonces.sh) or lower the cap"
+            ),
             ConfigError::ShadowSeedInvalid => write!(f, "keys.shadow_seed must be 64 hex chars (generate it once per install; never a public default)"),
             ConfigError::ShadowSeedPublic => write!(f, "keys.shadow_seed is a public or degenerate seed (all bytes equal): generate a fresh one per install"),
             ConfigError::TxVersionNot1 { got } => write!(f, "streams.max_supported_transaction_version must be 1, got {got}"),
@@ -1396,6 +1555,25 @@ impl Config {
         if self.list.max_age_s == 0 {
             return Err(ConfigError::Range { field: "list.max_age_s", rule: "must be > 0" });
         }
+        // review batch 8b (2026-10-04): at least one position a coin, never more than the cap
+        // holds in all (beside a closed cap of 0 only the default 1 stands)
+        if self.risk.max_positions_per_mint == 0 || self.risk.max_positions_per_mint > self.risk.max_open_positions.max(1) {
+            return Err(ConfigError::Range { field: "risk.max_positions_per_mint", rule: "must be 1..=risk.max_open_positions (the most positions of ours on one coin — open, selling or a buy in flight; default 1)" });
+        }
+        // review batch 9 (2026-10-04): the target's arms and the late-default copies are both
+        // read against the study arms — the engine's own exit is one of them — so neither runs
+        // without them (all three off is a run with no paper arm at all, which is allowed)
+        if self.paper.arms.target && !self.paper.arms.study {
+            return Err(ConfigError::Range { field: "paper.arms.target", rule: "needs paper.arms.study: the target's arms are read against the engine's own exit (the flip on lane W, the five-slot hold on lane C), which is one of the study arms" });
+        }
+        if self.paper.late_default && !self.paper.arms.study {
+            return Err(ConfigError::Range { field: "paper.late_default", rule: "needs paper.arms.study: a late-default paper copy is valued by the study arms" });
+        }
+        // review batch 10 (2026-10-04): the same rule for the age-out copies — their rows are
+        // read on the flip, a study arm
+        if self.paper.age_out && !self.paper.arms.study {
+            return Err(ConfigError::Range { field: "paper.age_out", rule: "needs paper.arms.study: an age-out paper copy is valued by the study arms (its figure is the flip)" });
+        }
         if self.streams.channel_capacity == 0 {
             return Err(ConfigError::Range { field: "streams.channel_capacity", rule: "must be > 0" });
         }
@@ -1414,7 +1592,8 @@ impl Config {
     }
 
     /// The rules a live (`mode.shadow = false`) config must satisfy on top of the shared ones:
-    /// a hot key path, 2–8 nonce accounts, and a deployed executor — the tree's `[0xE1; 32]`
+    /// a hot key path, 2–8 nonce accounts — at least one for every position the cap allows —
+    /// and a deployed executor — the tree's `[0xE1; 32]`
     /// placeholder is outside the §6.3 `provisional` assert (that covers the §5.7 engine keys
     /// only), so it is refused here [design].  Separate from `validate` so the default build,
     /// which refuses `!shadow` before anything else, can still test it.
@@ -1422,12 +1601,24 @@ impl Config {
         if self.keys.hot_keypair_path.is_empty() || !(2..=8).contains(&self.keys.nonce_pool.len()) {
             return Err(ConfigError::LiveKeysIncomplete);
         }
+        // review batch 8b (2026-10-04): a BUY in flight holds its nonce account until the chain
+        // rules on it, and `risk.max_open_positions` buys can be in flight at once.  While the
+        // cap was 1 the pool's floor of two covered it; with 3, a pool of two made the third
+        // trigger a `no_nonce` skip.  The config's own cap is compared (the engine can only
+        // lower it), so the refusal names the two numbers the operator typed
+        if self.keys.nonce_pool.len() < self.risk.max_open_positions as usize {
+            return Err(ConfigError::NoncePoolBelowPositions { nonces: self.keys.nonce_pool.len(), positions: self.risk.max_open_positions });
+        }
         if self.executor_program_id()? == executor_placeholder() {
             return Err(ConfigError::PlaceholderExecutorInLive);
         }
-        if self.streams.act_without_outcome {
-            return Err(ConfigError::Range { field: "streams.act_without_outcome", rule: "is a shadow measurement: a transaction read from a shred may have failed, and acting on it is outside the study's triggers — the user decides on the shadow numbers before a run that sends (DECISIONS 91(m))" });
-        }
+        // The outcome rule is no longer refused here: the user decided on 2026-10-04 to act on the
+        // first sight of every trigger (DECISIONS 98; until then a config that sends refused every
+        // cell that was on, 91(m)).  A sighting can only be a launch or a BUY instruction of pump
+        // or a verified terminal signed by a listed address (`detector::detect`; a sell never opens
+        // anything).  What bounds a false one: the guard on chain (lane W: the lead must hold the
+        // coin, `tracked_min` 1; lane C: our buy finds no curve), one unconfirmed trigger per lead,
+        // the lead held back after one the backbone never confirmed, the mute, the fee meter.
         Ok(())
     }
 
@@ -1463,6 +1654,38 @@ impl Config {
             }
         }
         Ok(())
+    }
+
+    /// Review E-03 (2026-10-03): every send kind of this config on the engine's landing block —
+    /// the burst's BUY paths (or one BUY per engine relay without the burst), the SELL copies, the
+    /// tipless RECLAIM and SWEEP on `landing.service_relay` — against the published minimums the
+    /// config's relays carry (`burst::check_send_minimums`).  One line per kind and relay under a
+    /// minimum.  A config that sends is refused on the first at start; `check-config` prints them
+    /// all — a shadow config's as warnings, since nothing of it is ever sent (the shadow configs on
+    /// engine v2 carry a zero priority by design).
+    pub fn send_minimum_violations(&self, landing: &crate::engine_json::Landing) -> Vec<String> {
+        let fees = crate::burst::SendFees {
+            engine_relays: &landing.relays,
+            tips: &landing.tips,
+            priority: landing.priority_fee,
+            burst: if self.landing.burst_buys { landing.burst.as_ref() } else { None },
+            service_relay: &self.landing.service_relay,
+        };
+        crate::burst::check_send_minimums(&fees, &self.relays, !self.mode.shadow)
+    }
+
+    /// The start-up rule over `send_minimum_violations`: a config that SENDS is refused on the
+    /// first line (the error names the send kind and the relay, and says how many more there
+    /// are); a shadow config starts and gets the lines back as warnings.
+    pub fn send_minimums_at_start(&self, landing: &crate::engine_json::Landing) -> Result<Vec<String>, String> {
+        let under = self.send_minimum_violations(landing);
+        match under.first() {
+            Some(first) if !self.mode.shadow => {
+                let more = if under.len() > 1 { format!(" (and {} more: `hft-bot check-config` lists them)", under.len() - 1) } else { String::new() };
+                Err(format!("send minimums: {first}{more}"))
+            }
+            _ => Ok(under),
+        }
     }
 
     /// The 32-byte shadow seed (`keys.shadow_seed`, 64 hex chars, not all one byte).
@@ -1585,8 +1808,9 @@ fn parse_hex32(s: &str) -> Option<[u8; 32]> {
     Some(out)
 }
 
-/// A fresh 32-byte seed as 64 hex chars, for `hft-bot --init-shadow-seed` (step 3) — from the
-/// OS RNG through `Keypair::new()` (no extra dependency).
+/// A fresh 32-byte seed as 64 hex chars — from the OS RNG through `Keypair::new()` (no extra
+/// dependency).  Used by the tests; the `--init-shadow-seed` flag older docs name was never
+/// built (the runbook's one-liner makes the seed).
 pub fn generate_shadow_seed_hex() -> String {
     let k = solana_keypair::Keypair::new();
     k.secret_bytes().iter().map(|b| format!("{b:02x}")).collect()

@@ -1,0 +1,17 @@
+== 2026-10-04T05:08:45Z start test_live: cargo test --features laserstream,live --jobs 2
+   2026-10-04T05:09:36Z end test_live rc=0 51s  [602 passed, 0 failed]
+== 2026-10-04T05:09:36Z start test_laser: cargo test --features laserstream --jobs 2
+   2026-10-04T05:09:59Z end test_laser rc=0 23s  [556 passed, 0 failed]
+== 2026-10-04T05:09:59Z start test_default: cargo test --jobs 2
+   2026-10-04T05:10:23Z end test_default rc=0 24s  [546 passed, 0 failed]
+== 2026-10-04T05:10:23Z start clippy_live: cargo clippy --all-targets --features laserstream,live --jobs 2 -- -D warnings
+   2026-10-04T05:10:25Z end clippy_live rc=0 2s  [0 passed, 0 failed]
+== 2026-10-04T05:10:25Z start clippy_laser: cargo clippy --all-targets --features laserstream --jobs 2 -- -D warnings
+   2026-10-04T05:12:20Z end clippy_laser rc=0 115s  [0 passed, 0 failed]
+== 2026-10-04T05:12:20Z start clippy_default: cargo clippy --all-targets --jobs 2 -- -D warnings
+   2026-10-04T05:12:20Z end clippy_default rc=0 0s  [0 passed, 0 failed]
+== 2026-10-04T05:12:20Z start scorer_test: cargo test --jobs 2
+   2026-10-04T05:12:56Z end scorer_test rc=0 36s  [384 passed, 0 failed]
+== 2026-10-04T05:12:56Z start scorer_clippy: cargo clippy --all-targets --jobs 2 -- -D warnings
+   2026-10-04T05:13:02Z end scorer_clippy rc=0 6s  [0 passed, 0 failed]
+== 2026-10-04T05:13:02Z baseline done

@@ -1,6 +1,13 @@
 //! The two measurement commands of the shred tier (2026-10-03, DECISIONS 91): `shred-probe`
 //! (the raw feed on its own, checked against `getBlock`) and `feed-lead` (which feed shows a
 //! transaction first).  Neither reads a follow list, decides, or sends.
+//!
+//! Since 2026-10-04 also the machine side of `probe-lanes`, the stale-nonce lane probe (`live`
+//! builds only; the probe itself is `hft_bot::relay::probe`).
+//!
+//! And, since the 2026-10-03 review (E-09, J2, HI-8), `check-config`'s lines about the state of
+//! THIS machine — the leader map's age, the hot core's isolation, its SMT sibling and its lock —
+//! with the two small helpers the start-up path shares with them.
 
 use std::net::{Ipv4Addr, SocketAddr, UdpSocket};
 use std::path::PathBuf;
@@ -466,4 +473,260 @@ pub fn feed_lead(config: PathBuf, seconds: u64, feeds: Vec<String>, program: Str
         rt.shutdown_timeout(Duration::from_secs(2));
     }
     Ok(ExitCode::SUCCESS)
+}
+
+// ------------------------------------------------------------------ probe-lanes
+
+/// The flags of `hft-bot probe-lanes` as the command line gave them.
+#[cfg(feature = "live")]
+pub struct ProbeLanesArgs {
+    pub config: PathBuf,
+    pub mint: String,
+    pub nonce_account: Option<String>,
+    pub lanes: Vec<String>,
+    pub envelopes: Vec<String>,
+    pub out: PathBuf,
+    pub yes: bool,
+}
+
+/// `hft-bot probe-lanes` (2026-10-04; `hft_bot::relay::probe` holds the probe and its docs): the
+/// stale-nonce copy through every send lane of a live config.  This is the part that touches the
+/// machine — the config and the engine as a run loads them, the hot key, the relay keys, the
+/// Helius RPC for the reads — then `probe::run`.  Returns the exit code: 0 / 1 from the round, 3
+/// for anything a safety check refuses (a config a live run would not start on included), 4 for
+/// the nonce alarm; an `Err` is a bad flag or an unreadable file (exit 2).  Nothing is sent
+/// before every check passed, and nothing at all without `--yes`.  The probe is not a run: it
+/// takes no core lock, pins nothing, writes no book, and a KILL or HALT file does not stop it.
+#[cfg(feature = "live")]
+pub fn probe_lanes(a: ProbeLanesArgs) -> Result<u8, String> {
+    use hft_bot::relay::probe::{self, ProbeArgs, ProbeEnvelope, ProbeInputs, RpcReads, EXIT_REFUSED};
+    let pubkey = |flag: &str, s: &str| s.parse::<Pubkey>().map_err(|_| format!("{flag} {s}: not a base58 address"));
+    let mut envelopes: Vec<ProbeEnvelope> = Vec::new();
+    for e in &a.envelopes {
+        let env = ProbeEnvelope::parse(e).ok_or_else(|| format!("--envelopes {e}: use legacy, v1"))?;
+        if !envelopes.contains(&env) {
+            envelopes.push(env);
+        }
+    }
+    if envelopes.is_empty() {
+        return Err("--envelopes: name at least one of legacy, v1".into());
+    }
+    let args = ProbeArgs {
+        mint: pubkey("--mint", &a.mint)?,
+        nonce_account: a.nonce_account.as_deref().map(|s| pubkey("--nonce-account", s)).transpose()?,
+        lanes: a.lanes.iter().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect(),
+        envelopes,
+        out: a.out.clone(),
+        yes: a.yes,
+    };
+    if hft_bot::config::is_forbidden_output_path(&args.out) {
+        return Err(format!("--out {} is inside a read-only tree (research/ or study_archive/)", args.out.display()));
+    }
+    let cfg = Config::load(&a.config).map_err(|e| e.to_string())?;
+    // everything below that a live run of this config would be refused on is a refusal of the
+    // probe too: it sends what a live run sends
+    let refused = |why: String| -> Result<u8, String> {
+        eprintln!("probe-lanes REFUSED, nothing sent: {why}");
+        Ok(EXIT_REFUSED)
+    };
+    if cfg.mode.shadow {
+        return refused(format!("{} has mode.shadow = true — the probe exercises the LIVE lanes of a live config (a shadow config opens no relay)", a.config.display()));
+    }
+    if let Err(e) = cfg.validate() {
+        return refused(format!("{}: {e}", a.config.display()));
+    }
+    let engine = hft_bot::engine_json::EngineConfig::load(&cfg.paths.engine_json).map_err(|e| e.to_string())?;
+    let burst_names = engine.landing.burst.as_ref().map(|b| b.relay_names()).unwrap_or_default();
+    if let Err(e) = cfg.validate_relays_with(&engine.landing.relays, &burst_names) {
+        return refused(e.to_string());
+    }
+    let burst = if cfg.landing.burst_buys {
+        let Some(table) = engine.landing.burst.as_ref() else {
+            return refused(format!("landing.burst_buys is set but the engine {} carries no landing.burst table", cfg.paths.engine_json.display()));
+        };
+        match hft_bot::burst::BurstPlan::resolve(table, engine.landing.priority_fee.0, &cfg.relays, true) {
+            Ok(plan) => Some(plan),
+            Err(e) => return refused(format!("landing.burst: {e}")),
+        }
+    } else {
+        None
+    };
+    if let Err(e) = cfg.send_minimums_at_start(&engine.landing) {
+        return refused(e);
+    }
+    let hot = match cfg.hot_keypair() {
+        Ok(k) => k,
+        Err(e) => return refused(format!("the hot key: {e}")),
+    };
+    let key = match load_api_key() {
+        Ok(k) => k,
+        Err(e) => return refused(e),
+    };
+    let lanes = match probe::lanes_for_probe(&cfg, &engine, burst.as_ref(), &key, &hft_bot::config::load_named_key) {
+        Ok(l) => l,
+        Err(e) => return refused(e),
+    };
+    // rustls needs one crypto provider installed before the first TLS handshake (as `record`)
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let reads = RpcReads::new(&cfg.streams.backfill.url, &key)?;
+    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().map_err(|e| e.to_string())?;
+    let inputs = ProbeInputs {
+        config_path: &a.config,
+        cfg: &cfg,
+        engine: &engine,
+        burst: burst.as_ref(),
+        hot: &hot,
+        lanes,
+        helius_key: key.expose(),
+        args: &args,
+        stamp: hft_bot::streams::stamp_utc(hft_bot::streams::unix_ns_now()),
+        settle: Duration::from_secs(3),
+    };
+    let outcome = rt.block_on(probe::run(&inputs, &reads, &mut |line: &str| println!("{line}")));
+    println!("probe-lanes: {} RPC reads (one credit each); exit {}", reads.calls(), outcome.code);
+    Ok(outcome.code)
+}
+
+// ------------------------------------------------------------------ check-config: this machine
+
+/// A core index the machine has (`-1` = no pinning asked: nothing to check).
+pub fn core_is_online(core: i32) -> Result<(), String> {
+    let ncpu = unsafe { libc::sysconf(libc::_SC_NPROCESSORS_ONLN) };
+    if core >= 0 && (ncpu <= 0 || core as i64 >= ncpu) {
+        return Err(format!("core {core} is not on this machine ({ncpu} online)"));
+    }
+    Ok(())
+}
+
+/// `generated <stamp> — <n> s old`, or that the age is unknown (review E-09): the start-up line
+/// and `check-config`.
+pub fn leader_map_age_text(map: &hft_bot::leader_map::LeaderMap, now_unix_ns: u64) -> String {
+    match map.age_s(now_unix_ns) {
+        Some(age) => format!("generated {} — {age} s old", map.generated_at),
+        None => format!("generated_at {:?} does not parse: the age is unknown and counts from the first slot-leader window of the run", map.generated_at),
+    }
+}
+
+/// Review E-09 (2026-10-03): the leader map's age — past 48 h a run treats it as absent
+/// (`Runtime::rebuild_slot_regions`).
+pub fn check_leader_map(cfg: &Config) {
+    let Some(path) = cfg.landing.leader_map_path.as_ref() else { return };
+    match hft_bot::leader_map::LeaderMap::load(path) {
+        Ok(map) => {
+            let now_ns = hft_bot::streams::unix_ns_now();
+            println!("leader map {}: {} identities, {} (treated as absent past {} s)", path.display(), map.len(), leader_map_age_text(&map, now_ns), hft_bot::leader_map::LEADER_MAP_MAX_AGE_S);
+            if map.is_stale(now_ns) {
+                println!("WARN the leader map is stale: a run started now sends every leader-region copy to its path's own relay until bot/scripts/ops/leader_regions.py rewrites the file (hft-leader-regions.service)");
+            }
+        }
+        Err(e) => println!("WARN {e} — every leader-region copy falls back to its path's own relay until the file appears"),
+    }
+}
+
+/// Review J2 + HI-8 (2026-10-03): the hot core — whether the kernel isolates it, its SMT sibling
+/// and whether that is isolated too, whether another bot holds it, and what a run of this config
+/// does about it on THIS machine (`cores::claim_hot_core` is the run's rule; nothing is claimed
+/// here — the lock is probed and released at once).
+pub fn check_hot_core(cfg: &Config) {
+    use hft_bot::cores::{isolation_rule, CoreIsolation, CoreLock, CORE_LOCK_DIR, SYSFS_CPU};
+    let Ok(core) = u32::try_from(cfg.ops.hot_core) else {
+        println!("hot core: none (ops.hot_core = {}): the hot thread is not pinned and yields when idle", cfg.ops.hot_core);
+        return;
+    };
+    let sysfs = std::path::Path::new(SYSFS_CPU);
+    let iso = CoreIsolation::read(sysfs, core);
+    let held = CoreLock::holder_in(std::path::Path::new(CORE_LOCK_DIR), core);
+    println!(
+        "hot core: {}; lock {}",
+        iso.summary(),
+        match &held {
+            Ok(None) => "free".to_string(),
+            Ok(Some(h)) => format!("HELD by another hft-bot ({h})"),
+            Err(e) => format!("unreadable ({e})"),
+        }
+    );
+    let unpinned = "starts with its hot thread unpinned";
+    if let Err(e) = core_is_online(cfg.ops.hot_core) {
+        println!("WARN ops.hot_core — {e}: a run of this config {}", if cfg.ops.require_pinning { "REFUSES to start here (ops.require_pinning)" } else { unpinned });
+    }
+    if let Ok(Some(h)) = &held {
+        println!(
+            "WARN core {core} is held by another hft-bot ({h}): a run of this config {}",
+            if cfg.ops.require_pinning { "REFUSES to start until that bot ends or this config names another core (ops.require_pinning)" } else { unpinned }
+        );
+    }
+    match isolation_rule(&iso, !cfg.mode.shadow, cfg.ops.require_pinning, sysfs) {
+        Ok(warnings) => warnings.iter().for_each(|w| println!("WARN {w}")),
+        Err(e) => println!("WARN a run of this config REFUSES to start on this machine — {e}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The two helpers the start-up path shares with `check-config`, on no particular machine:
+    /// no pinning asked is never an error, core 0 exists everywhere, and a core no machine has
+    /// is named; a map's age reads from its own stamp, and an unparseable stamp is said.
+    #[test]
+    fn the_core_check_and_the_leader_map_age_text() {
+        assert_eq!(core_is_online(-1), Ok(()));
+        assert_eq!(core_is_online(0), Ok(()));
+        let e = core_is_online(i32::MAX).expect_err("no machine has this core");
+        assert!(e.contains("is not on this machine"), "{e}");
+        let map = hft_bot::leader_map::LeaderMap::from_pairs("2026-10-01T00:00:00Z", &[]);
+        let t0 = hft_bot::list::unix_ns_of_rfc3339("2026-10-01T00:00:00Z").expect("a stamp");
+        assert_eq!(leader_map_age_text(&map, t0 + 90_000_000_000), "generated 2026-10-01T00:00:00Z — 90 s old");
+        let unknown = hft_bot::leader_map::LeaderMap::from_pairs("", &[]);
+        assert!(leader_map_age_text(&unknown, t0).contains("does not parse"));
+    }
+
+    /// 2026-10-04: `probe-lanes` stops before it reads a key or opens a socket on a config a
+    /// live run would not start on — a shadow config, a live config whose nonce pool is not
+    /// filled (as the tree ships it) — with exit 3, and a flag that does not parse is an error
+    /// (exit 2).  The two configs are scratch copies of the shipped ones with the deciding key
+    /// forced, so the test never depends on what a box has filled in.
+    #[cfg(feature = "live")]
+    #[test]
+    fn probe_lanes_refuses_before_any_key_on_a_config_a_live_run_would_not_start_on() {
+        let shipped = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let scratch = std::env::temp_dir().join(format!("hft-probe-lanes-cli-{}", std::process::id()));
+        std::fs::create_dir_all(&scratch).expect("mkdir");
+        let copy = |name: &str, edit: &dyn Fn(&mut serde_json::Value)| -> PathBuf {
+            let mut v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(shipped.join(name)).expect("a shipped config")).expect("json");
+            edit(&mut v);
+            let path = scratch.join(name);
+            std::fs::write(&path, v.to_string()).expect("write");
+            path
+        };
+        let shadow = copy("config.shadow_live_tiers.json", &|v| v["mode"]["shadow"] = true.into());
+        let unfilled = copy("config.live_tiers.json", &|v| {
+            v["mode"]["shadow"] = false.into();
+            v["keys"]["nonce_pool"] = serde_json::json!([]);
+        });
+        let out = scratch.join("out");
+        let args = |config: &std::path::Path, mint: &str, envelopes: &[&str], out: &std::path::Path| ProbeLanesArgs {
+            config: config.to_path_buf(),
+            mint: mint.into(),
+            nonce_account: None,
+            lanes: Vec::new(),
+            envelopes: envelopes.iter().map(|s| s.to_string()).collect(),
+            out: out.to_path_buf(),
+            yes: true,
+        };
+        let mint = "DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump";
+        assert_eq!(probe_lanes(args(&shadow, mint, &["legacy", "v1"], &out)), Ok(3), "a shadow config opens no relay");
+        assert_eq!(probe_lanes(args(&unfilled, mint, &["legacy", "v1"], &out)), Ok(3), "a live config without its nonce pool");
+        assert!(!out.exists(), "a refused probe writes nothing");
+        // flags: each is an error before the config is even read
+        assert!(probe_lanes(args(&unfilled, "not-a-mint", &["legacy"], &out)).unwrap_err().contains("--mint"));
+        assert!(probe_lanes(args(&unfilled, mint, &["legacy", "v2"], &out)).unwrap_err().contains("--envelopes v2"));
+        assert!(probe_lanes(args(&unfilled, mint, &[], &out)).unwrap_err().contains("--envelopes"));
+        assert!(probe_lanes(args(&unfilled, mint, &["v1"], std::path::Path::new("research/probe"))).unwrap_err().contains("read-only"));
+        assert!(probe_lanes(args(&scratch.join("absent.json"), mint, &["legacy"], &out)).is_err());
+        let mut bad_nonce = args(&unfilled, mint, &["legacy"], &out);
+        bad_nonce.nonce_account = Some("xyz".into());
+        assert!(probe_lanes(bad_nonce).unwrap_err().contains("--nonce-account"));
+        let _ = std::fs::remove_dir_all(&scratch);
+    }
 }

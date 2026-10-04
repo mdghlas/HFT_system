@@ -1,0 +1,11 @@
+relays: 33 ⊆ engine ["helius_sender_fra", "jito_fra", "node1_fra"] + burst ["node1_fra", "helius_sender_fra", "jito_fra", "nozomi_fra", "bloxroute_germany", "helius_sender_ams", "helius_sender_lon", "helius_sender_ewr", "helius_sender_slc", "helius_sender_sg", "helius_sender_tyo", "nozomi_ams", "nozomi_lon", "nozomi_ewr", "blo
+burst: 35 paths at rung 1800000 (max bid 2900000 of 10000000 lamports): node1_quic→node1_fra [quic fra tip 1100000 prio 1800000], sender_max_leader→helius_sender_fra [sender_max leader tip 1100000 prio 1800000], sender_max_fra→helius_sender_fra [sender_max fra tip 1100000 prio 1800000], sender_swqos→helius_sender_fra/swq
+envelope: buy legacy sell legacy; fee rule off (flat rung); guard tight (the trigger alone; the engine's landing.guard_rule unread)
+send minimums: no send kind is under a published minimum the config declares (BUY as the burst's paths, SELL on ["helius_sender_fra", "jito_fra", "node1_fra"], the tipless RECLAIM / SWEEP on helius_rpc)
+WARN leader map bot/out_burst/leader_regions.json: No such file or directory (os error 2) — every leader-region copy falls back to its path's own relay until the file appears
+hot core: core 7: NOT isolated (kernel isolated list: empty); SMT sibling unknown [/sys/devices/system/cpu/cpu7/topology/thread_siblings_list: No such file or directory (os error 2)]; lock free
+WARN ops.hot_core — core 7 is not on this machine (6 online): a run of this config REFUSES to start here (ops.require_pinning)
+WARN a run of this config REFUSES to start on this machine — ops.require_pinning: ops.hot_core 7 is not an isolated core (the kernel's isolated list is empty): the pinned hot thread spins, and on a core the scheduler also uses it is preempted in the middle of a trigger.  To isolate it: add `isolcpus=managed_irq,domain,<core>,<
+list scorer/out_v1/follow_list.json: 500 entries, generated_at 2026-09-21T15:28:15Z — 1066446 s old (list.max_age_s 7200)
+WARN the follow list is already stale: a run started now refuses every new BUY (list_stale) until the scorer rewrites it
+OK <scratch>/live_filled.json (shadow=false, live_feature=true, bot 0.1.0 (commit bb6e7cb5fd31-dirty, features laserstream,live) build 1791070716)

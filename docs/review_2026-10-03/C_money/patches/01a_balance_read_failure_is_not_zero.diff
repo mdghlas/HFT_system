@@ -1,0 +1,29 @@
+--- a/bot/src/runtime/mod.rs
++++ b/bot/src/runtime/mod.rs
+@@ -615,12 +615,24 @@
+             // SPEC §6.5: the shadow key must hold nothing.  A balance raises alarm 4 for the
+             // life of the run and changes nothing else.
+             self.counters.chain_reads += 1;
+-            let lamports = v
++            // review C (2026-10-03): a reply with no `result.value` is a FAILED read (the RPC
++            // client records a transport error, an HTTP 429 or a JSON-RPC error as such a pair,
++            // `streams/rpc.rs`) — never a balance of 0.  As 0 it became the run's starting point
++            // and `max_loss_sol` could never fire for the rest of the run.
++            let Some(lamports) = v
+                 .get("response")
+                 .and_then(|r| r.get("result"))
+                 .and_then(|r| r.get("value"))
+                 .and_then(|x| x.as_u64())
+-                .unwrap_or(0);
++            else {
++                if !self.cfg.shadow {
++                    if let Some(n) = self.live.reads_pending.get_mut("getBalance") {
++                        *n = n.saturating_sub(1);
++                    }
++                    self.counters.live.reads_failed += 1;
++                }
++                return;
++            };
+             // live (2026-09-22): the read is the hot key's own balance — the floor and the loss
+             // stop read it; the first one is the run's starting point
+             if !self.cfg.shadow {

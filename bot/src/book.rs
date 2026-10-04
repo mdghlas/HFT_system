@@ -419,6 +419,25 @@ impl SlotObsBuilder {
         c.price_live = if self.p_entry > 0.0 { c.price_end / self.p_entry } else { c.price_end };
     }
 
+    /// Review F6 (2026-10-03): a position booked without a fill — an orphan, a position re-armed
+    /// at restart, a fill booked from the seeded balance — starts on EMPTY reserves, and the live
+    /// sale is priced on the observation: with no market trade to fill it (a dead coin) every sell
+    /// was refused (`MinSolOutZero`) for ever.  The coin's reserves from the cache or a curve read
+    /// fill the open slot while it is still empty; a trade's own reserves always win, and the
+    /// slots already closed stay as they were.
+    pub fn seed_reserves(&mut self, vs: u64, vt: u64) {
+        if (self.cur.vs_end != 0 && self.cur.vt_end != 0) || vs == 0 || vt == 0 {
+            return;
+        }
+        let c = &mut self.cur;
+        c.vs_end = vs;
+        c.vt_end = vt;
+        c.price_end = vs as f64 / vt as f64;
+        c.price_live = if self.p_entry > 0.0 { c.price_end / self.p_entry } else { c.price_end };
+        // a carried slot was `broken` for the missing reserves alone; a gap still voids it
+        c.broken = self.gap_broken;
+    }
+
     /// Closes every slot up to (not including) `slot`, carrying empty ones forward.
     pub fn close_through(&mut self, slot: u64) {
         while slot > self.cur_slot {
@@ -554,6 +573,7 @@ impl Book {
         Book { run_id, ..Book::default() }
     }
 
+    /// The positions that hold a slot of `risk.max_open_positions`: open or selling.
     pub fn open_positions(&self) -> usize {
         self.positions.iter().filter(|p| matches!(p.state, PosState::Open | PosState::Selling | PosState::SellingAmm)).count()
     }
@@ -562,10 +582,10 @@ impl Book {
         self.positions.iter_mut().find(|p| p.id == id)
     }
 
-    /// The open position on a mint, if any (one per mint at a time in Phase 2).
-    pub fn position_of_mint(&self, mint: &Pubkey) -> Option<&Position> {
-        self.positions.iter().find(|p| &p.mint == mint && matches!(p.state, PosState::Open | PosState::Selling | PosState::SellingAmm))
-    }
+    // Review batch 8b (2026-10-04): `position_of_mint` ("one per mint at a time") stood here and
+    // nobody called it — the position cap of 1 enforced it.  The rule is now
+    // `risk.max_positions_per_mint`; the positions on a coin are counted in the one pass
+    // `Runtime::risk_snapshot` makes over the book, beside the BUYs in flight for it.
 
     /// SPEC §7.1, the paper landing rule.  The BUY opens at the trigger's own slot, directly
     /// behind it (position 0 — the only fill visible pre-confirmation), with `tokens = t_quote`
@@ -639,13 +659,17 @@ impl Book {
     /// own index, so `SlotObsBuilder` skips our own event when it follows (`on_trade` ignores
     /// `txi <= fill_txi` in the fill slot) and nothing is put back later.  `s_net_lam` = what
     /// went into the curve (`sol_amount`), the P&L reference is `sol_in` (the size).
+    ///
+    /// Review F1 (2026-10-03): a fill booked from the seeded account's balance may not know the
+    /// reserves (the coin not cached): the tokens are real, so it is booked with the entry price
+    /// unknown (0, as an orphan) and a curve read fills the observation (`seed_reserves`).
     pub fn live_open(&mut self, intent_id: u64, buy: &crate::runtime::SentBuy, fill: &crate::runtime::Fill) -> Option<u64> {
-        if !fill.is_buy || fill.token_amount == 0 || fill.vt == 0 {
+        if !fill.is_buy || fill.token_amount == 0 {
             return None;
         }
         let id = intent_id;
         self.next_position_id = self.next_position_id.max(id + 1);
-        let entry_price = fill.vs as f64 / fill.vt as f64;
+        let entry_price = if fill.vt == 0 { 0.0 } else { fill.vs as f64 / fill.vt as f64 };
         self.positions.push(Position {
             id,
             intent_id,

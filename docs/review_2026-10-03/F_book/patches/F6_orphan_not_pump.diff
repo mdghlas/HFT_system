@@ -1,0 +1,22 @@
+--- a/bot/src/runtime/live.rs (after F1_F4_live.diff)
++++ b/bot/src/runtime/live.rs
+@@ -1104,6 +1104,19 @@
+                         }
+                         // a cached coin: the creator and the complete flag follow the account
+                         self.on_curve_account(who, d, slot);
++                    } else if value.map(|v| v.is_null()).unwrap_or(false) && self.cache.get(&mint).is_none() {
++                        // review F6 (2026-10-03): no bonding curve exists for this mint — not a pump
++                        // coin (an airdropped token the orphan sweep booked): it can never be sold
++                        // by any template, so it must not hold an open-position slot for ever
++                        let ids: Vec<u64> = self.book.positions.iter().filter(|p| !p.paper && p.mint == mint && matches!(p.state, PosState::Open | PosState::Selling)).map(|p| p.id).collect();
++                        for id in ids {
++                            if let Some(p) = self.book.position_mut(id) {
++                                p.state = PosState::Paused { why: crate::exit_loop::PauseReason::Operator };
++                            }
++                            self.counters.positions_paused += 1;
++                            let _ = self.metrics.push(MetricsEvent::Alarm { level: 3, code: "orphan_not_pump".into(), text: format!("position {id}: {mint} has no bonding curve — not sellable by the bot, paused (not counted as open)"), position: Some(id) });
++                        }
++                        self.queue_book_write();
+                     }
+                     return;
+                 }

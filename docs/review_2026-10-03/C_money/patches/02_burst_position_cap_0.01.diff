@@ -1,0 +1,11 @@
+--- a/bot/config.burst.json	2026-10-03 20:31:00.760164859 +0300
++++ b/bot/config.burst.json	2026-10-03 20:31:00.772164854 +0300
+@@ -48,7 +48,7 @@
+   },
+   "risk": {
+     "max_open_positions": 1,
+-    "max_sol_per_position": 1.0,
++    "max_sol_per_position": 0.01,
+     "max_sol_per_hour": 1000.0,
+     "failed_copy_fees_sol_per_hour": 0.15,
+     "credits_per_day": 100000000,

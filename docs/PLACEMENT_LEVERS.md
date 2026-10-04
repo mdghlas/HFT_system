@@ -1,5 +1,15 @@
 # Placement levers — landing first behind contested wallets (2026-09-27)
 
+> **Correction, 2026-10-04 (DECISIONS 96, `research/docs/study_final/results/22_edge_only_selection/RESULT.md`).** The
+> tercile figures on this page (21e, 21f) were computed on every hot lane-W row in scope, a quarter of which are
+> creation-slot triggers (coin age 0) the bot never acts on. The direction holds — the edge rises with contention and
+> arrival is the lever — but on the bot's own population (coin age 1–300 slots, curve ≤ 60 SOL) the numbers are: 
+> position-1 edge by third +0.092 / +0.140 / +0.194 (here +0.038 / +0.117 / +0.166); the most-contested third nets
+> +0.094 per SOL filled at the bar's arrival and +0.089 at the trial's (here +0.081 / +0.073); the least-contested
+> +0.024 / +0.013 (here +0.005 / −0.001); the thirds' bounds 0.70 / 0.88 (here 0.62 / 0.80). The per-lead guard and the
+> contention fee premium of §5 must be re-derived on that population before either is switched on.
+
+
 Written for the user and for a future session resuming the build. Every figure is tagged **[measured]** (computed in this
 tree, file named), **[doc]** (vendor or Agave source, URL in the lens reports), **[inferred]** (a reading of measured
 numbers) or **[untested]**. Scripts, JSON and results: `research/docs/study_final/results/21_placement_levers/` (the

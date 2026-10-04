@@ -1,0 +1,162 @@
+transactions (distinct sigs): 400 {'v0': 400}
+ws err: {'null': 400}
+
+Route forms (envelope, data len, marker, n accounts) -> n, exits:
+   ('v0', 60, '051801', 36) 178 {'OK': 178} e.g. 35mBN6pVydwxsgqB
+   ('v0', 51, '051701', 33) 136 {'OK': 136} e.g. 4QLaCs2AJrakA4DU
+   ('v0', 73, '-', 54) 18 {'unknown_len': 18} e.g. 5FCUfCawwWNr9jW8
+   ('v0', 86, '-', 71) 14 {'unknown_len': 14} e.g. 5tXYmhRst5y5BBaG
+   ('v0', 64, '-', 51) 13 {'unknown_len': 13} e.g. 3jLGvDNaMsZ5aWd3
+   ('v0', 77, '-', 66) 10 {'unknown_len': 10} e.g. 42Y8RRpZTBi6Ywme
+   ('v0', 64, '-', 44) 9 {'unknown_len': 9} e.g. 3FLFhwXLQXSLvrbL
+   ('v0', 86, '-', 67) 9 {'unknown_len': 9} e.g. 4RQJh7Pn4m1WfMdG
+   ('v0', 73, '-', 47) 7 {'unknown_len': 7} e.g. 2uWcfcj9GtLoBdyo
+   ('v0', 77, '-', 64) 5 {'unknown_len': 5} e.g. 4rHHqpRcJ6gKCdeW
+   ('v0', 77, '-', 65) 1 {'unknown_len': 1} e.g. 672LKs6LQ4JpMsPC
+
+exits overall: {'OK': 314, 'unknown_len': 86}
+
+SOL-form account positions:
+   (51, 33, 'v0') {'PUMP@()': 136, 'WSOL@()': 136, 'curve@(9,)': 136, 'curve_v2@(30,)': 136, 'mint@(11,)': 136, 'nkeys_static=19': 136, 'payer@(0, 1)': 136}
+   (60, 36, 'v0') {'PUMP@()': 178, 'WSOL@()': 178, 'curve@(11,)': 178, 'curve_v2@(32,)': 178, 'mint@(9, 13)': 178, 'nkeys_static=19': 178, 'payer@(0, 1)': 178}
+
+SOL-form size / side / user checks vs TradeEvent (landed WS copies):
+   (51, 33, 'v0') {'event mint == mint True': 136, 'event user == ta0 True': 136, 'quote SOL': 136, 'sell exact': 136, 'sell pre==0 True': 136, 'side ok True': 136}
+   (60, 36, 'v0') {'buy exact': 178, 'buy pre==leg True': 178, 'event mint == mint True': 178, 'event user == ta0 True': 178, 'quote SOL': 178, 'side ok True': 178}
+
+##### fee block
+('buy', 36, 'v0')
+    bps=0                                                                  178
+    declared-ceil(declared*bps/1e4)==curve_total True                      178
+    declared-floor(declared*bps/1e4)==curve_total True                     178
+    declared==curve_total True                                             178
+    n_pre=2                                                                178
+    ta[base-1]==WSOL False                                                 178
+    ta[base-2]==ta[6] True                                                 178
+    tail=0000010000                                                        178
+('sell', 33, 'v0')
+    bps=0                                                                  136
+    n_pre=1                                                                136
+    sell tokens exact True                                                 136
+    ta[base-1]==WSOL False                                                 136
+    ta[base-2]==ta[6] True                                                 136
+    tail=0000010000                                                        136
+
+fee wallets: []
+
+first/last unix per form:
+   ('buy', 36, 'v0') 2026-09-20T08:43:34 2026-09-20T08:52:16
+   ('sell', 33, 'v0') 2026-09-20T08:43:31 2026-09-20T08:52:24
+
+wallets with an old-form (base-count) Route:
+   6gAgy3F1tLxe {('sell', 33, 'v0'): 7}
+   RZd8SQNinLjF {('buy', 36, 'v0'): 10, ('sell', 33, 'v0'): 7}
+   FRbUNvGxYNC1 {('buy', 36, 'v0'): 7, ('sell', 33, 'v0'): 2}
+   BuUP9Tmfx1zd {('buy', 36, 'v0'): 10}
+   DkRbRQ4ZWwrh {('buy', 36, 'v0'): 2, ('sell', 33, 'v0'): 2}
+   2Zfud6rXjmXw {('buy', 36, 'v0'): 2, ('sell', 33, 'v0'): 2}
+   7eajoWg8qrQs {('sell', 33, 'v0'): 2, ('buy', 36, 'v0'): 1}
+   83vSS4qBg4cb {('buy', 36, 'v0'): 3, ('sell', 33, 'v0'): 1}
+   3mWG7DbH9BrQ {('sell', 33, 'v0'): 3, ('buy', 36, 'v0'): 4}
+   Div6cVovWmtP {('sell', 33, 'v0'): 3, ('buy', 36, 'v0'): 4}
+   CN4keQDJDQPY {('buy', 36, 'v0'): 2, ('sell', 33, 'v0'): 2}
+   iSeedr8Egf5B {('sell', 33, 'v0'): 2, ('buy', 36, 'v0'): 1}
+   G24Jwytpw7RQ {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   XosGZRiW8daH {('sell', 33, 'v0'): 1}
+   3NTUxKdFDWay {('buy', 36, 'v0'): 4, ('sell', 33, 'v0'): 2}
+   A9a1aCpxMx2E {('sell', 33, 'v0'): 1}
+   Bm4mr4bnPAow {('buy', 36, 'v0'): 3, ('sell', 33, 'v0'): 4}
+   HTrUmYyHJqyV {('sell', 33, 'v0'): 2}
+   CNyshtjmnFJg {('sell', 33, 'v0'): 2}
+   9Vbo2Kip5fCH {('sell', 33, 'v0'): 2}
+   HMd2MB8KZaJK {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   9bN4tM39QnQP {('sell', 33, 'v0'): 1}
+   2s8RXhmki9no {('buy', 36, 'v0'): 1}
+   6Tfx4PUcRM6i {('sell', 33, 'v0'): 1}
+   DRUViM7XvFLq {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   E4DD4CGPrpEi {('sell', 33, 'v0'): 1, ('buy', 36, 'v0'): 2}
+   8CPMvZLh7yYH {('buy', 36, 'v0'): 2, ('sell', 33, 'v0'): 1}
+   CbD1Lwe6VPWA {('sell', 33, 'v0'): 4}
+   B1BoFfyZRb71 {('buy', 36, 'v0'): 2, ('sell', 33, 'v0'): 1}
+   HEmEMN2Lc8Hp {('buy', 36, 'v0'): 1}
+   8aA4w9PjHHcT {('buy', 36, 'v0'): 2, ('sell', 33, 'v0'): 2}
+   DtBoHTEKih18 {('sell', 33, 'v0'): 1, ('buy', 36, 'v0'): 1}
+   FqamE7xrahg7 {('buy', 36, 'v0'): 2}
+   2J2rtMBRLxAb {('buy', 36, 'v0'): 21, ('sell', 33, 'v0'): 1}
+   3uTzcpezQzHa {('sell', 33, 'v0'): 1}
+   91EWaatQNQCc {('sell', 33, 'v0'): 1}
+   7XgWxmrsvzn1 {('sell', 33, 'v0'): 1}
+   5rpFRNunyTdp {('buy', 36, 'v0'): 1}
+   3xDecdP9RCxc {('sell', 33, 'v0'): 5}
+   72DY4hW8Q4mg {('sell', 33, 'v0'): 1}
+   CULikuY6XcfU {('buy', 36, 'v0'): 1}
+   8MjXUaGHoTje {('buy', 36, 'v0'): 1}
+   897GsVaFTWsS {('buy', 36, 'v0'): 1}
+   4ynaRAgbD8He {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   2Wx2xK2FUBQj {('buy', 36, 'v0'): 2, ('sell', 33, 'v0'): 2}
+   4UWeuYETSxDn {('sell', 33, 'v0'): 2}
+   8rEoxDU1aK1s {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   9wCSCAk2KsN1 {('sell', 33, 'v0'): 1}
+   HteWihjt7SpC {('buy', 36, 'v0'): 2, ('sell', 33, 'v0'): 1}
+   HgEMXPgmiVuJ {('buy', 36, 'v0'): 1}
+   HoWuGRaKbcKP {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   njLjduix5WUz {('buy', 36, 'v0'): 1}
+   5FiyX7xFYRdA {('sell', 33, 'v0'): 1}
+   9z26ZcuYJSry {('sell', 33, 'v0'): 1}
+   Fi1v17JVLuyy {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   5TpxmEYjjLRW {('buy', 36, 'v0'): 1}
+   GVhRrMsj9TA3 {('buy', 36, 'v0'): 1}
+   HFap1ZMGtVxg {('buy', 36, 'v0'): 1}
+   GgNRxJK81GMt {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   C6JbJX9SLrvw {('buy', 36, 'v0'): 2, ('sell', 33, 'v0'): 2}
+   Edc4pR1rB5jA {('buy', 36, 'v0'): 1}
+   ATpSExwhE2x1 {('sell', 33, 'v0'): 1, ('buy', 36, 'v0'): 2}
+   7q6mXRoiRSL9 {('buy', 36, 'v0'): 5, ('sell', 33, 'v0'): 1}
+   FZmr8btvayAv {('buy', 36, 'v0'): 1}
+   HieENHCJRd3t {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   8u2hBJsdMPuw {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   2Fxz3W966RzM {('buy', 36, 'v0'): 3, ('sell', 33, 'v0'): 3}
+   A7b2iEjjFCg4 {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   EBBW1e91ePpq {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 2}
+   GqTnNCDLNJ2t {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   7SXFUzbpp8ye {('buy', 36, 'v0'): 2, ('sell', 33, 'v0'): 1}
+   DQyWPgkqxPcF {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   3PwXa9BRA2sU {('buy', 36, 'v0'): 2}
+   ArxbN4We6q3e {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 2}
+   H63DbhSGinAc {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   GnuePXn5B8Xh {('buy', 36, 'v0'): 5, ('sell', 33, 'v0'): 2}
+   3FPjPxj8yzky {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 2}
+   Bprq81MfAvWe {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 2}
+   8DzkNZu72m9o {('buy', 36, 'v0'): 1}
+   EbA84PTa4mim {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 2}
+   6gfbkArtWSJA {('buy', 36, 'v0'): 2, ('sell', 33, 'v0'): 2}
+   8YozkvBLH3Vd {('buy', 36, 'v0'): 3, ('sell', 33, 'v0'): 3}
+   DR3dT5BtqBLZ {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   6iQER8avWAvM {('buy', 36, 'v0'): 1}
+   61Egc5KSUpbc {('buy', 36, 'v0'): 1}
+   B36MMWnrLfM1 {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   F6qRoKQD3cDf {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   7ukdj5bxXAJG {('buy', 36, 'v0'): 1}
+   2jo43Ue8QttA {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   HhbCYCVqy9zb {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   9uAMNkDYFjuQ {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   44Z5aff9i8ti {('buy', 36, 'v0'): 1}
+   5434wePWhnTH {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   5niPEBJY9s8n {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   7N9YxcJjVJU1 {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   5749GTZqyW1s {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   Eat3hGiZM7Ba {('buy', 36, 'v0'): 3}
+   2P2jeD6wPcbd {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   Y54M5NQzunAJ {('buy', 36, 'v0'): 2, ('sell', 33, 'v0'): 1}
+   Q3EYwXai16vw {('buy', 36, 'v0'): 1}
+   69u8HFC2wjnr {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   7iiKSkgTjc5K {('buy', 36, 'v0'): 2, ('sell', 33, 'v0'): 1}
+   3vZxmvfJYNoj {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   BF9dJrQWBnP4 {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   5Mpek12UNNeb {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   9T4i2E9aR59a {('sell', 33, 'v0'): 1}
+   7VsGe3TJCjBW {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+   23273jnrShrY {('buy', 36, 'v0'): 1}
+   9QdoVcnPwUiW {('buy', 36, 'v0'): 1, ('sell', 33, 'v0'): 1}
+
+wallets total 109

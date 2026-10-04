@@ -193,6 +193,28 @@ Inside the binary but used only by an operator tool: the PumpSwap sell builder (
 
 ### To settle before any live run on the box
 
+**State after the whole-system review (2026-10-04, `docs/REVIEW_2026-10-03.md`, DECISIONS 94)** — the list below is
+kept as written on 2026-10-02; what became of each item:
+
+| item below | state |
+|---|---|
+| no stale-nonce probe tool | **built**: `hft-bot probe-lanes` (`deploy/VPS_RUNBOOK.md` C); no live run before every lane passes it |
+| the list goes stale two hours into a run | the age is now counted from the scorer's own write time (`generated_at`), so a bot started on an old file buys nothing; the scorer must still run |
+| `config.burst.json` allows 1 SOL per position | **fixed**: 0.05 SOL in `config.live_tiers.json` (the live config, new) and `config.burst.json`; the size inside 0.01–0.05 is the user's |
+| the cron guard protects nothing | **rewritten** (`deploy/scripts/guard.sh`: key and folders from the guarded configs, credits from an arming baseline) |
+| the placeholder `shadow_seed` | unchanged: filled on the box (runbook B.1) |
+| the keys file lacks the Nozomi and bloXroute names | runbook B.2 names the four keys; a run refuses without them |
+| node1's tip floor | **open, the user's**: node1's page says 0.002 SOL on 2026-10-03; we tip 0.0011 |
+| the end of the trial | `deploy/scripts/close_out.sh` (status, nonces, sweep; dry run by default; never run on a box) |
+| design: the unwired error map | **wired** (`runtime/verdicts.rs`): template-bug codes stop the buy lane or pause the position with an alarm |
+| design: measurement work before the decision; the book serialised every 10 s | measured on the laptop (the review §3.6), not moved yet |
+| design: crash safety of in-flight intents | stated exactly in `bot/SPEC.md` §7.6; the start-up sweep now runs at start |
+| design: the side-wallet allowance, the paper arms running live, HALT freezing deadlines, the redundant leader copy | unchanged — open |
+
+Found by the review beyond this list: the bot decoded no Padre trade since about 2026-09-21 (fixed), two recovery
+defects that would have ended a live run (fixed), `config.burst.json` refused at start (fixed), and the rest of
+`docs/REVIEW_2026-10-03.md` §2.
+
 - **There is no stale-nonce probe tool.** The plan, and my answer of earlier today, said the box's first task is a
   stale-nonce copy through every path, sent at no SOL cost, to prove each relay's wire format. No subcommand, binary or
   script in the tree sends one. A shadow run opens no relay at all. Without the tool, the first real test of Nozomi,
@@ -332,6 +354,8 @@ ls -l bot/out_burst/leader_regions.json
 stop two hours in (section 5).
 
 ```bash
+mkdir -p scorer/logs_v1 scorer/out_v1/rows scorer/prices          # gitignored: absent on a fresh clone, and the unit fails 209/STDOUT without them
+solana-keygen pubkey ~/.config/hft/keys/hot.json > ~/.config/hft/keys/hot.pubkey   # the unit's --exclude-wallet-file (our fills are never a leader's inflow)
 sudo cp deploy/systemd/hft-prices.service deploy/systemd/hft-scorer.service /etc/systemd/system/ && sudo systemctl daemon-reload
 sudo systemctl start hft-prices hft-scorer
 python3 -c "import json;print(json.load(open('scorer/out_v1/follow_list.json'))['generated_at'])"
@@ -349,57 +373,62 @@ bot/target/release/hft-quic-pin fra.node1.me:16666 --auth <pin-hex>     # tests 
 **12. Check the live config.**
 
 ```bash
-bot/target/release/hft-bot check-config bot/config.burst.json
+bot/target/release/hft-bot check-config bot/config.live_tiers.json     # 2026-10-04: the live config (35 paths + the three feeds)
 ```
 
-It ends with `OK … (shadow=false, live_feature=true …)` or names what is missing. It does not check the four keys.
+It ends with `OK … (shadow=false, live_feature=true …)` or names what is missing: the relays against the engine, every
+send kind against each relay's published minimum, the list's age, the leader map's age, the hot core's isolation, any
+KILL / HALT file. It does not check the four keys. (`bot/config.burst.json` is the same send with LaserStream alone.)
 
 **13. The shadow copy.** "The same config with `mode.shadow: true`" is refused: a shadow config must have no hot key
 and no nonce accounts.
 
+Since 2026-10-04 the copy ships: `bot/config.shadow_live_tiers.json` is the live config's twin (a test pins that the
+two differ only in mode, keys and folders). Fill its `keys.shadow_seed`, then:
+
 ```bash
-cp bot/config.burst.json bot/config.burst_shadow.json
-# edit the copy: mode.shadow = true; keys.hot_keypair_path = ""; keys.nonce_pool = [];
-# paths.out_dir = "bot/out_burst_shadow"; paths.log_dir = "bot/logs_burst_shadow";
-# paths.recorder_dir = "bot/out_burst_shadow/frames"; streams.credit_budget = its share of the 3M trial cap
-bot/target/release/hft-bot check-config bot/config.burst_shadow.json
+bot/target/release/hft-bot check-config bot/config.shadow_live_tiers.json
 ```
 
 **14. The shadow run, in tmux** (sends nothing; costs LaserStream credits, about 37–47k an hour).
 
 ```bash
 tmux new -s bot
-cd ~/HFT_system && mkdir -p bot/logs_burst_shadow
-bot/target/release/hft-bot --config bot/config.burst_shadow.json run --duration-s 7200 \
-    --out bot/out_burst_shadow/shadow_1 > bot/logs_burst_shadow/shadow_1.log 2>&1
+cd ~/HFT_system && mkdir -p bot/logs_shadow_live_tiers
+bot/target/release/hft-bot --config bot/config.shadow_live_tiers.json run --duration-s 7200 \
+    --out bot/out_shadow_live_tiers/shadow_1 > bot/logs_shadow_live_tiers/shadow_1.log 2>&1
 # second pane: Ctrl-b %   then
-tail -f bot/logs_burst_shadow/shadow_1.log
+tail -f bot/logs_shadow_live_tiers/shadow_1.log
 ```
 
 `--config` goes before `run`. Send the output to a file, not through `| tee`: Ctrl-C would kill tee while the bot
 drains. Look at the start line `engine … keys_missing 0`, the status line every 60 s (`grep status`), and
-`bot/out_burst_shadow/shadow_1/intents_*.jsonl` (one copy line per burst path). Stop with Ctrl-C. Then run the program
+`bot/out_shadow_live_tiers/shadow_1/intents_*.jsonl` (one copy line per burst path), and in `counters.json` the in-box
+times `in_box_first_us_hist` / `in_box_last_us_hist` (trigger received to the first and the last copy handed off). Stop with Ctrl-C. Then run the program
 harness on the run's own transactions:
 
 ```bash
-cd ~/HFT_system/program/svm-tests && HFT_SYNC_INTENTS=$HOME/HFT_system/bot/out_burst_shadow/shadow_1/intents_<stamp>.jsonl \
+cd ~/HFT_system/program/svm-tests && HFT_SYNC_INTENTS=$HOME/HFT_system/bot/out_shadow_live_tiers/shadow_1/intents_<stamp>.jsonl \
     nice -n 10 cargo test --features e2e --test sync -- --test-threads=1
 ```
 
-**15. Before any live start.** Lower `risk.max_sol_per_position` (and `max_loss_sol`) in `bot/config.burst.json` to
-the approved size. Fix the cron guard: in `deploy/scripts/guard.sh` set `HOT=` to the new hot key, add `bot/out_burst`
-to its KILL list and `bot/out_burst/meter.json` (and the shadow meter) to its meter list; write `bot/.guard.env` with
-`MIN_BALANCE_SOL`, `MAX_CREDITS` (the 3M trial cap), `NTFY_TOPIC` and `SCORER_BASE` (the scorer's credit count when
-you arm it); add a sudoers rule so cron may run `systemctl stop hft-scorer hft-prices`; then
-`(crontab -l; echo '* * * * * $HOME/HFT_system/deploy/scripts/guard.sh') | crontab -`.
+**15. Before any live start** (rewritten 2026-10-04; `deploy/VPS_RUNBOOK.md` sections A.6, B and C). The size and
+spend gates are already in `bot/config.live_tiers.json` (0.05 SOL a position — the user's to change inside 0.01–0.05).
+Arm the cron guard (`bot/.guard.env` with `GUARD_CONFIGS`, `MIN_BALANCE_SOL`, `MAX_CREDITS`; `guard.sh --arm`; the cron
+line). Run the stale-nonce probe through every lane and read its rows — no live run before every lane has passed it:
+
+```bash
+bot/target/release/hft-bot --config bot/config.live_tiers.json probe-lanes --mint <a live pump mint>          # plan + safety checks, sends nothing
+bot/target/release/hft-bot --config bot/config.live_tiers.json probe-lanes --mint <a live pump mint> --envelopes legacy,v1 --yes
+```
 
 **16. ⚠ The live run** (your go). `mode.shadow: false`, a hot key and 2–8 nonce accounts make it live.
 
 ```bash
-cat bot/out_burst/KILL 2>/dev/null     # remove it only if it says 'drain: signal' or 'drain: duration reached'
-bot/target/release/hft-bot check-config bot/config.burst.json
-bot/target/release/hft-bot --config bot/config.burst.json run --duration-s 21600 \
-    --out bot/out_burst/run_A > bot/logs_burst/run_A.log 2>&1
+cat bot/out_live_tiers/KILL 2>/dev/null     # a live run refuses to start while it exists; remove it only if it says 'drain: signal' or 'drain: duration reached'
+bot/target/release/hft-bot check-config bot/config.live_tiers.json
+bot/target/release/hft-bot --config bot/config.live_tiers.json run --duration-s 21600 \
+    --out bot/out_live_tiers/run_A > bot/logs_live_tiers/run_A.log 2>&1
 ```
 
 At start it prints `LIVE: hot key …`, `live: N nonce accounts installed …` and `relay client: N lanes live …`.
@@ -407,16 +436,16 @@ At start it prints `LIVE: hot key …`, `live: N nonce accounts installed …` a
 **17. Watch and stop.**
 
 ```bash
-deploy/scripts/watch_live.sh bot/out_burst                       # landings, sales, failed copies, relay rejections
-grep '"accepted":false' bot/out_burst/run_A/relay_log_*.jsonl | tail
-python3 bot/scripts/analysis/landing_report.py bot/out_burst/run_A --rung L1
-touch bot/out_burst/KILL      # no new buys, sells continue
-touch bot/out_burst/HALT      # nothing moves (deadlines and RECLAIM stop too)
+deploy/scripts/watch_live.sh bot/out_live_tiers                    # landings, sales, failed copies, relay rejections
+grep '"accepted":false' bot/out_live_tiers/run_A/relay_log_*.jsonl | tail
+python3 bot/scripts/analysis/landing_report.py bot/out_live_tiers/run_A --rung L1
+touch bot/out_live_tiers/KILL      # no new buys, sells continue
+touch bot/out_live_tiers/HALT      # nothing moves (deadlines and RECLAIM stop too)
 ```
 
 Ctrl-C (or `sudo systemctl stop hft-bot`) starts an orderly stop that sells open positions for up to 120 s. The KILL
-and HALT files live in `paths.out_dir` (`bot/out_burst`), not in the run folder. If a coin graduates while held, the
-bot pauses the position and alarms; ⚠ `bot/target/release/hft-amm-sell bot/config.burst.json <position_id>` shows the
+and HALT files live in `paths.out_dir` (`bot/out_live_tiers`), not in the run folder. If a coin graduates while held, the
+bot pauses the position and alarms; ⚠ `bot/target/release/hft-amm-sell bot/config.live_tiers.json <position_id>` shows the
 quote, and the same command with `--yes` sends the sale.
 
 **18. ⚠ Before releasing the hourly box.** Stop the bot and let it drain; confirm no open position in
@@ -437,6 +466,9 @@ The systemd form of steps 14 and 16: write `HFT_BOT_CONFIG`, `HFT_BOT_DURATION_S
 through a bounded queue of 8,192 that drops rather than waits, so a slow or absent monitor can never slow the bot. The
 events are Hello, Status (every 60 s), Trigger, Intent, Position, Alarm, Error and Dropped. You can watch it today with
 `socat - UNIX-CONNECT:bot/out_burst/hft-bot.sock`. The brakes stay the KILL / HALT files; the TUI only views.
+
+(2026-10-04: the review checked the console's specification against the bot — `docs/REVIEW_2026-10-03.md` §6; the landing event
+belongs in `runtime/live.rs`, where the landing is known, not in the relay runtime.)
 
 **What the live trades screen still lacks:** a landing event (which relay won, slots behind the lead, buyers ahead,
 trigger-to-landed milliseconds) and per-position P&L. Today those exist only in `live_<stamp>.jsonl` and

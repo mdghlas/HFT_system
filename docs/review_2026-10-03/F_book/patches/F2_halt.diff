@@ -1,0 +1,21 @@
+--- a/bot/src/runtime/boundary.rs	2026-10-03 20:44:59.035976833 +0300
++++ b/bot/src/runtime/boundary.rs	2026-10-03 20:44:59.067976830 +0300
+@@ -58,9 +58,17 @@
+         let restore = std::mem::take(&mut self.halted_ids);
+         let n = restore.len();
+         for (id, was) in restore {
++            // review F2 (2026-10-03): a live sell verdict consumed DURING the HALT (the own-tx feed
++            // keeps running) leaves no intent behind a `Selling` position, and the boundary never
++            // sends for a `Selling` one: it resumes `Open` so the next boundary sends again
++            let sell_in_flight = self.live.sent.iter().any(|s| matches!(&s.kind, super::SentKind::Sell { position_id, .. } if *position_id == id));
++            let shadow = self.cfg.shadow;
+             if let Some(p) = self.book.position_mut(id) {
+                 if matches!(p.state, PosState::Paused { why: crate::exit_loop::PauseReason::Operator }) {
+-                    p.state = was;
++                    p.state = match was {
++                        PosState::Selling | PosState::SellingAmm if !shadow && !p.paper && !sell_in_flight => PosState::Open,
++                        other => other,
++                    };
+                 }
+             }
+         }

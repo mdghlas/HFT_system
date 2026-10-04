@@ -1,0 +1,54 @@
+== 2026-09-20 08:43-08:52Z — distinct transactions 400
+     314  SOL form | old Trade | new Trade
+      86  other Route | old unknown_len | new Unknown
+   published sizes vs the frame's TradeEvent (landed WS copies):
+     178  buy fee=0 exact
+     314  mint ok
+     136  sell fee=0 exact
+     314  side ok
+     314  user ok
+== 2026-09-21 11:00-11:24Z — distinct transactions 2353
+    1945  SOL form | old Trade | new Trade
+     393  other Route | old unknown_len | new Unknown
+   published sizes vs the frame's TradeEvent (landed WS copies):
+    1129  buy fee=0 exact
+       9  buy fee=0 over (creator fee 0)
+    1945  mint ok
+     807  sell fee=0 exact
+    1945  side ok
+    1945  user ok
+== 2026-10-03 12:26-14:09Z — distinct transactions 2371
+    2293  SOL form | old LD1_count | new Trade
+      40  other Route | old unknown_len | new Unknown
+      19  SOL form | old Trade | new Trade
+   published sizes vs the frame's TradeEvent (landed WS copies):
+      11  buy fee=0 exact
+    1226  buy fee=100 exact
+    2241  mint ok
+       8  sell fee=0 exact
+     996  sell fee=100 exact
+    2241  side ok
+    2241  user ok
+
+== the bot's 160 Padre rows of 2026-10-03 under the fixed rule (listed = the lead):
+      61  ('duplicate', 'Trade', 'buy')
+      51  ('duplicate', 'Trade', 'sell')
+      26  ('discard', 'Trade', 'buy')
+      22  ('discard', 'Trade', 'sell')
+   distinct signatures 117
+
+== fixture cases (expected by the Rust tests):
+   buy_fee        Trade size 29266875 expected 29266875  cut 295625 fee wallet credit 295625  lta ok
+      50 bps                 -> Unknown      as the test expects
+      0 bps with the block   -> LayoutDrift  as the test expects
+      n-1 accounts           -> LayoutDrift  as the test expects
+      ta[n-2] != ta[6]       -> LayoutDrift  as the test expects
+      ta[n-1] != WSOL        -> LayoutDrift  as the test expects
+   sell_fee       Trade size 10503831270945 expected 10503831270945  cut - fee wallet credit 5609025  lta ok
+      50 bps                 -> Unknown      as the test expects
+      0 bps with the block   -> LayoutDrift  as the test expects
+      n-1 accounts           -> LayoutDrift  as the test expects
+      ta[n-2] != ta[6]       -> LayoutDrift  as the test expects
+      ta[n-1] != WSOL        -> LayoutDrift  as the test expects
+   buy_nofee_v1   Trade size 50000000 expected 50000000  cut 0 fee wallet credit 0  lta ok
+   sell_nofee_v1  Trade size 97197629597 expected 97197629597  cut - fee wallet credit 0  lta ok

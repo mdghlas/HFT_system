@@ -97,14 +97,56 @@ impl DynamicInclude {
         v
     }
 
-    /// Replaces the list and bumps the version (the running session ends at its next mark).
-    pub fn set(&self, addrs: Vec<Pubkey>) {
-        match self.addrs.lock() {
-            Ok(mut g) => *g = addrs,
-            Err(p) => *p.into_inner() = addrs,
+    /// Replaces the list and bumps the version (the running session ends at its next mark) —
+    /// only when the address SET changed (review A4, 2026-10-03): the scorer rewrites the file
+    /// every report round with a new `generated_at` and new scores, the reloader hands every
+    /// rewrite here, and each bump ended both trigger sessions (a ≥ 1 s hole each, ~96 a day).
+    ///
+    /// Never an empty subscription (review A7 / G2): Helius reads an empty `signerInclude` /
+    /// `accountInclude` as no constraint — every signer's pump buys at 10 credits a message, every
+    /// pump transaction on the decoded feed — and the scorer writes an empty list when nothing is
+    /// active (right after a restart on an old state).  A list that leaves nothing once the mutes
+    /// are out is refused and the last non-empty set stays subscribed, the mute's own rule.
+    pub fn set(&self, addrs: Vec<Pubkey>) -> ListUpdate {
+        {
+            let muted = self.muted.lock().unwrap_or_else(|p| p.into_inner());
+            if addrs.iter().all(|a| muted.contains(a)) {
+                return ListUpdate::RefusedEmpty;
+            }
         }
+        let mut g = self.addrs.lock().unwrap_or_else(|p| p.into_inner());
+        if same_subscription(&g, &addrs) {
+            return ListUpdate::Same;
+        }
+        *g = addrs;
+        drop(g);
         self.version.fetch_add(1, Ordering::Release);
+        ListUpdate::Changed
     }
+}
+
+/// Whether two lists subscribe the same addresses: the same set, in any order and with any
+/// repeats (the scorer orders by score).  A list longer than the pre-confirmation filter's cap is
+/// compared in order, because the order picks the addresses that go out
+/// (`ws::preconf_subscribe_request` takes the first `PRECONF_LIST_CAP`).
+fn same_subscription(old: &[Pubkey], new: &[Pubkey]) -> bool {
+    if old.len() > super::ws::PRECONF_LIST_CAP || new.len() > super::ws::PRECONF_LIST_CAP {
+        return old == new;
+    }
+    let a: std::collections::HashSet<&Pubkey> = old.iter().collect();
+    let b: std::collections::HashSet<&Pubkey> = new.iter().collect();
+    a == b
+}
+
+/// What `DynamicInclude::set` did with a reloaded list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ListUpdate {
+    /// a new address set: the session ends at its next mark and re-subscribes
+    Changed,
+    /// the same addresses: nothing to re-send
+    Same,
+    /// the list left nothing to subscribe: the last non-empty set is kept
+    RefusedEmpty,
 }
 
 /// What `MergedLive` merges: a non-blocking record source.  The trait exists so the merge
@@ -557,5 +599,65 @@ mod tests {
         assert_eq!(d.addrs(), vec![a, b, c]);
         assert!(!d.unmute(&a));
         assert_eq!(d.muted_len(), 0);
+    }
+
+    // ---------------------------------------------------------------- review 2026-10-03 (A4, A7 / G2)
+
+    /// Review A4 (the reviewer's test, `A_streams/tests/dynamic_include_same_list.rs`): the
+    /// reloader calls `set` whenever the FILE's sha256 changed — `generated_at` and every score
+    /// are in it, so every scorer round (900 s) — and a bumped version ends both trigger
+    /// sessions: ~96 needless reconnects a day, each ≥ 1 s with no trigger tier.
+    #[test]
+    fn a_reload_with_the_same_addresses_does_not_end_the_session() {
+        let (a, b) = (Pubkey::new_from_array([1; 32]), Pubkey::new_from_array([2; 32]));
+        let d = DynamicInclude::new(vec![a, b]);
+        let v0 = d.version();
+        // the scorer rewrote the file (new generated_at, new scores), the addresses are the same
+        assert_eq!(d.set(vec![a, b]), ListUpdate::Same);
+        assert_eq!(d.version(), v0, "an unchanged address list must not re-subscribe the trigger feeds");
+        // a real change still does
+        assert_eq!(d.set(vec![a]), ListUpdate::Changed);
+        assert_ne!(d.version(), v0);
+    }
+
+    /// The same set in another order is the same subscription (the scorer orders by score).
+    #[test]
+    fn review_a4_a_reordered_list_is_the_same_subscription() {
+        let (a, b, c) = (Pubkey::new_from_array([1; 32]), Pubkey::new_from_array([2; 32]), Pubkey::new_from_array([3; 32]));
+        let d = DynamicInclude::new(vec![a, b, c]);
+        let v0 = d.version();
+        assert_eq!(d.set(vec![c, a, b]), ListUpdate::Same);
+        assert_eq!(d.version(), v0);
+        assert_eq!(d.set(vec![a, b, b]), ListUpdate::Changed, "a lost address is a change, whatever the length");
+        assert_eq!(d.addrs(), vec![a, b, b]);
+    }
+
+    /// Review A7 (the reviewer's test, `A_streams/tests/dynamic_include_empty_list.rs`): Helius
+    /// reads an empty `signerInclude` / `accountInclude` as no constraint, and the scorer writes
+    /// an empty list when nothing is active (right after a restart on an old state).  The mute
+    /// already refused to empty the subscription; the list path did not.
+    #[test]
+    fn an_empty_reload_never_reaches_a_trigger_subscription() {
+        let a = Pubkey::new_from_array([1; 32]);
+        let d = DynamicInclude::new(vec![a]);
+        let v0 = d.version();
+        assert_eq!(d.set(Vec::new()), ListUpdate::RefusedEmpty);
+        assert_eq!(d.addrs(), vec![a], "an empty list must keep the last non-empty subscription (or stop the feed), never subscribe to every signer");
+        assert_eq!(d.version(), v0);
+    }
+
+    /// A reload whose every address is muted would subscribe to nothing as well: refused the same way.
+    #[test]
+    fn review_a7_a_reload_of_muted_addresses_only_keeps_the_last_list() {
+        let (a, b) = (Pubkey::new_from_array([1; 32]), Pubkey::new_from_array([2; 32]));
+        let d = DynamicInclude::new(vec![a, b]);
+        assert!(d.mute(a));
+        let v1 = d.version();
+        assert_eq!(d.set(vec![a]), ListUpdate::RefusedEmpty, "[a] minus the muted a is empty");
+        assert_eq!(d.addrs(), vec![b]);
+        assert_eq!(d.version(), v1);
+        // a list with one address left after the mutes is taken
+        assert_eq!(d.set(vec![a, Pubkey::new_from_array([3; 32])]), ListUpdate::Changed);
+        assert_eq!(d.addrs(), vec![Pubkey::new_from_array([3; 32])]);
     }
 }

@@ -4,7 +4,12 @@
 //!
 //! **The crash rule is unchanged** (SPEC §7.6, `runtime/tests.rs::intent_journaled_before_send`):
 //! an intent is on its way to the disk as `Built`, with its seed, its nonce and every copy's
-//! signature, BEFORE the first copy leaves — a restart recovers every intent that was sent.
+//! signature, BEFORE the first copy leaves.  Stated exactly (review 2026-10-03, B5): the line is
+//! QUEUED to the writer thread before the send and written (`write_all` + `sync_data`) after it,
+//! behind any queued snapshot, so a process death inside that window loses the line; a restart
+//! recovers every intent whose line was written.  The loss is bounded — the nonce's value on
+//! chain decides the intent, the seed carries the run id, and the start-up orphan sweep finds a
+//! landed buy's tokens (SPEC §7.6).
 //! What changed is the cost on the decision thread: `queue_book_write` cloned and serialised the
 //! whole book (up to `BOOK_HISTORY` = 2,000 positions and intents plus every seed ever used —
 //! hundreds of KB once a run is a few hours old) per send; the journal line is one `BookIntent`

@@ -1,0 +1,15 @@
+{"surface":"HI_ops","note":"long form in notes.md; artifacts: config.live_tiers.json, guard.sh, rtt_probe.py, patches/, tests/",
+"findings":[
+{"id":"HI-1","severity":"high","title":"Cron guard cannot stop any planned run (swept key, trial folders, bot meters missed)"},
+{"id":"HI-2","severity":"high","title":"config.burst.json refused by check-config and at start: 3 bloXroute relays in no burst path"},
+{"id":"HI-3","severity":"high","title":"Step 5 'most-contested third' has no selection mechanism; pass/stop lines would be read on all leads"},
+{"id":"HI-4","severity":"high","title":"Step 4 relay measurements have no command: no stale-nonce tool, shadow opens no relay"},
+{"id":"HI-5","severity":"medium","title":"risk.credits_per_day never acts (credits_24h hard-coded 0.0)"},
+{"id":"HI-6","severity":"medium","title":"Credit plan omits the decoded-shred feed; lifetime budgets and feed-lead unmetered"},
+{"id":"HI-7","severity":"medium","title":"Fresh-box unit failures: scorer 209/STDOUT, leader-regions 226/NAMESPACE"},
+{"id":"HI-8","severity":"medium","title":"Isolated core unspecified for the EPYC (SMT sibling, IRQs, no isolation check, shreds core)"},
+{"id":"HI-9","severity":"medium","title":"At 0.01 SOL a landed position's fixed cost (~0.0064 SOL) exceeds its best-case edge"},
+{"id":"HI-10","severity":"medium","title":"VPS_RUNBOOK describes the old box; §12(3) and §11 wrong for the new one"},
+{"id":"HI-11","severity":"low","title":"hft-bot.service carries [Install]: enable would start a run on every boot"},
+{"id":"HI-12","severity":"low","title":"Relay worker threads cannot be pinned by config (NEXT_SESSION 4(6))"},
+{"id":"HI-13","severity":"low","title":"Tiers shadow reads engine v2, the live config L1"}]}

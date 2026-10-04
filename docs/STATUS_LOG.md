@@ -181,3 +181,46 @@ appended here, newest last. The full previous `CLAUDE.md` is `docs/archive/CLAUD
 - 2026-10-03 (later) — **Operator console specified (DECISIONS 93, `docs/TUI_SPEC.md`); CLAUDE.md gains the system
   from A to Z (§8) and the console (§3.7); `docs/HOW_IT_WORKS.md` (the plain guide) and the review prompt
   (`docs/REVIEW_PROMPT_2026-10-03.md`) written.** Nothing built for the console yet; the review comes first.
+- 2026-10-04 — **The whole-system review is done (DECISIONS 94, `docs/REVIEW_2026-10-03.md`).** Nine reviewers, one per
+  attack surface, 69 findings; the fifteen rated high went to a refuter (2 confirmed as high, 13 lowered, 0 refuted).
+  Found and fixed on the laptop, each behind a test seen to fail first: the bot had decoded no Padre trade since about
+  2026-09-21 (Padre's 1% fee form; 17.9% of the list's curve trades); a landed buy whose fill read failed once was never
+  booked or sold; any airdropped token ended all buying; `config.burst.json` bought 1 SOL a copy and was refused at
+  start; the hourly cap, the daily credit cap, the list's age and the program's error codes did not do what they said;
+  the backbone's reconnect and gap handling; the cron guard. Built: the stale-nonce probe (`hft-bot probe-lanes`), the
+  live config `bot/config.live_tiers.json` (35 paths + the three feeds, 0.05 SOL a position) and its shadow twin, the
+  outcome switch per source and lane, a per-core lock and an isolation check, the runbook for the new box. Measured on
+  the laptop: the first batch of 7 copies leaves 0.31 ms after the decision, the last of 35 at 1.6 ms. Tests 566 / 520 /
+  510 (from 452 / 428 / 423), scorer 364, clippy clean. Nothing run on a box, nothing committed. Waiting for the user:
+  the review's §5 (size, the contested-third selection, bids, node1's tip floor, neutral wallets, credits, the scorer's
+  restart, commit and push).
+- 2026-10-04 (later) — **The user's answers (DECISIONS 95):** 0.05 SOL a position stays; node1's minimum tip is 0.001
+  SOL; only classes above the +0.081 bar act in a run that sends — the consistent-neutral wallet row is off in the five
+  live-family engine files (the shadow engine v2 keeps it on paper). Open: the contested-third selection, the bids, the
+  hourly cap's number, credits, the scorer's restart, commit and push. Tests 567 / 521 / 511, clippy clean.
+- 2026-10-04 (later) — **Selection per lead, on money after fees (DECISIONS 96; study 22).** The user corrected my
+  reading of "only triggers with edge": no class is switched off; the scorer selects per lead. A declared study on the
+  five-day recording — rerun on the bot's own population after its first two runs were found to include creation-slot
+  triggers, which also corrects decision 72's figures — settles: a position-1 flip behind the least-contested third of
+  leads nets +0.024 / +0.013 per SOL filled at the bar's / the trial's arrival against +0.094 / +0.089 behind the
+  most-contested, and is 41–44% of all position-1 fills; no other exit separates from the flip; a fill behind a lead's
+  side wallets pays about half as much and a wider floor gains nothing; ranking leads by their own net per send at our
+  arrival is the best of four rankings (top third +0.082 / +0.070 net per SOL filled against +0.056 / +0.046 for the
+  whole list). Built: the scorer's arrival score, order, gate and side-wallet identities (384 tests); the bot reads
+  them, counts strangers apart from side wallets, and the landing report reads the pass line on the contested thirds;
+  the target's exit arms as shadow arms on our own fills. Spend gates, delegated: 3 positions at once, 8 SOL an hour of
+  turnover, 0.15 SOL an hour of failed-copy fees, the 0.25 SOL loss stop, one position per coin; the balance and loss-stop
+  arithmetic corrected for several buys in flight. Tests: bot 602 / 556 / 546, scorer 384, clippy clean. Nothing run on a
+  box, nothing committed.
+
+- **2026-10-04 (later) — the user's third questions; decision 97.** Coin age, landing between a lead and its side
+  wallets, the least position size: `research/docs/study_final/results/22_edge_only_selection/RESULT_addenda_F_to_I.md`
+  (declared before each run). Break-even size 0.02–0.045 SOL if every send fills, 0.08–0.105 SOL with the reverted
+  copies at the bar's arrival (corrects "every trade loses at 0.05"). Built: the paper family `paper.age_out` (lane-W
+  buys skipped for coin age only). Tests: bot 613 / 567 / 557, scorer 384, clippy clean. Nothing run on a box, nothing
+  committed.
+
+- **2026-10-04 (later) — first sight; the commit; SYSTEM_LIVE.** The user decided to act on the first sight of every
+  trigger (decision 98; the live config's four outcome cells on, the live refusal lifted); tests 613 / 567 / 557,
+  clippy clean, check-config OK. The review's work committed on the user's word; the running system copied into its
+  own directory `~/SYSTEM_LIVE` (decision 99).

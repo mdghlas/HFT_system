@@ -131,6 +131,10 @@ pub struct RuntimeCfg {
     /// age in ns at send time (DECISIONS 56(a)).  Never read on the decision path: replay must
     /// stay deterministic, so the age goes into a counters histogram (not diffed), not a line.
     pub live_clock: crate::streams::LiveClock,
+    /// review batch 9 (2026-10-04): which paper arms run (`paper.arms.study`, `paper.arms.target`,
+    /// `paper.late_default` of the config; all on by default) — and, review batch 10,
+    /// `paper.age_out`: the paper copies of triggers skipped only for the coin's age
+    pub paper: crate::config::PaperCfg,
 }
 
 /// What the run reports (the status line, `run_summary.json`, BUILD_LOG).
@@ -168,11 +172,21 @@ pub struct RuntimeCounters {
     pub book_pruned: u64,
     /// nonces returned to the pool by a paper landing (§6.7)
     pub nonces_advanced: u64,
-    /// DECISIONS 56(a): trigger age at SEND time (live clock − `recv_mono_ns`), bucketed
+    /// DECISIONS 56(a): trigger age just before the first hand-off — read after the first batch
+    /// is signed (live clock − `recv_mono_ns`; the µs figures are the `in_box_*` histograms), bucketed
     /// `"<10ms"`, `"10-25"`, … — the distribution the millisecond budget is set from.  Filled in
     /// shadow and live alike; meaningless in replay (replay's "now" is unrelated), which is why
     /// it lives here and not on the intent line.
     pub trigger_age_ms_hist: BTreeMap<String, u64>,
+    /// review B2 (2026-10-03): the in-box path of every BUY at microsecond resolution, on the live
+    /// clock — the trigger's receive stamp to the FIRST hand-off (the stamp every copy of the
+    /// first batch carries) and to the LAST (every copy of the intent is with the sender), in
+    /// 50 µs buckets (`timing::in_box_bucket`).  The millisecond histogram above cannot resolve
+    /// the 0.2–1.5 ms this path is, and a shadow run writes a per-copy stamp nowhere else.  Shadow
+    /// and live alike; on no line, so a replay's rows stay byte-identical (and, as above,
+    /// meaningless in a replay).
+    pub in_box_first_us_hist: BTreeMap<String, u64>,
+    pub in_box_last_us_hist: BTreeMap<String, u64>,
     /// BUYs refused live because the trigger was older than `landing.max_trigger_age_ms`
     pub trigger_too_old: u64,
     /// positions an earlier run left open, paused at start-up (§7.6)
@@ -199,6 +213,10 @@ pub struct RuntimeCounters {
     pub leader_region_dropped: u64,
     pub slot_leaders_updates: u64,
     pub leader_map_updates: u64,
+    /// review E-09 (2026-10-03): slot-leader windows left unjoined because the leader map was
+    /// older than `leader_map::LEADER_MAP_MAX_AGE_S` (48 h) — the map is treated as absent and
+    /// every leader copy of the window falls back (`leader_region_fallback` counts those)
+    pub leader_map_stale: u64,
     /// step 3B: `getPriorityFeeEstimate` replies installed; buys priced by the fee rule (on);
     /// buys built as v1 copies; v1 builds refused for a missing loaded-data key
     pub fee_estimate_updates: u64,
@@ -237,6 +255,26 @@ pub struct RuntimeCounters {
     pub late_default_uncached: u64,
     /// …dropped because the queue was full (never allowed to grow)
     pub late_default_dropped: u64,
+    /// review batch 9: arm sets opened on our own landed buys (`paper_live_fill` rows; live runs
+    /// only — not written while 0, so a shadow run's counters are the ones it always wrote)
+    #[serde(skip_serializing_if = "is_zero_u64")]
+    pub paper_live_fills: u64,
+    /// …landed buys booked WITHOUT their own frame (a fetched fill, the seeded balance): the
+    /// trades between the fill and the booking were never seen, so no arm set is opened on them
+    #[serde(skip_serializing_if = "is_zero_u64")]
+    pub paper_live_fills_unframed: u64,
+    /// review batch 10 (`paper.age_out`): lane-W triggers skipped ONLY for the coin's age whose
+    /// paper copy was handed to the paper thread (`paper_age_out` rows, one per paper size) —
+    /// not written while 0, so a run with the family off writes the counters it always wrote
+    #[serde(skip_serializing_if = "is_zero_u64")]
+    pub paper_age_out_opened: u64,
+    /// …whose copy the paper thread's queue refused (full): dropped and counted, never waited for
+    #[serde(skip_serializing_if = "is_zero_u64")]
+    pub paper_age_out_dropped: u64,
+}
+
+fn is_zero_u64(v: &u64) -> bool {
+    *v == 0
 }
 
 /// A paper sale decided at the boundary that OPENED slot `slot`: it lands inside that slot and is
@@ -305,6 +343,14 @@ pub struct Runtime {
     pub slot_regions: crate::leader_map::SlotRegions,
     /// the record clock at which the next `getSlotLeaders` is due (0 = at once)
     next_slot_leaders_ask_unix_ns: u64,
+    /// review E-09 (2026-10-03): the record clock of the last `getSlotLeaders` reply — the clock
+    /// the leader map's age is judged on, refreshed with every window (0 = no window yet)
+    leader_clock_unix_ns: u64,
+    /// that clock when the map in hand was first joined with a window: the base of its age when
+    /// its own `generated_at` does not parse (0 = not joined yet)
+    leader_map_joined_unix_ns: u64,
+    /// the one `leader_map_stale` alarm of the map in hand was raised
+    leader_map_stale_alarmed: bool,
     /// step 3B: the last `getPriorityFeeEstimate` reply (a kind-5 record, live or replayed) at
     /// the rule's level, and when the next ask is due
     pub fee_estimate: Option<crate::fee_rule::FeeEstimate>,
@@ -313,9 +359,11 @@ pub struct Runtime {
     /// the journal line counter of this run (`runtime/journal.rs`)
     journal_seq: u64,
     pending: Vec<PendingSale>,
-    /// (unix ns, SOL) of every BUY that opened in the last hour — the `max_sol_per_hour` meter
-    /// (§5 step 9: "SOL of BUY copies landed err == null + tips, rolling hour"; in shadow every
-    /// paper BUY lands by §7.1, and its tips are the engine's)
+    /// (unix ns, SOL) of every BUY sent (live) or opened (paper) in the last hour — the
+    /// `max_sol_per_hour` meter (§5 step 9).  Review L2 (2026-10-03): each intent charges its size
+    /// plus its costliest SINGLE copy, never every copy's tip — one nonce, one landing
+    /// (`build.rs` `hour_charge_lamports`); the paper charge is the size live would have sent
+    /// (review C4: shadow's would-be veto reads what live would)
     sol_hour: std::collections::VecDeque<(u64, f64)>,
     /// live (2026-09-22): base + priority fees paid by landed-but-failed copies of ours, rolling
     /// hour — the fifth cap's meter, from the chain's own balance deltas
@@ -324,7 +372,15 @@ pub struct Runtime {
     /// periodic read), and the value at the run's start for the loss stop
     pub hot_lamports: Option<u64>,
     pub hot_lamports_start: Option<u64>,
-    /// slots whose decisions are voided by a gap (§3.4): the gap's own slot and the next
+    /// live (review batch 8b, 2026-10-04): the principal that was ALREADY out when the start
+    /// balance was read — the live positions carried over a restart (re-armed in `new`, before
+    /// any read).  The start balance never held it, so the loss stop's starting point is
+    /// `hot_lamports_start` plus this; without it the size of a carried position was added back
+    /// to a start it was never part of, and its sale's proceeds read as a gain for the run
+    pub hot_start_principal: u64,
+    /// slots whose decisions are voided by a gap (§3.4): the gap's own slot and the next — and,
+    /// after a LaserStream resubscription that replays, every slot up to the server's head and the
+    /// next (review A5, `on_gap`)
     gap_through_slot: u64,
     last_boundary_slot: u64,
     /// the side thread that does every file write and the status line (§9 item 1;
@@ -345,6 +401,11 @@ pub struct Runtime {
     /// a 0.30 win rate before landing costs (`results/18_wallet_luck/gated_hot_by_fill.json`).
     /// Bounded; never a live path.
     late_pending: Vec<LateDefault>,
+    /// review C5 / A6 / HI-5 (2026-10-03): the run's credit meter (`main` installs it in live and
+    /// shadow runs; a replay has none) and its last-24-hour total as last read — the figure the
+    /// risk snapshot carries, so the meter's lock is never taken on the trigger path
+    pub credit_meter: Option<Arc<crate::streams::rpc::CreditMeter>>,
+    credits_24h: f64,
 }
 
 /// One queued late-default paper entry (DECISIONS 49(b)).
@@ -374,6 +435,10 @@ const LATE_DEFAULT_SIZE_LAM: u64 = 1_000_000_000;
 /// The rent of a seeded token account (Token-2022 with the extension, the larger of the two),
 /// paid on the buy and refunded on the close — the cost lines subtract it (2026-09-22).
 pub const SEEDED_RENT_LAMPORTS: u64 = 1_600_000;
+
+/// The base fee per signature, charged whenever a transaction is included, success or failure
+/// (`program/SPEC_CORE.md` §8).
+pub const LAMPORTS_PER_SIGNATURE: u64 = 5_000;
 
 impl Runtime {
     /// The sender in force: the relay client when one is installed (live), else the recorder.
@@ -407,6 +472,8 @@ impl Runtime {
         // §8.3: the paper arms' landing-cost scenarios come from the engine file, never from a
         // constant in the bot
         let engine_scenarios = engine.scenarios.clone();
+        // review batch 9: which arm families the paper book runs (`paper.arms.*`)
+        let paper_arms = cfg.paper.arm_switches();
         let mut book = Book::load_checked(&cfg.out_dir)?.unwrap_or_else(|| Book::new(cfg.run_id));
         // SPEC §7.6: the intents sent after the last checkpoint sit in the journal — folded onto
         // the snapshot before anything else reads the book (a damaged journal refuses the start,
@@ -465,7 +532,7 @@ impl Runtime {
             shadow_key_funded: false,
             sender: ShadowSender::new(),
             live_sender: None,
-            paper: crate::paper_thread::PaperHandle::spawn(crate::paper::PaperBook::new(out_dir, stamp, engine_scenarios)?),
+            paper: crate::paper_thread::PaperHandle::spawn(crate::paper::PaperBook::new(out_dir, stamp, engine_scenarios)?.with_arms(paper_arms)),
             hot_addrs: HotAddrs::derive(&signer),
             raw_accounts: BTreeMap::new(),
             metrics,
@@ -482,6 +549,9 @@ impl Runtime {
             slot_leaders: None,
             slot_regions: crate::leader_map::SlotRegions::default(),
             next_slot_leaders_ask_unix_ns: 0,
+            leader_clock_unix_ns: 0,
+            leader_map_joined_unix_ns: 0,
+            leader_map_stale_alarmed: false,
             fee_estimate: None,
             next_fee_estimate_ask_unix_ns: 0,
             seq: 0,
@@ -491,6 +561,7 @@ impl Runtime {
             failed_fees_hour: std::collections::VecDeque::new(),
             hot_lamports: None,
             hot_lamports_start: None,
+            hot_start_principal: 0,
             gap_through_slot: 0,
             last_boundary_slot: 0,
             writer,
@@ -498,6 +569,8 @@ impl Runtime {
             halted_ids: Vec::new(),
             pnl_hist: std::collections::VecDeque::new(),
             late_pending: Vec::new(),
+            credit_meter: None,
+            credits_24h: 0.0,
         };
         rt.counters.positions_carried_paused = carried as u64;
         rt.counters.journal_folded_at_start = fold.folded as u64;
@@ -568,7 +641,7 @@ impl Runtime {
         if method == "getSlotLeaders" {
             let params = v.get("params").cloned().unwrap_or(serde_json::Value::Null);
             let response = v.get("response").cloned().unwrap_or(serde_json::Value::Null);
-            self.on_slot_leaders(&params, &response);
+            self.on_slot_leaders(&params, &response, unix_ns);
             return;
         }
         // the fee estimate (step 3B, `fee_rule.rs`): asked by `maybe_ask_fee_estimate`, read at
@@ -602,6 +675,7 @@ impl Runtime {
                     .map(|w| {
                         self.landing.nonces.slot_of(&w).is_some()
                             || self.live.sent.iter().any(|s| matches!(&s.kind, SentKind::Buy(b) if b.seeded == w))
+                            || self.live.curve_reads.contains_key(&w)
                             || self.book.positions.iter().any(|p| !p.paper && wire::bonding_curve(&p.mint) == w)
                     })
                     .unwrap_or(false);
@@ -615,25 +689,31 @@ impl Runtime {
             // SPEC §6.5: the shadow key must hold nothing.  A balance raises alarm 4 for the
             // life of the run and changes nothing else.
             self.counters.chain_reads += 1;
-            let lamports = v
-                .get("response")
-                .and_then(|r| r.get("result"))
-                .and_then(|r| r.get("value"))
-                .and_then(|x| x.as_u64())
-                .unwrap_or(0);
+            let value = v.get("response").and_then(|r| r.get("result")).and_then(|r| r.get("value")).and_then(|x| x.as_u64());
             // live (2026-09-22): the read is the hot key's own balance — the floor and the loss
             // stop read it; the first one is the run's starting point
             if !self.cfg.shadow {
                 if let Some(n) = self.live.reads_pending.get_mut("getBalance") {
                     *n = n.saturating_sub(1);
                 }
+                // C2 (review 2026-10-03): a reply without `result.value` is a FAILED read — counted,
+                // and the last good balance stands.  Booked as 0 lamports, it made the floor and
+                // the loss stop refuse every buy until the next good read (the start-up read is
+                // checked by `main`, so this was the 60 s sweep's and the 214 re-read's)
+                let Some(lamports) = value else {
+                    self.counters.live.reads_failed += 1;
+                    return;
+                };
                 self.hot_lamports = Some(lamports);
                 if self.hot_lamports_start.is_none() {
                     self.hot_lamports_start = Some(lamports);
+                    // review batch 8b: what is already out of this balance belongs to the start
+                    self.hot_start_principal = self.principal_out();
                     let _ = self.metrics.push(MetricsEvent::Alarm { level: 0, code: "hot_balance".into(), text: format!("hot key holds {:.4} SOL at start", lamports as f64 / 1e9), position: None });
                 }
                 return;
             }
+            let lamports = value.unwrap_or(0);
             if lamports > 0 {
                 self.shadow_key_funded = true;
                 let _ = self.metrics.push(MetricsEvent::Alarm {
@@ -679,8 +759,8 @@ impl Runtime {
 
     /// Live mode: the pool of real nonce accounts from the start-up `getMultipleAccounts` reply
     /// (`result.value[i]` in the keys' order).  An account that is not an initialised nonce is
-    /// left out and alarmed; a pool below two is fatal for the run (`config::live_rules`) and
-    /// `nonces_ready()` says so.
+    /// left out and alarmed; a pool below two — or below the positions the cap allows (review
+    /// batch 8b) — is fatal for the run (`config::live_rules`) and `nonces_ready()` says so.
     pub fn install_live_nonces(&mut self, keys: &[Pubkey], response: &serde_json::Value) {
         use base64::Engine as _;
         let values = response.get("result").and_then(|r| r.get("value")).or_else(|| response.get("value")).and_then(|v| v.as_array()).cloned().unwrap_or_default();
@@ -708,7 +788,8 @@ impl Runtime {
     // ---- the leader → region map and the slot-leader window (step 3A part 3, 2026-09-30)
 
     /// A `Control::LeaderRegions` record (the map file, pushed by `main` at start and on change):
-    /// installs the map and re-joins it with the current window.
+    /// installs the map and re-joins it with the current window — on the clock of the last
+    /// window (`leader_clock_unix_ns`), which is where its age is judged (review E-09).
     pub fn on_leader_regions(&mut self, generated_at: &str, regions: &[(String, String)]) {
         let map = crate::leader_map::LeaderMap::from_pairs(generated_at, regions);
         if map.skipped > 0 {
@@ -716,15 +797,20 @@ impl Runtime {
         }
         self.leader_map = Some(Arc::new(map));
         self.counters.leader_map_updates += 1;
+        self.leader_map_joined_unix_ns = 0;
+        self.leader_map_stale_alarmed = false;
         self.rebuild_slot_regions();
     }
 
-    /// A `getSlotLeaders` reply (kind-5, live or replayed): the new window, joined with the map.
-    pub fn on_slot_leaders(&mut self, params: &serde_json::Value, response: &serde_json::Value) {
+    /// A `getSlotLeaders` reply (kind-5, live or replayed) received at `unix_ns` on the record
+    /// clock: the new window, joined with the map.  The stamp is also the clock the map's age is
+    /// read on — a reply every `landing.slot_leaders_refresh_s`, in a run and in its replay alike.
+    pub fn on_slot_leaders(&mut self, params: &serde_json::Value, response: &serde_json::Value, unix_ns: u64) {
         self.counters.chain_reads += 1;
         if let Some(n) = self.live.reads_pending.get_mut("getSlotLeaders") {
             *n = n.saturating_sub(1);
         }
+        self.leader_clock_unix_ns = self.leader_clock_unix_ns.max(unix_ns);
         match crate::leader_map::SlotLeaders::from_rpc(params, response) {
             Some(w) => {
                 self.slot_leaders = Some(w);
@@ -736,9 +822,37 @@ impl Runtime {
         }
     }
 
+    /// The slot → region join of the window and the map in hand.  Review E-09 (2026-10-03): the
+    /// map's `generated_at` was parsed and never compared with now, so a map whose daily builder
+    /// had stopped (`hft-leader-regions.service`) chose the leader copy's region for ever.  A map
+    /// older than `leader_map::LEADER_MAP_MAX_AGE_S` (48 h) on the window's own record clock is
+    /// treated as ABSENT: no slot has a region, so every leader copy falls back to its path's own
+    /// relay exactly as for a leader the map does not place (`burst::burst_targets`, counted
+    /// `leader_region_fallback`).  Each window left unjoined is counted (`leader_map_stale`) and
+    /// one level-3 alarm is raised per map.  A map whose stamp does not parse ages from the first
+    /// window it was joined with (the follow list's rule for a list without a stamp, review G1).
     fn rebuild_slot_regions(&mut self) {
-        if let (Some(map), Some(w)) = (self.leader_map.as_ref(), self.slot_leaders.as_ref()) {
+        let (Some(map), Some(w)) = (self.leader_map.as_ref(), self.slot_leaders.as_ref()) else { return };
+        let now = self.leader_clock_unix_ns;
+        if self.leader_map_joined_unix_ns == 0 {
+            self.leader_map_joined_unix_ns = now;
+        }
+        let age_s = map.age_s(now).unwrap_or_else(|| now.saturating_sub(self.leader_map_joined_unix_ns) / 1_000_000_000);
+        if age_s <= crate::leader_map::LEADER_MAP_MAX_AGE_S {
             self.slot_regions = crate::leader_map::SlotRegions::build(w, map);
+            return;
+        }
+        self.slot_regions = crate::leader_map::SlotRegions::default();
+        self.counters.leader_map_stale += 1;
+        if !self.leader_map_stale_alarmed {
+            self.leader_map_stale_alarmed = true;
+            let text = format!(
+                "the leader map (generated {}) is {} h old, past {} h: treated as absent — every leader-region copy falls back to its path's own relay until bot/scripts/ops/leader_regions.py rewrites it (hft-leader-regions.service)",
+                if map.generated_at.is_empty() { "at an unknown time" } else { map.generated_at.as_str() },
+                age_s / 3_600,
+                crate::leader_map::LEADER_MAP_MAX_AGE_S / 3_600
+            );
+            let _ = self.metrics.push(MetricsEvent::Alarm { level: 3, code: "leader_map_stale".into(), text, position: None });
         }
     }
 
@@ -796,8 +910,24 @@ impl Runtime {
     /// sum) — plus the seeded token account's rent (refunded at close), the volume-accumulator
     /// PDA (once) and the operator's reserve (`risk.min_balance_reserve_sol`, default 0.005 SOL).
     pub fn fixed_cost_lamports(&self) -> u64 {
+        self.buy_cost_lamports() + self.reserve_lamports()
+    }
+
+    /// The operator's reserve (`risk.min_balance_reserve_sol`; 0 = the default 0.005 SOL): what
+    /// must stay on the hot key after everything that is out — counted ONCE, never per buy.
+    pub fn reserve_lamports(&self) -> u64 {
+        if self.cfg.config_risk.min_balance_reserve_sol > 0.0 {
+            (self.cfg.config_risk.min_balance_reserve_sol * 1e9) as u64
+        } else {
+            5_000_000
+        }
+    }
+
+    /// Live: what ONE buy takes from the hot key beyond its size — `fixed_cost_lamports` without
+    /// the reserve.  Review batch 8b (2026-10-04): the term each BUY in flight commits, beside its
+    /// size, off the balance the next buy is sized and vetoed against (`risk_snapshot`).
+    pub fn buy_cost_lamports(&self) -> u64 {
         let l = &self.engine.landing;
-        let reserve = if self.cfg.config_risk.min_balance_reserve_sol > 0.0 { (self.cfg.config_risk.min_balance_reserve_sol * 1e9) as u64 } else { 5_000_000 };
         // step 3B: with the fee rule on, a buy may bid up to the rule's cap — the reserve
         // check counts that, not the rung
         let rung = match l.priority_fee_rule.as_ref() {
@@ -809,7 +939,27 @@ impl Runtime {
             Some(b) => b.max_bid_at(rung),
             None => l.tips.buy + rung,
         };
-        bid + 5_000 + SEEDED_RENT_LAMPORTS + 1_400_000 + reserve
+        bid + LAMPORTS_PER_SIGNATURE + SEEDED_RENT_LAMPORTS + 1_400_000
+    }
+
+    /// Review C5 / A6 / HI-5 (2026-10-03): `risk.credits_per_day` compared a constant 0 and never
+    /// acted.  The run's own credit meter — the one the status line and the lifetime
+    /// `streams.credit_budget` read, `meter.json` carried across restarts — now feeds it: read here
+    /// at `unix_ns` (the run's start) and at every checkpoint (`refresh_credits`,
+    /// `ops.book_checkpoint_interval_s`).  The decision reads the cached total, never the meter's
+    /// lock; a 24-hour cap read a checkpoint late overruns by seconds of spend.  The meter counts
+    /// wall-clock spend, not the record, so it cannot be replay-deterministic: a replay installs
+    /// none and keeps 0 — a shadow row the cap marked `credits_per_day` replays without it.
+    pub fn set_credit_meter(&mut self, meter: Arc<crate::streams::rpc::CreditMeter>, unix_ns: u64) {
+        self.credits_24h = meter.last_24h(unix_ns).1;
+        self.credit_meter = Some(meter);
+    }
+
+    /// The meter's last-24-hour total, read again (the checkpoint calls it, off the trigger path).
+    fn refresh_credits(&mut self) {
+        if let Some(m) = self.credit_meter.as_ref() {
+            self.credits_24h = m.last_24h(self.cfg.live_clock.stamp().0).1;
+        }
     }
 
     /// Live: a landed-but-failed copy's fee, for the rolling-hour fifth cap.
@@ -817,9 +967,21 @@ impl Runtime {
         self.failed_fees_hour.push_back((unix_ns, lamports));
     }
 
-    /// Live mode: at least two real nonces with values from chain.
+    /// Live mode: the pool the start-up read installed covers the run — at least two real nonces
+    /// with values from chain, and (review batch 8b, 2026-10-04) one for every position the
+    /// effective cap allows: each BUY in flight holds one until the chain rules on it.
     pub fn nonces_ready(&self) -> bool {
-        self.cfg.shadow || self.landing.nonces.slots.iter().filter(|s| !s.synthetic).count() >= 2
+        let (installed, needed) = self.live_nonces();
+        self.cfg.shadow || installed >= needed
+    }
+
+    /// `(installed, needed)`: the real nonce accounts in the pool — an account that is not an
+    /// initialised nonce of the hot key was left out by `install_live_nonces` — and how many the
+    /// run needs: two, or the effective `max_open_positions` (engine ∧ config) when it is more.
+    pub fn live_nonces(&self) -> (usize, usize) {
+        let installed = self.landing.nonces.slots.iter().filter(|s| !s.synthetic).count();
+        let cap = self.engine.risk.min_with(&self.cfg.config_risk).max_open_positions as usize;
+        (installed, cap.max(2))
     }
 
     /// A gap voids the windows it overlaps (§3.4, §5 item 1): every cached mint is stale, a
@@ -834,11 +996,19 @@ impl Runtime {
     /// `Reason::GapUnknown` (`exit_loop::on_gap`).  In shadow there is nothing to read back and
     /// nothing of ours on chain, so the window is deleted, which is what the study's own tail rule
     /// does (`facts/exits.md:196-200`).
-    pub fn on_gap(&mut self, slot: u64) {
+    ///
+    /// `through` (review A5, 2026-10-03): the server's head carried by the Gap a LaserStream
+    /// resubscription puts ahead of its replay.  Every update since the last slot delivered is
+    /// re-delivered with a fresh receive stamp, and on a LaserStream-only run the replayed slot is
+    /// the clock's own — so the age gate and the deadline check both passed a trigger tens of
+    /// seconds old, and its copies failed the guard's deadline on chain.  Triggers up to the head,
+    /// and the slot after it as for any gap, are voided; `None` on every other gap.
+    pub fn on_gap(&mut self, slot: u64, through: Option<u64>) {
         self.cache.mark_all_stale();
         // §8.3 / §3.4: the same verdict on the paper arms — the window is voided on both sides
         self.paper.on_gap();
-        self.gap_through_slot = self.gap_through_slot.max(slot.max(self.last_boundary_slot) + 1);
+        let last = slot.max(self.last_boundary_slot).max(through.unwrap_or(0));
+        self.gap_through_slot = self.gap_through_slot.max(last + 1);
         let open: Vec<u64> = self
             .book
             .positions
@@ -886,6 +1056,10 @@ impl Runtime {
     /// here builds, signs or sends anything, and no live decision reads `late_pending`.
     #[allow(clippy::too_many_arguments)]
     pub fn queue_late_default(&mut self, mint: &Pubkey, lead: &Pubkey, slot: u64, txi: u32, terminal: &str, _unix_ns: u64, list: &ListSnapshot) {
+        // review batch 9: `paper.late_default = false` switches this paper family off
+        if !self.cfg.paper.late_default {
+            return;
+        }
         if self.late_pending.len() >= LATE_PENDING_CAP {
             self.counters.late_default_dropped += 1;
             return;
@@ -948,6 +1122,91 @@ impl Runtime {
         }
     }
 
+    /// Live: the principal the hot key's balance has been debited for and that is still out — the
+    /// sizes of the live positions that are open or selling, and of a landed BUY whose fill is
+    /// still being fetched (`SentBuy::debited`).  Read once, when the run's start balance arrives
+    /// (`hot_start_principal`); `risk_snapshot` counts the same two terms in its own pass.
+    fn principal_out(&self) -> u64 {
+        let positions: u64 = self.book.positions.iter().filter(|p| !p.paper && matches!(p.state, PosState::Open | PosState::Selling | PosState::SellingAmm)).map(|p| p.sol_in).sum();
+        let landed: u64 = self.live.sent.iter().filter_map(|s| match &s.kind { SentKind::Buy(b) if b.debited => Some(b.size_lamports), _ => None }).sum();
+        positions.saturating_add(landed)
+    }
+
+    /// The risk state one decision reads (SPEC §5 step 9), for a trigger on `mint`: the effective
+    /// caps and the meters as they stand (`on_trigger` prunes the two rolling hours first).
+    ///
+    /// Review batch 8b (2026-10-04) — what assumed a single open position:
+    ///
+    /// * **The balance the next buy may use.**  `hot_lamports` moves only when a transaction of
+    ///   ours lands (its own frame's delta, `on_own_tx`) or a `getBalance` reply arrives, so every
+    ///   BUY of a slot was sized and vetoed against the same lamports.  Each BUY in flight that
+    ///   the balance has not been debited for commits its size plus one buy's cost
+    ///   (`buy_cost_lamports`) — `in_flight_committed_lamports`, taken off the balance by
+    ///   `RiskSnapshot::spendable_lamports`; the reserve stays in the new buy's own
+    ///   `fixed_cost_lamports`, held once.
+    /// * **The loss stop.**  `realised_loss = start − (balance + open principal + the sizes of the
+    ///   BUYs in flight the balance HAS been debited for)`.  It used to add back the size of
+    ///   every BUY in flight.  The balance is debited at the landing, in the same call that takes
+    ///   a BUY with a fill out of `live.sent` and books its position — so a BUY still in flight
+    ///   has left the balance untouched, and adding its size back made the loss read that much
+    ///   LOWER (three 0.05 SOL buys: 0.15 SOL low against a 0.25 SOL stop).  The one BUY that is
+    ///   listed AND debited is one that landed without a readable TradeEvent of ours and waits
+    ///   for its fill (`SentBuy::debited`): its size is added back, as a booked position's is.
+    ///   `start` is the first balance read PLUS the principal already out at that moment
+    ///   (`hot_start_principal`: positions carried over a restart).
+    /// * **One position per coin.**  `mint_positions` = the open and selling positions on `mint`
+    ///   plus the BUYs in flight for it, against `risk.max_positions_per_mint`.
+    pub(crate) fn risk_snapshot(&self, mint: &Pubkey) -> RiskSnapshot {
+        let buy_cost = self.buy_cost_lamports();
+        let (mut in_flight_buys, mut on_mint) = (0u32, 0u32);
+        let (mut committed, mut debited_principal) = (0u64, 0u64);
+        for s in &self.live.sent {
+            let SentKind::Buy(b) = &s.kind else { continue };
+            in_flight_buys += 1;
+            on_mint += u32::from(b.mint == *mint);
+            if b.debited {
+                debited_principal = debited_principal.saturating_add(b.size_lamports);
+            } else {
+                committed = committed.saturating_add(b.size_lamports).saturating_add(buy_cost);
+            }
+        }
+        // one pass over the book (it keeps up to `BOOK_HISTORY` closed positions): the positions
+        // that hold a slot (`Book::open_positions`), those of them on this coin, and the live
+        // principal that is out
+        let (mut open_positions, mut open_on_mint, mut open_principal) = (0u32, 0u32, 0u64);
+        for p in &self.book.positions {
+            if !matches!(p.state, PosState::Open | PosState::Selling | PosState::SellingAmm) {
+                continue;
+            }
+            open_positions += 1;
+            open_on_mint += u32::from(p.mint == *mint);
+            if !p.paper {
+                open_principal = open_principal.saturating_add(p.sol_in);
+            }
+        }
+        let realised_loss_sol = match (self.hot_lamports, self.hot_lamports_start) {
+            // the change since the start of (balance + principal out): the principal the balance
+            // was debited for is added back on both sides (it comes home at the sell)
+            (Some(now), Some(start)) => (start as f64 + self.hot_start_principal as f64 - (now as f64 + open_principal as f64 + debited_principal as f64)) / 1e9,
+            _ => 0.0,
+        };
+        RiskSnapshot {
+            effective: Some(self.engine.risk.min_with(&self.cfg.config_risk)),
+            open_positions,
+            sol_last_hour: self.sol_hour.iter().map(|(_, s)| *s).sum(),
+            failed_fees_last_hour: self.failed_fees_hour.iter().map(|(_, l)| *l as f64 / 1e9).sum(),
+            credits_24h: self.credits_24h,
+            in_flight_buys,
+            hot_lamports: if self.cfg.shadow { None } else { self.hot_lamports },
+            fixed_cost_lamports: buy_cost + self.reserve_lamports(),
+            realised_loss_sol: realised_loss_sol.max(0.0),
+            max_loss_sol: self.cfg.config_risk.max_loss_sol,
+            in_flight_committed_lamports: committed,
+            mint_positions: open_on_mint + on_mint,
+            max_positions_per_mint: self.cfg.config_risk.max_positions_per_mint,
+        }
+    }
+
     /// One trigger: decide, log, and (on `Act`) build the BUY and open the paper position.
     #[allow(clippy::too_many_arguments)]
     pub fn on_trigger(&mut self, t: &Trigger, list: &ListSnapshot, now_slot: u64, list_age_s: u64, sig: &str) -> Decision {
@@ -972,9 +1231,13 @@ impl Runtime {
         let entry = list.get_role(&t.key.lead, if t.key.lane == Lane::C { crate::list::Role2::Creator } else { crate::list::Role2::Wallet });
         let class = entry.map(|e| e.class.clone()).unwrap_or_default();
         let engine_class = entry.and_then(|e| crate::decide::engine_class_of(t.key.lane, &e.class, e.consistent)).map(String::from);
-        // the rolling hour of BUY spend (§5 step 9); the failed-copy and credit meters are 0 in
-        // shadow by construction — nothing is sent, so no copy can land failed, and the credit
-        // stop is the run's own watchdog (§3.5)
+        // review batch 8 (2026-10-04): what the rows say about the lead — its third, the scorer's
+        // arrival score, its side wallets — read off the entry here, once; no decision reads it
+        let tags = LeadTags::of(entry, self.engine.landing.guard_rule.as_ref().and_then(|r| r.tercile_bounds.as_ref()));
+        // the rolling hour of BUY spend (§5 step 9); the failed-copy meter is 0 in shadow by
+        // construction — nothing is sent, so no copy can land failed.  The credits of the last
+        // 24 h come from the run's meter (review C5: `set_credit_meter`, read at the checkpoint;
+        // 0 in a replay), beside the lifetime budget the watchdog enforces (§3.5)
         let hour_ago = t.recv_unix_ns.saturating_sub(3_600_000_000_000);
         while self.sol_hour.front().is_some_and(|(ts, _)| *ts < hour_ago) {
             self.sol_hour.pop_front();
@@ -982,29 +1245,7 @@ impl Runtime {
         while self.failed_fees_hour.front().is_some_and(|(ts, _)| *ts < hour_ago) {
             self.failed_fees_hour.pop_front();
         }
-        let in_flight_buys = self.live.sent.iter().filter(|s| matches!(s.kind, SentKind::Buy(_))).count() as u32;
-        let open_principal: u64 = self.book.positions.iter().filter(|p| !p.paper && matches!(p.state, PosState::Open | PosState::Selling | PosState::SellingAmm)).map(|p| p.sol_in).sum();
-        let realised_loss_sol = match (self.hot_lamports, self.hot_lamports_start) {
-            // the balance change since the start, with the principal of open positions and the
-            // principal of buys in flight added back (they come home at the sell)
-            (Some(now), Some(start)) => {
-                let in_flight: u64 = self.live.sent.iter().filter_map(|s| match &s.kind { SentKind::Buy(b) => Some(b.size_lamports), _ => None }).sum();
-                (start as f64 - (now as f64 + open_principal as f64 + in_flight as f64)) / 1e9
-            }
-            _ => 0.0,
-        };
-        let risk = RiskSnapshot {
-            effective: Some(self.engine.risk.min_with(&self.cfg.config_risk)),
-            open_positions: self.book.open_positions() as u32,
-            sol_last_hour: self.sol_hour.iter().map(|(_, s)| *s).sum(),
-            failed_fees_last_hour: self.failed_fees_hour.iter().map(|(_, l)| *l as f64 / 1e9).sum(),
-            credits_24h: 0.0,
-            in_flight_buys,
-            hot_lamports: if self.cfg.shadow { None } else { self.hot_lamports },
-            fixed_cost_lamports: self.fixed_cost_lamports(),
-            realised_loss_sol: realised_loss_sol.max(0.0),
-            max_loss_sol: self.cfg.config_risk.max_loss_sol,
-        };
+        let risk = self.risk_snapshot(&t.key.mint);
         let ctx = DecideCtx {
             engine: &self.engine,
             list,
@@ -1018,6 +1259,22 @@ impl Runtime {
             nonce_free: self.landing.nonces.free_count() > 0,
         };
         let d = decide(t, &ctx);
+        // review batch 10 (`paper.age_out`) — PAPER ONLY, and only on the two age skips: was this
+        // lane-W trigger skipped for the coin's age ALONE?  The second evaluation is `decide`'s
+        // own gates with the age passed (`decide::age_out`): no allocation, nothing of ours read
+        // (no cap, no nonce, no list age, no `mint_held`), no fetch.  `d` is already made; no
+        // decision, build or send reads `age_out`
+        let age_out = match &d {
+            Decision::Skip(SkipReason::AgeUnknown | SkipReason::AgeOutOfRange) if self.cfg.paper.age_out && self.cfg.paper.arm_switches().any() => crate::decide::age_out(t, &ctx),
+            _ => None,
+        };
+        // the reviewers' cross note (2026-10-03): a trigger refused because the open-position cap
+        // is full asks how long each holder has kept its slot (`recovery.rs`; nothing is allocated
+        // unless it alarms) — a stuck book state used to end trading for the run without a word.
+        // Review batch 8b: the same look runs at every live boundary, refusal or not
+        if !self.cfg.shadow && matches!(&d, Decision::Skip(SkipReason::RiskCap(crate::engine_json::RiskKey::MaxOpenPositions))) {
+            self.note_stuck_holders(now_slot);
+        }
         self.seq += 1;
         let mut line = DecisionLine {
             seq: self.seq,
@@ -1054,6 +1311,8 @@ impl Runtime {
             strangers_sol_lamports: None,
             strangers_admitted: None,
             guard_tercile: None,
+            contention_tercile: tags.tercile.map(|x| x.as_str()),
+            ev_arrival: tags.ev_arrival,
         };
         self.counters.decisions += 1;
         match &d {
@@ -1066,6 +1325,17 @@ impl Runtime {
                 }
                 line.reason = Some(name);
                 self.emit_decision(&line);
+                // review batch 10: the paper copy of a trigger skipped only for the coin's age —
+                // what `open_trigger` gets on an acted decision, in one non-blocking push to the
+                // paper thread; a full queue drops it and counts, it never waits
+                if let Some(a) = age_out {
+                    let tag = crate::paper::AgeOutTag { age_slots: a.age_slots, skip: a.skip };
+                    if self.paper.open_age_out(t, a.creator, &line.class, line.engine_class.as_deref(), a.class_ix, a.projected, &a.exit, tag) {
+                        self.counters.paper_age_out_opened += 1;
+                    } else {
+                        self.counters.paper_age_out_dropped += 1;
+                    }
+                }
             }
             Decision::Discard { terminal, why } => {
                 let name = format!("discard:{terminal}");
@@ -1103,7 +1373,9 @@ impl Runtime {
                     _ => crate::guard_rule::GuardReference::TIGHT,
                 };
                 let side_sol = reference.side_sol_lamports;
-                let intent_id = self.build_buy(t, &curve, plan, now_slot, reference);
+                // one third for the fee rule's premium, the guard rule and the rows
+                debug_assert_eq!(plan.contention, tags.tercile);
+                let intent_id = self.build_buy(t, &curve, plan, now_slot, reference, tags);
                 // §8.3: the paper arms open on the SAME fill the live paper book takes (`R1`,
                 // position 0) and on the same slot, one position per paper size.  They open on the
                 // DECISION, not on the build: a refused build (no `Global` yet, a seed clash) is a
@@ -1111,7 +1383,10 @@ impl Runtime {
                 // (§5: "keys missing → no live BUY, the paper position opens").  Since step 3D the
                 // message goes AFTER the send (it reads only the trigger, the curve and the plan,
                 // so the position is the same) and onto the paper thread's queue.
-                self.paper.open_trigger(t, curve.creator, &line.class, line.engine_class.as_deref(), plan.class_ix, plan.projected, &plan.exit);
+                // (review batch 9: nothing is pushed when both arm families are switched off)
+                if self.cfg.paper.arm_switches().any() {
+                    self.paper.open_trigger(t, curve.creator, &line.class, line.engine_class.as_deref(), plan.class_ix, plan.projected, &plan.exit);
+                }
                 line.side_sol_lamports = Some(side_sol);
                 if self.cfg.guard_mode == crate::guard_rule::GuardMode::PerLead {
                     line.strangers_sol_lamports = Some(reference.strangers_sol_lamports);
@@ -1214,6 +1489,8 @@ impl Runtime {
     /// Flushes the logs and writes the book; called on shutdown and on every checkpoint.  The
     /// journal is truncated AFTER the snapshot in the writer's FIFO (`runtime/journal.rs`).
     pub fn checkpoint(&mut self) {
+        // review C5: the daily credit cap's figure, on the checkpoint's cadence
+        self.refresh_credits();
         self.writer.flush();
         // prune finished positions and intents beyond the history bound, oldest first
         let closed: Vec<u64> = self.book.positions.iter().filter(|p| matches!(p.state, PosState::Closed { .. })).map(|p| p.id).collect();
@@ -1389,9 +1666,15 @@ mod fees;
 /// the intent journal (step 3D, 2026-09-30)
 pub mod journal;
 mod lines;
+/// the send path's two histograms' buckets (review B2, 2026-10-03)
+mod timing;
 
-pub use lines::{AccountAtSlot, CopyLine, DecisionLine, IntentLine};
+pub use lines::{AccountAtSlot, CopyLine, DecisionLine, IntentLine, LeadTags};
 pub mod live;
+/// recovery reads and the stuck-cap alarm (review F, 2026-10-03)
+pub mod recovery;
+/// the verdicts on our landed-and-failed copies, read through `classify.rs` (review D, 2026-10-03)
+mod verdicts;
 pub use live::{Fill, LiveCounters, LiveState, SentBuy, SentIntent, SentKind};
 
 #[cfg(test)]

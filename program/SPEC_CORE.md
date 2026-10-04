@@ -296,7 +296,7 @@ The base fee (5,000 per signature) and the priority fee **on the CU limit** are 
 | BUY lands, `err == null` | — | base + priority | **opened**: tokens in `seeded`, size = the TradeEvent's `token_amount` |
 | BUY dropped at nonce validation (a copy already won) | runtime, pre-execution | **none** | not opened by this copy; the verdict belongs to the nonce account (SPEC.md §5.1b) |
 | `211 DeadlinePassed` at `guard` | us | base + priority, tip reverted | not opened; the nonce advanced ⇒ **every other copy of the intent is dead**. No re-issue |
-| `212 TrackedNotHolding` at `guard` | us | base + priority | not opened — their buy has not landed, or they sold. Re-issue at most once as a **new intent** while `slot ≤ deadline − 2` |
+| `212 TrackedNotHolding` at `guard` | us | base + priority | not opened — their buy has not landed, or they sold. Re-issue at most once as a **new intent** while `slot ≤ deadline − 2` (**unreachable with the engine's `deadline_offset_slots` = 1**: deadline − 2 is before the trigger's slot, so a 212 is terminal; review 2026-10-03, D6) |
 | `213` / `215` / `216` / `203` / `201` / `202` at `guard` | us | base + priority | not opened — **template bug: stop the lane, alarm** |
 | `Custom(0)` at `CreateAccountWithSeed` | System (`AccountAlreadyInUse`) | base + priority | not opened; on the nonce lane **never routine** — two copies on different nonces, or a reused seed. Stop the buy lane, audit the intent's signatures |
 | `6042` at the buy | pump | base + priority | not opened — someone filled ahead of the projected position. **No re-quote, no chase**: the edge is at fill position ≤ 1 |
@@ -309,6 +309,7 @@ The base fee (5,000 per signature) and the priority fee **on the CU limit** are 
 | `215 TokenAccountFrozen` at either sell | us | base + priority | still open — nothing can sell a frozen account: **alarm, stop** |
 | `6005` at `sell_keep` | pump | base + priority | still open **on the AMM** — switch to the §7.3 template |
 | `6004 ExceededSlippage` at `sell_keep_amm` | PumpSwap | base + priority | still open — the AMM's `6003`: re-price and keep sending |
+| `6004 MintDoesNotMatchBondingCurve` at `sell_keep` (the **curve**; added 2026-10-03, review D1) | pump | base + priority | still open — the same code number as the AMM's slippage, but on the curve it is persistent (`program/facts/pump_idl_sdk_2.0.0.json`): **template bug: stop, alarm** — never widened and re-sent |
 | any non-`Custom` `InstructionError` at our index (`ComputationalBudgetExceeded`, `ProgramFailedToComplete`, …) | runtime | base + priority | **program bug or CU limit too low** — alarm; the program-free twin (§7.3, T-M1b / SPEC.md §4.2b) may be used **only** after the bot's own canonical-pool assertion (§5) has passed on a fresh pool read. None is reachable by design |
 | `CloseAccount` error after a successful sell (`IncorrectProgramId`, `NonNativeHasBalance`) | token program | base + priority | **the sell reverted with it** — tokens still held; next send without the close |
 

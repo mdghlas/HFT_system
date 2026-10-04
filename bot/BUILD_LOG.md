@@ -3290,3 +3290,368 @@ detector debt review: 10 applied, 2 rejected, tests 280/280
   *Results (laptop, `--jobs 2`):* live suite **368 / 0** + integration 79 / 0 (`logs/shred_tests_live_all_20261003.log`),
   standard **343 / 0** + 80 / 0 (`shred_tests_std_all_20261003.log`), default **338 / 0** + 80 / 0
   (`shred_tests_default_20261003.log`), clippy `--all-targets -D warnings` clean on the three builds. Nothing committed.
+- 2026-10-03 — **Review fix batch 1: the position book, exits and recovery (findings F1–F8, C2, the stuck-cap alarm;
+  `docs/review_2026-10-03/fixes/batch1_book.md`; laptop, uncommitted, never run on a box).** Every finding got its test
+  first — 19 `review_f_*` tests in `runtime/tests.rs`, all 19 FAILING on the unchanged tree on their intended assertion
+  (`logs/batch1_book_prefix_review_f_20261003.log`) — then the fix. *F1:* a landed BUY whose fill fetch failed or came
+  back `null` is fetched again from the boundary, one ask a slot, and after `FILL_FETCH_MAX` (4) its seeded account's
+  balance books it (`open_from_seeded`, row `fill_source: seeded_balance`); a seeded account with tokens books at once
+  (it bounced statuses ↔ seeded read at RPC pace), an empty one ends the close-out with alarm 4 (it waited for ever);
+  an empty status poll is asked again at the next boundary (`CloseOut.poll_due`); every read is timed from the current
+  slot (`read_asked_slot` took a status's slot, or 0). *F2:* `leave_halt` resumes `Open` a live position restored to
+  `Selling` with no sell intent left. *F3:* `NoncePool::observe` is ordered by slot (`NonceSlot.seen_slot`; a read never
+  displaces the stream's value at its own slot), a nonce read's reply steps only the intent that asked it (on the pool's
+  newest value), and `lease` takes the nonce freed longest ago (live slots only). *F4:* a BUY that resolves by any path
+  drops its RECLAIM; a RECLAIM reads its nonce before each re-send (moved → not re-sent, the BUY's statuses decide).
+  *F5:* own-tx signatures are applied once (`LiveState.applied_sigs`, before any meter). *F6:* new `runtime/recovery.rs`
+  — an orphan token account is booked only when it is ours (a BUY intent's seeded address) or its mint shows a live
+  pump curve; anything else is recorded once (alarm 3, `orphans_ignored`) and never counted; curve reads are asked
+  until answered (bounded, re-queued by the next sweep), three "absent" answers pause a held position
+  (`PauseReason::NoCurve`, not counted as open); the silent `build_sell` refusal is counted (`sell_no_curve`); and a
+  position booked without a fill gets the coin's reserves (`SlotObsBuilder::seed_reserves`) — found on the way: its sale
+  was refused (`MinSolOutZero`) until a market trade came, on a dead coin never. *F7:* the live orphan sweep runs at
+  start-up (the first record after the chain reader exists). *F8:* one nonce read, one status poll. *C2:* a `getBalance`
+  without `result.value` is a failed read, the last good balance stands. *Stuck cap:* the same holder keeping the
+  open-position cap 150 slots (≈ 60 s) while triggers are refused for it raises one level-4 `cap_held` alarm naming it
+  and its state (`cap_held_alarms`). Existing tests changed, with the reason in the log: `landing_tests.rs` (asserted the
+  first-free lease, F3's defect) and `live_late_sell_verdicts_close_once` (its two sells sign the same bytes, so its
+  "late landed verdict" was a duplicate of an applied signature). *Results (laptop, `--jobs 2`):* live **471 / 0**,
+  laserstream **447 / 0**, default **442 / 0** (each the 2026-10-03 baseline + 19), clippy `--all-targets` (live,
+  `-D warnings`) clean (`logs/batch1_book_*_20261003.log`). Nothing committed.
+- 2026-10-03 — **Review fix batch 2: money and safety rules (L2, C4, A6/C5/HI-5, G1/J1, J5, L3, D1/D2/D3;
+  `docs/review_2026-10-03/fixes/batch2_money.md`; laptop, uncommitted, never run on a box).** Tests first — 15, all
+  FAILING on the unchanged tree on their intended assertion (`logs/batch2_money_prefix_20261003.log`; the credit meter
+  hook and the brake-file reader added inert first, today's behaviour, so the tests could compile) — then the fixes.
+  *L2:* a BUY intent charges `max_sol_per_hour` its size plus its costliest single copy (tip + priority + 5,000 per
+  signature, `runtime/build.rs` `hour_charge_lamports`), not every copy's tip — one nonce, one landing (35 copies charged
+  0.0485 SOL for a 0.01 SOL buy; now 0.0111); the paper path charges the size live would have sent. *C4:* the shadow's
+  would-be risk veto is live's, on the clamped size (`decide.rs`); the paper keeps the engine's size. *A6/C5/HI-5:*
+  `risk.credits_per_day` reads the run's credit meter (`Runtime::set_credit_meter`, wired in `start_run_mode`, re-read
+  at every checkpoint; the decision reads a cached total, no lock on the trigger path; a replay keeps 0). *G1/J1:* the
+  list's age counts from the file's `generated_at` (`list.rs` `unix_ns_of_rfc3339`, `ListSnapshot::age_s` =
+  now − min(generated_at, load)); the trigger path, the status line, the start banner and check-config all read it, and
+  check-config warns on a stale list (the laptop list reads 1,053,277 s old). *J5:* a live `run` refuses to start while
+  `<paths.out_dir>/KILL` or `HALT` exists, naming the file and its reason (`metrics::brakes_at_start`); shadow warns;
+  check-config lists them. *L3:* live `TriggerStale` at `now ≥ trigger + deadline_offset`, the slot the build refuses.
+  *D1/D2/D3:* live failures are read at their (instruction index, code) through `classify::classify` and the intent's
+  build-time `IndexMap` (`SentIntent.index_map`, `failed_errors` = the `meta.err` text, `classify::instruction_error` /
+  `classify_failed`); new `runtime/verdicts.rs` — a guard template bug (213/215/216/201–204) on a live BUY writes KILL
+  with the reason and alarms 4 (from its frame or a status poll); `Custom(0)` at InitializeAccount3 no longer reads as
+  `seeded_in_use`; a sell's verdict is the most severe across its copies; 215 → `Paused{Frozen215}`, our codes
+  201–204/213/221/222/224–226 and curve 6004 → `Paused{TemplateBug(code)}` (alarm 4, no further send); 6004 widens only
+  at the AMM. Existing tests changed, with the reason in the log: `decide::failed_copy_cap_vetoes_and_slows` (asserted
+  the unclamped shadow veto, C4's defect) and `live::tests::a_get_transaction_reply_yields_the_fill_and_the_delta` (the
+  bare code, D3's). *Results (laptop, `--jobs 2`):* live **490 / 0**, laserstream **466 / 0**, default **461 / 0**
+  (each batch 1 + 19), clippy `--all-targets` (live, `-D warnings`) clean (`logs/batch2_money_*_20261003.log`). Nothing
+  committed.
+- 2026-10-03 — **Review fix batch 3a: the streams and how they stay in sync (A2, A3, A4, A5, A7/G2, the stall KILL,
+  B3's stamp-first; `docs/review_2026-10-03/fixes/batch3a_streams.md`; laptop, uncommitted, never run on a box).** Tests
+  first — 16, all FAILING on the unchanged behaviour on their intended assertion (`logs/batch3a_streams_prefix_20261003.log`,
+  `…_prefix_bin_…`; the hooks they needed added inert first, today's behaviour) — then the fixes. *A2:* the LaserStream
+  reconnect delay resets to 1 s after a session that streamed data for 60 s (`laser.rs` `session_lost` →
+  `Backoff::session_ended`, timed from the subscription, 0 without data, as the WebSocket); it doubled to 30 s for the
+  life of the process. *A3:* a record or a session's Gap lost to a full channel owes a Gap, delivered ahead of the next
+  record that fits (`gap_pending`, `flush_gap`). *A5:* a resubscription that replays reads the server's head (`getSlot`
+  at processed on the backfill endpoint, 1 credit, 2 s timeout) once the subscription is up and puts
+  `Gap { through_slot: head }` (new optional field, absent = the old JSON) in the channel before the first replayed
+  update; `Runtime::on_gap(slot, through)` voids every trigger up to the head and the next slot; a failed read voids a
+  conservative span (one slot per 300 ms of outage + 25), counted (`head_read_failures`). Shown by a scripted reconnect at
+  the pipeline: before, BUYs went out for the replayed triggers and the live one found no nonce; after, both replayed
+  ones are `gap` and the live one acts. *A4:* `DynamicInclude::set` re-subscribes only when the address SET changed
+  (`ListUpdate`); the comment that claimed it was corrected (the reviewer's patch read `[a,b,b]` as `[a,b,c]`; the set
+  comparison does not). *A7/G2:* never an empty include — `set` keeps the last non-empty list (mutes out), `request_dynamic`
+  refuses an empty list, a list feed with no address does not connect until a reload brings one (loud start line; the
+  run starts), a reload that empties a feed is counted (`list.empty_refusals`) with one level-3 alarm
+  `follow_list_empty`; the raw builders keep an empty include for `feed-lead`. *Stall KILL:* the watchdog's KILL is placed
+  only where no KILL is, starts `stall-watchdog:`, and is lifted by the watchdog after 30 s of unbroken backbone frames
+  only while that first line is still there (alarm `buys_resumed`); the third stall KILL of a run stays
+  (`StallWatch` on a fake clock; `KillSwitch::place_kill_if_absent` / `lift_kill_if_marked`). *B3 part:* the LaserStream
+  record is stamped before its re-encode. *Results (laptop, `--jobs 2`):* live **508 / 0**, laserstream **484 / 0**,
+  default **474 / 0**, clippy `--all-targets -D warnings` clean on the live and laserstream builds
+  (`logs/batch3a_streams_*_20261003.log`). Replay of `out_tiers_smoke/run_4` (scratch copy of `config.tiers.json`:
+  `list.max_age_s` raised, a dummy shadow seed for its placeholder): trigger rows 5,409 / 5,409 identical in order to the
+  earlier replay and to the live run; decision rows identical but `risk_veto` on the 6 acts (batch 2's C4). Open: the
+  replay's catch-up tail after the head [pending: the box]. Nothing committed.
+- 2026-10-04 — **Review fix batch 3b: the Padre decoder, the Padre ring, the outcome rule per cell, the drift floor
+  (`docs/review_2026-10-03/fixes/batch3b_padre_outcome.md`; laptop, uncommitted, never run on a box).** Tests first —
+  15 new or changed, all FAILING on the unchanged behaviour on their intended assertion
+  (`logs/batch3b_padre_outcome_prefix_20261004.log`; the hooks they needed added inert first) — then the fixes.
+  *The Padre decoder:* `padre_drift/fix.diff` applied as written — `Route`'s u16 at `len-5` is Padre's platform fee
+  (0, or 100 bps since about 2026-09-21); a fee Route carries three more accounts (buys 39, sells 36) and its declared
+  buy amount is gross of Padre's cut, so the size is `declared − ⌊declared·bps/10⁴⌋`; any other rate is `unknown`;
+  two tests on four real v1 transactions (`tests/fixtures/padre_route_fee_20261003.jsonl`); the fee section appended
+  to `facts/padre_route.md`. *A1, the ring:* the Padre `(payer, nonce)` ring answers `Duplicate` only for ANOTHER
+  transaction of an intent ingest DECIDED (`Detector::mark_decided(key, signature)`); a copy of an intent that was
+  only sighted reaches ingest, and the decided transaction itself on a second feed is a `duplicate_feed` like any
+  terminal's. Ingest keeps one waiting copy per intent (`padre_waiting`): the multicast's other transactions are
+  `duplicate` rows, the first copy with an outcome decides whichever transaction it is, the backbone's copy of any of
+  them confirms the intent (the reviewer's patch failed the reviewer's own second test and left each multicast copy a
+  sighting of its own). *The outcome rule per cell:* `streams.act_without_outcome` is a bool or
+  `{"bam_preconf": {"C","W"}, "shreds": {"C","W"}}` (new `src/outcome.rs`; every config loads unchanged and
+  serialises as written); `hold_reason(lead, stream, status, lane)` — a cell that is off holds, one that is on decides
+  under the per-lead limits, judged per COPY; `live_rules` refuses each cell that is on by its own name; counters per
+  cell for buys and launches (`sightings_first_by_cell`, `sighting_lead_ms_by_cell`, `sightings_false_by_cell`,
+  `sightings_unjudged_by_cell` for windows a backbone gap overlapped, `acted_without_outcome_by_cell`,
+  `triggers_unconfirmed_by_cell`), the old totals kept; the bookkeeping moved to `src/ingest/outcome.rs`. The
+  blind-entry paper arm is NOT built. *The drift floor:* a terminal with at least 10 `layout_drift` / `unknown`
+  discards in the run and under 50% of its trades decoded raises one level-3 alarm `decode_floor` inside the hour,
+  once per terminal per hour, counted (`drift_floor_alarms`), its decode kit written by the writer thread; the hourly
+  alarm unchanged (`DriftCfg.floor_min_discards`, `floor_decode_share`; the tests moved to `src/drift_tests.rs`).
+  Also: the default build's clippy, never run before, failed on `main.rs` `laser_summary`'s annotation (batch 3a's
+  tuple) — a type alias. *Results (laptop, `--jobs 2`):* live **527 / 0**, laserstream **503 / 0**, default
+  **493 / 0** (each + 17), clippy `--all-targets -D warnings` clean on the live and the default builds
+  (`logs/batch3b_padre_outcome_*_20261004.log`). *Replays* (scratch copy of `config.tiers.json`: `list.max_age_s`
+  raised, a dummy seed): run_7 — 16 Padre intents, 15 decided once (9 buys, 6 sells), 1 never shown by the backbone
+  and not decided, 0 Padre discards (16 `layout_drift` before), 23 `duplicate` rows; run_8 — 14 intents, 14 decided
+  once (6 buys, 8 sells), 0 discards (14 before), 17 duplicates; runs 1–8 — 48 intents, 46 decided once, 2 never
+  landed, none twice, cross-check against the `TradeEvent` 46 / 46; every non-Padre trigger row identical in order
+  to the live runs' own (17,493 and 1,861; the `muted` row aside, 91(s)). Open: Padre's nonce is not a counter (one payer's
+  values that day: 49966, 31619, 56109, 9611, 41325), so a payer can repeat a key inside the ring (a lost trigger,
+  never a doubled one; k / 65,536 per intent if the values are uniform); the paper arm for acting blind; the docs.
+  Nothing committed.
+- 2026-10-04 — **Review fix batch 4: the send path and operations (E-03, E-09, J2, HI-8, J4, B2, G5's bot half;
+  `docs/review_2026-10-03/fixes/batch4_send_ops.md`; laptop, uncommitted, never run on a box).** Tests first — 15, 14
+  of them FAILING on the unchanged behaviour on their intended assertion (`logs/batch4_send_ops_prefix_20261004.log`;
+  the hooks they needed added inert first; the fifteenth is the build script's wording rule, new pure code) — then the
+  fixes. *The relay minimums (E-03):* `burst::check_send_minimums` compares EVERY send kind with the published
+  minimums of the relay it goes through — the burst's BUY paths (and a leader path against every regional Sender
+  relay), a buy without the burst, the SELL copies (`min_tip_lamports` per engine relay, `min_priority_fee_lamports`
+  on Sender), and the RECLAIM / SWEEP, which stay legal tipless on the plain RPC service lane and are refused on a tip
+  relay; a config that sends is refused at start naming the kind and the relay (`Config::send_minimums_at_start`) and
+  `check-config` ends FATAL on it; a shadow config gets warnings (engine v2's zero priority is by design and never
+  sent). The seven shipped configs that send pass; the four shadow configs on engine v2 are told about Sender twice
+  each. *The leader map's age (E-09):* a map older than 48 h on the record clock of the slot-leader window is treated
+  as absent (the leader copy falls back as for an unknown leader), counted (`leader_map_stale`), one level-3 alarm per
+  map; `check-config` and the start-up line print the age. *One core, one bot (J2):* new `src/cores.rs` — an advisory
+  `flock` on `/dev/shm/hft-bot-core-<n>.lock`, taken before anything is created; held by another bot → refused with
+  `ops.require_pinning` (the message names the holder's `out_dir`), else the run starts unpinned; the raw shred core
+  takes the same lock. *Isolation (HI-8):* `/sys/devices/system/cpu/isolated` and the core's
+  `thread_siblings_list` are read through a path a test names; a LIVE run with `ops.require_pinning` refuses a hot
+  core the kernel does not isolate (the message says how, `deploy/VPS_RUNBOOK.md` §A.2), a shadow run is warned, a
+  sibling that is not isolated is a warning; `check-config` prints the core, its sibling, the lock and what a run
+  would do here. *The version (J4):* `build.rs` (+ `build_version.rs`) embeds twelve hex of HEAD, `-dirty` when the
+  binary's own sources differ from it, `unknown` without git, and the features: `hft-bot 0.1.0 (commit
+  bb6e7cb5fd31-dirty, features laserstream,live)` — in `--version`, `check-config`, the start-up line, the frame
+  headers and the metrics `Hello`. *The in-box path (B2):* two 50 µs histograms in the runtime counters, trigger
+  receive → first hand-off and → last hand-off, shadow and live, on no row; the `ShadowSender` keeps the newest 512
+  records instead of every record for ever. *Lane C (G5):* a `good` / `strong` creator whose list entry says
+  `consistent: false` maps to no class (`ClassUnmapped`); `None` keeps the mapping; all 101 creators of the
+  2026-09-21 list carry `true`. Also: `burst.rs`'s tests moved to `src/burst_tests.rs`, `age_bucket` to
+  `src/runtime/timing.rs` (the 900-line rule). *Results (laptop, `--jobs 2`):* live **543 / 0**, laserstream
+  **519 / 0**, default **509 / 0** (each + 16), clippy `--all-targets -D warnings` clean on the live and the default
+  builds (`logs/batch4_send_ops_*_20261004.log`). *Hand checks* with the real binary on scratch copies of the configs
+  (`logs/batch4_send_ops_handchecks_20261004.log`; no `.env`, no key file, no network): the live file on engine v2 →
+  `FATAL send minimums: SELL on helius_sender_fra …`; a live start on a core that is not isolated, and the shadow twin
+  while another process holds the core's lock → both refused before the key and the streams. *Replays* of run_7 and
+  run_8: trigger, decision, intent and paper rows byte-identical to batch 3b's. Open: the shadow twin shares the live
+  file's `ops.hot_core`, so it can no longer run BESIDE the live bot — the companion needs its own core or no pin (a
+  decision); before the box's cores are isolated every live start is refused; the lock under the unit's sandbox and
+  the kernel line's effect on `isolated` are [pending: the box]; the docs. Nothing committed.
+- 2026-10-04 — **Review fix batch 5: the stale-nonce lane probe, `hft-bot probe-lanes`
+  (`docs/review_2026-10-03/fixes/batch5_probe.md`; laptop, uncommitted, NEVER run against a relay — every relay's answer
+  is [pending: the box]).** Built from the reviewer's draft (`E_relays/patches/`, not compiled). New
+  `src/relay/probe.rs` (the construction, the checks, the plan, the lane round, pacing, the `accepts_v1` suggestion),
+  `src/relay/probe/run.rs` (the chain reads behind a trait, the run lock, the round, the files),
+  `src/relay/probe_tests.rs`; wired as `Cmd::ProbeLanes` (`config.rs`, every build), `main.rs`, `tools.rs`
+  `probe_lanes` (live builds). *What it sends:* through every lane of a live config (the shipped
+  `config.live_tiers.json`: 35 lanes), two copies per envelope (legacy, v1), each built by `BuyCopyBuilder` exactly as
+  `runtime/build.rs` builds a live copy — the lane's own tip account, tip and priority from `burst_targets` (the sell's
+  on `jito_fra`, none on a service lane outside the burst) — and sent through the lane's own `HttpLane` / `QuicLane`.
+  *Why it cannot land:* `recent_blockhash = sha256("hft-bot/stale-nonce-probe/v1" ‖ nonce account ‖ current value ‖
+  stamp ‖ k)`, a value the nonce account does not and cannot hold → `BlockhashNotFound` at the leader's age check,
+  before any fee; behind it the guard's deadline 1,000 slots in the past and a buy of 0.001 SOL for `u64::MAX` tokens.
+  *Safety checks, all before the first byte to a relay (any failure: exit 3, nothing sent):* a live config a live run
+  would start on, with the hot key and the `live` feature; no bot on `paths.out_dir` (the run's own `flock` taken and
+  held for the round, then the metrics socket must refuse — a KILL / HALT file is only reported: the probe is not a
+  run; it takes no core lock and pins nothing); the nonce account in `keys.nonce_pool`, System-owned, initialised,
+  authority = the hot key, the same value at processed, confirmed and finalized; every probe value ≠ those reads and
+  ≠ `getLatestBlockhash`; every built copy RE-READ from its wire bytes (its probe value, ix0 `AdvanceNonceAccount` under
+  the hot key, the signature, the past deadline ahead of the buy, the buy's two amounts, the lane's tip and priority).
+  After the round the nonce is read again: moved, gone or unreadable → exit 4, loud, the rows kept. Without `--yes`:
+  the reads, the checks and the plan, nothing sent. *Pacing:* one copy at a time and after each a quiet time of its
+  lane (1.1 s Jito and bloXroute, 0.3 s node1 and Nozomi, 0.05 s Sender); a QUIC lane's reconnect gate is waited out.
+  *Rows* (`--out`, default `bot/out_probe_lanes`: `probe_<stamp>.jsonl`, `summary_<stamp>.json`,
+  `accepts_v1.suggested.json` — the probe never edits a config): `accepted` / `refused_after_parse` (a refusal that
+  names the blockhash, the nonce, or the probe's own 211 / 6042) / `failed`, the status, the redacted body (an
+  accept's too), `rtt_us` and `total_us` on the lane's cold first copy and its later ones, QUIC connects; `accepts_v1`
+  is suggested true only when every lane of the relay took both copies in both envelopes. Exit 0 / 1 (a lane failed)
+  / 2 (a flag or file) / 3 (refused) / 4 (the nonce alarm). In the existing lane code: `HttpLane::send_with_body` and
+  `QuicLane::send_with_body` (the reply text beside the `Attempt`; `send` does what it did), `QuicLane::gate_left`,
+  `wire::lanes_from_config_with` (the relay keys from a function, so no test reads the environment), two file-name
+  constants in `config.rs`. *The draft, changed* (eighteen points, the log's table): its `bot_slot = deadline_slot`
+  was refused by the builder's own deadline check (every copy); its socket connect would have taken the console's
+  place on a running bot; its exit 4 came before the rows were written; its `accepts_v1` cleared a relay on a subset of
+  its lanes; an unknown `--lanes` name passed with zero lanes; "your key has expired" on a 401 read as a parse refusal.
+  *Tests, all offline* (an injected chain reader, a loopback HTTP server, test keys): 21 in `relay::probe`, the CLI
+  test, the command's own test; twelve rules broken in the source on purpose, each caught by a named test.
+  *Hand checks* (`logs/batch5_probe_handchecks_20261004.log`): the real binary against a loopback stand-in — a scratch
+  copy of the live config with every endpoint on 127.0.0.1, a throw-away key deleted after — dry run: 140 copies built
+  and checked, 9 reads, 0 relay posts; `--yes`: 120 posts to the 30 HTTP lanes, none carrying the account's current
+  nonce value, no two Jito posts closer than 1.102 s, no key in any row or line; it found the QUIC gate bug (the
+  third copy of a dead node1 lane failed on the bot's own reconnect backoff), fixed. *Results (laptop, `--jobs 2`):*
+  live **566 / 0**, laserstream **520 / 0**, default **510 / 0** (+23 / +1 / +1), clippy `--all-targets -D warnings`
+  clean on the live and the default builds (`logs/batch5_probe_*_20261004.log`). The runbook's section C is written
+  to `docs/review_2026-10-03/fixes/probe_runbook_section.md`. Open: the first round on the box IS the probe's first
+  contact with a relay; it cannot see a silent drop (node1's tip floor); sells are probed as lanes with a BUY copy,
+  not as the sell template; a bot on the same hot key under another out_dir is caught only by the after-read.
+  Nothing committed.
+- 2026-10-04 — **Review fix batch 8: the bot side of the selection study — the list's arrival hints read in, strangers
+  counted apart from the lead's side wallets, the lead's third on the rows, the landing report by third
+  (`docs/review_2026-10-03/fixes/batch8_bot_selection.md`; study `research/docs/study_final/results/
+  22_edge_only_selection` run 4; laptop, uncommitted, no network, no key).** *First, the three test builds on the
+  lead's uncompiled edits* (the consistent-neutral row acting again in the five live-family engines; L1
+  `risk.max_open_positions` 3; the `risk` blocks of `config.live_tiers.json`, its shadow twin and `config.burst.json`
+  at 3 open / 8.0 SOL an hour / 0.15 SOL failed fees; two test edits): live **567 / 0**, laserstream **521 / 0**,
+  default **511 / 0** — nothing broke, nothing needed fixing. *The list (`list.rs`):* `FollowEntry` reads
+  `bot_hints.ev_arrival`, `fill_share_arrival`, `side_share` and `side_wallets` (the scorer's `[{address, count}]`;
+  `None` = no key, `Some(empty)` = the scorer names nobody; malformed items, repeats and the lead itself dropped; at
+  most 8, the scorer's own maximum) — every one optional, **no decision reads any of them**; the 2026-09-21 list on
+  disk loads as before (a test pins it). *Strangers ahead (`runtime/live.rs` `open_live`):* the entry's side wallets
+  ride on the `SentBuy` from the build (`runtime::LeadTags`, read once in `on_trigger`; the list is not looked up at
+  landing; the journal line is unchanged when the list carried none, and carries them across a restart when it did);
+  the open row gains `side_ahead` (buys ahead of our fill by those wallets) and `k_strangers` = `k_upper − side_ahead`
+  — only when the list named the side wallets at the time of the buy (an empty set counts: `side_ahead` 0); `k_upper`
+  and `buyers_ahead` are what they were. *The third on the rows:* `contention_tercile` (resolved as
+  `guard_rule::resolve_tercile` does) and `ev_arrival` at the END of every decision row of a listed lead (acts and
+  skips) and on `buy_landed`, each written only when the list carries it. *`check-config` and the start line:* `list
+  hints: of N listed wallets: a carry a contention third (low / mid / high), b an arrival score (ev_arrival), c name
+  their side wallets`; on today's list `the list carries no contention third, no arrival score and no side wallets:
+  the scorer that writes them has not run yet` (hand-checked with the binary on scratch configs). *The landing report
+  (`scripts/analysis/landing_report.py`):* prints first the leads of the middle and most-contested thirds together —
+  the block the pass line (position 1 or 2 on at least 24% of sends) and the stop line (under 13% after 50 sends) are
+  read on, with the reason in the output (a position-1 fill behind a least-contested lead earns +0.024 / +0.013 net per
+  SOL filled against +0.094 / +0.089 behind the most contested, and is 41–44% of all position-1 fills) and both
+  readings (`in progress` under 50 sends, then `PASS line met` / `CONTINUE` / `STOP`) — then the least-contested
+  third, the leads with no third, lane C on its own line, and the old all-leads figures unchanged at the top level.
+  Position 1 or 2 is judged twice per block: on every buyer ahead (as before) and on strangers (`k_strangers` where the
+  row has it). Per block also the median landing gap in transactions behind the lead (`arrival_gap_txi_p50`). The
+  criterion's Ê / LB are NOT split by third (one `a_k` for all leads would overstate the low third; the block says
+  so). `--selftest` extended first (failed `KeyError: 'leads_with_no_third'`), a second synthetic run with thirds and
+  side wallets added; the old self-test's figures are unchanged. *Engine notes, no rule change:* one dated sentence in
+  `landing.guard_rule.derivation` and `landing.priority_fee_rule.derivation` of the six `bot/engine/*.json` — the
+  bounds 0.62 / 0.80 and the stranger admission come from `21_placement_levers`, whose population included
+  creation-slot triggers; on the bot's population the thirds' bounds are 0.70 / 0.88 (22 run 3) and a side-inclusive
+  floor gained nothing; both rules stay OFF until re-derived there (a test pins the note and that no number moved).
+  *Tests:* six new, each seen to fail first (5 of 6 failed on stubs; the sixth pins what must not change); no existing
+  test changed. *Replay* of `out_tiers_smoke/run_7` and `run_8` (their list carries no third), before against after:
+  trigger, decision, intent, paper-position rows, `book.json` and `nonces.json` **byte-identical** (17,547 / 55 / 15 /
+  14 and 1,906 / 77 / 36 / 36 rows); `counters.json` differs in `max_rss_kb` only. *Results (laptop, `--jobs 2`):*
+  live **573 / 0**, laserstream **527 / 0**, default **517 / 0** (each + 6), clippy `--all-targets -D warnings` clean
+  on the live and the default builds (`logs/batch8_selection_*_20261004.log`). *More than one open position* (read
+  `decide.rs`, `runtime/`, `book.rs`; reported, not changed): the balance floor compares one buy with the chain
+  balance and does not reserve the buys in flight (three approved against the same lamports; the key must hold
+  3 × (size + fixed cost)); the loss stop adds in-flight sizes back, so it reads up to 0.15 SOL low against the 0.25
+  stop while three buys are in flight; nothing refuses a second position on a coin already held
+  (`Book::position_of_mint` is called by nobody — the cap of 1 enforced it); the `cap_held` alarm follows the oldest
+  holder and fires only once every slot is taken; three buys in flight need three nonces (the config accepts 2);
+  `jito_fra`'s 1 request a second is shared by buys and sells. Open: `batch9_prompt.md` still names an exit "by the
+  lead's third since batch 8" — none was built (the study's exit stays the flip); the docs. Nothing committed.
+- 2026-10-04 — **Review fix batch 8b: what still assumed a single open position — the balance the next buy may use,
+  the loss stop with buys in flight, one position per coin, the stuck-holder alarm per holder, nonces against
+  positions (`docs/review_2026-10-03/fixes/batch8b_multi_position.md`; laptop, uncommitted, no network, no key).**
+  Three positions are allowed live since today (`risk.max_open_positions` 3, 0.05 SOL each); every run before had one.
+  Each test was seen to fail first (`logs/batch8b_failfirst*_20261004.log`: 14 of 14). *The balance (`decide.rs`
+  `RiskSnapshot::spendable_lamports`, `runtime/mod.rs` `risk_snapshot`):* the hot balance moves only when a
+  transaction of ours lands, so three buys of a slot were approved against the same lamports; each BUY in flight the
+  balance has not been debited for now commits its size plus one buy's cost (`buy_cost_lamports`, the floor's cost term
+  without the reserve) off the balance `clamp_size` and `veto` read; the reserve is held once. On the live config and
+  L1 (max bid 2,900,000 lamports) the key funds three 0.05 SOL buys at once from 0.1727 SOL, two from 0.1168; below
+  that the later trigger is a `balance_floor` skip, not a landed failure. *The loss stop:* it was `start − (balance +
+  open principal + the size of EVERY buy in flight)`; the balance is debited by the copy's own frame, in the same call
+  that takes the buy out of `live.sent` and books it, so a buy in flight had taken nothing and each one made the loss
+  read its size low (0.15 SOL on three, against the 0.25 stop). It is now `(start + principal out at the start) −
+  (balance + open principal + the sizes of BUYs whose own frame already debited the balance and whose fill is still
+  being fetched — `SentBuy::debited`)`. Two more holes in the same sum closed: a BUY booked WITHOUT its frame (a
+  fetched fill, the seeded balance) never moved the balance, so its size was added back to a balance it had not left
+  — the fetch's own delta (its size, from the seeded balance) now comes off at the booking and the balance is read
+  again (`live.rs` `debit_unframed_buy`); and a live position carried over a restart was added back to a start
+  balance that never held it, its sale then reading as a gain (`hot_start_principal`). *One position per coin:*
+  `risk.max_positions_per_mint` (config, default 1, 1..=`max_open_positions`; written out in the three three-position
+  configs) — a trigger on a coin that already carries that many positions of ours (open, selling, a BUY in flight) is
+  `Skip(mint_held)`, counted, ahead of the caps, in shadow too; `Book::position_of_mint` (no caller) is gone. On the
+  recordings `out_tiers_smoke/run_7` and `run_8`, replayed against batch 8's outputs: 3 of 25 acted triggers become
+  `mint_held` (two a second listed wallet in the first one's slot, one a wallet four slots after a creator's launch
+  still held); trigger rows identical, every other decision row differs only in a shifted intent id. *The alarm
+  (`recovery.rs` `note_stuck_holders`):* it followed the oldest holder and fired only on a refusal for the cap; every
+  holder (a position, a BUY in flight) past 150 slots now raises one level-4 `cap_held`, at the boundary, whether or
+  not the cap is full; nothing is allocated unless it fires. *Nonces:* a live config with fewer `keys.nonce_pool`
+  accounts than `risk.max_open_positions` is refused (`ConfigError::NoncePoolBelowPositions`, both numbers named) at
+  the start, in `check-config` and in `probe-lanes`; the start also refuses an installed pool below the effective cap
+  (`Runtime::live_nonces`). *Existing tests:* no assertion changed; nine struct literals take the new fields, the
+  probe fixture's pool goes from two to three accounts (it was the configuration the new rule refuses), one test
+  helper loses its feature gate. *Wording:* four test doc comments, six code comments, `SPEC.md` §15. *Results
+  (laptop, `--jobs 2`):* live **587 / 0**, laserstream **541 / 0**, default **531 / 0** (each + 14), clippy
+  `--all-targets -D warnings` clean on the live and the default builds (`logs/batch8b_multi_*_20261004.log`).
+  *Found, not changed:* a balance read that already includes a landing whose frame arrives after it counts the debit
+  twice until the next 60 s read (the safe side); a failed copy or a landed sell learned through the status poll
+  moves neither the balance nor the failed-fee meter; the docs (`HOW_IT_WORKS`, the runbook, `TUI_SPEC` check 4) do
+  not name the new key, the new skip or the nonce rule. Nothing committed.
+- 2026-10-04 — **Review fix batch 9: the shadow ("paper") arms — the reversed target's exits beside the ten, a switch
+  per arm family, the arm set on our own live fill, and the arms report
+  (`docs/review_2026-10-03/fixes/batch9_arms.md`; laptop, uncommitted, no network, no key).** The user: "keep the
+  shadow arms of the target wallet, all types of exit strategies, for the live test, to see how he got an edge there
+  which we didn't see in the study math". Nothing on the decision thread's hot path: the arms run on the paper thread
+  and send nothing. *The arms:* 17 added AFTER the ten (27 in all), protect off, each an `ExitSpecPinned` value —
+  `his_L40` / `his_L35` / `his_L30` plain, `+cond` (his one conditional element: a chunk that comes due is HELD
+  while the price is at least 1.10 × the price at his previous chunk, looked at again one tick later) and
+  `+cond_cap1`; `hold6+cond`; and the families `late60`, `40late`, `quick35_t1`, `twap`, `20x5`, `17x5_15`,
+  `35_30_30`. From the code: **`green1` is `hold6+cond_cap1`** (= `his_D+cond_cap1`) and `hold6` is his D, so
+  neither is added twice. The plain schedules are `Ladder` values through the evaluator as it was; the deferral and
+  the chaining from the landed chunk are the one extension, `Base::Chain` + `EvalState.chain`
+  (`tails_replay.py:99-125` line for line; a paper base, no engine row parses to it). Live bracket of a chain:
+  every sale one slot after the study's, the study's clock kept. *Verified against the study's own arithmetic:*
+  `scripts/analysis/target_arms_reference.py` imports `tails_replay.replay` unchanged and runs it on 8 recorded rows
+  with their tails (`tests/fixtures/target_arms_reference.json`); `target_arms_reproduce_the_studys_replay` asserts
+  every sale slot and amount, the censoring, the deferral count and the P&L **bit for bit** on 17 arms × 2 sizes × 8
+  rows = 272 runs, and the existing `green1` / `hold6` / `flip` / `hold5` against the same reference (80 more).
+  *Switches* (`config.paper`, all default ON; no shipped config writes the block): `paper.arms.study`,
+  `paper.arms.target` (needs `study`), `paper.late_default` (needs `study`); `check-config` and the start print
+  `paper arms: …`. *Our own fill:* a live position booked from its own frame pushes ONE bounded, non-blocking
+  message (`open_live` → `PaperHandle::open_live_fill`); the paper thread opens the arm set on the real fill —
+  size, tokens, the SOL that reached the curve, the reserves it left — and writes a `paper_live_fill` line with the
+  position's id (the pool keeps our position: our own later sale is no market flow and its SOL is put back under
+  later observations; a fill booked without its frame opens none, counted). *Report:*
+  `scripts/analysis/arms_report.py <run_dir>` — per arm n, mean per SOL ± a coin-clustered SE, win share, the paired
+  difference against the engine's own exit (flip on W, hold5 on C), by lane and by the lead's third, tie sets at 1 SE
+  with the study's 2 SE under them (never a bare winner), and on a live run the arms on our fills beside the realised
+  result; `--selftest`. On `out_tiers_smoke/run_8` (16 paper positions, 8 coins, 3 minutes, replayed with all 27
+  arms): 10 of 27 arms in the 1-SE tie set, 26 of 27 at 2 SE — the report runs; nothing there is a result. *Replay
+  check* (run_7, run_8 against the baseline taken before the batch): triggers, decisions, intents, book, nonces
+  byte-identical; with `paper.arms.target` off the paper file is byte-identical; with it on, every line's ten arms
+  and everything around them are byte-identical and the seventeen follow. *Results (laptop, `--jobs 2`):* live
+  **602 / 0**, laserstream **556 / 0**, default **546 / 0** (each + 15; the fifteen seen to fail first, 0 of 15,
+  against the batch stubbed out), clippy `--all-targets -D warnings` clean on the live and the default builds
+  (`logs/batch9_arms_*_20261004.log`). `paper.rs` 827 → 917 lines; the arm values and the own-fill window are new
+  modules (`paper_arms.rs`, `paper_own.rs`). *Found, not changed:* in a live run the trigger's own paper positions
+  see our real buy and sale as market trades; `hft-replay-join --paired` averages late-default lines into its table.
+  *Not built:* the study's `+protect` forms, `hold7`, `flip+cond`; an arms event for the console. Nothing committed.
+
+- **2026-10-04 — review batch 10: `paper.age_out`, the paper copies of lane-W triggers skipped only for the coin's age**
+  (`docs/review_2026-10-03/fixes/batch10_age_out.md`; study 22 addendum I, DECISIONS 97(a); paper only — the engine's
+  window stays `[1, 300]`, nothing is built, signed or sent, no decision reads anything of it). *What:* a lane-W trigger
+  whose decision is `Skip(AgeUnknown)`, or `Skip(AgeOutOfRange)` with the coin OLDER than the row's window — and which
+  clears every other check of §5 that is not about our own state (the population gates, the curve checks) — opens
+  the position an acted trigger would (`open_trigger`'s path: `R1`, 1 and 3 SOL, the arms the switches allow),
+  written as `ev = "paper_age_out"` with `age_slots` (`null` when unknown) and `skip`. *One source of truth:* `decide`
+  is now `admit` (steps 1–5) + its tail; `decide::age_out` runs the same `admit` with the age passed; the caps, the
+  nonce pool, the list-age stop, `mint_held`, the key check, the deadline and the live-only mint check are not applied
+  (no fetch for a paper row). *`decide` unchanged, proven:* the function as it stood is kept verbatim in
+  `decide_age_out_tests.rs` and compared with `decide` on 600,000 seeded draws that reach all 36 outcomes (both engines,
+  shadow and live, every gate and cap): identical, the `Act` plan field for field; and `age_out` is `Some` exactly
+  where `decide` acts on the coin's in-window twin with our state neutral (the same draws). *Cost:* on the two age
+  skips only — the gates again, the quote, one bounded `try_send` (a refused copy is dropped and counted alone,
+  `paper_age_out_dropped`; it censors nothing); on every other trigger one compare. *Config:* `paper.age_out`, default
+  ON, needs `paper.arms.study` (the rule of `late_default`); `check-config` / the start line name it; no shipped config
+  writes the block. *Report:* `arms_report.py` tables the rows apart by age bucket (301–3000, over 3,000, unknown) and
+  by the lead's third, the flip per bucket beside the archive (+0.090 / +0.087 against +0.108 inside) and beside the
+  run's own acted lane-W flip (the same fill, right behind the lead — the archive's position 1 is behind the side
+  wallets too); `--selftest` extended; older folders unaffected. `hft-replay-join` leaves the rows out. *Replay check*
+  (run_7, run_8 of 2026-10-03 against the baseline taken before the batch): with the switch OFF every file is
+  byte-identical; with it ON the decisions, intents, triggers, book and nonces are byte-identical and the paper file
+  is the baseline plus the `paper_age_out` lines (run_7: 9 of 25 `age_unknown` skips opened — 16 were under the
+  0.5 SOL floor — 18 rows; run_8: 3 `age_unknown` + 1 `age_out_of_range` (age 459) opened of 9 — 4 under the floor,
+  1 a declared bound — 8 rows). *Tests:* 11 new, seen to fail first (10 of 11 against the stubbed batch; the 11th is the
+  pin of `decide` and passes before and after); live **613 / 0**, laserstream **567 / 0**, default **557 / 0** (each + 11),
+  clippy `--all-targets -D warnings` clean on both (`logs/batch10_*_20261004.log`). One existing test's input gained
+  the fourth switch (`"age_out": false` in its "everything off" config); no assertion changed. New: `src/paper_age_out.rs`
+  (+ tests), `src/decide_age_out_tests.rs`. `paper.rs` 917 → 940 lines. Nothing committed.

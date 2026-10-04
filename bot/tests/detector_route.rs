@@ -3,6 +3,13 @@
 //! * Padre `Route` — DECISIONS 47, rule `bot/facts/padre_route.md` §8.  Fixture
 //!   `fixtures/padre_route_frames.jsonl`: five records copied **verbatim** out of
 //!   `bot/out/padre_frames.jsonl` (the 10-minute recording of 2026-09-19), one per form.
+//! * Padre `Route` with the platform fee of 2026-10 (`docs/review_2026-10-03/padre_drift/REPORT.md`).
+//!   Fixture `fixtures/padre_route_fee_20261003.jsonl`: four REAL v1 transactions of 2026-10-03,
+//!   one per form (fee buy, fee sell, fee-less buy, fee-less sell), their wire bytes copied
+//!   byte-exact out of the WS frames of `bot/out_tiers_smoke/run_{1,3,5,8}` together with the
+//!   frame's own `TradeEvent` and the fee wallet's balance change.  Those bytes are parsed as a live
+//!   frame is (`TxView::parse`), with NO key substituted: the detector never checks a signature,
+//!   so the recorded lead's own pubkey goes on the list.
 //! * Axiom's safe subset — DECISIONS 50(c)(d), sheet `bot/facts/axiom_v3.md`.  Fixture
 //!   `fixtures/axiom_v3_frames.jsonl`: nine transactions fetched by `getTransaction`
 //!   (`maxSupportedTransactionVersion: 1`) — the sheet's own worked examples of §10.5 and §11.3
@@ -17,10 +24,12 @@
 
 mod common;
 
+use base64::Engine as _;
 use common::*;
-use hft_bot::detector::tier2::{AXIOM, PADRE};
+use hft_bot::detector::tier2::{AXIOM, PADRE, PADRE_ROUTE_DISC};
 use hft_bot::detector::{Detector, DiscardReason, Outcome, Terminal, Trigger};
-use hft_bot::types::{Side, Venue};
+use hft_bot::envelope::TxView;
+use hft_bot::types::{EnvelopeKind, Side, Venue};
 use hft_bot::wire::{self, PUMP};
 use solana_keypair::Keypair;
 use solana_pubkey::Pubkey;
@@ -221,9 +230,17 @@ fn padre_route_multileg_forms_are_counted_discards() {
     }
 }
 
-/// DECISIONS 47, the condition of shipping: Padre multicasts 2–3 copies per intent, so the second
-/// sight of one `(fee payer, ValidateNonce u16)` is a `Duplicate`, not a second position — and the
-/// ring is consulted BEFORE the trigger (and therefore before any sizing) is emitted.
+/// DECISIONS 47, the condition of shipping: Padre multicasts 2–3 copies per intent, so once an
+/// intent — one `(fee payer, ValidateNonce u16)` — has been DECIDED, another transaction of it is
+/// a `Duplicate`, not a second position, and the ring is consulted BEFORE the trigger (and
+/// therefore before any sizing) is emitted.
+///
+/// Changed by review A1 (2026-10-03), because it encoded the defect: it asserted `Duplicate` for
+/// the second sight of a key whatever had been done with the first.  With the outcome rule the
+/// first copy is often a sighting that is only HELD, and the ring then swallowed the copy that
+/// carried the outcome — the trigger was never decided.  The ring now answers `Duplicate` only
+/// for an intent ingest decided (`mark_decided`), and only for ANOTHER transaction of it: the
+/// same transaction on a second feed is ingest's `duplicate_feed`, as for every other terminal.
 #[test]
 fn padre_route_intent_dedup_before_sizing() {
     let recs = jsonl("padre_route_frames.jsonl");
@@ -233,13 +250,25 @@ fn padre_route_intent_dedup_before_sizing() {
     let l = list(&[(user.pubkey(), "wallet", "hot")]);
     let tx = v0_from_frame(&user, &ixs);
     let mut v = view(&tx);
+    // another transaction of the SAME intent, as the multicast fleet sends it: its own signature
+    let mut copy = v.clone();
+    copy.signature[0] ^= 0xff;
     let mut d = Detector::new();
-    assert!(matches!(d.detect(&mut v, &l, &ctx(1, 1)), Outcome::Trigger(_)));
+    let first = trigger(d.detect(&mut v, &l, &ctx(1, 1)));
+    assert_eq!(first.dedup, Some((user.pubkey(), nonce)));
+    // nothing was decided on the first copy (a sighting with no outcome): the next copy — the
+    // backbone's, or a multicast one — must still reach ingest, which decides once
+    assert!(matches!(d.detect(&mut v, &l, &ctx(1, 1)), Outcome::Trigger(_)), "the copy that carries the outcome was swallowed by the ring");
+    assert!(matches!(d.detect(&mut copy, &l, &ctx(1, 2)), Outcome::Trigger(_)));
+    // ingest decides, on the first transaction
+    d.mark_decided((user.pubkey(), nonce), &v.signature);
     // a second copy of the SAME intent, in a later slot, as the multicast fleet delivers it
-    match d.detect(&mut v, &l, &ctx(2, 9)) {
+    match d.detect(&mut copy, &l, &ctx(2, 9)) {
         Outcome::Duplicate { terminal, dedup } => assert_eq!((terminal, dedup), (Terminal::Padre, (user.pubkey(), nonce))),
         other => panic!("expected a duplicate, got {other:?}"),
     }
+    // the decided transaction itself on another feed is not a multicast copy
+    assert!(matches!(d.detect(&mut v, &l, &ctx(1, 1)), Outcome::Trigger(_)), "the same transaction on a second feed is ingest's `duplicate_feed`");
     assert_eq!(d.dedup_len(), 1);
 }
 
@@ -268,6 +297,124 @@ fn padre_route_wrong_coin_fails_the_pda_guard() {
     route.accounts[9].0 = dummy(4242);
     let l = list(&[(user.pubkey(), "wallet", "hot")]);
     assert_eq!(discard(detect(&v0_from_frame(&user, &ixs), &l)), (Terminal::Padre, DiscardReason::LayoutDrift));
+}
+
+// ------------------------------------------------------------------ Padre: the 2026-10 fee forms, real v1 bytes
+
+/// One record's recorded wire bytes, parsed exactly as a live frame is.
+fn fee_view(rec: &serde_json::Value) -> TxView {
+    let b64 = rec["wire_b64"].as_str().expect("wire_b64");
+    let bytes = base64::engine::general_purpose::STANDARD.decode(b64).expect("base64");
+    TxView::parse(&bytes).expect("the recorded v1 bytes parse")
+}
+
+fn fee_rec<'a>(recs: &'a [serde_json::Value], form: &str) -> &'a serde_json::Value {
+    recs.iter().find(|r| r["form"].as_str() == Some(form)).unwrap_or_else(|| panic!("no {form} record in the fixture"))
+}
+
+/// The recorded lead: the `TradeEvent`'s user, which is also the fee payer and `ta[0] == ta[1]`.
+fn fee_lead(rec: &serde_json::Value) -> Pubkey {
+    rec["trade_event"]["user"].as_str().expect("user").parse().expect("user pubkey")
+}
+
+/// The index of the transaction's `Route` instruction.
+fn route_at(v: &TxView) -> usize {
+    v.ixs.iter().position(|x| v.program_of(x) == Some(&PADRE) && x.data.len() >= 8 && x.data[..8] == PADRE_ROUTE_DISC).expect("a Route instruction")
+}
+
+/// A fresh detector (and so an empty dedup ring) on one view, the lead listed.
+fn fee_detect(v: &mut TxView, lead: Pubkey, slot: u64) -> Outcome {
+    let l = list(&[(lead, "wallet", "hot")]);
+    let mut d = Detector::new();
+    d.detect(v, &l, &ctx(slot, 1))
+}
+
+/// 2026-10-03: Padre began charging a platform fee on `Route` — `u16@len-5` = 100 bps and three
+/// more accounts — and the old pin of 36 / 33 accounts discarded every Padre trade of the day as
+/// `layout_drift` (160 of 160 logged rows; `docs/review_2026-10-03/padre_drift/REPORT.md`).  On
+/// four REAL v1 transactions, one per form: the fee forms decode, the buy size is NET of Padre's
+/// cut — equal to the frame's own `sol_amount + fee + creator_fee`, the identity 1,226 of 1,226
+/// fee buys held — and the cut equals what the fee wallet was credited; the fee-less forms decode
+/// as before IN v1, which is what shows the v1 envelope was never the cause.
+#[test]
+fn padre_route_fee_forms_decode_on_real_v1_bytes() {
+    let recs = jsonl("padre_route_fee_20261003.jsonl");
+    assert_eq!(recs.len(), 4, "one record per form");
+    for rec in &recs {
+        let form = rec["form"].as_str().expect("form");
+        let ev = &rec["trade_event"];
+        let lead = fee_lead(rec);
+        let mut v = fee_view(rec);
+        assert_eq!(v.envelope, EnvelopeKind::V1, "{form}");
+        assert_eq!(bs58::encode(v.signature).into_string(), rec["signature"].as_str().expect("signature"), "{form}: the bytes are that transaction");
+        let r = route_at(&v);
+        assert_eq!(Some(v.ixs[r].accounts.len() as u64), rec["n_accounts"].as_u64(), "{form}");
+        let fee_bps = rec["fee_bps"].as_u64().expect("fee_bps");
+        let len = v.ixs[r].data.len();
+        assert_eq!(u64::from(u16::from_le_bytes([v.ixs[r].data[len - 5], v.ixs[r].data[len - 4]])), fee_bps, "{form}: the fee field");
+        let t = trigger(fee_detect(&mut v, lead, rec["slot"].as_u64().expect("slot")));
+        let buy = ev["is_buy"].as_bool().expect("is_buy");
+        let side = if buy { Side::Buy } else { Side::Sell };
+        assert_eq!((t.terminal.clone(), t.side, t.venue), (Terminal::Padre, side, Venue::Curve), "{form}");
+        assert!(t.size_exact, "{form}");
+        assert_eq!(t.key.lead, lead, "{form}");
+        assert_eq!(t.key.mint.to_string(), ev["mint"].as_str().expect("mint"), "{form}");
+        assert_eq!(t.curve_or_pool, wire::bonding_curve(&t.key.mint), "{form}: the curve is the derived PDA");
+        let nonce = u16::try_from(rec["nonce"].as_u64().expect("nonce")).expect("u16 nonce");
+        assert_eq!(t.dedup, Some((lead, nonce)), "{form}: (fee payer, ValidateNonce)");
+        assert_eq!(t.lead_token_account.map(|k| k.to_string()).as_deref(), rec["lead_token_account"].as_str(), "{form}: ta[8] / ta[13]");
+        let declared = rec["declared"].as_u64().expect("declared");
+        if buy {
+            let gross = ev["sol_amount"].as_u64().expect("sol") + ev["fee"].as_u64().expect("fee") + ev["creator_fee"].as_u64().expect("creator_fee");
+            assert_eq!(t.size_lamports, gross, "{form}: what reached the curve, fee-inclusive");
+            assert_eq!(declared - t.size_lamports, rec["fee_wallet_lamports"].as_u64().expect("fee_wallet_lamports"), "{form}: Padre's cut == its fee wallet's credit");
+            if fee_bps > 0 {
+                assert!(t.size_lamports < declared, "{form}: the declared amount is gross of the cut and is NOT the size");
+            }
+        } else {
+            assert_eq!(Some(t.size_lamports), ev["token_amount"].as_u64(), "{form}: u64@30 == TradeEvent.token_amount");
+            assert_eq!(t.size_lamports, declared, "{form}");
+        }
+    }
+}
+
+/// The fee form's own guards, on the same real bytes: three more accounts exactly when a fee is
+/// charged; a rate the size rule was never checked on is a counted `unknown`; a fee block whose
+/// `ta[n-2]` is not `ta[6]`, or a WSOL slot holding something else, is a layout change — never a
+/// trade at a guessed size.
+#[test]
+fn padre_route_fee_block_is_pinned() {
+    let recs = jsonl("padre_route_fee_20261003.jsonl");
+    for form in ["buy_fee", "sell_fee"] {
+        let rec = fee_rec(&recs, form);
+        let lead = fee_lead(rec);
+        let slot = rec["slot"].as_u64().expect("slot");
+        let base = fee_view(rec);
+        let r = route_at(&base);
+        let len = base.ixs[r].data.len();
+        let n = base.ixs[r].accounts.len();
+        assert!(matches!(fee_detect(&mut base.clone(), lead, slot), Outcome::Trigger(_)), "{form}: the untouched bytes decode");
+        // a rate never seen: 50 bps
+        let mut v = base.clone();
+        v.ixs[r].data[len - 5] = 50;
+        assert_eq!(discard(fee_detect(&mut v, lead, slot)), (Terminal::Padre, DiscardReason::Unknown), "{form}: 50 bps");
+        // the field says no fee, but the block is there
+        let mut v = base.clone();
+        v.ixs[r].data[len - 5] = 0;
+        assert_eq!(discard(fee_detect(&mut v, lead, slot)), (Terminal::Padre, DiscardReason::LayoutDrift), "{form}: 0 bps with the block");
+        // a fee, one account short
+        let mut v = base.clone();
+        v.ixs[r].accounts.truncate(n - 1);
+        assert_eq!(discard(fee_detect(&mut v, lead, slot)), (Terminal::Padre, DiscardReason::LayoutDrift), "{form}: n - 1 accounts");
+        // the block's repeat of the trader's WSOL account moved
+        let mut v = base.clone();
+        v.ixs[r].accounts[n - 2] = v.ixs[r].accounts[n - 4];
+        assert_eq!(discard(fee_detect(&mut v, lead, slot)), (Terminal::Padre, DiscardReason::LayoutDrift), "{form}: ta[n-2] != ta[6]");
+        // a WSOL slot of the block holding the fee wallet instead
+        let mut v = base.clone();
+        v.ixs[r].accounts[n - 1] = v.ixs[r].accounts[n - 4];
+        assert_eq!(discard(fee_detect(&mut v, lead, slot)), (Terminal::Padre, DiscardReason::LayoutDrift), "{form}: ta[n-1] != WSOL");
+    }
 }
 
 // ------------------------------------------------------------------ Axiom: the fetched frames

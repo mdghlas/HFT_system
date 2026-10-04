@@ -415,7 +415,7 @@ mod tests {
     use super::test_header;
 
     pub(crate) fn all_kinds(base_unix: u64) -> Vec<Record> {
-        let ctl = Control::Gap { feeds: vec![StreamId::Ws] };
+        let ctl = Control::Gap { feeds: vec![StreamId::Ws], through_slot: None };
         let list = ListSnapshotRecord { path: "l".into(), size: 2, sha256: "ab".into(), text: "{}".into() };
         let rpc = RpcPair { method: "getBalance".into(), params: serde_json::json!([]), response: serde_json::json!({"result": 1}), latency_ms: 3 };
         let clock = crate::frame::ClockMark { stream: StreamId::Ws, slot: 5, unix_ns: base_unix + 4, mono_ns: 40, health: Default::default() };
@@ -459,7 +459,7 @@ mod tests {
             back.push(r);
         }
         assert_eq!(back, recs);
-        assert_eq!(back[3].as_control(), Some(Control::Gap { feeds: vec![StreamId::Ws] }));
+        assert_eq!(back[3].as_control(), Some(Control::Gap { feeds: vec![StreamId::Ws], through_slot: None }));
         assert_eq!(back[6].as_clock().map(|c| c.slot), Some(5));
         assert!(matches!(back[9].as_control(), Some(Control::LeaderRegions { generated_at, regions }) if generated_at == "2026-09-30T00:00:00Z" && regions.len() == 2 && regions[0].1 == "tyo"));
         // a torn tail is an error, not a phantom record

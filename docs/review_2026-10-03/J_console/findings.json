@@ -1,0 +1,15 @@
+{"surface":"J operator console specification","note":"long form in notes.md; the StructuredOutput result is the authoritative copy",
+ "findings":[
+ {"id":"J1","severity":"high","title":"List age is counted from the bot's load, not the file's write: a run started on a stale list buys on it for 2 h"},
+ {"id":"J2","severity":"high","title":"Arm (c) companion shadow bot would pin its spinning hot thread to the live bot's isolated core (every pinned config uses hot_core 7)"},
+ {"id":"J3","severity":"medium","title":"Brake folder mismatch: KILL/HALT/socket in paths.out_dir; Hello.out_dir reports --out; unit comment says bot/out/KILL"},
+ {"id":"J4","severity":"medium","title":"Pre-live check 2 cannot pass as written (no commit in --version; program data padded to max-len)"},
+ {"id":"J5","severity":"medium","title":"Pre-live checks miss the leftover drain KILL, node1 cert re-pin and engine allows_live_buy"},
+ {"id":"J6","severity":"medium","title":"Status event cannot feed Header/Feeds/Money panels (no LaserStream row, gaps under ws, slot_age 0, tips 0, no loss-stop figure, 60 s cadence)"},
+ {"id":"J7","severity":"medium","title":"The landing event belongs in runtime/live.rs open_live, not the relay runtime; the landed copy's path is not retained"},
+ {"id":"J8","severity":"medium","title":"Arm (a) is valued at study position-1 paper fills, not on the live position; no paper event on the socket"},
+ {"id":"J9","severity":"medium","title":"Before-screen answers compose unshadowed configs; act-before-outcome refused live; no send-path subset possible"},
+ {"id":"J10","severity":"low","title":"Position 'closed' events carry the sale proceeds in sol_in"},
+ {"id":"J11","severity":"low","title":"Closing options lack procedures: curve hand-sell, sweep, nonce close, arms report, companion unit; close-then-sweep order"},
+ {"id":"J12","severity":"low","title":"Trigger event omits the engine's skip reason"}
+ ]}

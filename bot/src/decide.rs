@@ -12,8 +12,14 @@
 //!   6. fill position (a projection, never a pre-send skip)
 //!   7. size
 //!   8. the fail-closed key check (§5.7)
-//!   9. risk caps (shadow: recorded, the paper position opens anyway)
+//!   9. one position per coin (`mint_held`, live and shadow alike — review batch 8b), then the
+//!      risk caps (shadow: recorded, the paper position opens anyway)
 //!  10. `Act(IntentPlan)`
+//!
+//! Steps 1–5 are one function, `admit` (review batch 10, 2026-10-04): `decide` runs it with the
+//! row's age window enforced and goes on to 6–10; `age_out` — PAPER ONLY, `paper.age_out` — runs
+//! the same gates with the age passed, to say whether a lane-W trigger was skipped for the
+//! coin's age alone.  `decide` reads nothing of `age_out`.
 //!
 //! The curve-state cache entry (`CurveState`) is defined here because the decision is its only
 //! reader that matters; `book.rs` owns the cache itself (SPEC §1 dependency direction).
@@ -129,11 +135,18 @@ pub enum SkipReason {
     ListStale,
     /// the venue is PumpSwap: Phase 2 acts on the bonding curve only (`bot/SPEC.md` §0 non-goals)
     NotOnCurve,
-    /// 2026-09-22 (pre-flight audit): the bot's own slot clock is already past the trigger's
-    /// deadline (`trigger_slot + deadline_offset`) — a LaserStream reconnect replaying old slots,
-    /// or a pre-confirmation that arrived late.  Sending would only buy an included abort (211)
-    /// and its fee.  LIVE only: shadow's paper rule prices the trigger's own slot regardless.
+    /// 2026-09-22 (pre-flight audit): the bot's own slot clock has already reached the trigger's
+    /// deadline (`trigger_slot + deadline_offset`; review L3, 2026-10-03: "reached", the slot the
+    /// build refuses) — a LaserStream reconnect replaying old slots, or a pre-confirmation that
+    /// arrived late.  Sending would only buy an included abort (211) and its fee.  LIVE only:
+    /// shadow's paper rule prices the trigger's own slot regardless.
     TriggerStale,
+    /// Review batch 8b (2026-10-04): the coin already carries `risk.max_positions_per_mint`
+    /// (default 1) positions of ours — open, selling, or a BUY in flight.  With one position
+    /// allowed the cap itself kept a second buy of a held coin out; with three nothing did.  The
+    /// study valued each trigger alone, and two of our positions in one coin would land behind
+    /// each other and sell into each other.  Live and shadow alike (a skip, not a recorded veto).
+    MintHeld,
 }
 
 impl SkipReason {
@@ -212,7 +225,8 @@ impl Decision {
 pub struct RiskSnapshot {
     pub effective: Option<Risk>,
     pub open_positions: u32,
-    /// SOL of BUY copies landed `err == null` + tips, rolling hour
+    /// SOL charged by the BUYs of the rolling hour: each intent's size plus its costliest single
+    /// copy — one nonce, one landing (`runtime/build.rs` `hour_charge_lamports`, review L2)
     pub sol_last_hour: f64,
     /// base + priority fees of landed-failed copies, rolling hour
     pub failed_fees_last_hour: f64,
@@ -227,10 +241,24 @@ pub struct RiskSnapshot {
     /// rent + the operator's reserve; a buy the key cannot fund is never signed
     pub fixed_cost_lamports: u64,
     /// live: the run's realised loss in SOL (positive = lost), from the hot key's balance change
-    /// with open principal added back; 0 in shadow
+    /// with the principal the balance was debited for added back — the open positions' and that
+    /// of a landed BUY whose fill is still being fetched; a BUY that has not landed has taken
+    /// nothing from the balance and adds nothing back (review batch 8b, `Runtime::risk_snapshot`);
+    /// 0 in shadow
     pub realised_loss_sol: f64,
     /// `risk.max_loss_sol` (config only); 0 = off
     pub max_loss_sol: f64,
+    /// live (review batch 8b, 2026-10-04): what the BUYs in flight have committed and the balance
+    /// does not show yet — each one's size plus a buy's cost beyond its size (the floor's own cost
+    /// term without the reserve).  The balance moves only when a transaction of ours lands, so
+    /// with more than one position allowed several buys are approved against the same lamports
+    /// unless this is taken off first (`spendable_lamports`)
+    pub in_flight_committed_lamports: u64,
+    /// positions of ours on the trigger's coin: open, selling, or a BUY in flight
+    pub mint_positions: u32,
+    /// `risk.max_positions_per_mint` (config only, default 1); 0 = a snapshot built without the
+    /// rule (the unit tests' default), which then refuses nothing
+    pub max_positions_per_mint: u32,
 }
 
 /// The smallest live position worth sending once the float has shrunk: below it the fixed
@@ -249,11 +277,29 @@ impl RiskSnapshot {
             _ => size_lamports,
         };
         // size follows the float (2026-09-22, the user's rule): min(size, balance − fixed costs);
-        // `veto` refuses what is left when it is below `MIN_LIVE_SIZE_LAMPORTS`
-        match self.hot_lamports {
+        // `veto` refuses what is left when it is below `MIN_LIVE_SIZE_LAMPORTS`.  Review batch 8b
+        // (2026-10-04): the balance is what the buys in flight have left of it
+        match self.spendable_lamports() {
             Some(bal) => capped.min(bal.saturating_sub(self.fixed_cost_lamports)),
             None => capped,
         }
+    }
+
+    /// Live: the lamports a NEW buy may count on — the hot key's balance less what the BUYs in
+    /// flight have committed (`in_flight_committed_lamports`).  Review batch 8b (2026-10-04): the
+    /// balance moves only when a transaction of ours lands, so `clamp_size` and `veto` compared
+    /// every buy of a slot with the same lamports; with three positions allowed the third was
+    /// approved against money two buys in flight were about to take, failed on chain and burned
+    /// its fee.  The reserve inside `fixed_cost_lamports` is then held once, for the sum of what
+    /// is out.  `None` in shadow.
+    pub fn spendable_lamports(&self) -> Option<u64> {
+        self.hot_lamports.map(|bal| bal.saturating_sub(self.in_flight_committed_lamports))
+    }
+
+    /// Review batch 8b (2026-10-04): the trigger's coin already carries
+    /// `risk.max_positions_per_mint` positions of ours (open, selling, or a BUY in flight).
+    pub fn mint_held(&self) -> bool {
+        self.max_positions_per_mint > 0 && self.mint_positions >= self.max_positions_per_mint
     }
 
     /// The first cap this size would breach, or `None`.  `0` closes the dimension.
@@ -268,7 +314,7 @@ impl RiskSnapshot {
         if self.max_loss_sol > 0.0 && self.realised_loss_sol >= self.max_loss_sol {
             return Some(RiskKey::LossStop);
         }
-        if let Some(bal) = self.hot_lamports {
+        if let Some(bal) = self.spendable_lamports() {
             if bal < size_lamports.saturating_add(self.fixed_cost_lamports) || size_lamports < MIN_LIVE_SIZE_LAMPORTS.min((r.max_sol_per_position * 1e9) as u64) {
                 return Some(RiskKey::BalanceFloor);
             }
@@ -316,7 +362,13 @@ pub struct DecideCtx<'a> {
 /// `consistent == Some(true)` → `neutral|strict, consistent` (the field the scorer will add,
 /// `scorer_changes.md:233-238`; `None` today → unmapped); `cold` → `cold` (act false).
 /// Lane C (`role == creator`): `good`/`strong` → `good`; `neutral` → `mid` (act false); `bad` is
-/// never listed.
+/// never listed.  Review G5 (2026-10-03): a `good`/`strong` creator whose entry says
+/// `consistent == Some(false)` is NOT the engine's `good` row — the row's edge is the consistent
+/// creators' (+0.0617 per SOL held out against −0.0164 for the inconsistent,
+/// `FINAL_MATH_ENGINE.json` `list.consistency`) — and maps to nothing (`ClassUnmapped`, as a
+/// `neutral` wallet without the flag does).  `None` (a list written before the scorer carried the
+/// flag for creators) keeps the mapping; the scorer no longer lists such a creator at all
+/// (`pump_scorer` `registry.rs` `follow_list`), so this is the bot's own backstop.
 pub fn engine_class_of(lane: Lane, class: &str, consistent: Option<bool>) -> Option<&'static str> {
     match lane {
         Lane::W => match class {
@@ -327,7 +379,9 @@ pub fn engine_class_of(lane: Lane, class: &str, consistent: Option<bool>) -> Opt
             _ => None,
         },
         Lane::C => match class {
-            "good" | "strong" => Some("good"),
+            // a creator the consistency gate failed is not the engine's `good` row
+            "good" | "strong" if consistent != Some(false) => Some("good"),
+            "good" | "strong" => None,
             "neutral" => Some("mid"),
             _ => None,
         },
@@ -348,50 +402,77 @@ pub const MAX_CURVE_REAL_SOL_LAMPORTS: u64 = 60_000_000_000;
 /// A dev buy in (0, 0.001) SOL vetoes a launch (`scorer/src/config.rs:388-395`).
 pub const DUST_DEV_BUY_LAMPORTS: u64 = 1_000_000;
 
-/// SPEC §5.  One trigger in, one decision out; nothing here allocates per trigger beyond the
-/// plan it returns.
-pub fn decide(t: &Trigger, ctx: &DecideCtx<'_>) -> Decision {
+/// How step 3 reads the coin's age (review batch 10, 2026-10-04).  Private: `decide` always
+/// enforces the window; `age_out` is the one caller that does not, and it is paper only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AgeRule {
+    /// the engine row's `coin_age_slots` window — every decision, live and shadow
+    Enforce,
+    /// PAPER ONLY (`age_out`, `paper.age_out`): step 3 keeps `CurveUnknown` (no reserves, nothing
+    /// to price) and passes every age; the live-only mint check of step 5 is not asked for (a
+    /// paper row needs no fetch — the cached refusal is still read)
+    Ignore,
+}
+
+/// What steps 1–5 settle about a trigger: its list entry, its engine row and the coin's state.
+struct Admitted<'a> {
+    entry: &'a crate::list::FollowEntry,
+    class_ix: usize,
+    row: &'a ClassRow,
+    curve: &'a CurveState,
+    floor_source: &'static str,
+}
+
+/// Steps 1–5 of SPEC §5 — the kill switch and the gap, the class match, the coin's age, the
+/// study's population gates and the curve state — in that order, first failure wins.
+///
+/// **The one copy of these gates** (review batch 10): `decide` runs them with the age window
+/// enforced and goes on to steps 6–10; `age_out` runs the same code with the age passed, to say
+/// whether a trigger was skipped for the coin's age ALONE.  Nothing here allocates.
+fn admit<'a>(t: &Trigger, ctx: &DecideCtx<'a>, age_rule: AgeRule) -> Result<Admitted<'a>, SkipReason> {
     // ---- 1. kill switch, gap
     if ctx.kill_state >= 1 {
-        return Decision::Skip(SkipReason::Kill);
+        return Err(SkipReason::Kill);
     }
     if ctx.gap {
-        return Decision::Skip(SkipReason::Gap);
+        return Err(SkipReason::Gap);
     }
     // a listed wallet's SELL is recorded, never acted on; PumpSwap is out of Phase 2's scope
     if t.side == Side::Sell {
-        return Decision::Skip(SkipReason::ListedButSell);
+        return Err(SkipReason::ListedButSell);
     }
     if t.venue != Venue::Curve {
-        return Decision::Skip(SkipReason::NotOnCurve);
+        return Err(SkipReason::NotOnCurve);
     }
 
     // ---- 2. class match
     let want_role = if t.key.lane == Lane::C { Role2::Creator } else { Role2::Wallet };
     let Some(entry) = ctx.list.get_role(&t.key.lead, want_role) else {
-        return Decision::Skip(if ctx.list.contains(&t.key.lead) { SkipReason::RoleMismatch } else { SkipReason::NotListed });
+        return Err(if ctx.list.contains(&t.key.lead) { SkipReason::RoleMismatch } else { SkipReason::NotListed });
     };
     let Some(engine_class) = engine_class_of(t.key.lane, &entry.class, entry.consistent) else {
-        return Decision::Skip(SkipReason::ClassUnmapped);
+        return Err(SkipReason::ClassUnmapped);
     };
     let Some(class_ix) = ctx.engine.row_index(t.key.lane, engine_class) else {
-        return Decision::Skip(SkipReason::ClassUnmapped);
+        return Err(SkipReason::ClassUnmapped);
     };
     let row: &ClassRow = &ctx.engine.classes[class_ix];
     if !row.act {
-        return Decision::Skip(SkipReason::ClassNoAct);
+        return Err(SkipReason::ClassNoAct);
     }
 
     // ---- 3. coin age
     let Some(curve) = ctx.curve else {
-        return Decision::Skip(SkipReason::CurveUnknown);
+        return Err(SkipReason::CurveUnknown);
     };
-    let Some(create_slot) = curve.create_slot else {
-        return Decision::Skip(SkipReason::AgeUnknown);
-    };
-    let age = t.key.slot.saturating_sub(create_slot);
-    if t.key.slot < create_slot || age < row.coin_age_slots.0 || age > row.coin_age_slots.1 {
-        return Decision::Skip(SkipReason::AgeOutOfRange);
+    if age_rule == AgeRule::Enforce {
+        let Some(create_slot) = curve.create_slot else {
+            return Err(SkipReason::AgeUnknown);
+        };
+        let age = t.key.slot.saturating_sub(create_slot);
+        if t.key.slot < create_slot || age < row.coin_age_slots.0 || age > row.coin_age_slots.1 {
+            return Err(SkipReason::AgeOutOfRange);
+        }
     }
 
     // ---- 4. population gates (the study's)
@@ -401,29 +482,29 @@ pub fn decide(t: &Trigger, ctx: &DecideCtx<'_>) -> Decision {
             // §5 item 4, in the spec's order: the floor on the CURVE-SIDE amount first, then the
             // bound.  A declared upper bound is not a size — recorded, never acted on.
             if curve_side_amount(t.size_lamports) < floor {
-                return Decision::Skip(SkipReason::SizeBelowFloor);
+                return Err(SkipReason::SizeBelowFloor);
             }
             if !t.size_exact {
-                return Decision::Skip(SkipReason::SizeIsBound);
+                return Err(SkipReason::SizeIsBound);
             }
             if curve.real_sol > MAX_CURVE_REAL_SOL_LAMPORTS {
-                return Decision::Skip(SkipReason::CurveTooDeep);
+                return Err(SkipReason::CurveTooDeep);
             }
             if curve.mayhem {
-                return Decision::Skip(SkipReason::MayhemCoin);
+                return Err(SkipReason::MayhemCoin);
             }
             if t.key.lead == curve.launcher {
                 // the study's wallet trigger is a non-creator (`scorer/src/engine.rs:7-9`); the
                 // human launcher, not the curve's stored creator (a PDA on holder-reward coins)
-                return Decision::Skip(SkipReason::SelfBuy);
+                return Err(SkipReason::SelfBuy);
             }
         }
         Lane::C => {
             let Some(l) = t.creator_launch.as_ref() else {
-                return Decision::Skip(SkipReason::ClassUnmapped);
+                return Err(SkipReason::ClassUnmapped);
             };
             if l.is_mayhem {
-                return Decision::Skip(SkipReason::MayhemCoin);
+                return Err(SkipReason::MayhemCoin);
             }
             // Fail-closed on `None` ONLY (DECISIONS 52 supersedes SPEC §13's blanket refusal, and
             // `bot/facts/holder_rewards.md` §4(1) asks for these coins to be traded).  A
@@ -436,35 +517,55 @@ pub fn decide(t: &Trigger, ctx: &DecideCtx<'_>) -> Decision {
             // is in the instruction bytes a pre-confirmation frame carries in full
             // (`tier2::create_tail`, DECISIONS 52(d)).
             if l.is_holder_reward.is_none() {
-                return Decision::Skip(SkipReason::HolderRewardLaunch);
+                return Err(SkipReason::HolderRewardLaunch);
             }
             if l.non_sol_quote {
-                return Decision::Skip(SkipReason::NonSolQuote);
+                return Err(SkipReason::NonSolQuote);
             }
             if l.dev_buy_lamports > 0 && l.dev_buy_lamports < DUST_DEV_BUY_LAMPORTS {
-                return Decision::Skip(SkipReason::DustDevBuy);
+                return Err(SkipReason::DustDevBuy);
             }
         }
     }
 
     // ---- 5. curve
     if curve.complete {
-        return Decision::Skip(SkipReason::CurveComplete);
+        return Err(SkipReason::CurveComplete);
     }
     if curve.vs == 0 || curve.vt == 0 || curve.stale {
-        return Decision::Skip(SkipReason::CurveBroken);
+        return Err(SkipReason::CurveBroken);
     }
     if curve.refused {
-        return Decision::Skip(SkipReason::MintRefused);
+        return Err(SkipReason::MintRefused);
     }
-    if !ctx.shadow && !curve.mint_checked {
-        return Decision::Skip(SkipReason::MintUnchecked);
+    // live only, and only for a decision that may send: a paper evaluation — shadow, or the
+    // age-out copy — reads the cached refusal above and never needs the check to have run
+    if !ctx.shadow && age_rule == AgeRule::Enforce && !curve.mint_checked {
+        return Err(SkipReason::MintUnchecked);
     }
+    Ok(Admitted { entry, class_ix, row, curve, floor_source })
+}
+
+/// `R1` as the plan and the rows carry it: `project_r1`, saturated to `u64`.
+fn projected_u64(t: &Trigger, curve: &CurveState) -> (u64, u64) {
+    let r1 = project_r1(t, curve);
+    (r1.0.min(u64::MAX as u128) as u64, r1.1.min(u64::MAX as u128) as u64)
+}
+
+/// SPEC §5.  One trigger in, one decision out; nothing here allocates per trigger beyond the
+/// plan it returns.
+pub fn decide(t: &Trigger, ctx: &DecideCtx<'_>) -> Decision {
+    // ---- 1–5 (`admit`): kill switch and gap, class match, coin age (the engine row's window,
+    // enforced), population gates, curve state — the first failure is the skip
+    let Admitted { entry, class_ix, row, curve, floor_source } = match admit(t, ctx, AgeRule::Enforce) {
+        Ok(a) => a,
+        Err(reason) => return Decision::Skip(reason),
+    };
 
     // ---- 6. fill position: the PROJECTION.  `max_fill_position` is applied as `R1` (the
     // reserves after the trigger's own buy) plus `min_tokens_out` on chain; `FillTooDeep` is a
     // post-hoc paper label, never a pre-send skip (§5 item 6).
-    let r1 = project_r1(t, curve);
+    let projected = projected_u64(t, curve);
 
     // ---- 7. size
     let size_lamports = row.size_lamports();
@@ -482,17 +583,35 @@ pub fn decide(t: &Trigger, ctx: &DecideCtx<'_>) -> Decision {
     if !ctx.nonce_free {
         return Decision::Skip(SkipReason::NoNonce);
     }
-    // live: the deadline is trigger_slot + offset; if the clock is already past it, the guard
-    // would abort every copy at 211 — refuse before signing (2026-09-22)
-    if !ctx.shadow && ctx.now_slot > t.key.slot + keys.deadline_offset_slots {
+    // live: the deadline is trigger_slot + offset; once the clock reads it, the guard would abort
+    // every copy at 211 — refuse before signing (2026-09-22).  Review L3 (2026-10-03): AT the
+    // deadline slot, as the build refuses it (`templates::check_deadline`: `deadline ≤ bot_slot`,
+    // bot_slot = max(now, trigger slot)); the skip was one slot later, so the deadline slot reached
+    // the builder after a nonce was leased and came back as a build refusal.  Nothing sent changes
+    if !ctx.shadow && ctx.now_slot >= t.key.slot.saturating_add(keys.deadline_offset_slots) {
         return Decision::Skip(SkipReason::TriggerStale);
     }
 
-    // ---- 9. risk caps — live, the position cap OVERRIDES the size (the landing test's fixed
+    // ---- 9a. one position per coin (review batch 8b, 2026-10-04): with one position allowed the
+    // cap itself kept a second buy of a held coin out; with three, two listed leads buying one
+    // coin — or one lead buying it twice — gave two positions on it, the second landing behind
+    // our first and each sale moving the other's price.  The study valued each trigger alone.
+    // `risk.max_positions_per_mint` (default 1) counts open and selling positions and BUYs in
+    // flight; a skip in shadow too, so the twin's rows say what the live run does
+    if ctx.risk.mint_held() {
+        return Decision::Skip(SkipReason::MintHeld);
+    }
+
+    // ---- 9b. risk caps — live, the position cap OVERRIDES the size (the landing test's fixed
     // 0.01 SOL); shadow keeps the engine's size so the paper arms stay at the study's 1 / 3 SOL
     let size_requested = size_lamports;
-    let size_lamports = if ctx.shadow { size_lamports } else { ctx.risk.clamp_size(size_lamports) };
-    let risk_veto = ctx.risk.veto(size_lamports);
+    let live_size = ctx.risk.clamp_size(size_lamports);
+    let size_lamports = if ctx.shadow { size_lamports } else { live_size };
+    // review C4 (2026-10-03): the veto is the one LIVE applies — on the clamped size — in shadow
+    // too, where it is only recorded.  Vetoing the unclamped paper size (1 SOL against a 0.01 cap)
+    // marked every shadow act `max_sol_per_position` (44 of 44 in `bot/out_tiers_smoke`) and hid
+    // every other cap's would-be effect
+    let risk_veto = ctx.risk.veto(live_size);
     if let Some(k) = risk_veto {
         if !ctx.shadow {
             return Decision::Skip(SkipReason::RiskCap(k));
@@ -512,13 +631,89 @@ pub fn decide(t: &Trigger, ctx: &DecideCtx<'_>) -> Decision {
         exit: ctx.engine.exit_spec(row),
         keys,
         risk_veto,
-        projected: (r1.0.min(u64::MAX as u128) as u64, r1.1.min(u64::MAX as u128) as u64),
+        projected,
         size_floor_source: floor_source.to_string(),
         // step 3E: the scorer's own tercile, else its share through the engine's
         // `landing.guard_rule.tercile_bounds` (absent in a file without the block → `None`);
         // one tercile for the fee rule's premium and the guard rule alike
         contention: crate::guard_rule::resolve_tercile(entry.contention_tercile, entry.contention_share, ctx.engine.landing.guard_rule.as_ref().and_then(|r| r.tercile_bounds.as_ref())),
     }))
+}
+
+// ------------------------------------------------------------------ the age-out paper copy
+//
+// Review batch 10 (2026-10-04; `docs/review_2026-10-03/fixes/batch10_age_out.md`; study 22
+// addendum I, DECISIONS 97(a)).  PAPER ONLY: nothing below is read by `decide`, by a build or by
+// a send.  The engine's window stays the row's `coin_age_slots`.
+
+/// Which of the two age skips a `paper_age_out` row was opened on — the row's `skip` field.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AgeSkip {
+    /// the coin's creation was never seen (`create_slot == None`): a coin older than the run, or
+    /// one the curve cache had evicted
+    AgeUnknown,
+    /// the coin is OLDER than the row's maximum age (never younger: age 0 is not this family)
+    AgeOutOfRange,
+}
+
+impl AgeSkip {
+    /// The skip `decide` returns for the same trigger.
+    pub fn reason(self) -> SkipReason {
+        match self {
+            AgeSkip::AgeUnknown => SkipReason::AgeUnknown,
+            AgeSkip::AgeOutOfRange => SkipReason::AgeOutOfRange,
+        }
+    }
+}
+
+/// What the paper copy of a trigger skipped ONLY for the coin's age opens on: exactly what an
+/// acted decision hands `open_trigger` — the engine row, `R1` (right behind the lead's buy) and
+/// the row's exit — with the age the decision row carries.  No heap: `exit` is an engine row's
+/// (`Base::Tick`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct AgeOut {
+    /// index into `EngineConfig.classes` (`IntentPlan::class_ix`)
+    pub class_ix: usize,
+    /// the curve's stored creator (what `open_trigger` is given on an acted decision)
+    pub creator: Pubkey,
+    /// `R1` (`IntentPlan::projected`)
+    pub projected: (u64, u64),
+    /// the row's exit (`IntentPlan::exit`)
+    pub exit: ExitSpecPinned,
+    /// the coin's age at the trigger, in slots; `None` = unknown
+    pub age_slots: Option<u64>,
+    pub skip: AgeSkip,
+}
+
+/// `paper.age_out`: is this a lane-W trigger `decide` skips for the coin's age ALONE — age
+/// unknown, or the coin older than the row's window — and what would its paper copy open on?
+///
+/// `Some` iff, with the age passed, the trigger clears every check of `decide` that does not
+/// depend on our own state: steps 1–2 (which it cleared already when `decide` returned an age
+/// skip), the population gates of step 4 and the curve checks of step 5 — the same code
+/// (`admit`).  **Not applied** (it is paper): the key check, the list-age stop, the nonce pool,
+/// the trigger's deadline, `mint_held`, the risk caps, and the live-only mint check (the cached
+/// refusal is read; no fetch is ever started for a paper row).  **Never**: lane C, age 0 (a
+/// coin YOUNGER than the window), a trigger slot before the creation slot, a coin with no cached
+/// curve (`CurveUnknown`: nothing to price).
+///
+/// The runtime calls it only after `decide` returned `Skip(AgeUnknown)` or
+/// `Skip(AgeOutOfRange)`; called on anything else it returns `None` or the same answer, never a
+/// row for a trigger `decide` acted on or refused for another reason.  It allocates nothing.
+pub fn age_out(t: &Trigger, ctx: &DecideCtx<'_>) -> Option<AgeOut> {
+    if t.key.lane != Lane::W {
+        return None;
+    }
+    let a = admit(t, ctx, AgeRule::Ignore).ok()?;
+    let (age_slots, skip) = match a.curve.create_slot {
+        None => (None, AgeSkip::AgeUnknown),
+        Some(create_slot) if t.key.slot >= create_slot && t.key.slot - create_slot > a.row.coin_age_slots.1 => (Some(t.key.slot - create_slot), AgeSkip::AgeOutOfRange),
+        // inside the window (`decide` acted, or refused for another reason), younger than it
+        // (age 0), or a trigger slot before the creation slot
+        Some(_) => return None,
+    };
+    Some(AgeOut { class_ix: a.class_ix, creator: a.curve.creator, projected: projected_u64(t, a.curve), exit: ctx.engine.exit_spec(a.row), age_slots, skip })
 }
 
 /// How the trigger's own buy is projected onto `R0` (SPEC §5 item 6, §6.2 step 1).  The builder
@@ -739,6 +934,35 @@ mod tests {
         c.create_slot = Some(1_010);
         let f = Fx { curve: c, ..f };
         assert_eq!(decide(&launch_trigger(pk(4), 1_010), &f.ctx(true)), Decision::Skip(SkipReason::ClassNoAct));
+    }
+
+    /// Review G5 (2026-10-03, the bot side; the reviewer's test): lane C ignored the list entry's
+    /// `consistent` flag, so a creator the consistency gate FAILED still mapped to the engine's
+    /// `good` row and acted.  Held out, inconsistent creators earn −0.0164 per SOL against +0.0617
+    /// (`FINAL_MATH_ENGINE.json` `list.consistency`).  `Some(false)` maps to no acting class;
+    /// `Some(true)` and `None` (a list written before the flag) keep the mapping.
+    #[test]
+    fn an_inconsistent_creator_does_not_act() {
+        let launch = |class: &str, consistent: Option<bool>| {
+            let f = fx(class, consistent, Role2::Creator);
+            let mut c = f.curve.clone();
+            c.create_slot = Some(1_010);
+            let f = Fx { curve: c, ..f };
+            decide(&launch_trigger(pk(4), 1_010), &f.ctx(true))
+        };
+        for class in ["good", "strong"] {
+            let d = launch(class, Some(false));
+            assert_eq!(d, Decision::Skip(SkipReason::ClassUnmapped), "{class}: a creator the consistency gate failed must not act: {d:?}");
+            assert_eq!(engine_class_of(Lane::C, class, Some(false)), None, "{class}");
+            assert!(matches!(launch(class, Some(true)), Decision::Act(_)), "{class}: a consistent creator acts");
+            assert!(matches!(launch(class, None), Decision::Act(_)), "{class}: an older list without the flag keeps today's mapping");
+            assert_eq!(engine_class_of(Lane::C, class, None), Some("good"));
+        }
+        // the row that does not act is untouched by the flag
+        assert_eq!(engine_class_of(Lane::C, "neutral", Some(false)), Some("mid"));
+        assert_eq!(launch("neutral", Some(false)), Decision::Skip(SkipReason::ClassNoAct));
+        // lane W is unchanged: `hot` acts whatever the flag (the wallet gate is the scorer's)
+        assert_eq!(engine_class_of(Lane::W, "hot", Some(false)), Some("hot"));
     }
 
     #[test]
@@ -963,17 +1187,24 @@ mod tests {
         let f = fx("hot", None, Role2::Wallet);
         let mut ctx = f.ctx(true);
         let caps = Risk { max_open_positions: 10, max_sol_per_position: 3.0, max_sol_per_hour: 10.0, failed_copy_fees_sol_per_hour: 0.05, credits_per_day: 1_000_000 };
-        ctx.risk = RiskSnapshot { effective: Some(caps), open_positions: 0, sol_last_hour: 0.0, failed_fees_last_hour: 0.05, credits_24h: 0.0, in_flight_buys: 0, hot_lamports: None, fixed_cost_lamports: 0, realised_loss_sol: 0.0, max_loss_sol: 0.0 };
+        ctx.risk = RiskSnapshot { effective: Some(caps), open_positions: 0, sol_last_hour: 0.0, failed_fees_last_hour: 0.05, credits_24h: 0.0, in_flight_buys: 0, hot_lamports: None, fixed_cost_lamports: 0, realised_loss_sol: 0.0, max_loss_sol: 0.0, ..RiskSnapshot::default() };
         let Decision::Act(p) = decide(&trigger(Lane::W, pk(4), 1_000_000_000, 1_010), &ctx) else { panic!("shadow opens") };
         assert_eq!(p.risk_veto, Some(RiskKey::FailedCopyFees));
         // the same meter below the cap does not veto
         ctx.risk.failed_fees_last_hour = 0.049;
         let Decision::Act(p) = decide(&trigger(Lane::W, pk(4), 1_000_000_000, 1_010), &ctx) else { panic!("shadow opens") };
         assert_eq!(p.risk_veto, None);
-        // the per-position cap bites on size, the per-hour cap on the running sum
+        // the per-position cap CLAMPS the size (live sends 0.5 of the engine's 1 SOL) — review C4
+        // (2026-10-03): shadow's would-be veto is live's, on the clamped size, so a cap above 0
+        // vetoes nothing (this asserted `MaxSolPerPosition` on the unclamped paper size, the
+        // defect); a cap of 0 closes the dimension.  The paper size stays the engine's
         ctx.risk.effective = Some(Risk { max_sol_per_position: 0.5, ..caps });
         let Decision::Act(p) = decide(&trigger(Lane::W, pk(4), 1_000_000_000, 1_010), &ctx) else { panic!("shadow opens") };
+        assert_eq!((p.risk_veto, p.size_lamports), (None, 1_000_000_000));
+        ctx.risk.effective = Some(Risk { max_sol_per_position: 0.0, ..caps });
+        let Decision::Act(p) = decide(&trigger(Lane::W, pk(4), 1_000_000_000, 1_010), &ctx) else { panic!("shadow opens") };
         assert_eq!(p.risk_veto, Some(RiskKey::MaxSolPerPosition));
+        // the per-hour cap bites on the running sum
         ctx.risk.effective = Some(caps);
         ctx.risk.sol_last_hour = 9.5;
         let Decision::Act(p) = decide(&trigger(Lane::W, pk(4), 1_000_000_000, 1_010), &ctx) else { panic!("shadow opens") };
@@ -986,7 +1217,7 @@ mod tests {
     #[test]
     fn money_guards_on_the_snapshot() {
         let caps = Risk { max_open_positions: 1, max_sol_per_position: 1.0, max_sol_per_hour: 1000.0, failed_copy_fees_sol_per_hour: 0.15, credits_per_day: 100_000_000 };
-        let base = RiskSnapshot { effective: Some(caps), open_positions: 0, sol_last_hour: 0.0, failed_fees_last_hour: 0.0, credits_24h: 0.0, in_flight_buys: 0, hot_lamports: Some(2_200_000_000), fixed_cost_lamports: 10_000_000, realised_loss_sol: 0.0, max_loss_sol: 0.5 };
+        let base = RiskSnapshot { effective: Some(caps), open_positions: 0, sol_last_hour: 0.0, failed_fees_last_hour: 0.0, credits_24h: 0.0, in_flight_buys: 0, hot_lamports: Some(2_200_000_000), fixed_cost_lamports: 10_000_000, realised_loss_sol: 0.0, max_loss_sol: 0.5, ..RiskSnapshot::default() };
         // healthy: 1 SOL allowed
         assert_eq!(base.veto(1_000_000_000), None);
         assert_eq!(base.clamp_size(3_000_000_000), 1_000_000_000, "the cap, not the float, binds while the float is large");
@@ -1082,4 +1313,142 @@ mod tests {
         t.venue = Venue::Amm;
         assert_eq!(decide(&t, &f.ctx(true)), Decision::Skip(SkipReason::NotOnCurve));
     }
+
+    /// The live engine of the landing test (pinned keys, `deadline_offset_slots` 1), for the
+    /// rules that only bite on a decision that may send.
+    fn engine_v2() -> EngineConfig {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("root");
+        EngineConfig::load(&root.join("bot/engine/FINAL_MATH_ENGINE_v2.json")).expect("engine v2")
+    }
+
+    /// Review C4 (2026-10-03): shadow records the veto LIVE would apply.  Live clamps the engine's
+    /// size to `max_sol_per_position` and vetoes the CLAMPED size; shadow vetoed the unclamped
+    /// paper size (1 SOL) against the 0.01 cap of the tiers / shadow configs, so 44 of 44 shadow
+    /// acts in `bot/out_tiers_smoke` read `max_sol_per_position` and every other cap's would-be
+    /// effect was hidden.  The paper position keeps the engine's size.
+    #[test]
+    fn review_c4_the_shadow_veto_is_the_live_veto_on_the_clamped_size() {
+        let f = fx("hot", None, Role2::Wallet);
+        let caps = Risk { max_open_positions: 4, max_sol_per_position: 0.01, max_sol_per_hour: 0.4, failed_copy_fees_sol_per_hour: 0.15, credits_per_day: 1_500_000 };
+        let mut ctx = f.ctx(true);
+        ctx.risk = RiskSnapshot { effective: Some(caps), ..RiskSnapshot::default() };
+        let t = trigger(Lane::W, pk(4), 1_000_000_000, 1_010);
+        let Decision::Act(p) = decide(&t, &ctx) else { panic!("shadow opens") };
+        assert_eq!(p.size_lamports, 1_000_000_000, "the paper position keeps the engine's size");
+        assert_eq!(p.risk_veto, None, "live clamps 1 SOL to the 0.01 cap and sends: nothing would veto it");
+        // the hour cap's would-be effect shows again: 0.395 + the clamped 0.01 > 0.4
+        ctx.risk.sol_last_hour = 0.395;
+        let Decision::Act(p) = decide(&t, &ctx) else { panic!("shadow opens") };
+        assert_eq!(p.risk_veto, Some(RiskKey::MaxSolPerHour), "the would-be veto names the cap live would hit");
+        // the same snapshot on a live engine: the same key, as a skip
+        let live_fx = Fx { engine: engine_v2(), list: f.list.clone(), curve: f.curve.clone() };
+        let mut live = live_fx.ctx(false);
+        live.risk = ctx.risk;
+        assert_eq!(decide(&t, &live), Decision::Skip(SkipReason::RiskCap(RiskKey::MaxSolPerHour)));
+    }
+
+    /// Review batch 8b (2026-10-04), item 1: the balance a new buy is sized and vetoed against is
+    /// the chain balance LESS what the buys in flight have committed (each one's size plus a buy's
+    /// cost).  The chain balance moves only when a transaction of ours lands, so with three
+    /// positions allowed three buys were approved against the same lamports and the last failed
+    /// on chain for lack of them, its fee burned.  The reserve is held once, for the sum.
+    #[test]
+    fn review_b8b_the_floor_and_the_clamp_take_the_buys_in_flight_off_the_balance() {
+        let caps = Risk { max_open_positions: 3, max_sol_per_position: 0.05, max_sol_per_hour: 8.0, failed_copy_fees_sol_per_hour: 0.15, credits_per_day: 2_000_000 };
+        let (size, cost, reserve) = (50_000_000u64, 12_000_000u64, 5_000_000u64);
+        // the key funds two buys and the reserve, and nothing of a third
+        let base = RiskSnapshot { effective: Some(caps), hot_lamports: Some(2 * (size + cost) + reserve), fixed_cost_lamports: cost + reserve, ..RiskSnapshot::default() };
+        assert_eq!(base.spendable_lamports(), Some(2 * (size + cost) + reserve));
+        assert_eq!((base.clamp_size(1_000_000_000), base.veto(size)), (size, None), "nothing in flight: the first buy is funded");
+        // one buy in flight: the chain balance has not moved, the second buy still fits — exactly
+        let one = RiskSnapshot { in_flight_buys: 1, in_flight_committed_lamports: size + cost, ..base };
+        assert_eq!(one.spendable_lamports(), Some(size + cost + reserve));
+        assert_eq!((one.clamp_size(1_000_000_000), one.veto(size)), (size, None), "the second buy is funded");
+        // two in flight: what is left is the reserve — the third is not sized, and is refused
+        let two = RiskSnapshot { in_flight_buys: 2, in_flight_committed_lamports: 2 * (size + cost), ..base };
+        assert_eq!(two.spendable_lamports(), Some(reserve), "two buys are out: the reserve is all that is left");
+        assert_eq!(two.clamp_size(1_000_000_000), 0, "the size follows what is left after the buys in flight");
+        assert_eq!(two.veto(two.clamp_size(1_000_000_000)), Some(RiskKey::BalanceFloor));
+        assert_eq!(two.veto(size), Some(RiskKey::BalanceFloor), "the full size against the same lamports a third time is refused");
+        // a key that funds three: the reserve is held ONCE for the sum, not once per buy in flight
+        let three = RiskSnapshot { hot_lamports: Some(3 * (size + cost) + reserve), ..two };
+        assert_eq!((three.clamp_size(1_000_000_000), three.veto(size)), (size, None));
+        assert_eq!(RiskSnapshot { hot_lamports: Some(3 * (size + cost) + reserve - 1), ..two }.veto(size), Some(RiskKey::BalanceFloor), "one lamport short");
+        // more committed than the key holds (a balance read after a loss) never underflows
+        let over = RiskSnapshot { hot_lamports: Some(size), ..two };
+        assert_eq!((over.spendable_lamports(), over.clamp_size(1_000_000_000), over.veto(size)), (Some(0), 0, Some(RiskKey::BalanceFloor)));
+        // shadow has no balance: nothing of this applies
+        let shadow = RiskSnapshot { hot_lamports: None, ..two };
+        assert_eq!((shadow.spendable_lamports(), shadow.clamp_size(1_000_000_000), shadow.veto(size)), (None, size, None));
+    }
+
+    /// Review batch 8b (2026-10-04), item 3: at most `risk.max_positions_per_mint` positions of
+    /// ours on one coin (open, selling, or a BUY in flight) — a trigger on such a coin is the
+    /// named skip `mint_held`, live and shadow alike, ahead of the caps; the population gates
+    /// still come first; a snapshot built without the rule (0) refuses nothing.
+    #[test]
+    fn review_b8b_a_held_coin_is_a_named_skip_live_and_shadow() {
+        let f = fx("hot", None, Role2::Wallet);
+        let t = trigger(Lane::W, pk(4), 1_000_000_000, 1_010);
+        assert_eq!(SkipReason::MintHeld.name(), "mint_held");
+        // shadow: a skip, not a recorded veto — the paper position does not open
+        let mut ctx = f.ctx(true);
+        ctx.risk = RiskSnapshot { mint_positions: 1, max_positions_per_mint: 1, ..RiskSnapshot::default() };
+        assert_eq!(decide(&t, &ctx), Decision::Skip(SkipReason::MintHeld));
+        ctx.risk.mint_positions = 0;
+        assert!(decide(&t, &ctx).is_act(), "a coin we do not hold is bought");
+        // the rule is the number: with 2 a second position is taken, a third is not
+        ctx.risk = RiskSnapshot { mint_positions: 1, max_positions_per_mint: 2, ..RiskSnapshot::default() };
+        assert!(decide(&t, &ctx).is_act());
+        ctx.risk.mint_positions = 2;
+        assert_eq!(decide(&t, &ctx), Decision::Skip(SkipReason::MintHeld));
+        // a snapshot without the rule refuses nothing
+        ctx.risk = RiskSnapshot { mint_positions: 3, max_positions_per_mint: 0, ..RiskSnapshot::default() };
+        assert!(decide(&t, &ctx).is_act());
+        // the population gates come first: an unlisted lead on a held coin is `not_listed`
+        ctx.risk = RiskSnapshot { mint_positions: 1, max_positions_per_mint: 1, ..RiskSnapshot::default() };
+        assert_eq!(decide(&trigger(Lane::W, pk(200), 1_000_000_000, 1_010), &ctx), Decision::Skip(SkipReason::NotListed));
+        // live (an engine a live decision may send on): the same skip, and it is named ahead of
+        // the position cap when both hold — the reason says which coin rule refused it
+        let live_fx = Fx { engine: engine_v2(), list: f.list.clone(), curve: f.curve.clone() };
+        let caps = Risk { max_open_positions: 3, max_sol_per_position: 0.05, max_sol_per_hour: 8.0, failed_copy_fees_sol_per_hour: 0.15, credits_per_day: 2_000_000 };
+        let mut live = live_fx.ctx(false);
+        live.risk = RiskSnapshot { effective: Some(caps), open_positions: 1, mint_positions: 1, max_positions_per_mint: 1, ..RiskSnapshot::default() };
+        assert_eq!(decide(&t, &live), Decision::Skip(SkipReason::MintHeld));
+        live.risk.open_positions = 3;
+        assert_eq!(decide(&t, &live), Decision::Skip(SkipReason::MintHeld), "held and full: the coin rule is named");
+        live.risk.mint_positions = 0;
+        assert_eq!(decide(&t, &live), Decision::Skip(SkipReason::RiskCap(RiskKey::MaxOpenPositions)), "full, on a coin we do not hold");
+        live.risk.open_positions = 1;
+        assert!(decide(&t, &live).is_act(), "one slot taken by another coin: this one is bought");
+    }
+
+    /// Review L3 (2026-10-03): the build's deadline assert (`templates::check_deadline` with
+    /// `bot_slot = max(now, trigger slot)`) refuses `deadline ≤ bot_slot` — already at
+    /// `now = trigger + deadline_offset_slots` — while decide let that slot through, so the
+    /// refusal came from the builder after a nonce was leased.  Decide agrees with the build: the
+    /// deadline slot is a named `TriggerStale` skip; shadow still prices the trigger's own slot.
+    #[test]
+    fn review_l3_a_live_trigger_at_its_deadline_slot_is_stale() {
+        let engine = engine_v2();
+        let offset = engine.keys_pinned().deadline_offset_slots;
+        assert!(!engine.keys_pinned().provisional, "setup: an engine a live decision may send on");
+        let f = Fx { engine, list: list_of(&[(pk(4), Role2::Wallet, "hot", None)]), curve: curve() };
+        let t = trigger(Lane::W, pk(4), 1_000_000_000, 1_010);
+        let mut live = f.ctx(false);
+        live.now_slot = 1_010 + offset - 1;
+        assert!(crate::templates::check_deadline(live.now_slot.max(1_010), 1_010 + offset).is_ok());
+        assert!(decide(&t, &live).is_act(), "one slot before the deadline the build accepts it");
+        live.now_slot = 1_010 + offset;
+        assert!(crate::templates::check_deadline(live.now_slot.max(1_010), 1_010 + offset).is_err(), "the build refuses the deadline slot");
+        assert_eq!(decide(&t, &live), Decision::Skip(SkipReason::TriggerStale), "decide must refuse what the build refuses");
+        let mut paper = f.ctx(true);
+        paper.now_slot = 1_010 + offset;
+        assert!(decide(&t, &paper).is_act(), "shadow prices the trigger's own slot regardless");
+    }
 }
+
+// review batch 10: `decide` against itself before the split, and `age_out` against `decide`
+#[cfg(test)]
+#[path = "decide_age_out_tests.rs"]
+mod age_out_tests;

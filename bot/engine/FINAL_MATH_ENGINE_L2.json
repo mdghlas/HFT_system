@@ -159,7 +159,7 @@
           "creator_sell": true,
           "timeout_slots": 90,
           "lead_sell_lamports": 500000000,
-          "creator_sell_lamports": 1000000000
+          "creator_sell_lamports": 500000000
         },
         "why": "honest p1 flip clears the bar on its own; flip is in the exit tie set"
       },
@@ -204,7 +204,7 @@
           "creator_sell": true,
           "timeout_slots": 90,
           "lead_sell_lamports": 500000000,
-          "creator_sell_lamports": 1000000000
+          "creator_sell_lamports": 500000000
         },
         "why": "honest p1 flip is positive but far below the bar and below one slot of landing risk"
       },
@@ -254,7 +254,7 @@
           "creator_sell": true,
           "timeout_slots": 90,
           "lead_sell_lamports": 500000000,
-          "creator_sell_lamports": 1000000000
+          "creator_sell_lamports": 500000000
         },
         "why": "C2 criterion 2: the one gate that separates on data that did not select it; requires the gate in the scorer (Phase 5) and the list's class field to carry it"
       },
@@ -301,7 +301,7 @@
           "creator_sell": true,
           "timeout_slots": 90,
           "lead_sell_lamports": 500000000,
-          "creator_sell_lamports": 1000000000
+          "creator_sell_lamports": 500000000
         },
         "why": "hold5/hold6 separate from flip on the honest universe (06) and on the stored sims (11); the overlay adds nothing (01, 02, 06)"
       },
@@ -347,7 +347,7 @@
           "creator_sell": true,
           "timeout_slots": 90,
           "lead_sell_lamports": 500000000,
-          "creator_sell_lamports": 1000000000
+          "creator_sell_lamports": 500000000
         },
         "why": "hold5/hold6 separate from flip on the honest universe (06) and on the stored sims (11); the overlay adds nothing (01, 02, 06)"
       },
@@ -393,7 +393,7 @@
           "creator_sell": true,
           "timeout_slots": 90,
           "lead_sell_lamports": 500000000,
-          "creator_sell_lamports": 1000000000
+          "creator_sell_lamports": 500000000
         },
         "why": "hold5/hold6 separate from flip on the honest universe (06) and on the stored sims (11); the overlay adds nothing (01, 02, 06)"
       },
@@ -3158,7 +3158,7 @@
         "high": 2.5
       },
       "unknown_tercile": "low",
-      "derivation": "Step 3B (2026-09-30, DECISIONS 80; bot/src/fee_rule.rs). OFF: the bid is the flat rung landing.priority_fee_lamports.buy exactly. ON: fee = clamp(rung, base x premium[tercile], cap) with base = Helius getPriorityFeeEstimate (accountKeys = the pump program: a lane-C coin has no fee history and a per-trigger fetch would miss the slot; level high = the 75th percentile of the last 150 slots' fees per CU; polled every landing.fee_estimate_poll_ms off the hot path, a kind-5 record so replay reads the same value; ignored past estimate_max_age_ms) x the buy's cu_limit / 1e6, else the rung. Premium by the lead's contention tercile (bot_hints.contention_tercile, the share of the lead's hot triggers with >= 2 rivals in the trigger slot, RESULT_heldout_arrival_sight.md: low 0-0.62, mid 0.62-0.80, high 0.80-1.00): from the target's landed bid by rivals (RESULT_target_copies.md, decision 72(a): cu_price p50 1.30M / 10.38M / 21.92M / 47.36M ulam/CU at 0 / 1 / 2-3 / 4+ others; on his 97,290 CU limit 0.13M / 1.01M / 2.13M / 4.61M lamports) against the L1 rung 1.8M = his all-relay landed p50: low 1.0 (about one rival, 1.01M, under the rung - the rung is the floor), mid 1.2 (2.13M / 1.8M), high 2.5 (4.61M / 1.8M). PROVISIONAL: the per-tercile join of his fills is pending (the burst derivation's 'contention ladder'), and no lead carries the hint until the scorer emits it (its own repo) - unknown_tercile low. Cap 8,800,000 = the burst bar (max_bid_lamports 10,000,000, PLACEMENT_LEVERS section 5 row 10) less the 1,100,000 tip of the costliest path, checked at load against landing.burst. Sells stay on the flat sell rung."
+      "derivation": "Step 3B (2026-09-30, DECISIONS 80; bot/src/fee_rule.rs). OFF: the bid is the flat rung landing.priority_fee_lamports.buy exactly. ON: fee = clamp(rung, base x premium[tercile], cap) with base = Helius getPriorityFeeEstimate (accountKeys = the pump program: a lane-C coin has no fee history and a per-trigger fetch would miss the slot; level high = the 75th percentile of the last 150 slots' fees per CU; polled every landing.fee_estimate_poll_ms off the hot path, a kind-5 record so replay reads the same value; ignored past estimate_max_age_ms) x the buy's cu_limit / 1e6, else the rung. Premium by the lead's contention tercile (bot_hints.contention_tercile, the share of the lead's hot triggers with >= 2 rivals in the trigger slot, RESULT_heldout_arrival_sight.md: low 0-0.62, mid 0.62-0.80, high 0.80-1.00): from the target's landed bid by rivals (RESULT_target_copies.md, decision 72(a): cu_price p50 1.30M / 10.38M / 21.92M / 47.36M ulam/CU at 0 / 1 / 2-3 / 4+ others; on his 97,290 CU limit 0.13M / 1.01M / 2.13M / 4.61M lamports) against the L1 rung 1.8M = his all-relay landed p50: low 1.0 (about one rival, 1.01M, under the rung - the rung is the floor), mid 1.2 (2.13M / 1.8M), high 2.5 (4.61M / 1.8M). PROVISIONAL: the per-tercile join of his fills is pending (the burst derivation's 'contention ladder'), and no lead carries the hint until the scorer emits it (its own repo) - unknown_tercile low. Cap 8,800,000 = the burst bar (max_bid_lamports 10,000,000, PLACEMENT_LEVERS section 5 row 10) less the 1,100,000 tip of the costliest path, checked at load against landing.burst. Sells stay on the flat sell rung. 2026-10-04 note (review batch 8; research/docs/study_final/results/22_edge_only_selection): the tercile bounds 0.62 / 0.80 that key this premium, and the per-lead guard's stranger admission, come from 21_placement_levers, whose population included creation-slot triggers the bot never acts on; on the bot's own population the thirds' bounds are 0.70 / 0.88 (22_edge_only_selection run 3; the scorer's contention_tercile is cut on them) and a side-inclusive floor gained nothing; this rule and the per-lead guard both stay OFF and must be re-derived on the bot's population before either is switched on."
     },
     "guard_rule": {
       "side_reference": "registry",
@@ -3174,7 +3174,7 @@
         "mid_min": 0.62,
         "high_min": 0.8
       },
-      "derivation": "Step 3E (2026-09-30, DECISIONS 81; bot/src/guard_rule.rs). Read only while the config's landing.guard_rule is per_lead (tight in every shipped config: today's floor, buy_slippage_bps behind the trigger alone, nothing projected). PER_LEAD: (a) side_reference registry = the lead's side_sol_p50 from the scorer's registry.csv is projected on the reserves behind the trigger before the quote and the floor (the 2026-09-22 price_buy_with_side path), capped at side_cap_sol 5.0 = the 2026-09-22 config default (side_volume_cap_sol): the lane-wide side run is 3 wallets and 4.28 SOL p50, 4.5 SOL on the good class (scorer registry.rs BOT_HINTS_DEF), so 5 SOL admits the typical run and stops one outlier row from opening the floor to the whole crowd. (b) admit_strangers low 0 / mid 0 / high 1: research/docs/study_final/results/21_placement_levers/RESULT_arrival_by_tercile.md (hot lane W, 1 SOL, flip; second half by the lead's first-half contention tercile): on the high tercile P2 (one stranger ahead admitted) fills 0.94 of sends for +0.1379 +/- 0.0044 per send at index gap X=5 against P1's 0.74 / +0.1063 +/- 0.0037, and 0.59 / +0.0505 against 0.38 / +0.0337 at X=64, net per SOL filled +0.146 vs +0.143 at X=5; RESULT_heldout_arrival_sight.md: the high tercile's held-out position-2 flip is +0.1168 +/- 0.0046 per SOL (n 3,136), above the +0.081 bar, while mid's is +0.0620 and low's +0.0210 - below it - so a stranger is admitted on high only. stranger_sol_source expected_g_sol_p50 = the lead's median SOL of non-affiliated inflow behind the reachable fill in the trigger slot (bot_hints, SOL), the only per-lead size the scorer exports; the study's P2 used the actual second buyer's size, so this is a PROXY; stranger_cap_sol 5.0 = the side cap, so one stranger can never open the floor wider than the lead's own side run. tercile_bounds mid_min 0.62 / high_min 0.80 = RESULT_heldout_arrival_sight.md's first-half ranges of the share of the lead's triggers with >= 2 non-affiliated rivals in the trigger slot (heldout_arrival_sight.py:155), the fallback when the scorer sends contention_share without contention_tercile; a lead with neither is never widened. GATE: per_lead must be replayed on the archive (hft-replay-join with per_lead on the 21_placement_levers slices) and match the P2 rows per tercile and gap within one SE, with no change on low / mid, before it is ever set on a run that spends SOL (bot/BUILD_LOG.md 2026-09-30, step 3E)."
+      "derivation": "Step 3E (2026-09-30, DECISIONS 81; bot/src/guard_rule.rs). Read only while the config's landing.guard_rule is per_lead (tight in every shipped config: today's floor, buy_slippage_bps behind the trigger alone, nothing projected). PER_LEAD: (a) side_reference registry = the lead's side_sol_p50 from the scorer's registry.csv is projected on the reserves behind the trigger before the quote and the floor (the 2026-09-22 price_buy_with_side path), capped at side_cap_sol 5.0 = the 2026-09-22 config default (side_volume_cap_sol): the lane-wide side run is 3 wallets and 4.28 SOL p50, 4.5 SOL on the good class (scorer registry.rs BOT_HINTS_DEF), so 5 SOL admits the typical run and stops one outlier row from opening the floor to the whole crowd. (b) admit_strangers low 0 / mid 0 / high 1: research/docs/study_final/results/21_placement_levers/RESULT_arrival_by_tercile.md (hot lane W, 1 SOL, flip; second half by the lead's first-half contention tercile): on the high tercile P2 (one stranger ahead admitted) fills 0.94 of sends for +0.1379 +/- 0.0044 per send at index gap X=5 against P1's 0.74 / +0.1063 +/- 0.0037, and 0.59 / +0.0505 against 0.38 / +0.0337 at X=64, net per SOL filled +0.146 vs +0.143 at X=5; RESULT_heldout_arrival_sight.md: the high tercile's held-out position-2 flip is +0.1168 +/- 0.0046 per SOL (n 3,136), above the +0.081 bar, while mid's is +0.0620 and low's +0.0210 - below it - so a stranger is admitted on high only. stranger_sol_source expected_g_sol_p50 = the lead's median SOL of non-affiliated inflow behind the reachable fill in the trigger slot (bot_hints, SOL), the only per-lead size the scorer exports; the study's P2 used the actual second buyer's size, so this is a PROXY; stranger_cap_sol 5.0 = the side cap, so one stranger can never open the floor wider than the lead's own side run. tercile_bounds mid_min 0.62 / high_min 0.80 = RESULT_heldout_arrival_sight.md's first-half ranges of the share of the lead's triggers with >= 2 non-affiliated rivals in the trigger slot (heldout_arrival_sight.py:155), the fallback when the scorer sends contention_share without contention_tercile; a lead with neither is never widened. GATE: per_lead must be replayed on the archive (hft-replay-join with per_lead on the 21_placement_levers slices) and match the P2 rows per tercile and gap within one SE, with no change on low / mid, before it is ever set on a run that spends SOL (bot/BUILD_LOG.md 2026-09-30, step 3E). 2026-10-04 note (review batch 8; research/docs/study_final/results/22_edge_only_selection): the tercile bounds 0.62 / 0.80 and the stranger admission above come from 21_placement_levers, whose population included creation-slot triggers the bot never acts on (coin age 0; the engine's lane-W rows take a coin 1 to 300 slots old on a curve of at most 60 SOL); on the bot's own population the thirds' bounds are 0.70 / 0.88 (22_edge_only_selection run 3) and a side-inclusive floor gained nothing (run 4: -0.0001 +/- 0.0001 per send, 6 of 143 leads with side buys on most of their triggers); this rule and the fee rule both stay OFF and must be re-derived on the bot's population before either is switched on."
     },
     "burst": {
       "buy": [
@@ -4544,5 +4544,5 @@
       "adoption_rule": "decision 37: paired flow - flip >= +2 clustered SE on >= 2,000 shadow triggers, positive in both halves of the shadow period"
     }
   },
-  "keys_provenance": "forked from research/docs/study_final/results/FINAL_MATH_ENGINE.json on 2026-09-21; the 14 \u00a75.7 keys added (DECISIONS 65); research/ copy untouched"
+  "keys_provenance": "forked from research/docs/study_final/results/FINAL_MATH_ENGINE.json on 2026-09-21; the 14 \u00a75.7 keys added (DECISIONS 65); research/ copy untouched | 2026-10-04 (DECISIONS 95, the user: act only on triggers with edge): classes['neutral|strict, consistent'].act true -> false in the engines a config that sends reads — the study measures +0.067 per SOL there at position 1, under the +0.081 bar; the shadow engine v2 keeps the study's flag so the class stays valued on paper | 2026-10-04 (DECISIONS 96): that change is REVERTED — the user did not mean to remove classes under the bar; the row acts again as the study has it, and what acts is selected per lead by the scorer (net of fees at our arrival)"
 }

@@ -272,3 +272,50 @@ fn the_late_default_arm_skips_structurally_untradable_discards() {
     assert_eq!(c.late_default_unknown, 0);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Review 2026-10-03 (`padre_drift/REPORT.md` §8c): the Padre outage — 0 triggers, 48
+/// `layout_drift` discards over eight runs of 3–20 minutes — never raised the drift alarm, which
+/// waits for 50 attributed instructions in a CLOSED hour.  Through the pipeline: ten undecodable
+/// Padre trades and no decoded one raise ONE level-3 alarm inside the hour, counted, on a row of
+/// the trigger log, with the decode kit written by the writer thread.
+#[test]
+fn a_terminal_that_decodes_nothing_raises_the_floor_alarm_inside_the_hour() {
+    let f = fixture("padre_verified.json");
+    let data = sample_hex(&f, &["padre_instructions", "V2BuyExactInPumpFun"], 0);
+    let user = kp(2);
+    let l = list(&[(user.pubkey(), "wallet", "strict")]);
+    // ta[0] is not the mint's curve: `layout_drift`, as every fee-form Route was on 2026-10-03
+    let accts = accounts(29, &[(0, wire::bonding_curve(&dummy(77))), (2, mint()), (3, WSOL), (14, user.pubkey()), (15, dummy(779)), (27, PUMP)]);
+    let dir = std::env::temp_dir().join(format!("hft_drift_floor_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut p = Pipeline::new(&dir, "t", ListHandle::new(l)).expect("pipeline");
+    let mut recs = Vec::new();
+    for i in 0..12u16 {
+        // twelve intents (distinct nonces), a few seconds apart, all inside one hour
+        let tx = legacy(&user, &[], &[validate_nonce(user.pubkey(), 0x6000 + i), ix(PADRE, &accts, &[user.pubkey()], data.clone())]);
+        let at = 1_000_000_000 * (1 + u64::from(i));
+        recs.push(Record::new(kind::WS_TEXT, at, at, 444_527_601 + u64::from(i), ws_notification(&tx, 444_527_601 + u64::from(i), 3, &[]).into_bytes()));
+    }
+    let never = std::sync::atomic::AtomicBool::new(false);
+    let c = p.run(&mut VecSource(recs.into()), &never).clone();
+    assert_eq!(c.discards_by_terminal["padre"]["layout_drift"], 12);
+    assert_eq!(c.triggers, 0);
+    assert_eq!((c.drift_floor_alarms, c.drift_alarms), (1, 1), "one floor alarm, once per terminal per hour; the hourly alarm has nothing to say (12 < 50)");
+    let lines = hft_bot::ingest::read_trigger_log(&p.log_path).expect("log");
+    let alarm: Vec<&serde_json::Value> = lines.iter().filter(|x| x["ev"] == "drift_alarm").collect();
+    assert_eq!(alarm.len(), 1);
+    assert_eq!(alarm[0]["terminal"], "padre");
+    assert!(alarm[0]["note"].as_str().is_some_and(|n| n.contains("decoded 0 of 10")), "{:?}", alarm[0]["note"]);
+    // the alarm's row follows the tenth discard, not the end of the hour
+    let at = lines.iter().position(|x| x["ev"] == "drift_alarm").expect("row");
+    assert_eq!(lines[..at].iter().filter(|x| x["ev"] == "discard").count(), 10);
+    // the kit: written off the decision thread, on the disk once the run's log is synced
+    assert_eq!(c.decode_kits, 1);
+    let kit_dir = dir.join("decode_kits");
+    let kits: Vec<_> = std::fs::read_dir(&kit_dir).expect("decode_kits").filter_map(|e| e.ok()).collect();
+    assert_eq!(kits.len(), 1, "{kit_dir:?}");
+    let kit: hft_bot::drift::DecodeKit = serde_json::from_slice(&std::fs::read(kits[0].path()).expect("kit")).expect("kit json");
+    assert_eq!((kit.terminal.as_str(), kit.reason.as_str(), kit.samples.len()), ("padre", "layout_drift", 10));
+    assert!(!kit.samples[0].wire_b64.is_empty() && !kit.samples[0].accounts.is_empty(), "raw bytes and the resolved accounts");
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -11,7 +11,7 @@ pub mod mint;
 pub mod routers;
 pub mod tier2;
 
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
@@ -221,7 +221,10 @@ pub enum Outcome {
     Discard { terminal: Terminal, why: DiscardReason },
     /// a pump instruction that is not a trade (`Ignore(NonTrade)`, §4.3): its own counter
     Ignore { terminal: Terminal },
-    /// a Padre copy already seen under its `(fee payer, nonce)` (`Skip(Duplicate)`)
+    /// a Padre copy under a `(fee payer, nonce)` that needs no second look (`Skip(Duplicate)`):
+    /// another transaction of an intent ingest already DECIDED (`Detector::mark_decided`), or a
+    /// later copy of a transaction that was discarded.  A copy of an intent that was only SIGHTED
+    /// is a `Trigger` — the copy that carries the outcome must reach ingest (review A1, 2026-10-03)
     Duplicate { terminal: Terminal, dedup: (Pubkey, u16) },
 }
 
@@ -245,6 +248,11 @@ const DEDUP_RING: usize = 4_096;
 pub struct Detector {
     dedup_set: HashSet<(Pubkey, u16)>,
     dedup_order: VecDeque<(Pubkey, u16)>,
+    /// Padre intents a DECISION was taken on, with the signature of the transaction it was taken
+    /// on (`mark_decided`, called by ingest; review A1, 2026-10-03).  A key that was only SEEN —
+    /// a sighting with no outcome that ingest holds — is in the ring above and not here.
+    decided: HashMap<(Pubkey, u16), [u8; 64]>,
+    decided_order: VecDeque<(Pubkey, u16)>,
     /// The lookup-table cache (DECISIONS 46).  It sits BELOW both tiers — it runs before the
     /// instruction loop — because in 74 of 81 venue-blind cases the address the table hides is the
     /// pump.fun / PumpSwap program tier 1 looks for (`bot/facts/lookup_tables.md:60-61`).
@@ -263,7 +271,13 @@ impl Detector {
     }
 
     pub fn with_alt(alt: crate::alt::AltCache) -> Self {
-        Self { dedup_set: HashSet::with_capacity(DEDUP_RING), dedup_order: VecDeque::with_capacity(DEDUP_RING), alt }
+        Self {
+            dedup_set: HashSet::with_capacity(DEDUP_RING),
+            dedup_order: VecDeque::with_capacity(DEDUP_RING),
+            decided: HashMap::with_capacity(DEDUP_RING),
+            decided_order: VecDeque::with_capacity(DEDUP_RING),
+            alt,
+        }
     }
 
     /// Tier 1 + tier 2 on one parsed transaction against the list snapshot.
@@ -400,28 +414,53 @@ impl Detector {
             // exactly as its `Route` form already does (`routers.rs` `padre_route`): decision 47's
             // condition of shipping is that dedup comes before sizing, for *any* Padre trigger —
             // without the key our position would be ~2.5× the wallet's.
+            //
+            // Review A1 (2026-10-03): the ring used to answer `Duplicate` for EVERY copy after the
+            // first, whatever had been done with the first.  Under the outcome rule (DECISIONS
+            // 91(m)) the first copy is often a sighting with no outcome that ingest only holds —
+            // a decoded-shred frame, a raw shred, a BAM pre-confirmation — and the backbone's copy
+            // of the same transaction then came back `Duplicate`: never decided, never confirmed,
+            // swept as a transaction that did not land (`run_7`: 11 signatures `discard Preproc`
+            // → `duplicate Ws`).  So a trade copy is a `Duplicate` only when its intent was
+            // DECIDED (`mark_decided`), and only when it is ANOTHER transaction of it — Padre's
+            // multicast, a different signature under the same nonce.  The decided transaction
+            // itself on a second feed is not a multicast copy: it goes to ingest's per-signature
+            // rule like any other terminal's (`duplicate_feed`, its lead measured, the backbone's
+            // copy the confirmation).  One decision per nonce still holds, and is ingest's to
+            // keep: it decides once per intent and tells the ring.
+            let mut padre_copy: Option<(Pubkey, u16)> = None;
             if first.terminal == Terminal::Padre {
                 let Some(key) = dedup else {
                     return Outcome::Discard { terminal: Terminal::Padre, why: DiscardReason::NoDedupKey };
                 };
-                if !self.remember(key) {
+                let seen = !self.remember(key);
+                if self.decided.get(&key).is_some_and(|sig| *sig != view.signature) {
                     return Outcome::Duplicate { terminal: Terminal::Padre, dedup: key };
                 }
+                if seen {
+                    padre_copy = Some(key);
+                }
             }
+            // a later copy of a Padre trade that the checks below REJECT still counts once (the
+            // ring's first purpose, above): its first copy was the discard, this one a duplicate
+            let reject = |terminal: Terminal, why: DiscardReason| match padre_copy {
+                Some(key) => Outcome::Duplicate { terminal: Terminal::Padre, dedup: key },
+                None => Outcome::Discard { terminal, why },
+            };
             let two_sided = trades.iter().any(|t| t.mint == first.mint && t.side != first.side);
             if two_sided {
-                return Outcome::Discard { terminal: first.terminal.clone(), why: DiscardReason::TwoSided };
+                return reject(first.terminal.clone(), DiscardReason::TwoSided);
             }
             // validity (§4.3): the curve / pool must be the PDA the mint implies
             match first.venue {
                 Venue::Curve => {
                     if wire::bonding_curve(&first.mint) != first.curve_or_pool {
-                        return Outcome::Discard { terminal: first.terminal.clone(), why: DiscardReason::LayoutDrift };
+                        return reject(first.terminal.clone(), DiscardReason::LayoutDrift);
                     }
                 }
                 Venue::Amm => {
                     if wire::canonical_pool(&first.mint) != first.curve_or_pool {
-                        return Outcome::Discard { terminal: first.terminal.clone(), why: DiscardReason::NonCanonicalPool };
+                        return reject(first.terminal.clone(), DiscardReason::NonCanonicalPool);
                     }
                 }
             }
@@ -433,8 +472,10 @@ impl Detector {
             // mis-read lead sell costs (a sell read 3× too large fires a spurious exit).  It costs
             // nothing today: 0 of the 83 ever-loaded addresses was a coin mint.
             if crate::alt::AltCache::coin_from_table(view, &first.mint, &first.curve_or_pool) {
-                self.alt.note_coin_refusal();
-                return Outcome::Discard { terminal: first.terminal.clone(), why: DiscardReason::AltCoinFromTable };
+                if padre_copy.is_none() {
+                    self.alt.note_coin_refusal();
+                }
+                return reject(first.terminal.clone(), DiscardReason::AltCoinFromTable);
             }
             let t = trades.swap_remove(0);
             return Outcome::Trigger(Box::new(t.into_trigger(view, ctx)));
@@ -493,6 +534,22 @@ impl Detector {
         self.dedup_order.push_back(key);
         self.dedup_set.insert(key);
         true
+    }
+
+    /// Ingest DECIDED a trigger of this Padre intent, on the transaction `sig` (review A1,
+    /// 2026-10-03): from here on every OTHER transaction that carries the key is a `Duplicate`.
+    /// The first decision stands; bounded like the ring.
+    pub fn mark_decided(&mut self, key: (Pubkey, u16), sig: &[u8; 64]) {
+        if self.decided.contains_key(&key) {
+            return;
+        }
+        if self.decided_order.len() >= DEDUP_RING {
+            if let Some(old) = self.decided_order.pop_front() {
+                self.decided.remove(&old);
+            }
+        }
+        self.decided_order.push_back(key);
+        self.decided.insert(key, *sig);
     }
 
     pub fn dedup_len(&self) -> usize {

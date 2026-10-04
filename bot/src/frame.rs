@@ -119,8 +119,16 @@ pub enum Control {
     Ack { stream: StreamId, subscription: u64 },
     Close { stream: StreamId, reason: String },
     /// notifications of `feeds` between the previous and the next data record may have been
-    /// missed (SPEC §3.4; the scorer's `Frame::Gap`)
-    Gap { feeds: Vec<StreamId> },
+    /// missed (SPEC §3.4; the scorer's `Frame::Gap`).  `through_slot` (review A5, 2026-10-03):
+    /// set on the Gap a LaserStream resubscription that REPLAYS (`from_slot`) puts ahead of the
+    /// replay — the server's head when the subscription went up; every trigger in a slot up to
+    /// it arrives late with a fresh receive stamp and is voided.  Absent on every other Gap, and
+    /// then not written, so a Gap without one keeps its exact JSON and old recordings parse.
+    Gap {
+        feeds: Vec<StreamId>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        through_slot: Option<u64>,
+    },
     /// `count` records were dropped by a full channel since the last data record
     Drop { stream: StreamId, count: u64 },
     Ping { stream: StreamId },
@@ -157,7 +165,7 @@ impl Control {
             | Control::Pong { stream }
             | Control::Reconnect { stream, .. }
             | Control::Silence { stream, .. } => *stream,
-            Control::Gap { feeds } => feeds.first().copied().unwrap_or(StreamId::Ws),
+            Control::Gap { feeds, .. } => feeds.first().copied().unwrap_or(StreamId::Ws),
             Control::StallTick { .. } => StreamId::Laser,
             // an operator input like the list snapshot and the chain reads: it rides the RPC file
             Control::LeaderRegions { .. } => StreamId::Rpc,
@@ -275,7 +283,7 @@ mod tests {
     fn control_events_roundtrip_json() {
         let evs = [
             Control::Connect { stream: StreamId::Ws, endpoint: "wss://x".into() },
-            Control::Gap { feeds: vec![StreamId::Ws, StreamId::Preconf] },
+            Control::Gap { feeds: vec![StreamId::Ws, StreamId::Preconf], through_slot: None },
             Control::Drop { stream: StreamId::Ws, count: 3 },
             Control::Reconnect { stream: StreamId::Preconf, attempt: 2, backoff_ms: 2000 },
         ];
@@ -288,5 +296,17 @@ mod tests {
         let r = Record::new(kind::WS_TEXT, 1, 2, 3, b"{}".to_vec());
         assert_eq!(r.as_control(), None);
         assert_eq!(r.disk_len(), 4 + 25 + 2);
+    }
+
+    /// Review A5 (2026-10-03): the Gap's `through_slot` is written only when set, so every Gap
+    /// without one keeps its exact JSON, and a Gap from a recording made before it parses.
+    #[test]
+    fn a_gap_without_a_head_keeps_its_json_and_old_recordings_parse() {
+        let plain = Control::Gap { feeds: vec![StreamId::Laser], through_slot: None };
+        assert_eq!(plain.to_json(), r#"{"ev":"gap","feeds":["Laser"]}"#);
+        assert_eq!(serde_json::from_str::<Control>(r#"{"ev":"gap","feeds":["Preproc"]}"#).expect("an old gap"), Control::Gap { feeds: vec![StreamId::Preproc], through_slot: None });
+        let head = Control::Gap { feeds: vec![StreamId::Laser], through_slot: Some(449_216_440) };
+        assert_eq!(head.to_json(), r#"{"ev":"gap","feeds":["Laser"],"through_slot":449216440}"#);
+        assert_eq!(Record::control(1, 2, &head).as_control(), Some(head));
     }
 }

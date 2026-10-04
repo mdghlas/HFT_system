@@ -28,6 +28,18 @@
 //! The samples are collected in a bounded ring as they arrive and flushed when the alarm fires —
 //! an alarm is about transactions that already happened, so a ring that only starts on the alarm
 //! would capture the wrong hour.
+//!
+//! **The floor** (review 2026-10-03, `docs/review_2026-10-03/padre_drift/REPORT.md` §8c).  The
+//! hourly test needs `min_n` attributed instructions in a CLOSED hour and measures a rise against
+//! a baseline, so it stayed silent through the Padre outage of 2026-10-03 — 0 triggers and 48
+//! `layout_drift` discards over eight runs of 3–20 minutes — and it cannot see a terminal that was
+//! already broken when its baseline was taken.  The floor is absolute and does not wait for the
+//! hour: once a terminal has `floor_min_discards` discards of the two reasons that mean "a trade
+//! the decoder could not read" (`layout_drift`, `unknown`) in the run, and it DECODED less than
+//! `floor_decode_share` of its trades (`triggers / (triggers + those discards)`), one level-3
+//! alarm is raised for that terminal, at most once an hour, with the same decode kit.  A healthy
+//! terminal sits far above it: Padre decoded 3,837 of 4,536 (85%) and Axiom 8,281 of 9,872 (84%)
+//! over the 26.7 shadow hours of 2026-09-20/21.  The hourly alarm is unchanged.
 
 use std::collections::{BTreeMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
@@ -43,6 +55,25 @@ pub const NO_PUMP_IX_BASELINE_PER_HOUR: f64 = 18.0;
 
 /// Alarm level for a drift alarm on the metrics socket (SPEC §9.1: 4 = the operator must look).
 pub const DRIFT_ALARM_LEVEL: u8 = 4;
+/// The floor alarm's level (SPEC §9.1: 3 = worth a look).  Lower than the hourly alarm's: it says
+/// "this terminal is mostly not being decoded", not "a measured rise against the baseline".
+pub const FLOOR_ALARM_LEVEL: u8 = 3;
+/// The floor alarm's code on the metrics socket.
+pub const FLOOR_CODE: &str = "decode_floor";
+/// The discard reasons that mean "a trade of this terminal the decoder could not read" — the
+/// `snake_case` serde spellings of `DiscardReason::LayoutDrift` and `::Unknown`.  Every other
+/// reason is a classification (a non-SOL quote, a router, a percentage sell) or a fetch problem
+/// (the ALT misses), never an outage of the decoder.
+pub const FLOOR_REASONS: [&str; 2] = ["layout_drift", "unknown"];
+fn d_level() -> u8 {
+    DRIFT_ALARM_LEVEL
+}
+fn d_floor_min() -> u64 {
+    10
+}
+fn d_floor_share() -> f64 {
+    0.5
+}
 
 /// What the kit is for, written into the file so whoever opens it in six weeks knows.
 pub const KIT_NOTE: &str = "DECISIONS 49(a): signatures + raw bytes + resolved account lists + the backbone's own events — the input a re-decode needs, and exactly what had to be assembled BY HAND for Padre and Axiom on 2026-09-19. The operator re-derives the layout and stands that terminal down meanwhile (DECISIONS 41, 45) — the bot does NOT stop trading it on the alarm alone; a default-size late entry is NOT the repair (49(b): the missing field is the SIDE, and the end-of-slot fill is -0.0037 per SOL at a 0.30 win rate).";
@@ -100,6 +131,14 @@ pub struct DriftCfg {
     pub max_kit_tx: usize,
     #[serde(default = "d_max_kit_bytes")]
     pub max_kit_bytes: usize,
+    /// the floor: `layout_drift` + `unknown` discards of one terminal in the RUN before the floor
+    /// is judged at all (0 = the floor is off)
+    #[serde(default = "d_floor_min")]
+    pub floor_min_discards: u64,
+    /// the floor: the share of its trades a terminal must DECODE — `triggers / (triggers +
+    /// layout_drift + unknown)` — below which the alarm is raised
+    #[serde(default = "d_floor_share")]
+    pub floor_decode_share: f64,
 }
 
 impl Default for DriftCfg {
@@ -114,6 +153,8 @@ impl Default for DriftCfg {
             max_kits: d_max_kits(),
             max_kit_tx: d_max_kit_tx(),
             max_kit_bytes: d_max_kit_bytes(),
+            floor_min_discards: d_floor_min(),
+            floor_decode_share: d_floor_share(),
         }
     }
 }
@@ -185,10 +226,32 @@ pub struct DriftAlarm {
     pub baseline: f64,
     pub threshold: f64,
     pub kit_path: Option<String>,
+    /// the level it goes out at on the metrics socket: 4 the hourly alarms, 3 the floor
+    #[serde(default = "d_level")]
+    pub level: u8,
 }
 
 impl DriftAlarm {
     pub fn text(&self) -> String {
+        if self.code == FLOOR_CODE {
+            // the floor: `n` trades of the terminal in the run, `k` of them undecodable, `share`
+            // the decoded share, `threshold` the floor
+            return format!(
+                "{} decoded {} of {} trades in this run — {} discarded as layout_drift / unknown, mostly {}; decoded share {:.3}, floor {:.3} (hour {}) — the decoder does not read this terminal's current layout; re-decode it and stand that terminal down meanwhile (DECISIONS 41, 45; this alarm does NOT stop trading by itself){}",
+                self.terminal,
+                self.n - self.k,
+                self.n,
+                self.k,
+                self.reason,
+                self.share,
+                self.threshold,
+                self.hour,
+                match &self.kit_path {
+                    Some(p) => format!("; decode kit → {p}"),
+                    None => String::new(),
+                }
+            );
+        }
         format!(
             // The alarm STATES what it measured and what it asks for; it does not assert a state
             // the bot has entered.  Nothing here gates trading — decision 45 has the operator
@@ -223,6 +286,15 @@ struct Fired {
     threshold: f64,
 }
 
+/// What one terminal did over the whole RUN, for the floor: trades decoded, and the two kinds of
+/// discard that mean a trade was there and could not be read.
+#[derive(Debug, Default)]
+struct RunCounts {
+    triggers: u64,
+    layout_drift: u64,
+    unknown: u64,
+}
+
 #[derive(Debug, Default)]
 struct HourCounts {
     /// every instruction attributed to this terminal in the hour (triggers + discards + ignores +
@@ -244,7 +316,15 @@ pub struct DriftWatch {
     fired: HashSet<(String, String, String)>,
     /// alarms the caller has not taken yet
     pending: Vec<DriftAlarm>,
+    /// the floor: per terminal, the run's counts — never reset at the hour
+    run: BTreeMap<String, RunCounts>,
+    /// the floor: per terminal, the hour its alarm was last raised in (once per terminal per hour)
+    floor_fired: BTreeMap<String, String>,
+    /// decode kits of floor alarms, serialised and waiting for the caller's writer thread
+    /// (`take_kits`): the floor fires in the middle of the stream, never at an hour's end
+    kit_jobs: Vec<(PathBuf, Vec<u8>)>,
     pub alarms: Vec<DriftAlarm>,
+    pub floor_alarms: u64,
     pub kits_written: u64,
     pub kits_suppressed: u64,
     pub samples_dropped: u64,
@@ -261,7 +341,11 @@ impl DriftWatch {
             ring: BTreeMap::new(),
             fired: HashSet::new(),
             pending: Vec::new(),
+            run: BTreeMap::new(),
+            floor_fired: BTreeMap::new(),
+            kit_jobs: Vec::new(),
             alarms: Vec::new(),
+            floor_alarms: 0,
             kits_written: 0,
             kits_suppressed: 0,
             samples_dropped: 0,
@@ -337,6 +421,7 @@ impl DriftWatch {
                 baseline: f.baseline,
                 threshold: f.threshold,
                 kit_path: kit_path.map(|p| p.display().to_string()),
+                level: DRIFT_ALARM_LEVEL,
             };
             self.alarms.push(a.clone());
             self.pending.push(a);
@@ -359,6 +444,7 @@ impl DriftWatch {
                 baseline: b,
                 threshold: th,
                 kit_path: None,
+                level: DRIFT_ALARM_LEVEL,
             };
             self.alarms.push(a.clone());
             self.pending.push(a);
@@ -382,6 +468,93 @@ impl DriftWatch {
         self.per_terminal.entry(terminal.to_string()).or_default().decoded += 1;
     }
 
+    /// One TRIGGER of a terminal — a trade the decoder read: the hour's denominator, as
+    /// `note_decoded`, and the numerator of the floor's decoded share.  (A duplicate or an ignore
+    /// is attributed with `note_decoded` only: neither is a decode of a trade.)
+    pub fn note_trigger(&mut self, hour: &str, terminal: &str) {
+        self.note_decoded(hour, terminal);
+        match self.run.get_mut(terminal) {
+            Some(r) => r.triggers += 1,
+            None => {
+                self.run.insert(terminal.to_string(), RunCounts { triggers: 1, ..RunCounts::default() });
+            }
+        }
+    }
+
+    /// The decode kits of floor alarms raised since the last call, as `(path, bytes)`: the caller
+    /// hands them to its writer thread (`ingest::Pipeline::drain_drift`), so the file write is
+    /// never on the thread that decides.
+    pub fn take_kits(&mut self) -> Vec<(PathBuf, Vec<u8>)> {
+        std::mem::take(&mut self.kit_jobs)
+    }
+
+    /// The floor (module doc).  Called on a `layout_drift` / `unknown` discard, after it was
+    /// counted: a few integer compares unless it fires, and it fires at most once per terminal
+    /// per hour.
+    fn check_floor(&mut self, terminal: &str) {
+        let min = self.cfg.floor_min_discards;
+        if !self.cfg.enabled || min == 0 {
+            return;
+        }
+        let Some(r) = self.run.get(terminal) else { return };
+        let undecoded = r.layout_drift + r.unknown;
+        if undecoded < min {
+            return;
+        }
+        let n = r.triggers + undecoded;
+        let share = r.triggers as f64 / n as f64;
+        if share >= self.cfg.floor_decode_share {
+            return;
+        }
+        if self.floor_fired.get(terminal).is_some_and(|h| *h == self.hour) {
+            return;
+        }
+        // the reason that names the alarm: the larger of the two
+        let reason = if r.unknown > r.layout_drift { "unknown" } else { "layout_drift" };
+        let f = Fired { terminal: terminal.to_string(), reason: reason.to_string(), n, k: undecoded, share, baseline: self.cfg.floor_decode_share, threshold: self.cfg.floor_decode_share };
+        self.floor_fired.insert(f.terminal.clone(), self.hour.clone());
+        let kit_path = self.queue_floor_kit(&f);
+        let a = DriftAlarm {
+            code: FLOOR_CODE.into(),
+            terminal: f.terminal,
+            hour: self.hour.clone(),
+            reason: f.reason,
+            n,
+            k: undecoded,
+            share,
+            baseline: f.baseline,
+            threshold: f.threshold,
+            kit_path: kit_path.map(|p| p.display().to_string()),
+            level: FLOOR_ALARM_LEVEL,
+        };
+        self.floor_alarms += 1;
+        self.alarms.push(a.clone());
+        self.pending.push(a);
+    }
+
+    /// The floor's decode kit: the hourly kit's contents — this hour's samples of BOTH reasons,
+    /// oldest first — serialised here and queued for the caller's writer thread.  Bounded by the
+    /// same `max_kits`, `max_kit_tx` (per reason) and `max_kit_bytes`.
+    fn queue_floor_kit(&mut self, f: &Fired) -> Option<PathBuf> {
+        if self.kits_written as usize >= self.cfg.max_kits {
+            self.kits_suppressed += 1;
+            return None;
+        }
+        let mut samples: Vec<KitSample> = Vec::new();
+        for reason in FLOOR_REASONS {
+            if let Some(r) = self.ring.get(&(f.terminal.clone(), reason.to_string())) {
+                samples.extend(r.iter().cloned());
+            }
+        }
+        samples.sort_by_key(|s| (s.slot, s.txi));
+        let kit = self.kit_of(f, samples);
+        let path = self.kit_path(&f.terminal, "floor");
+        let bytes = serde_json::to_vec_pretty(&kit).ok()?;
+        self.kit_jobs.push((path.clone(), bytes));
+        self.kits_written += 1;
+        Some(path)
+    }
+
     /// One `no_pump_ix`: a listed-wallet frame with no pump instruction found at all.
     pub fn note_no_pump_ix(&mut self, hour: &str) {
         self.roll(hour);
@@ -398,9 +571,11 @@ impl DriftWatch {
             e.decoded += 1;
             *e.by_reason.entry(reason.to_string()).or_insert(0) += 1;
         }
-        // only a WATCHED reason's samples are kept: an unwatched one can never fire, so keeping
-        // its bytes would be memory spent on a kit that is never written (decision 50(e))
-        if let (Some(s), true) = (sample, self.watched(reason)) {
+        let floor_reason = FLOOR_REASONS.contains(&reason);
+        // only the samples of a reason that can FIRE are kept — a watched one (the hourly alarm,
+        // decision 50(e)) or one of the floor's two: any other can never raise an alarm, so its
+        // bytes would be memory spent on a kit that is never written
+        if let (Some(s), true) = (sample, self.watched(reason) || floor_reason) {
             let key = (terminal.to_string(), reason.to_string());
             let ring = self.ring.entry(key).or_default();
             if ring.len() >= self.cfg.max_kit_tx {
@@ -409,17 +584,51 @@ impl DriftWatch {
             }
             ring.push_back(s);
         }
+        if floor_reason {
+            if !self.run.contains_key(terminal) {
+                self.run.insert(terminal.to_string(), RunCounts::default());
+            }
+            if let Some(r) = self.run.get_mut(terminal) {
+                if reason == "unknown" {
+                    r.unknown += 1;
+                } else {
+                    r.layout_drift += 1;
+                }
+            }
+            self.check_floor(terminal);
+        }
     }
 
     /// Writes the kit for one (terminal, hour).  Bounded: `max_kits` files per run, `max_kit_tx`
     /// transactions and `max_kit_bytes` bytes per file.
     fn write_kit(&mut self, f: &Fired) -> Option<PathBuf> {
-        let (terminal, reason, n, k, share, baseline, th) = (f.terminal.as_str(), f.reason.as_str(), f.n, f.k, f.share, f.baseline, f.threshold);
+        let (terminal, reason) = (f.terminal.as_str(), f.reason.as_str());
         if self.kits_written as usize >= self.cfg.max_kits {
             self.kits_suppressed += 1;
             return None;
         }
-        let mut samples: Vec<KitSample> = self.ring.get(&(terminal.to_string(), reason.to_string())).map(|r| r.iter().cloned().collect()).unwrap_or_default();
+        let samples: Vec<KitSample> = self.ring.get(&(terminal.to_string(), reason.to_string())).map(|r| r.iter().cloned().collect()).unwrap_or_default();
+        let kit = self.kit_of(f, samples);
+        if std::fs::create_dir_all(&self.dir).is_err() {
+            return None;
+        }
+        let path = self.kit_path(terminal, reason);
+        let text = serde_json::to_string_pretty(&kit).ok()?;
+        std::fs::write(&path, text).ok()?;
+        self.kits_written += 1;
+        Some(path)
+    }
+
+    /// `decode_kit_<terminal>_<tag>_<hour>.json` under the kit directory: `tag` is the reason of
+    /// an hourly alarm, `floor` for the floor's.
+    fn kit_path(&self, terminal: &str, tag: &str) -> PathBuf {
+        let safe: String = terminal.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
+        let hour_safe: String = self.hour.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
+        self.dir.join(format!("decode_kit_{safe}_{tag}_{hour_safe}.json"))
+    }
+
+    /// The kit of one alarm from its samples, trimmed to `max_kit_bytes`.
+    fn kit_of(&self, f: &Fired, mut samples: Vec<KitSample>) -> DecodeKit {
         let mut dropped = 0u64;
         // trim from the FRONT (oldest) until the file fits: the transactions nearest the alarm are
         // the ones that show what changed
@@ -431,16 +640,16 @@ impl DriftWatch {
             samples.remove(0);
             dropped += 1;
         }
-        let kit = DecodeKit {
+        DecodeKit {
             ev: "decode_kit".into(),
-            terminal: terminal.to_string(),
+            terminal: f.terminal.clone(),
             hour: self.hour.clone(),
-            reason: reason.to_string(),
-            n_decoded: n,
-            n_reason: k,
-            share,
-            baseline,
-            threshold: th,
+            reason: f.reason.clone(),
+            n_decoded: f.n,
+            n_reason: f.k,
+            share: f.share,
+            baseline: f.baseline,
+            threshold: f.threshold,
             samples,
             // THIS file's own trimming only.  `self.samples_dropped` is every ring's overflow
             // across the run, so adding it here reported a kit as having lost transactions it
@@ -448,17 +657,7 @@ impl DriftWatch {
             samples_dropped: dropped,
             ring_dropped_run: self.samples_dropped,
             note: KIT_NOTE.to_string(),
-        };
-        if std::fs::create_dir_all(&self.dir).is_err() {
-            return None;
         }
-        let safe: String = terminal.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
-        let hour_safe: String = self.hour.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
-        let path = self.dir.join(format!("decode_kit_{safe}_{reason}_{hour_safe}.json"));
-        let text = serde_json::to_string_pretty(&kit).ok()?;
-        std::fs::write(&path, text).ok()?;
-        self.kits_written += 1;
-        Some(path)
     }
 
     /// For the status line and `counters.json`.
@@ -469,196 +668,5 @@ impl DriftWatch {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn cfg() -> DriftCfg {
-        let mut c = DriftCfg { min_n: 50, z: 3.0, ..Default::default() };
-        // SPEC §11's re-measured baselines: Axiom non_sol_quote 203 of 332, unknown 10 of 332
-        c.baselines.insert("axiom/non_wsol_quote".into(), 203.0 / 332.0);
-        c.baselines.insert("axiom/unknown".into(), 10.0 / 332.0);
-        c.baselines.insert("padre/unknown".into(), 82.0 / 379.0);
-        c
-    }
-
-    fn sample(sig: &str) -> KitSample {
-        KitSample {
-            sig: sig.into(),
-            slot: 448_357_640,
-            txi: 12,
-            terminal: "axiom".into(),
-            reason: "unknown".into(),
-            envelope: "V1".into(),
-            wire_b64: "AAEC".into(),
-            accounts: vec!["11111111111111111111111111111111".into()],
-            tables: vec![],
-            events: vec![serde_json::json!({"trade": {"is_buy": true}})],
-        }
-    }
-
-    #[test]
-    fn threshold_arithmetic_is_spec_11() {
-        // b + z·sqrt(b(1−b)/n) + 1/n
-        let t = threshold(0.2, 100, 3.0, 50).expect("n ≥ min_n");
-        let want = 0.2 + 3.0 * (0.2 * 0.8 / 100.0f64).sqrt() + 0.01;
-        assert!((t - want).abs() < 1e-12, "{t} vs {want}");
-        // below the floor there is no test at all
-        assert_eq!(threshold(0.2, 49, 3.0, 50), None);
-        assert_eq!(threshold(0.2, 0, 3.0, 50), None);
-        // a zero baseline still needs more than 1/n to fire
-        let t0 = threshold(0.0, 100, 3.0, 50).expect("n");
-        assert!((t0 - 0.01).abs() < 1e-12);
-    }
-
-    #[test]
-    fn a_stable_terminal_at_its_baseline_never_fires() {
-        // decision 50(e): Axiom's new block swung 22% -> 70% -> 16% of its pump-curve instructions
-        // inside half an hour.  What must never fire is a terminal sitting AT its baseline — and
-        // it must not fire because of the ORDER the hour arrived in either, which is why the hour
-        // is closed before it is judged.
-        let d = tempdir();
-        let mut w = DriftWatch::new(cfg(), &d);
-        for i in 0..332 {
-            if i < 203 {
-                w.note_discard("2026-09-19T12", "axiom", "non_wsol_quote", None);
-            } else if i < 213 {
-                w.note_discard("2026-09-19T12", "axiom", "unknown", None);
-            } else {
-                w.note_decoded("2026-09-19T12", "axiom");
-            }
-        }
-        assert!(w.take_alarms().is_empty(), "nothing fires inside the hour");
-        w.finish();
-        assert!(w.alarms.is_empty(), "{:?}", w.alarms);
-        assert!(w.take_alarms().is_empty());
-        let _ = std::fs::remove_dir_all(&d);
-    }
-
-    #[test]
-    fn the_raw_discard_rate_can_never_fire_only_named_counters_can() {
-        // decision 50(e): calibrate on the NAMED counters, never on the raw rate.  An unnamed
-        // reason — here the ALT misses, which are a fetch problem, not a layout change — moves the
-        // denominator but can never raise an alarm, and there is no aggregate key at all.
-        let d = tempdir();
-        let mut w = DriftWatch::new(cfg(), &d);
-        assert!(!w.watched("alt_unknown_table"));
-        assert!(!w.watched("router"));
-        assert!(!w.watched("alt_coin_from_table"));
-        assert!(w.watched("unknown"));
-        assert!(w.watched("non_wsol_quote"));
-        for _ in 0..500 {
-            w.note_discard("2026-09-19T12", "padre", "alt_unknown_table", Some(sample("s")));
-        }
-        w.finish();
-        assert!(w.alarms.is_empty(), "{:?}", w.alarms);
-        assert_eq!(w.kits_written, 0, "an unwatched reason keeps no samples and writes no kit");
-        let _ = std::fs::remove_dir_all(&d);
-    }
-
-    #[test]
-    fn a_synthetic_drift_fires_once_and_writes_the_decode_kit() {
-        let d = tempdir();
-        let mut w = DriftWatch::new(cfg(), &d);
-        // Axiom's `unknown` baseline is 10/332 = 3.0%.  A layout change takes it to ~50%.
-        for i in 0..200 {
-            if i % 2 == 0 {
-                w.note_discard("2026-09-19T13", "axiom", "unknown", Some(sample(&format!("sig{i}"))));
-            } else {
-                w.note_decoded("2026-09-19T13", "axiom");
-            }
-        }
-        assert!(w.take_alarms().is_empty(), "the hour is judged when it closes, not inside it");
-        // the hour rolls: the finished hour is evaluated
-        w.note_decoded("2026-09-19T14", "axiom");
-        let fired = w.take_alarms();
-        assert_eq!(fired.len(), 1, "one alarm per terminal/reason/hour, not one per discard");
-        let a = &fired[0];
-        assert_eq!(a.code, "detector_drift");
-        assert_eq!(a.terminal, "axiom");
-        assert_eq!(a.reason, "unknown");
-        assert_eq!(a.hour, "2026-09-19T13");
-        assert_eq!((a.n, a.k), (200, 100));
-        assert!(a.share > a.threshold, "{} vs {}", a.share, a.threshold);
-        assert!(a.n >= 50, "n = {}", a.n);
-        assert_eq!(w.kits_written, 1);
-        // the kit itself: the four things a re-decode needs (decision 49(a))
-        let path = a.kit_path.clone().expect("kit path");
-        let text = std::fs::read_to_string(&path).expect("kit written");
-        let kit: DecodeKit = serde_json::from_str(&text).expect("kit parses");
-        assert_eq!(kit.ev, "decode_kit");
-        assert_eq!(kit.terminal, "axiom");
-        assert_eq!(kit.hour, "2026-09-19T13");
-        assert_eq!(kit.n_decoded, 200);
-        assert_eq!(kit.n_reason, 100);
-        assert!(!kit.samples.is_empty());
-        assert!(kit.samples.len() <= w.cfg.max_kit_tx, "bounded to max_kit_tx");
-        assert!(kit.note.contains("49(a)"));
-        let s = &kit.samples[0];
-        assert!(s.sig.starts_with("sig"), "signatures");
-        assert_eq!(s.wire_b64, "AAEC", "raw bytes");
-        assert_eq!(s.accounts.len(), 1, "resolved account lists");
-        assert_eq!(s.events.len(), 1, "the backbone's matching events");
-        // a second hour is judged on its own counts and may fire again
-        for i in 0..200 {
-            if i % 2 == 0 {
-                w.note_discard("2026-09-19T14", "axiom", "unknown", Some(sample("s")));
-            } else {
-                w.note_decoded("2026-09-19T14", "axiom");
-            }
-        }
-        w.finish();
-        assert_eq!(w.alarms.len(), 2);
-        let _ = std::fs::remove_dir_all(&d);
-    }
-
-    #[test]
-    fn no_pump_ix_has_an_alarm_now() {
-        // `lookup_tables.md:96-98`: 18/hour today, "it has no alarm today; it is the only counter
-        // that can see a terminal going dark this way".  18 + 3*sqrt(18) = 30.7.
-        let d = tempdir();
-        let mut w = DriftWatch::new(cfg(), &d);
-        for _ in 0..25 {
-            w.note_no_pump_ix("2026-09-19T15");
-        }
-        w.note_decoded("2026-09-19T16", "axiom");
-        assert!(w.take_alarms().is_empty(), "25/h is inside 18 + 3*sqrt(18) = 30.7");
-        for _ in 0..35 {
-            w.note_no_pump_ix("2026-09-19T16");
-        }
-        w.finish();
-        let fired = w.take_alarms();
-        assert_eq!(fired.len(), 1);
-        assert_eq!(fired[0].code, "no_pump_ix_drift");
-        assert_eq!(fired[0].k, 35);
-        assert_eq!(fired[0].terminal, "-");
-        let _ = std::fs::remove_dir_all(&d);
-    }
-
-    #[test]
-    fn the_kit_count_is_bounded_per_run() {
-        let d = tempdir();
-        let mut c = cfg();
-        c.max_kits = 1;
-        let mut w = DriftWatch::new(c, &d);
-        for h in ["T01", "T02", "T03"] {
-            for i in 0..200 {
-                if i % 2 == 0 {
-                    w.note_discard(h, "axiom", "unknown", Some(sample("s")));
-                } else {
-                    w.note_decoded(h, "axiom");
-                }
-            }
-        }
-        w.finish();
-        assert_eq!(w.alarms.len(), 3, "the alarm still fires");
-        assert_eq!(w.kits_written, 1, "the files are capped");
-        assert_eq!(w.kits_suppressed, 2);
-        let _ = std::fs::remove_dir_all(&d);
-    }
-
-    fn tempdir() -> PathBuf {
-        let p = std::env::temp_dir().join(format!("hft_drift_{}_{:?}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)));
-        let _ = std::fs::create_dir_all(&p);
-        p
-    }
-}
+#[path = "drift_tests.rs"]
+mod tests;

@@ -203,8 +203,17 @@ fn padre_duplicate_nonce_skipped() {
     let mut d = Detector::new();
     let mut v = view(&tx);
     assert!(matches!(d.detect(&mut v, &l, &ctx(1, 1)), Outcome::Trigger(_)));
+    // review A1 (2026-10-03) — this test asserted `Duplicate` for the second sight of a key
+    // whatever was done with the first, which is the defect: a first copy that is only a held
+    // sighting must not make the ring swallow the copy that carries the outcome.  A copy is a
+    // duplicate once the intent was DECIDED (ingest calls `mark_decided`), and only when it is
+    // another transaction of it (Padre's multicast: its own signature, the same nonce)
+    let mut copy = v.clone();
+    copy.signature[0] ^= 0xff;
+    assert!(matches!(d.detect(&mut copy, &l, &ctx(1, 2)), Outcome::Trigger(_)), "not decided yet: the copy reaches ingest");
+    d.mark_decided((user.pubkey(), 0x8846), &v.signature);
     // a second copy (Padre multicasts byte-identical copies) is a duplicate, whatever its slot
-    match d.detect(&mut v, &l, &ctx(2, 5)) {
+    match d.detect(&mut copy, &l, &ctx(2, 5)) {
         Outcome::Duplicate { terminal, dedup } => {
             assert_eq!(terminal, Terminal::Padre);
             assert_eq!(dedup, (user.pubkey(), 0x8846));
@@ -983,7 +992,7 @@ fn a_recorder_drop_is_a_gap() {
     let mut p = Pipeline::new(&dir, "t", ListHandle::new(l)).expect("pipeline");
     let recs = vec![
         Record::control(1, 1, &hft_bot::frame::Control::Drop { stream: StreamId::Ws, count: 7 }),
-        Record::control(2, 2, &hft_bot::frame::Control::Gap { feeds: vec![StreamId::Ws] }),
+        Record::control(2, 2, &hft_bot::frame::Control::Gap { feeds: vec![StreamId::Ws], through_slot: None }),
     ];
     let never = std::sync::atomic::AtomicBool::new(false);
     let c = p.run(&mut VecSource(recs.into()), &never).clone();

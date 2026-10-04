@@ -35,7 +35,7 @@ pub(crate) struct SynthAccounts {
 
 impl Runtime {
     /// Builds, signs and "sends" one BUY, then opens the paper position (§6.1, §6.3, §7.1).
-    pub(crate) fn build_buy(&mut self, t: &Trigger, curve: &CurveState, plan: &crate::decide::IntentPlan, now_slot: u64, reference: crate::guard_rule::GuardReference) -> Option<u64> {
+    pub(crate) fn build_buy(&mut self, t: &Trigger, curve: &CurveState, plan: &crate::decide::IntentPlan, now_slot: u64, reference: crate::guard_rule::GuardReference, tags: crate::runtime::LeadTags<'_>) -> Option<u64> {
         let side_sol_lamports = reference.side_sol_lamports;
         let Some(global) = self.global.clone() else {
             self.note_refusal("no_global");
@@ -268,7 +268,7 @@ impl Runtime {
         // refusal leaves nothing behind; the decision above is untouched by it (replay-safe).
         // The only other one is the send stamp below, also after the decision.
         let age_ms = self.cfg.live_clock.stamp().1.saturating_sub(t.recv_mono_ns) / 1_000_000;
-        *self.counters.trigger_age_ms_hist.entry(age_bucket(age_ms)).or_insert(0) += 1;
+        *self.counters.trigger_age_ms_hist.entry(super::timing::age_bucket(age_ms)).or_insert(0) += 1;
         if !self.cfg.shadow {
             if let Some(max) = plan.keys.max_trigger_age_ms {
                 if age_ms > max {
@@ -314,6 +314,9 @@ impl Runtime {
             self.journal_intent(bix);
             return None;
         }
+        // review B2 (2026-10-03): when the last copy handed off so far was with the sender — read
+        // after the first batch left, and again after the second (one clock read each, ~25 ns)
+        let mut last_handoff_ns = self.cfg.live_clock.mono_ns();
         // the second batch (2026-10-02, DECISIONS 88): signed only now, with the first batch
         // already with the sender; its signatures join the book record and the journal BEFORE its
         // send (SPEC §7.6 holds per batch).  A refusal here leaves the first batch out and the
@@ -328,13 +331,19 @@ impl Runtime {
                     self.journal_intent(bix);
                     let stamps2 = SendStamps { trigger_recv_mono_ns: t.recv_mono_ns, send_mono_ns: self.cfg.live_clock.mono_ns() };
                     match send_copies(&mut intent, &copies2, self.active_sender(), stamps2, self.cfg.shadow) {
-                        Ok(_) => self.counters.burst_second_batches += 1,
+                        Ok(_) => {
+                            last_handoff_ns = self.cfg.live_clock.mono_ns();
+                            self.counters.burst_second_batches += 1;
+                        }
                         Err(e) => self.note_refusal(&format!("send_copies_batch2:{e:?}")),
                     }
                 }
                 Err(e) => self.note_refusal(&format!("build_buy_batch2:{e:?}")),
             }
         }
+        // review B2: receive → first hand-off and receive → last hand-off, 50 µs buckets, shadow
+        // and live — after the last copy left, and in the counters only (`timing.rs`)
+        self.note_in_box(t.recv_mono_ns, stamps.send_mono_ns, last_handoff_ns);
         self.counters.intents_built += 1;
         *self.counters.intents_by_template.entry("buy".into()).or_insert(0) += 1;
         self.counters.buys_v1 += u64::from(envelope == EnvelopeKind::V1);
@@ -344,6 +353,7 @@ impl Runtime {
             b.phase = if self.cfg.shadow { crate::exit_loop::IntentPhase::Opened { slot: t.key.slot } } else { crate::exit_loop::IntentPhase::Sent };
         }
         self.counters.copies_recorded += intent.copies.len() as u64;
+        let signatures = copies[0].1.tx.signatures.len() as u64; // one landing's base fees: every copy, the same signers
         self.write_intent_line(&intent, &copies[0].1, t.key.slot, plan.deadline_slot, pricing.t_quote, None, plan.keys.provisional, &synth, clamped_from, Some(&fee));
         // §6.1: the v1 form as a SECOND `TemplateRecord` for every Nth intent — recorded, never
         // sent, so the step-4 sync test can settle the v1 wire length without doubling the build.
@@ -388,8 +398,9 @@ impl Runtime {
         // stays `InFlight` until a verdict frees it with the value the chain reports
         if !self.cfg.shadow {
             let sigs: Vec<String> = intent.copies.iter().map(|c| bs58::encode(c.sig).into_string()).collect();
-            let tips: u64 = intent.copies.iter().map(|c| c.tip_lamports).sum();
-            self.sol_hour.push_back((t.recv_unix_ns, (plan.size_lamports + tips) as f64 / 1e9));
+            // review L2: the size and ONE copy — one nonce, one landing (both batches are in `intent.copies`)
+            let charge = hour_charge_lamports(plan.size_lamports, &intent.copies, signatures);
+            self.sol_hour.push_back((t.recv_unix_ns, charge as f64 / 1e9));
             self.live.sent.push(crate::runtime::SentIntent {
                 intent_id: alloc.id,
                 kind: crate::runtime::SentKind::Buy(Box::new(crate::runtime::SentBuy {
@@ -407,10 +418,14 @@ impl Runtime {
                     t_quote_p1,
                     side_sol_lamports,
                     strangers_sol_lamports: reference.strangers_sol_lamports,
+                    contention: tags.tercile,
+                    ev_arrival: tags.ev_arrival,
+                    side_wallets: tags.side_wallets.map(<[Pubkey]>::to_vec),
                     exit: plan.exit.clone(),
                     keys: plan.keys,
                     class_ix: plan.class_ix,
                     close: None,
+                    debited: false,
                 })),
                 sent_slot: t.key.slot,
                 deadline_slot: plan.deadline_slot,
@@ -420,7 +435,8 @@ impl Runtime {
                 read_asked_slot: 0,
                 landed_sig: None,
                 failed_copies: 0,
-                failed_codes: Vec::new(),
+                failed_errors: Vec::new(),
+                index_map: Some(intent.record.map.clone()),
             });
             if let Some(b) = self.book.intents.get_mut(bix) {
                 b.phase = crate::exit_loop::IntentPhase::Sent;
@@ -456,8 +472,11 @@ impl Runtime {
         );
         if let Some(id) = pos {
             self.counters.positions_opened += 1;
-            let tips: u64 = intent.copies.iter().map(|c| c.tip_lamports).sum();
-            self.sol_hour.push_back((t.recv_unix_ns, (plan.size_lamports + tips) as f64 / 1e9));
+            // review L2 + C4: charged what LIVE would have been — the clamped size (as `decide`'s
+            // would-be veto reads it) and one copy; the paper position keeps the engine's 1 SOL
+            let live_size = crate::decide::RiskSnapshot { effective: Some(self.engine.risk.min_with(&self.cfg.config_risk)), ..crate::decide::RiskSnapshot::default() }.clamp_size(plan.size_lamports);
+            let charge = hour_charge_lamports(live_size, &intent.copies, signatures);
+            self.sol_hour.push_back((t.recv_unix_ns, charge as f64 / 1e9));
             let _ = self.metrics.push(MetricsEvent::Position {
                 id,
                 mint: t.key.mint.to_string(),
@@ -815,7 +834,8 @@ impl Runtime {
                 read_asked_slot: 0,
                 landed_sig: None,
                 failed_copies: 0,
-                failed_codes: Vec::new(),
+                failed_errors: Vec::new(),
+                index_map: Some(intent.record.map.clone()),
             });
         }
         Some(alloc.id)
@@ -863,21 +883,16 @@ pub fn encode_bonding_curve(c: &CurveState, token_total_supply: u64) -> Vec<u8> 
     d
 }
 
+/// Review L2 (2026-10-03): what one BUY intent charges to `max_sol_per_hour` — its size plus its
+/// costliest SINGLE copy (tip + priority + the base fee per signature).  Every copy spends the same
+/// durable nonce, so at most one lands; the rest cost nothing (`program/SPEC_CORE.md` §8).  Every
+/// copy's tip (35 × 1.1 M ≈ 0.0385 SOL an intent) stopped a 0.5 SOL/h cap at ~5 sends an hour.
+fn hour_charge_lamports(size_lamports: u64, copies: &[crate::landing::CopyRecord], signatures: u64) -> u64 {
+    let one_copy = copies.iter().map(|c| c.tip_lamports.saturating_add(c.priority_fee_lamports)).max().unwrap_or(0);
+    size_lamports.saturating_add(one_copy).saturating_add(signatures.saturating_mul(super::LAMPORTS_PER_SIGNATURE))
+}
+
 /// The base58 signature of a signed copy — what the relay and the chain will call it.
 fn copy_signature(b: &crate::templates::Built) -> String {
     b.tx.signatures.first().map(|s| bs58::encode(s.as_ref()).into_string()).unwrap_or_default()
-}
-
-/// The histogram bucket of a trigger age (DECISIONS 56(a)): fine below 100 ms, where the budget
-/// will sit, coarse above.  Sorts lexically in `counters.json` by the zero-padded lower edge.
-pub(crate) fn age_bucket(ms: u64) -> String {
-    let edges: [u64; 12] = [10, 25, 50, 75, 100, 150, 200, 300, 500, 1_000, 2_000, 5_000];
-    let mut lo = 0u64;
-    for &e in &edges {
-        if ms < e {
-            return format!("{lo:05}-{e:05}ms");
-        }
-        lo = e;
-    }
-    format!("{lo:05}+ms")
 }

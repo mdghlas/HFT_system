@@ -39,6 +39,14 @@ use crate::engine_json::{Base, ExitSpecPinned};
 use crate::exit_loop::{evaluate, EvalState, Reason, SlotObs, Verdict};
 use crate::types::Lane;
 
+// review batch 9 (2026-10-04): the target's arm values and the window on our own fill live in
+// modules of their own (the ~900-line rule) and are re-exported here, where their callers and
+// the tests look for them
+pub use crate::paper_arms::{arms_for, target_arm_specs, ArmSwitches, HIS_HOLD_DEN, HIS_HOLD_NUM, HIS_L30, HIS_L35, HIS_L40, LADDER_FAMILIES};
+pub use crate::paper_own::{OwnFill, OwnFillIn};
+// review batch 10 (2026-10-04): the copies of triggers skipped only for the coin's age
+pub use crate::paper_age_out::AgeOutTag;
+
 // ------------------------------------------------------------------ the study's constants
 
 /// The horizon of every paper figure: `k = 0..90` (`exits.md:102`, rows 0..20 + tails 21..90).
@@ -175,6 +183,8 @@ pub fn base_arm_id(spec: &ExitSpecPinned) -> &'static str {
         Base::Tick(6) => "green1",
         Base::Tick(_) => "tick",
         Base::Ladder(_) => "hold6",
+        // never an acting exit (no engine row parses to it)
+        Base::Chain { .. } => "chain",
     }
 }
 
@@ -210,6 +220,14 @@ pub struct Arm {
     pub unpriced: u32,
     pub pnl_replay: f64,
     pub pnl_live: f64,
+    /// deferrals a `Base::Chain` arm took on the study's timing (its `n_def`); 0 — and not
+    /// written — on every other arm, so the ten of §8.3 serialise as they always did
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub n_def: u32,
+}
+
+fn is_zero_u32(v: &u32) -> bool {
+    *v == 0
 }
 
 impl Arm {
@@ -238,6 +256,8 @@ struct RunOut {
     censored: bool,
     unpriced: u32,
     pnl: f64,
+    /// `Base::Chain` only: the deferrals taken
+    n_def: u32,
 }
 
 /// `price_live` per slot with our own position in the pool and nothing sold yet
@@ -292,22 +312,33 @@ fn run(spec: &ExitSpecPinned, f: &Fill, view: &[SlotObs], size_lam: u64, complet
             }
         }
     }
-    let mut out = RunOut { sales: Vec::new(), censored: false, unpriced: 0, pnl: 0.0 };
+    let mut out = RunOut { sales: Vec::new(), censored: false, unpriced: 0, pnl: 0.0, n_def: 0 };
     let mut remaining = u128::from(f.t_us);
     let mut out_gross: u128 = 0;
     let mut sold = 0.0f64;
     let mut n_sells = 0u32;
-    let mut k = 1;
+    // the last sale an arm could make came back unpriced: the arm ends there (below)
+    let mut ended_unpriced = false;
+    // review batch 9: a schedule whose first chunk is due IN the fill slot (`35_30_30`'s
+    // `(0, 35)`, `tails_replay.py:32`) is looked at from step 0 — the sale is priced on the end
+    // of the fill slot, as the study prices it.  Every other arm starts at step 1, as it did
+    // (the study's interrupts count from slot 1, `tails_replay.py:56-58`).  An empty view has
+    // no slot 0 to look at.
+    let mut k = match &spec.base {
+        Base::Ladder(c) | Base::Chain { chunks: c, .. } if !view.is_empty() && c.first().is_some_and(|x| x.0 == 0) => 0,
+        _ => 1,
+    };
     while k <= last_k && remaining > 0 {
         let seen = match timing {
             Timing::Replay => &view[..=k],
             Timing::Live => &view[..k],
         };
+        // the last slot that is CLOSED at this step (none at the live step 0)
         let obs_k = match timing {
-            Timing::Replay => k,
-            Timing::Live => k - 1,
+            Timing::Replay => Some(k),
+            Timing::Live => k.checked_sub(1),
         };
-        st.complete = complete_k.is_some_and(|c| c <= obs_k);
+        st.complete = complete_k.is_some_and(|c| obs_k.is_some_and(|o| c <= o));
         st.remaining = remaining;
         match evaluate(spec, seen, k, &mut st) {
             Verdict::Stay { .. } => {}
@@ -327,18 +358,26 @@ fn run(spec: &ExitSpecPinned, f: &Fill, view: &[SlotObs], size_lam: u64, complet
                 if unpriced {
                     out.unpriced += 1;
                     // `curve.rs:1661-1663`: nothing is booked, no fee, no tip — and the study
-                    // never retries, so the arm ends here
-                    break;
+                    // never retries, so an arm whose sale was everything it held ends here.  A
+                    // CHUNK the pool could not price is skipped and the schedule moves on
+                    // (`tails_replay.py:86-87, 122-123`: `do_sell` returns False, the loop goes
+                    // to the next chunk) — every arm of §8.3 sells everything in one sale
+                    if amt >= remaining {
+                        ended_unpriced = true;
+                        break;
+                    }
+                } else {
+                    sold += sol;
+                    out_gross += gross;
+                    remaining -= amt;
+                    n_sells += 1;
                 }
-                sold += sol;
-                out_gross += gross;
-                remaining -= amt;
-                n_sells += 1;
             }
         }
         k += 1;
     }
-    if remaining > 0 && out.unpriced == 0 {
+    out.n_def = st.chain.deferrals;
+    if remaining > 0 && !ended_unpriced {
         // §8.3: a sale due past the horizon is CENSORED at the last observed slot
         let (sol, _, unpriced) = value_at(view, last_k, f, out_gross, remaining);
         let (first, _, _) = value_at(view, last_k.saturating_sub(1), f, out_gross, remaining);
@@ -415,6 +454,7 @@ pub fn run_arm(a: &ArmSpec, f: &Fill, view: &[SlotObs], size_lam: u64, complete_
         unpriced: r.unpriced.max(l.unpriced),
         pnl_replay: r.pnl,
         pnl_live: l.pnl,
+        n_def: r.n_def,
     }
 }
 
@@ -447,11 +487,28 @@ pub struct PaperLine {
     pub base_arm: String,
     pub size_lamports: u64,
     /// 0 live (§7.1, the only fill visible pre-confirmation); the join re-values at 1 (§8.3);
-    /// **2 = the end of the trigger's slot**, which only (C)'s late-default arm writes
+    /// **2 = the end of the trigger's slot**, which only (C)'s late-default arm writes;
+    /// **3 = our own landed buy** (`ev = "paper_live_fill"`, review batch 9)
     pub fill_position: u8,
     /// `Some(terminal)` on (C)'s late-default arm (DECISIONS 49(b)), absent on every §8.3 line
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub late_terminal: Option<String>,
+    /// `paper_live_fill` only (review batch 9): the live position this row values, by the book's
+    /// id — the `position_id` of its `buy_landed` / `sell_landed` lines
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub position_id: Option<u64>,
+    /// `paper_live_fill` only: the slot OUR buy landed in — `k` counts from it on such a row,
+    /// while `slot` / `lead_txi` stay the TRIGGER's (the decision row's join key)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fill_slot: Option<u64>,
+    /// `paper_age_out` only (review batch 10): the coin's age at the trigger, in slots — written
+    /// as `null` when it was unknown (read back, an unknown age and an absent key are both
+    /// `None`: `skip` tells them apart); the key is absent on every other kind of line
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub age_slots: Option<Option<u64>>,
+    /// `paper_age_out` only: the age skip the trigger's decision row carries
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skip: Option<crate::decide::AgeSkip>,
     pub fill_txi: u32,
     pub vs_fill: u64,
     pub vt_fill: u64,
@@ -523,6 +580,13 @@ pub struct PaperPosition {
     /// trigger at the end-of-slot fill.  It is written with `ev = "paper_late_default"` so it can
     /// never be mistaken for, or averaged into, an acted position.
     pub late: Option<String>,
+    /// `Some` = this window is OUR OWN landed buy (review batch 9): written with `ev =
+    /// "paper_live_fill"`, the arms valued on the real fill
+    pub own: Option<OwnFill>,
+    /// `Some` = the copy of a trigger `decide` skipped ONLY for the coin's age (review batch 10,
+    /// `paper.age_out`): the acted position's fill, sizes and arms, written with `ev =
+    /// "paper_age_out"` so it is never averaged into the acted population
+    pub age_out: Option<AgeOutTag>,
 }
 
 /// The paper book: one position per (acted trigger × paper size), fed by the same backbone
@@ -539,13 +603,26 @@ pub struct PaperBook {
     pub censored: u64,
     /// arms that could not price a sale (§8.3 `unpriced`)
     pub unpriced: u64,
+    /// which arm families value a position (`paper.arms.*`; both on unless `with_arms` says so)
+    pub arms: ArmSwitches,
+    /// windows opened on our own landed buys (`paper_live_fill` rows, review batch 9)
+    pub opened_own: u64,
+    /// positions opened on triggers skipped only for the coin's age (`paper_age_out` rows)
+    pub opened_age_out: u64,
 }
 
 impl PaperBook {
     pub fn new(out_dir: &Path, stamp: &str, scenarios: Vec<(String, f64)>) -> std::io::Result<PaperBook> {
         let path = out_dir.join(format!("paper_positions_{stamp}.jsonl"));
         let out = BufWriter::with_capacity(1 << 16, File::create(&path)?);
-        Ok(PaperBook { open: Vec::new(), path, out, scenarios, opened: 0, written: 0, broken: 0, censored: 0, unpriced: 0 })
+        Ok(PaperBook { open: Vec::new(), path, out, scenarios, opened: 0, written: 0, broken: 0, censored: 0, unpriced: 0, arms: ArmSwitches::default(), opened_own: 0, opened_age_out: 0 })
+    }
+
+    /// The arm families of the config (`paper.arms.study`, `paper.arms.target`).  With both off
+    /// no acted trigger and no own fill opens a window.
+    pub fn with_arms(mut self, arms: ArmSwitches) -> PaperBook {
+        self.arms = arms;
+        self
     }
 
     /// Opens one paper position per size of §8.3 on an acted trigger.  `r1` are the reserves the
@@ -577,6 +654,9 @@ impl PaperBook {
         r1: (u64, u64),
         spec: &ExitSpecPinned,
     ) {
+        if !self.arms.any() {
+            return;
+        }
         for size in PAPER_SIZES_LAM {
             let Some(f) = fill(r1.0, r1.1, size) else { continue };
             let obs = SlotObsBuilder::new(key.slot, key.lead_txi, key.lead, creator, r1.0, r1.1, f.p_entry);
@@ -592,10 +672,12 @@ impl PaperBook {
                 vs_fill: r1.0,
                 vt_fill: r1.1,
                 obs,
-                specs: arm_specs(spec.lead_sell_lam, spec.creator_sell_lam, spec.timeout_k),
+                specs: arms_for(self.arms, spec.lead_sell_lam, spec.creator_sell_lam, spec.timeout_k),
                 complete_k: None,
                 censored: false,
                 late: None,
+                own: None,
+                age_out: None,
             });
             self.opened += 1;
         }
@@ -645,10 +727,14 @@ impl PaperBook {
             vs_fill: r_end.0,
             vt_fill: r_end.1,
             obs,
+            // the study's ten, whatever `paper.arms.target` says: a late-default copy is its own
+            // family (`paper.late_default`) and its rows are the rows it always wrote
             specs: arm_specs(spec.lead_sell_lam, spec.creator_sell_lam, spec.timeout_k),
             complete_k: None,
             censored: false,
             late: Some(terminal.to_string()),
+            own: None,
+            age_out: None,
         });
         self.opened += 1;
         true
@@ -657,14 +743,18 @@ impl PaperBook {
     /// One trade on a coin a paper position holds.
     pub fn on_trade(&mut self, mint: &Pubkey, slot: u64, txi: u32, trade: &crate::wire::events::Trade) {
         for p in self.open.iter_mut().filter(|p| &p.key.mint == mint) {
-            p.obs.on_trade(slot, txi, trade);
+            match p.own.as_mut() {
+                None => p.obs.on_trade(slot, txi, trade),
+                Some(own) => own.on_trade(&mut p.obs, slot, txi, trade),
+            }
         }
     }
 
     /// The curve completed on a coin a paper position holds.
     pub fn on_complete(&mut self, mint: &Pubkey, slot: u64) {
         for p in self.open.iter_mut().filter(|p| &p.key.mint == mint && p.complete_k.is_none()) {
-            p.complete_k = Some((slot.saturating_sub(p.key.slot)) as usize);
+            // `k` counts from the window's own first slot (the trigger's, or our fill's)
+            p.complete_k = Some((slot.saturating_sub(p.obs.fill_slot)) as usize);
         }
     }
 
@@ -688,7 +778,7 @@ impl PaperBook {
             .open
             .iter()
             .enumerate()
-            .filter(|(_, p)| slot > p.key.slot + HORIZON_K as u64)
+            .filter(|(_, p)| slot > p.obs.fill_slot + HORIZON_K as u64)
             .map(|(i, _)| i)
             .collect();
         for i in due.into_iter().rev() {
@@ -723,12 +813,24 @@ impl PaperBook {
             self.broken += 1;
         }
         // §8.3: a broken slot VOIDS the position — it is written for the count, never priced
-        let arms = if broken || slots.is_empty() { Vec::new() } else { run_all(&p.specs, &p.fill, &slots, p.size_lamports, p.complete_k) };
+        // a window on our own fill is valued on reserves that already carry the position
+        // (`OwnFill`): nothing is added back, where a paper fill adds its own `s_net`
+        let valued = if p.own.is_some() { Fill { s_net: 0, ..p.fill } } else { p.fill };
+        let arms = if broken || slots.is_empty() { Vec::new() } else { run_all(&p.specs, &valued, &slots, p.size_lamports, p.complete_k) };
         self.unpriced += arms.iter().filter(|a| a.unpriced > 0).count() as u64;
         PaperLine {
             // (C) DECISIONS 49(b): the late-default arm is written under its own `ev`, so nothing
             // downstream can average it into the acted population it is meant to be compared with
-            ev: if p.late.is_some() { "paper_late_default".into() } else { "paper_position".into() },
+            ev: if p.own.is_some() {
+                "paper_live_fill".into()
+            } else if p.late.is_some() {
+                "paper_late_default".into()
+            } else if p.age_out.is_some() {
+                // review batch 10: an age-out copy is the acted position under its own name
+                "paper_age_out".into()
+            } else {
+                "paper_position".into()
+            },
             lane: p.key.lane,
             mint: p.key.mint,
             slot: p.key.slot,
@@ -745,9 +847,20 @@ impl PaperBook {
             // 0 = §7.1's live fill (the only one visible pre-confirmation); **2 = the end of the
             // trigger's slot**, which is where a late default-size entry could ever have landed
             // (DECISIONS 49(b)) — a value §8.3 never writes, so the join cannot confuse the two
-            fill_position: if p.late.is_some() { 2 } else { 0 },
+            // **3 = our own landed buy** (review batch 9): the chain's fill, wherever it landed
+            fill_position: if p.own.is_some() {
+                3
+            } else if p.late.is_some() {
+                2
+            } else {
+                0
+            },
             late_terminal: p.late.clone(),
-            fill_txi: p.key.lead_txi,
+            position_id: p.own.map(|o| o.position_id),
+            fill_slot: p.own.map(|_| p.obs.fill_slot),
+            age_slots: p.age_out.map(|a| a.age_slots),
+            skip: p.age_out.map(|a| a.skip),
+            fill_txi: if p.own.is_some() { p.obs.fill_txi } else { p.key.lead_txi },
             vs_fill: p.vs_fill,
             vt_fill: p.vt_fill,
             s_net: p.fill.s_net,

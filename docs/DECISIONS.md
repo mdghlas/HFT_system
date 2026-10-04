@@ -2055,3 +2055,350 @@ second Newark box earns its keep against ~18–20% US leader stake.
     writing it: `deploy/scripts/guard.sh` is still wired to the swept trial key and folders, and no live config yet
     combines the 35-path send with the new feeds.
 
+94. **2026-10-03/04 — The whole-system review: 69 findings from nine reviewers, the fifteen rated high sent to a
+    refuter, the fixes in six batches, and the routine decisions taken while fixing them.** The user's prompt:
+    `docs/REVIEW_PROMPT_2026-10-03.md` ("attack the system, not admire it … prove each finding, fix what is routine, and
+    hand me the decisions that are mine"). Report: `docs/REVIEW_2026-10-03.md`; every intermediate result, the triage and
+    the batch logs: `docs/review_2026-10-03/`. No box was reachable (`hft-fra` is not set up): everything ran on the laptop
+    under its limits — one compile at a time, no relay opened, no SOL, no key read, nothing committed.
+    (a) **Method.** One reviewer per attack surface (streams; the hot path; the decision and money rules; the program; the
+    relays; the book and recovery; the scorer and the list; the server, configs and operations; the console's
+    specification), each given the code and the measured data and told that a finding counts only when reproduced; every
+    high or critical finding to an independent refuter (2 confirmed as high, 13 stood at a lower severity, 0 refuted); the
+    reviewers' cross-surface notes checked by the lead; each fix behind a test seen to fail first. Tests: bot 452 / 428 /
+    423 before, 566 / 520 / 510 after (live / laserstream / default); scorer 363 → 364; clippy `-D warnings` clean on the three
+    builds and the scorer.
+    (b) **Padre's fee form** (`docs/review_2026-10-03/padre_drift/REPORT.md`; `bot/facts/padre_route.md` "The fee form").
+    Between 2026-09-21 16:35Z and 2026-10-03 12:26Z Padre began charging a 1% platform fee: the `Route` instruction's u16
+    at `len-5` reads 100 and three accounts are appended (39 on a buy, 36 on a sell). The decoder pinned 36 / 33 and
+    discarded every Padre trade as `layout_drift`: 1,922 Padre triggers in the 2026-09-20 shadow day, 0 in the eight runs
+    of 2026-10-03 (48 discards; 2,293 of 2,293 fee-form Routes in the frames) — 17.9% of the list's curve trades, in every
+    config. Decided: fee 0 → the old count; fee 100 → the old count + 3 with the block's shape checked; **any other rate
+    is `unknown`** (the size rule is verified at 100 only); the buy's size is `declared − ⌊declared·bps/10⁴⌋` (exact on
+    1,226 of 1,226 landed buys; the old rule on 0); the fee wallet is not pinned (no rule reads it, and a pin would cause
+    the next outage). Rejected: relaxing the count alone (the size would be 1% high on every buy). Replayed on runs 1–8:
+    48 Padre intents, 46 decided once with sizes equal to the chain's trade events (46 of 46), 2 never shown by the
+    backbone and not decided. The Padre nonce ring now answers "duplicate" only for another transaction of an intent
+    already DECIDED (the reviewer's patch failed its own second test; `Detector::mark_decided`). **The drift alarm gets an
+    absolute floor** (`decode_floor`: at least 10 `layout_drift` / `unknown` discards and a decode share under 50%, level
+    3, once per terminal per hour): the hourly alarm needs 50 decoded instructions in a closed hour and never fired in
+    runs of 3–20 minutes. Left open: a payer repeating a nonce value inside the ring loses that trigger (never a doubled
+    position); a slot bound would close it.
+    (c) **The book and recovery** (`fixes/batch1_book.md`). A landed BUY's fill is fetched again once a slot and, after
+    four failed fetches, booked from the seeded account's balance (`fill_source: seeded_balance`, outside the landing
+    statistic) — before, one failed `getTransaction` left the buy unbooked, unsold and holding the only position slot for
+    the run. The orphan sweep books an account only when it is ours (the seeded account of one of our BUY intents) or its
+    mint has a live pump curve; anything else is recorded once and never counted — before, any token account created for
+    the hot key ended all buying, in that run and every later one. Also: `leave_halt` re-opens a `Selling` position that
+    has no sell intent left; nonce observations are ordered by slot, a read's reply steps only the intent that asked, the
+    lease takes the nonce freed longest ago; a BUY that resolves drops its RECLAIM; each own-transaction signature is
+    applied once; the first sweep runs at start; a position booked without a fill takes its reserves from the cache or a
+    curve read (it could not be sold before); three "absent" curve answers pause a position `NoCurve`; one holder keeping
+    `max_open_positions` for more than 150 slots while triggers are refused raises `cap_held` (level 4).
+    (d) **Money and safety rules** (`fixes/batch2_money.md`). The hourly cap is charged the size plus the costliest single
+    copy, not every copy's tip (one nonce: one copy can pay) — 0.0485 → 0.0111 SOL a burst intent. `risk.credits_per_day`
+    reads the credit meter (it compared against a constant 0). **The list's age counts from the file's `generated_at`**,
+    not from the bot's load: a bot started with the scorer down traded a list of any age for two hours. A LIVE run refuses
+    to start while `<paths.out_dir>/KILL` or `HALT` exists and prints its reason (every drain leaves a KILL; the next run
+    passed every check and bought nothing). Live skips `TriggerStale` at `now ≥ trigger slot + deadline_offset_slots`, the
+    slot the build refuses. The shadow's would-be veto uses the clamped size (44 of 44 shadow acts had read as vetoed).
+    **The error classifier is wired** (`runtime/verdicts.rs`): a guard template-bug code on a buy writes KILL with a
+    level-4 alarm; a sell's verdict is the most severe across its copies; 215 pauses `Frozen215`; our 201–204 / 213 / 221 /
+    222 / 224–226 and the CURVE's 6004 (`MintDoesNotMatchBondingCurve`, not slippage) pause `TemplateBug` — before, they
+    were re-sent up to 102 times a position; `Custom(0)` at `InitializeAccount3` is no longer read as `seeded_in_use`.
+    (e) **Streams** (`fixes/batch3a_streams.md`). LaserStream's reconnect delay resets after a healthy session (it ratcheted
+    to 30 s for the life of the process). A record or gap marker lost to a full channel owes a gap. After a backbone
+    reconnect the gap carries the server's current slot (one `getSlot`, counted) and every trigger up to it is void — a
+    replayed trigger is never bought; a failed read voids one slot per 300 ms of outage plus 25. The include list's
+    version moves only when the address set changes (every scorer rewrite reconnected both trigger feeds, ~96 a day).
+    **An empty list is never subscribed** (Helius reads an empty include as "everything"): the last non-empty set is
+    kept, a feed with no address waits unsubscribed, alarm `follow_list_empty` — chosen over refusing the run, because the
+    scorer writes an empty list right after a restart on old state and fills it at its next round. The stall watchdog
+    writes its KILL with its own first line and lifts only that one, after 30 s of unbroken backbone frames, and not
+    after the third in a run. LaserStream's receive stamp is taken before the re-encode.
+    (f) **Acting before the outcome, per source and lane** (`fixes/batch3b_padre_outcome.md`; design
+    `docs/review_2026-10-03/A_streams/design_act_without_outcome.md`). `streams.act_without_outcome` is a bool (as
+    before) or four cells — `bam_preconf` / `shreds` × lane `C` / `W`; a config that sends refuses any cell that is on
+    (91(m) stands: the user's decision). Judged per copy: a later copy in a cell that is on can decide a sighting an
+    earlier copy in an off cell only held. Counters per cell: sighted first, the lead in ms on confirmed signatures, false
+    sightings, and — apart — the sightings whose window overlapped a backbone gap, so a gap cannot inflate the false rate.
+    Not built: the design's blind-entry paper arm (what acting early would have earned per SOL on the same triggers).
+    (g) **Send path and operations** (`fixes/batch4_send_ops.md`). Every send kind is checked against each relay's
+    published minimum at start and in `check-config` (FATAL for a config that sends, a warning for a shadow one): Sender
+    refuses a transaction without a priority fee, and an engine with a zero sell rung would have sent every sell that
+    way. A leader map older than 48 h is treated as absent. A per-core lock (`/dev/shm/hft-bot-core-<n>.lock`) stops two
+    bots pinning one core; a LIVE run with `require_pinning` refuses a hot core that `/sys/devices/system/cpu/isolated`
+    does not list. `--version` carries the commit and the features (`-dirty` judged on the binary's own sources). Two
+    50 µs histograms, trigger received → first and last copy handed off, in every run's counters. A creator whose list
+    entry says `consistent: false` does not act (lane C ignored the flag).
+    (h) **The stale-nonce probe** (`fixes/batch5_probe.md`; `deploy/VPS_RUNBOOK.md` C). `hft-bot probe-lanes` builds, with
+    the live builders and lanes, a BUY copy per lane and envelope whose nonce value is a hash made for the probe — a value
+    no nonce account can hold and no blockhash can equal — so the leader drops it before any fee; behind that, a guard
+    deadline 1,000 slots in the past and an impossible `min_tokens_out`. Before the first socket write: a live config a
+    live start would accept; no bot on the folder (the run's own lock, held for the round); the nonce account in the pool,
+    System-owned, initialised, under the hot key, with one value at processed, confirmed and finalized; every probe value
+    different from it and from the latest blockhash; every built copy re-read from its bytes. After the round the nonce is
+    read again; a moved value is exit 4. One copy at a time with a quiet time per lane (1.1 s Jito and bloXroute). A
+    refusal counts as "after parse" only when it names the blockhash or the nonce (never on 401 / 403 / 404 / 405 / 429).
+    `accepts_v1` is suggested per relay only when every lane took both copies in both envelopes; the probe never edits a
+    config. Tested offline only (23 tests and a loopback round of the real binary); **its first contact with a relay is
+    the box, and no live run before every lane has passed it.** It cannot see a silent drop (node1's tip floor).
+    (i) **Configs and engines.** `bot/config.live_tiers.json` — the live config that was missing: the 35-path send plus
+    the three feeds, acting on a known outcome only — and `bot/config.shadow_live_tiers.json`, its twin (a test pins that
+    they differ in mode, keys and folders only; it shares the live `ops.hot_core`, so it runs before the live bot, not
+    beside it). `config.burst.json` no longer carries three bloXroute relays that are in no burst path (`check-config`
+    and a run refused the file) and no longer sizes a copy at 1 SOL. **The risk block in both is a proposal for the
+    user**: 1 open position, 0.05 SOL a position (the top of the approved 0.01–0.05: below about 0.03–0.04 SOL a landed
+    position's fixed cost exceeds its best-case edge), 0.5 SOL an hour, 0.05 SOL of failed-copy fees an hour, 0.25 SOL
+    loss stop, 2M credits a day, 3M per run folder. Every config but the 2026-09-20/21 replay names the deployed program
+    `3yNH6T…` (shadow configs named the SVM-harness id). **`protect.creator_sell_lamports` 1 SOL → 0.5 SOL in the six
+    engine files**: the study's rule is "lead or creator sells ≥ 0.5 SOL" (`FINAL_MATH_ENGINE.md:72`); 65(c) wrote 1 SOL
+    without a source; no effect today (on lane C the lead is the creator and the lead rule fires first at 0.5).
+    (j) **Deploy.** `guard.sh` rewritten (the hot key and folders from the guarded configs — it watched the swept trial
+    key and could not KILL any planned run; credits from an arming baseline; an alert while the unit is down with a live
+    position held). `hft-bot.service` has no `[Install]` (a reboot can never start a run) and `Wants=hft-scorer.service`;
+    `hft-scorer.service` passes `--exclude-wallet-file` (our fills must never count as a leader's inflow).
+    `close_out.sh` (status / nonces / sweep, dry run by default, never run on a box). The runbook is rewritten for the new
+    box; the trial's steps are under History.
+    (k) **The scorer** (`pump_scorer`, uncommitted): a creator whose consistency block is measured and not consistent is
+    refused at listing (`creator_inconsistent`; held out −0.016 per SOL against +0.062). Dry run on the saved 2026-09-21
+    state: 0 entries written — 1,176 dormant (the state is 288 h old against the 168 h rule), 747 refused by the gates
+    (no_motion 358, not_leader 227, undecodable 125, same_entity 27, creator_inconsistent 10).
+    (l) **Measured on the laptop** (`docs/review_2026-10-03/measure/hotpath_laptop.log`): one BUY copy costs 45 µs to build and sign, of which
+    the signature is 20 µs; the first batch of 7 leaves 0.31 ms after the decision and the last of the 35 copies about
+    1.6 ms; a whole record that acts, replayed from run_8's frames with the 35-path table, takes 2.0 ms at the median (18
+    buys, worst 4.4 ms); 21 of 25,545 records held the decision thread for more than 1 ms, four of them 9–10 ms (the 2 MB
+    list record 9.0 ms; the book checkpoint). Under half a millisecond is recoverable on the first copy (hand each copy off
+    as it is signed; compile the message once per intent) — small against the ~40 ms after the send. The box's figures
+    are owed; the two histograms `in_box_first_us_hist` / `in_box_last_us_hist` are in every run's counters.
+    (m) **Corrections to earlier entries and documents.** 92: "across the whole registry 824 wallets pass everything,
+    enough to refill the slots" — 824 is the leader count over every scored wallet; in the registry 778 pass every gate
+    and all are dormant; each returns only on its own next trigger, so the list is EMPTY at the first round after a
+    restart and refills over about a day [estimate]. 92 and CLAUDE.md: the scorer's listing requirements were committed
+    on 2026-10-03 (`ed2a103`), not "uncommitted". The trial's "1.0 ms in-box path" (TRIAL_REPORT §3, NEXT_SESSION,
+    PLACEMENT_LEVERS) was measured with a 1 ms idle sleep and a 0.5 ms merge hold, since removed, and before the 35-copy
+    burst: it is not today's figure. `program/PARITY_2026-09-30.md` §2.2: the two guards do not ask the same question
+    (ours passes on any re-buy of a held coin — 29 of 377 acted copies; his passes on a failed buy). `SPEC_CORE` §8: the
+    212 re-issue row is unreachable at offset 1; the curve's 6004 is not slippage. `bot/SPEC.md` §7.6: the journal line
+    is queued before the send and written after it. NEXT_SESSION "Found 2026-10-02" item 4: the old guard could not KILL
+    `bot/out_burst` at all. E-01 as first reported ("we overpay 13× on uncontested slots") was wrong: with the tip-paid
+    winners removed from his price-per-CU, **we bid less than the target on every contention band** (2.9M lamports
+    against his landed p50 4.9M / 9.4M / 23.0M / 39.1M at 0 / 1 / 2–3 / 4+ rivals). `docs/RELAY_FACTS.md`: the
+    2026-10-03 re-read (node1's page: 0.002 SOL minimum tip; bloXroute: plain-text submit on regional endpoints only;
+    Nozomi: durable-nonce transactions may be deprioritised; Sender's 50 TPS without a stated scope).
+    (n) **Not done, and why.** Signing the second batch off the pinned core, the book's 10-second serialisation and the
+    bookkeeping before the decision (B1, B4, B6): measured first, to be decided on the box's numbers. Relaxing SPEC §7.6
+    so each copy leaves as it is signed (B5): the user's. The scorer's contention-band export and a bot filter on it (the
+    "most-contested third" of step 5): the user's decision on how the test selects it. The console's bot-side events.
+    The blind-entry paper arm. Recovered positions' P&L (F10), the paper P&L without priority fees (C7), a bounded
+    direct buy counted decodable (G8), `accepts_v1` per lane in the config (E-07). No program change: nothing found is
+    worth a redeploy.
+    (o) **For the user** (`docs/REVIEW_2026-10-03.md` §5): the size inside 0.01–0.05; how the live test selects the
+    most-contested third; the bids; node1's tip floor; whether neutral wallets (+0.067 per SOL, under the bar) act; the
+    Helius plan and the credit caps; the spend gates; the scorer's restart; acting before the outcome; the guard on a
+    re-buy; retiring the trial's configs and engines; commit and push.
+
+95. **2026-10-04 — The user's answers to the review's decision list: 0.05 SOL a position stays; node1's minimum tip is
+    0.001 SOL; act only on triggers with edge.** After the hand-over of decision 94 the user wrote: "node1 minimum tip is
+    0.001, keep the 0.05 position size" and "we need to act on trigger which have edge … only".
+    (a) **Position size 0.05 SOL** (`risk.max_sol_per_position` in `bot/config.live_tiers.json`, its shadow twin and
+    `config.burst.json`) — confirmed by the user; the review's decision 1 is closed.
+    (b) **node1's minimum tip is 0.001 SOL** [user, 2026-10-04 — the account holder's word, which overrides the public
+    page's "Minimum tip 0.002" read on 2026-10-03]. The engine's node1 tips (1,100,000 lamports on buys, 1,000,000 on
+    sells) clear it; `relays.node1_*.min_tip_lamports` stays 1,000,000; the review's decision 4 and finding E-04 are
+    closed. Still true: the stale-nonce probe cannot see a silently dropped tip, so node1's landing share in the first
+    live window is the proof.
+    (c) **Only the rows the study puts above the +0.081 bar act in a run that sends.** In the five engine files a config
+    that sends reads (`FINAL_MATH_ENGINE_L1`, `_L1_guard`, `_L1_probe`, `_L2`, `_L2_probe`) the row `neutral|strict,
+    consistent` (+0.067 ± 0.002 per SOL at position 1, held out — under the bar before any landing cost; 143 of the 500
+    entries of the 2026-09-21 list) is `act: false`; wallets `hot` / `strict` (+0.1245) and creators `good` / `strong`
+    (+0.100, hold5) act. The shadow engine `FINAL_MATH_ENGINE_v2` keeps the study's flag, so the class is still valued
+    on paper (the option "paper only"); the scorer still lists those wallets, the bot skips them as `class_no_act`.
+    Test `only_rows_above_the_bar_act_in_the_engines_that_send`. My reading of the user's sentence, stated to the user;
+    reversible by one flag. Rejected: leaving the study's `act: true` for a run judged against the bar — a perfect
+    fill on that class still loses to the target.
+    (d) **The second half of "only triggers with edge" is not built**: the least-contested third of leads never clears
+    the bar at any arrival (decision 72), and nothing selects the contested leads today (the review's HI-3). It needs
+    the scorer to export each lead's contention band and a bot filter on it; offered to the user as the next build.
+    (e) **The hourly cap is unchanged (0.5 SOL an hour) pending the user's number.** Explained to the user: it adds up
+    the size of every buy SENT in the last hour, landed or not, so at 0.05 SOL it admits about 9 sends an hour and then
+    skips every further trigger of the hour — the first nine, not the best nine; the money actually at risk is bounded by
+    one open position (0.05 SOL) and the run's loss stop (0.25 SOL), not by this cap. Recommended to the user: 3 SOL an
+    hour and 0.15 SOL an hour of failed-copy fees (the trial's approved value), so neither throttles the 50-send test.
+
+96. **2026-10-04 — The user's second set of answers: select per lead on money after fees, not by class; test other exits
+    on the least-contested leads; export the lead's side wallets; rank for our use; more than one position; a faster
+    hourly pace; keep the target's exit arms in the live test. A declared study (22) decides what follows from them —
+    and corrects itself and decision 72's figures on the way.** The user: "i dont mean to remove the wallets below the
+    bar, but at the same time, we dont need anything which make us lose to fees or breakeven at the end of the trade";
+    "for the least contested wallets test them against another strategies like hold for some slots … if they dont get us
+    money, ignore them"; "let the scorer get us the side wallets of the wallet we follow and see if landing behind the
+    follow wallet and his side wallets can get us money"; "give me the optimal ranking for these follow wallets for our
+    use case"; "we can have more than 1 position live, and increase the hourly cap for number you see get us the
+    efficient results in the least amount of time"; "we dont need our live lands to be behind uncongested wallets and
+    counted as position 1 … check this case and tell me if i'm correct"; "keep the shadow arms of the target wallet all
+    type of exits strategies for the live test".
+    (a) **95(c) is reverted: I had misread the user.** The consistent-neutral wallet row acts again in every engine file,
+    as the study has it (test `every_shipped_engine_keeps_the_studys_three_acting_rows`). What acts is selected per
+    LEAD by the scorer, not by switching a class off.
+    (b) **Said to the user, because the rule cannot hold as stated at the test's size:** fees are fixed per transaction
+    (about 0.0044 SOL per landed round trip, 0.0018 per miss), so at 0.05 SOL a position EVERY trade loses to fees;
+    "nothing that loses to fees" is judged per SOL at the study's 1 SOL scale, and the 0.05 SOL test measures landing.
+    **[CORRECTION 2026-10-04, decision 97(c): "every trade loses to fees" is wrong. A position-1 fill clears its own
+    fees from about 0.02–0.045 SOL up (+8.1% per SOL at 0.05 SOL on the leads the gate keeps, with no delay); it is the
+    reverted copies that sink the 0.05 SOL test — break-even 0.08–0.105 SOL at the bar's arrival.]**
+    (c) **Study 22** (`research/docs/study_final/results/22_edge_only_selection/`: `DECLARATION.md` written before any
+    figure, `RESULT.md`, tables of four runs). **It corrected itself, and 21e / 21f with it:** the first two runs used
+    every hot lane-W row in scope — `21_placement_levers`' population — a quarter of which are creation-slot triggers
+    (age 0) the bot never acts on (found by the scorer batch's cross-check: 72% of age-0 hot triggers carry a side buy
+    against 18% at age ≥ 1). Runs 3–4 use the bot's population (coin age 1–300 slots, curve ≤ 60 SOL; 143 leads, 3,636
+    held-out triggers); three run-2 conclusions did not survive and are withdrawn (the five-slot hold on the
+    least-contested third; the side-inclusive price floor; the size of the ranking's gain). On the bot's population,
+    held out, 1 SOL, a refused send 0.0018 and a fill 0.0023 beyond the study's tips:
+    - *The user's claim holds in substance.* A position-1 flip behind the least-contested third of leads nets +0.024 per
+      SOL filled at the bar's arrival (113) and +0.013 at the trial's (175), against +0.094 / +0.089 behind the
+      most-contested third, and those fills are 41–44% of all position-1 fills. Not literally "no edge" (+0.092 at
+      position 1 with no delay; +0.029 on a trigger with no stranger in its slot) — but a pass line counted over every
+      lead is met largely by fills that earn little.
+    - *No other exit rescues them.* Flip, hold5, hold10, trail, the target's ladder, flow, flowx, harvest: the arm chosen
+      on the first half (`flow`) is ahead of the flip by about 0.01 per SOL and not separated; hold5 is not ahead on the
+      confirm half (+0.009 ± 0.007 on our fills). **The engine's flip stands for every lead.**
+    - *Side wallets.* 19–21% of the bot's hot triggers carry a side buy; only 6 of 143 leads have them on most triggers.
+      A fill right after the side wallets earns about half to two thirds of a fill behind a lead that has none (+0.087
+      against +0.154 on the middle third, +0.146 against +0.211 on the most contested) — it pays, less. A price floor
+      moved by the lead's own median side volume gains nothing (−0.0001 ± 0.0001 per send, paired): **`landing.guard_rule`
+      stays `tight`.**
+    - *The ranking.* Of four scores computed on one half and judged on the other — the lead's edge, its contention, their
+      product, and **its own EV per send at our arrival (its position-1 flip when no stranger is ahead at 113 indexes ×
+      how often none is, minus the misses)** — the last is the best: its top third earns +0.030 ± 0.004 per send (net
+      +0.082 per SOL filled; +0.070 at arrival 175) against +0.023 by edge and +0.016 for the list taken whole (+0.056 /
+      +0.046). It is not "the most contested leads": the top third holds 22 least-contested, 13 middle, 12 most-contested.
+    - *The gate "score ≤ 0 → not listed"* fails the test declared for it: the 40 leads it refuses still earn +0.0045 ±
+      0.0019 per send at arrival 113 (net +0.019 per SOL filled) and +0.0023 ± 0.0018 at 175 (+0.012). They are leads at
+      about break-even. **Kept ON by the user's rule ("nothing that loses to fees or breaks even"), stated as such**;
+      `--no-arrival-gate` re-admits them, and they come back by themselves if our arrival improves.
+    - *Limits.* An archive replay with the study's ideal guard; with today's floor at arrival 175 it fills 12–17% of sends
+      on the upper thirds — the trial's 7–13% — but values the fills far above what the trial's nine guarded fills earned.
+    (d) **Decision 72's figures are superseded on the bot's population** (its direction holds: the edge rises with
+    contention, arrival is the lever): position-1 edge by third +0.092 / +0.140 / +0.194 (there +0.038 / +0.117 / +0.166);
+    the most-contested third nets +0.094 per SOL filled at the bar's arrival and +0.089 at the trial's (there +0.081 /
+    +0.073); the thirds' bounds are 0.70 / 0.88 (there 0.62 / 0.80 — the engine's `guard_rule` and fee-rule blocks still
+    carry those; both rules are OFF and must be re-derived on the bot's population before either is switched on).
+    Rule added to CLAUDE.md §7: an archive analysis uses the population the bot acts on.
+    (e) **The scorer** (`pump_scorer`, uncommitted; `docs/review_2026-10-03/fixes/batch7_scorer.md`): per wallet, over its
+    triggers the bot would act on (≥ 0.5 SOL, coin age 1–300 known, curve ≤ 60 SOL), `ev_arrival`, `fill_share_arrival`,
+    `contention_share` / `contention_tercile` (bounds 0.70 / 0.88), `side_share`, `side_sol_p50_all` and the side
+    wallets' IDENTITIES (a bounded per-lead store; at most 8, each seen on ≥ 2 triggers) in `bot_hints`; the follow
+    list's wallets ordered by `ev_arrival` inside each tier; the gate `no_edge_at_arrival` (≥ 10 measured triggers and a
+    score ≤ 0). Flags `--arrival-gap` (113 — the bar's arrival, to be replaced by the bot's own measured landing gap),
+    `--arrival-miss-cost`, `--arrival-fill-cost`, `--arrival-min-triggers`, `--arrival-trigger-min-sol`,
+    `--arrival-max-age-slots`, `--no-arrival-gate`, `--contention-mid-min`, `--contention-high-min`. One optional element
+    added to the stored outcome (the count of strangers in the trigger's slot), read back as unknown from older files;
+    **a checkpoint written by this build is not readable by the previous one — copy `state.json` aside before its first
+    start.** Our own excluded keys no longer count as strangers behind a lead (a copy of ours landing first would have
+    delisted the leads we copy best). Tests 363 → 384, clippy clean. Dry run on the saved 2026-09-21 state (everything
+    dormant, so nothing is written): 759 registered wallets pass every gate, 79 carry an `ev_arrival` (only 40 hours of
+    rows could back-fill the stranger count), 31 are refused by the arrival gate. **The selection needs fresh data: a
+    wallet is ordered and gated by it only after 10 measured triggers; until then it is listed by the old rules.**
+    (f) **Spend gates, delegated by the user** (`risk` in `bot/config.live_tiers.json`, its shadow twin, `config.burst.json`;
+    the L1 engine's own ceiling raised with them): `max_open_positions` 3 (at most 0.15 SOL in positions at once);
+    `max_sol_per_hour` 8.0 (turnover: it never binds below about 150 sends an hour); `failed_copy_fees_sol_per_hour` 0.15
+    (the trial's approved value: about 83 misses an hour — the real pace limit); the loss stop stays 0.25 SOL a run and
+    is what bounds the money. At the trial's miss rate that is about 95 sends an hour, the 50-send read in about half an
+    hour, and the loss stop ends a run that fills nothing after roughly 130 sends. More than one live position at a time
+    has never run live (the trial ran with one): the shadow twin runs it first.
+    (g) **The landing test is read on contested leads.** Nothing selected "the most-contested third" (the review's HI-3):
+    the landing report now prints first the position-1/2 figures over the middle and most-contested thirds — the
+    population the pass line (≥ 24%) and the stop line (< 13% after 50) are read on — then the least-contested third
+    apart; and a fill behind the lead's own side wallets only counts as position 1 (`k_strangers`), as in the study,
+    now that the list carries their identities (batch 8).
+    (h) **The target's exit arms stay on as shadow arms in the live test** (`docs/review_2026-10-03/fixes/batch9_arms.md`).
+    Seventeen paper arms beside the ten: his schedules L40, L35, L30, each plain, with his one conditional hold (`+cond`: a
+    scheduled chunk is skipped while the price is at least 1.10 × the price at his previous chunk) and with one deferral
+    at most (`+cond_cap1`); `hold6+cond`; and the ladder families late60, 40late, quick35_t1, twap, 20x5, 17x5_15,
+    35_30_30. His schedule D was already there as `hold6`, and `green1` is `hold6+cond_cap1`. Each is verified bit for bit
+    against the study's own replay (`06_tails_exit_replay/tails_replay.py`, imported unchanged) on eight recorded rows with
+    their tails: 272 runs. In a live run the same arm set is also opened on OUR OWN fill (rows `paper_live_fill`, with the
+    position's id), so each arm can be set beside what our exit realised on the same position. Switches
+    `paper.arms.study`, `paper.arms.target`, `paper.late_default`, all on by default. `bot/scripts/analysis/arms_report.py`
+    prints, per arm, the mean per SOL with a coin-clustered SE, the paired difference against the engine's own exit, the
+    split by lane and by the lead's third, and TIE SETS, never a bare winner. Said to the user: at 0.05 SOL each sale's
+    fixed cost is about 2% of the position, so his chunked schedules start behind at this size — read them in the report's
+    "before landing costs" column; and with 27 arms the best one on a small run is noise until its paired difference
+    clears two standard errors.
+    (i) Withdrawn from 95: (c) (the class switch), (d) and (e) as written (the hourly cap is 8.0; the contested-third
+    selection is the report's split and the scorer's order, not a bot filter).
+    (j) **What more than one position needed in the bot** (`docs/review_2026-10-03/fixes/batch8b_multi_position.md`; every
+    live run so far had one). The balance a new buy is sized against now subtracts what the buys in flight have committed
+    (three buys could be approved against the same lamports; three 0.05 SOL buys at once need 0.1727 SOL on the key). The
+    loss stop no longer adds back buys that have not debited the balance — with three in flight it read up to 0.15 SOL low
+    against the 0.25 stop. **At most one position per coin** (`risk.max_positions_per_mint` 1, skip `mint_held`, shadow
+    too): what every run so far had by construction; the study valued each trigger alone, and two of our positions in one
+    coin move each other's price at larger sizes; cost, measured on two recorded windows: 3 of 25 acted triggers were a
+    second lead on a coin already held. A live config needs at least as many nonce accounts as positions. The stuck-holder
+    alarm fires per holder, not only when every slot is taken.
+
+97. **2026-10-04 — The user's third set of questions: which coin ages the bot trades, landing between a lead and its
+    side wallets, and the least position size that does not lose to fees.** Evidence:
+    `research/docs/study_final/results/22_edge_only_selection/RESULT_addenda_F_to_I.md` (declared before each run;
+    descriptive or exploratory — no money rule changes here).
+    (a) **Coin age.** The bot buys in a coin's creation slot on lane C only (a listed creator's launch, engine row
+    `coin_age_slots [0,0]`) — the same selection the target uses on his age 0–1 lanes (decision 61). On lane W it copies
+    a listed wallet's buy only on a coin 1 to 300 slots old (`[1,300]`). Outside that window, [measured] on the archive:
+    *creation slot* — 26% of hot wallet triggers, but 94% of them from wallets that mostly buy in creation slots, which
+    the scorer's `creation_buyer` gate keeps off the list; 72% are followed by a bundle of side wallets, a fill after it
+    earns +0.061 (flip) / +0.090 (hold5) and half of that one stranger later. **No change**: opening it needs a list of
+    creation buyers, a floor that allows the bundle and a declared confirmation — not before the main lane lands.
+    *Older coins* — age 301–3000 and unknown age are 15,347 hot triggers against 23,541 inside the window; at our
+    arrival a send there earns what a send inside earns (+0.0157 / +0.0145 against +0.0123 per send at arrival 113, both
+    halves positive). **Decided (routine, paper only): a paper family in the bot on lane-W triggers skipped for age
+    only** (`paper.age_out`, default on), so the shadow window and the live test confirm or refuse it on new data; the
+    engine's window stays `[1,300]` and widening it is the user's decision after those rows.
+    **Built 2026-10-04** (`docs/review_2026-10-03/fixes/batch10_age_out.md`): `decide` split into one admission
+    function with an age rule (enforce | ignore), so a paper copy passes the very gates a buy does except the age and
+    our own state (caps, nonces, list age, KILL stops it too); `decide` proven unchanged against a verbatim copy of the
+    old function on 600,000 seeded inputs; rows `ev = "paper_age_out"` with `age_slots` and `skip`; replay of two
+    2026-10-03 recordings byte-identical with the switch off, and only added rows with it on (13 copies from 34 age
+    skips; the rest under the 0.5 SOL floor). Bot tests 613 / 567 / 557, clippy clean. To know before widening: on a
+    coin whose creation the bot never saw, its launcher and mint are unchecked (the self-buy check and the mint check
+    would need wiring); a cold-started run puts most copies in the unknown-age bucket; about 21 KB a row, two rows a
+    copy — watch the disk on a long shadow window.
+    (b) **Landing between the lead and its side wallets** (the user: "we can land in between … the target did it
+    before, since the side wallets don't execute atomically"). Correct, and measured: on the bot's population 18.5% of
+    triggers carry a side buy; on 77% of those it is the very next transaction (no room), on 23% there is room; someone
+    landed in between on 14%, the target on 6 of the 63 he was present on. Such a fill earns +0.118 ± 0.004 per SOL
+    more than a fill after the side wallets. At our arrival it is rare: +0.0005 per send at arrival 113, +0.0015 at 20,
+    +0.0038 at 5 — arrival decides it, not the bid: the side wallets that sit at the next index were sent with the
+    lead. The bot already takes such a fill (the floor is set right behind the lead); the scorer's score values it at
+    position 1, conservative by that much. No change.
+    (c) **The least size.** With every send filled at position 1: 0.021–0.045 SOL by the lead's third (0.026 on the
+    leads the gate keeps, 0.038 over every hot trigger). With the misses at the bar's arrival: 0.080 SOL (top third by
+    the arrival score), 0.105 (the leads the gate keeps), 0.133 (every lead); at the trial's arrival 0.10 / 0.14 / 0.18.
+    At 0.05 SOL the test costs about 0.10–0.16 SOL per 100 sends. This corrects 96(b). **The size stays 0.05 SOL (the
+    user's, decision 95) for the landing test**; put to the user: once the test shows the position-1 fill share on the
+    kept leads, the first size meant to earn is 0.15–0.25 SOL when that share is at least 0.30 (net +0.025 to +0.063
+    per SOL filled in the replay), and no size when it is under about 0.13.
+
+98. **2026-10-04 — Act on the first sight of every trigger (the user).** The user: "we need to act as fast as possible
+    for all our triggers"; approved on the condition that the triggers are "only buy or create which can fail or
+    succeed, not a sell or other instructions which we act on with buy without the lead really trying to buy".
+    (a) **The condition holds** [code, `bot/src/detector/mod.rs` `detect`]: a trigger is only a launch, or a trade
+    decoded by tier 2 from an instruction whose program is pump / PumpSwap itself or one of the four verified terminals
+    (Axiom, Padre, Pump mobile, GMGN), signed by a listed address (or a launch naming a listed creator); any other
+    program touching pump is discarded as a router, a pump instruction that is not a trade is ignored, a transaction
+    that buys and sells the same coin is discarded, and a sell is a trigger that never opens anything (`decide`:
+    `listed_but_sell`). The five bot programs excluded from the trigger feeds are none of the four terminals.
+    (b) **Changed:** `Config::live_rules` no longer refuses `streams.act_without_outcome` (91(m) lifted);
+    `bot/config.live_tiers.json` and its shadow twin set all four cells (`bam_preconf` and `shreds` × `C` and `W`);
+    the config tests now pin the cells on in both files and accept every cell on a config that sends. Tests 613 / 567 /
+    557, clippy clean; check-config OK on both files with placeholders filled
+    (`docs/review_2026-10-03/configs/check_config_d98_*`). `config.tiers.json` (the measurement config) keeps `false`.
+    (c) **What a false sighting costs** [design + measured]: lane C — our buy finds no curve and fails (≈0.0018 SOL);
+    lane W — the guard's tracked-wallet check (`tracked_min` 1 on every live wallet row) reverts our buy when the lead
+    does not hold the coin (≈0.0018 SOL); if the lead already held it from an earlier buy our buy lands without its
+    lead's inflow. Bounded by: one unconfirmed trigger per lead at a time, the lead held back `unconfirmed_suspend_slots`
+    (2,250 ≈ 10 min) after one the backbone never confirmed, the mute of leads whose transactions keep failing, one
+    position per coin, and the failed-copy fee meter (0.15 SOL an hour). On the laptop's sample shred launches were
+    false 0 of 11, shred wallet buys 10 of 57 (review §5 item 9); the shadow twin's per-cell counters measure it on the
+    box. Whether it is faster: whichever feed shows a trigger first decides — nothing earlier exists; how much the shred
+    tier leads at the box is still [pending] (`docs/SHRED_FEED.md`).

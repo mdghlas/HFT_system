@@ -1,0 +1,173 @@
+[
+ {
+  "id": "F1",
+  "title": "A landed BUY whose fill fetch fails or returns null is never fetched again: never booked, never sold, invisible to the orphan sweep, holds the one open-position slot",
+  "severity": "high",
+  "cost": "The position's tokens are held, unsold, until the run ends and a restart re-books them. Up to max_sol_per_position (1.0 SOL), held for hours on a pump coin. max_open_positions = 1 and buys in flight count against it, so no other buy is taken for the rest of the run. The drain always times out.",
+  "evidence": "live.rs:706-713 deadline -> ReadNonce; live.rs:1067-1073 nonce moved -> PollStatuses; statuses landed -> CloseStep::Opened -> GetTransaction (live.rs:770-778). An error reply returns at live.rs:1035-1039 with read_in_flight true. A null reply is possible because getTransaction is 'confirmed' (rpc.rs:127) and the statuses are processed; it leaves read_in_flight false (live.rs:1196-1199). The timeout re-asks only if landed_sig.is_none() (live.rs:684). The Buy arm then calls close.on_slot(), which returns Wait while reclaim_sent=false (exit_loop.rs:576-579), for ever. The orphan sweep skips the seeded account because a Buy intent holds it (live.rs:1262-1266). The cap is counted at decide.rs:263 (config.burst.json risk.max_open_positions=1). on_seeded(Some(0)) is the same dead end (exit_loop.rs:611). on_seeded(Some(>0)) instead loops PollStatuses<->ReadSeeded at RPC round-trip pace, unbounded (live.rs:1099-1106). The way in is a lost own-tx frame: laser.rs:377 drops on a full channel without a gap record. Test: review_f_a_failed_fill_fetch_after_a_landed_status_is_asked_again.",
+  "evidence_type": "failing_test",
+  "files": [
+   "bot/src/runtime/live.rs",
+   "bot/src/exit_loop.rs",
+   "bot/src/streams/rpc.rs"
+  ],
+  "artifacts": [
+   "docs/review_2026-10-03/F_book/tests/review_f_tests.rs",
+   "docs/review_2026-10-03/F_book/patches/F1_F4_live.diff"
+  ],
+  "fix": "In live_boundary's Buy arm, when the intent is overdue, has landed_sig set and no read in flight, ask getTransaction again (patch F1_F4_live.diff). Also bound the PollStatuses/ReadSeeded loop to one ask per slot. After N failed fetches, book from the seeded account's balance (an orphan-style fill with the intent's mint and size), so the position is sold either way.",
+  "fix_class": "routine"
+ },
+ {
+  "id": "F6",
+  "title": "The orphan sweep books ANY token account of the hot key (an airdropped or griefing token) as Open; it can never be sold and holds max_open_positions for ever",
+  "severity": "high",
+  "cost": "One airdropped token stops all buying for the run (max_open_positions = 1) and for every later run, because it is re-armed and carried at each restart. Anyone can create a token account for the hot key and send it tokens. No SOL is lost directly; the edge goes to zero.",
+  "evidence": "on_sweep_reply (live.rs:1250-1290) books any account with amount > 0 that is not known (book_orphan -> Open, book.rs:686). build_sell returns None at build.rs:659 `cache.get(&p.mint).cloned()?` silently, every slot. The curve read is asked once (rearm_reads taken, live.rs:653-660); a null reply only does nothing (live.rs:1080-1089), and a failed one is never re-asked. open_positions counts Open (book.rs:557). Test: review_f_an_airdropped_token_never_blocks_the_book.",
+  "evidence_type": "failing_test",
+  "files": [
+   "bot/src/runtime/live.rs",
+   "bot/src/book.rs",
+   "bot/src/runtime/build.rs"
+  ],
+  "artifacts": [
+   "docs/review_2026-10-03/F_book/tests/review_f_tests.rs",
+   "docs/review_2026-10-03/F_book/patches/F6_orphan_not_pump.diff"
+  ],
+  "fix": "Book an orphan only if its address is a seeded account the bot derived (create_with_seed(hot, seed, token_program) for a seed in book.seeds_used), or at least only if its bonding curve exists. Pause a position whose curve read returns null, so it no longer counts as open (patch F6). Re-ask a failed curve read. Count the silent build_sell None as a refusal.",
+  "fix_class": "routine"
+ },
+ {
+  "id": "F2",
+  "title": "A sell verdict consumed during HALT leaves the position 'Selling' with no intent once HALT clears: it is never sold again this run",
+  "severity": "high",
+  "cost": "The position (up to 1.0 SOL) is held until the run ends. It also holds the single open-position slot, so there are no buys after the HALT is lifted. HALT is the emergency brake and usually lands while a flip sell is in flight.",
+  "evidence": "boundary.rs:128-131 returns before live_boundary while HALT is on, but ingest keeps calling on_own_tx. Both copies fail and sell_failed_verdict's filter Selling|SellingAmm misses the Paused position (live.rs:398), so the intent is removed with no state change. leave_halt restores the saved `Selling` (boundary.rs:60-66). The boundary skips Selling (boundary.rs:180-182), and nothing re-arms it because no intent is left (no status poll, no expiry). Test: review_f_a_sell_verdict_during_halt_does_not_strand_the_position.",
+  "evidence_type": "failing_test",
+  "files": [
+   "bot/src/runtime/boundary.rs",
+   "bot/src/runtime/live.rs"
+  ],
+  "artifacts": [
+   "docs/review_2026-10-03/F_book/tests/review_f_tests.rs",
+   "docs/review_2026-10-03/F_book/patches/F2_halt.diff"
+  ],
+  "fix": "In leave_halt, restore a live Selling/SellingAmm position as Open when no Sell intent of that position is still listed (patch F2_halt.diff).",
+  "fix_class": "routine"
+ },
+ {
+  "id": "F3",
+  "title": "Nonce reads are applied without ordering or ownership: a stale processed read rolls the pool back to the spent N, and a stray reply RECLAIMs a fresh BUY before its deadline",
+  "severity": "medium",
+  "cost": "(a) The next BUY leased there signs against a spent nonce: every copy is dropped, the trigger is lost, about 12 slots of close-out follow, and a false level-4 nonce_foreign_advance is raised. (b) The bot cancels its own in-flight buy, which costs one trigger and one RECLAIM fee. Each case is a race; the frequency is [pending].",
+  "evidence": "NoncePool::observe takes any differing value, with no slot (landing.rs:313-322). on_live_rpc_reply's getAccountInfo nonce branch steps whichever BUY holds the account now (live.rs:1067), whether or not it asked. lease takes the first Free slot (landing.rs:329), so a just-freed nonce is re-leased first. nonce_back asks the read when the own-tx frame precedes the account update (live.rs:927-936). Tests: review_f_a_stale_nonce_read_never_rolls_the_pool_back and review_f_a_stray_nonce_reply_never_reclaims_a_fresh_buy.",
+  "evidence_type": "failing_test",
+  "files": [
+   "bot/src/landing.rs",
+   "bot/src/runtime/live.rs"
+  ],
+  "artifacts": [
+   "docs/review_2026-10-03/F_book/tests/review_f_tests.rs"
+  ],
+  "fix": "Keep the context slot of each nonce value in NonceSlot (serde default) and ignore older observations. Apply a read reply's close-out step only to the BUY that asked (close.is_some() && read_in_flight, or a read tag). Lease the least-recently-freed nonce rather than the first.",
+  "fix_class": "routine"
+ },
+ {
+  "id": "F4",
+  "title": "A RECLAIM whose BUY resolved by another path (a late copy, statuses, seeded) is never removed: re-sent for ever, and it can hold the nonce in 'Reclaiming' for the run",
+  "severity": "medium",
+  "cost": "One nonce is lost per occurrence when the own-tx frame comes first; after three or four, every trigger is Skip(NoNonce). The RECLAIM is re-sent for ever (one sendTransaction every 80 slots after 40), with a false level-4 reclaim_stuck alarm.",
+  "evidence": "Only settle_reclaim removes a RECLAIM (live.rs:904-925). on_own_failed(Buy), on_own_landed(Buy) and CloseStep::Dead never do. resend_reclaim never stops (live.rs:875-897). The read that nonce_back asked finds the RECLAIM as the `holds` match (live.rs:462-467), so the slot is never advanced. Test: review_f_a_late_buy_copy_frees_the_nonce_and_ends_its_reclaim.",
+  "evidence_type": "failing_test",
+  "files": [
+   "bot/src/runtime/live.rs"
+  ],
+  "artifacts": [
+   "docs/review_2026-10-03/F_book/tests/review_f_tests.rs",
+   "docs/review_2026-10-03/F_book/patches/F1_F4_live.diff"
+  ],
+  "fix": "Add drop_reclaims_of(buy_id), called wherever a BUY intent resolves (patch F1_F4_live.diff). Have resend_reclaim re-read the nonce before each resend.",
+  "fix_class": "routine"
+ },
+ {
+  "id": "F5",
+  "title": "Own-tx frames are not de-duplicated by signature: a failed sell copy seen twice counts as two, and the fee is metered twice",
+  "severity": "medium",
+  "cost": "'Every copy failed' fires while the other lane's copy can still land. That copy then lands unmatched: the position is re-armed, the next sell fails 214, it closes 'externally' with proceeds unbooked, and fees are wasted. The failed-fee meter and the running balance double-count, so the failed-fee cap can trip early.",
+  "evidence": "on_own_tx (live.rs:503-554) adds hot_delta, note_failed_fee and failed_copies += 1 with no per-signature set. The resend logic uses a reconnect from_slot = the highest slot delivered (laser.rs:304-308), so that slot's frames are delivered again [doc/pending]. Test: review_f_a_replayed_failed_sell_copy_is_counted_once.",
+  "evidence_type": "failing_test",
+  "files": [
+   "bot/src/runtime/live.rs",
+   "bot/src/streams/laser.rs"
+  ],
+  "artifacts": [
+   "docs/review_2026-10-03/F_book/tests/review_f_tests.rs"
+  ],
+  "fix": "Keep failed_sigs: Vec<String> (serde default) per SentIntent and ignore a signature already counted, before any meter. Count own_tx_duplicate.",
+  "fix_class": "routine"
+ },
+ {
+  "id": "F9",
+  "title": "deploy/systemd/hft-bot.service tells the operator to 'touch bot/out/KILL'; the bot polls <paths.out_dir>/KILL (bot/out_burst for the live config)",
+  "severity": "medium",
+  "cost": "A KILL or HALT placed where the unit file says stops nothing.",
+  "evidence": "hft-bot.service header comment against main.rs:299 KillSwitch::new(&cfg.paths.out_dir), metrics.rs:400-423, and config.burst.json paths.out_dir='bot/out_burst'. --out (HFT_BOT_OUT) is a different folder.",
+  "evidence_type": "doc_vs_code",
+  "files": [
+   "deploy/systemd/hft-bot.service",
+   "bot/src/main.rs",
+   "bot/src/metrics.rs"
+  ],
+  "artifacts": [],
+  "fix": "Change the comment to '<paths.out_dir of the config>/KILL (bot/out_burst/KILL for config.burst.json)', or have the bot also poll ${HFT_BOT_OUT}/KILL.",
+  "fix_class": "routine"
+ },
+ {
+  "id": "F7",
+  "title": "No orphan sweep at start-up (SPEC \u00a77.5 says at start-up and every 60 s); the first runs 60 s after start",
+  "severity": "low",
+  "cost": "After a crash or restart, a BUY that landed unseen is held up to about 60 s longer before it is booked and sold. The exit rule meant to sell at k=1 slot.",
+  "evidence": "ingest/status.rs:35-38: the first call only sets next_sweep_ns and returns. main.rs has no other call to live_orphan_sweep.",
+  "evidence_type": "code_path",
+  "files": [
+   "bot/src/ingest/status.rs"
+  ],
+  "artifacts": [
+   "docs/review_2026-10-03/F_book/patches/F7_startup_sweep.diff"
+  ],
+  "fix": "In live mode, run the sweep on the first call (patch F7_startup_sweep.diff).",
+  "fix_class": "routine"
+ },
+ {
+  "id": "F8",
+  "title": "One nonce read steps the close-out twice: two getSignatureStatuses per read, the second clearing read_in_flight",
+  "severity": "low",
+  "cost": "Doubled status and fetch reads (credits) and a read_in_flight that no longer tracks the outstanding read.",
+  "evidence": "on_nonce_account(ChangedUnknown) -> close_out_step (live.rs:493-498), then the reply handler calls close_out_step again (live.rs:1068-1073). Test: review_f_one_nonce_read_polls_the_statuses_once.",
+  "evidence_type": "failing_test",
+  "files": [
+   "bot/src/runtime/live.rs"
+  ],
+  "artifacts": [
+   "docs/review_2026-10-03/F_book/tests/review_f_tests.rs"
+  ],
+  "fix": "On the RPC path, let on_nonce_account update the pool only, and step the asker once in the handler.",
+  "fix_class": "routine"
+ },
+ {
+  "id": "F10",
+  "title": "P&L bookkeeping after recovery: an orphan books sol_in=0 (its proceeds count as profit), and a sell landing after a restart is unmatched, then 'closed externally' with sol_out 0",
+  "severity": "low",
+  "cost": "pnl_live_sol and the run report misstate re-booked positions. The loss stop is unaffected because it reads the chain balance.",
+  "evidence": "book.rs:686-720 sol_in: 0. close_live pnl = net - sol_in (live.rs:1007). Restart: live.sent is not persisted (mod.rs:476) and on_own_tx returns unmatched (live.rs:509-511). sell_failed_verdict all-214 sets sol_out 0 (live.rs:389).",
+  "evidence_type": "code_path",
+  "files": [
+   "bot/src/book.rs",
+   "bot/src/runtime/live.rs",
+   "bot/src/runtime/mod.rs"
+  ],
+  "artifacts": [],
+  "fix": "Keep the original position (intent id, sol_in) when an orphan's seeded account matches a journal or book intent. Flag recovered positions in the report rather than mixing them into pnl_live.",
+  "fix_class": "routine"
+ }
+]

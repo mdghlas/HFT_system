@@ -1,0 +1,1270 @@
+{
+  "summary": "Nine read-only reviewers attack HFT_system surfaces A-J; every high/critical finding goes to an independent refuter",
+  "agentCount": 24,
+  "logs": [
+    "C_money: 7 findings, 2 sent to refuters",
+    "A_streams: 8 findings, 2 sent to refuters",
+    "E_relays: 10 findings, 1 sent to refuters",
+    "B_hotpath: 6 findings, 0 sent to refuters",
+    "D_program: 6 findings, 0 sent to refuters",
+    "F_book: 10 findings, 3 sent to refuters",
+    "G_scorer: 9 findings, 1 sent to refuters",
+    "HI_ops: 13 findings, 4 sent to refuters",
+    "J_console: 12 findings, 2 sent to refuters"
+  ],
+  "result": [
+    {
+      "surface": "A_streams",
+      "findings": [
+        {
+          "id": "A1",
+          "sev": "high",
+          "title": "Padre nonce ring swallows the copy that carries the outcome: a Padre buy first sighted on a trigger feed is never decided, and a preconf-decided one is counted unconfirmed",
+          "fix_class": "routine",
+          "verdict": "partly",
+          "sev_after": "medium"
+        },
+        {
+          "id": "A2",
+          "sev": "high",
+          "title": "LaserStream reconnect backoff never resets: from the 6th reconnect of the process on, every backbone hole lasts at least 30 s",
+          "fix_class": "routine",
+          "verdict": "partly",
+          "sev_after": "medium"
+        },
+        {
+          "id": "A3",
+          "sev": "medium",
+          "title": "A LaserStream record, or its Gap marker, lost to a full channel leaves no gap: windows are never voided",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "A4",
+          "sev": "medium",
+          "title": "Every scorer rewrite with the same addresses reconnects both trigger feeds; the code comment says this does not happen",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "A5",
+          "sev": "medium",
+          "title": "In the backbone-only live config, triggers replayed by LaserStream's from_slot after a reconnect pass every staleness check",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "A6",
+          "sev": "medium",
+          "title": "risk.credits_per_day never acts: the RiskSnapshot carries credits_24h = 0.0",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "A7",
+          "sev": "medium",
+          "title": "An empty or filtered-to-empty follow list subscribes the trigger feeds to the whole network",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "A8",
+          "sev": "low",
+          "title": "The merge orders by stamp, so a backbone backlog sits in front of trigger frames at the decision thread (unmeasured)",
+          "fix_class": "box_measurement",
+          "verdict": null,
+          "sev_after": null
+        }
+      ],
+      "n_measurements_owed": 6,
+      "n_user_decisions": 3
+    },
+    {
+      "surface": "B_hotpath",
+      "findings": [
+        {
+          "id": "B1",
+          "sev": "medium",
+          "title": "The 35-copy burst is signed one copy at a time on the pinned thread: the first copy waits for 7 signatures, the last for 35, and the thread is blocked for all of it",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "B2",
+          "sev": "medium",
+          "title": "A shadow run records no per-copy send stamp: ShadowSender keeps them in a Vec that nothing drains, and the only shadow figure is a millisecond histogram taken before the send",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "B3",
+          "sev": "medium",
+          "title": "LaserStream, the live config's only trigger feed, is decoded twice and fully decoded on the pinned thread before the listed-signer check; its receive stamp is taken after the re-encode",
+          "fix_class": "box_measurement",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "B4",
+          "sev": "medium",
+          "title": "Periodic multi-millisecond work on the pinned thread: the whole book serialised every 10 s, decode kits written synchronously at the hour roll, the 2 MB list reload every 15 min (inside the merge's armed window, then parsed on the hot thread)",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "B5",
+          "sev": "medium",
+          "title": "The journal-before-send rule the hot path pays for is not what the code delivers: the journal line is only queued before the send and reaches the disk later",
+          "fix_class": "user_decision",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "B6",
+          "sev": "low",
+          "title": "Bookkeeping that could follow the hand-off runs before the decision: the recorder clone and wake, the trigger row's JSON and wake, String bookkeeping, and two scans of up to 2,000 positions",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        }
+      ],
+      "n_measurements_owed": 5,
+      "n_user_decisions": 2
+    },
+    {
+      "surface": "C_money",
+      "findings": [
+        {
+          "id": "C1",
+          "sev": "critical",
+          "title": "Live config sizes each copy at 1 SOL (or nearly the whole hot key), not the approved 0.01-0.05 SOL",
+          "fix_class": "routine",
+          "verdict": "partly",
+          "sev_after": "high"
+        },
+        {
+          "id": "C2",
+          "sev": "high",
+          "title": "A failed getBalance reply is booked as 0 lamports; if it is the first reply, max_loss_sol is dead for the whole run",
+          "fix_class": "routine",
+          "verdict": "partly",
+          "sev_after": "low"
+        },
+        {
+          "id": "C3",
+          "sev": "medium",
+          "title": "Lane-W guard checks that the lead holds at least 1 raw unit, not that its buy landed; the PARITY doc calls the two the same question",
+          "fix_class": "user_decision",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "C4",
+          "sev": "medium",
+          "title": "Shadow's would-be risk veto is saturated: every shadow act is marked max_sol_per_position",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "C5",
+          "sev": "low",
+          "title": "risk.credits_per_day is a dead cap: credits_24h is hard-coded 0.0",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "C6",
+          "sev": "low",
+          "title": "protect.creator_sell_lamports is 1 SOL in all six engines; the study's protect rule is 0.5 SOL",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "C7",
+          "sev": "low",
+          "title": "Paper P&L subtracts the study's tips but no priority fee",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        }
+      ],
+      "n_measurements_owed": 3,
+      "n_user_decisions": 2
+    },
+    {
+      "surface": "E_relays",
+      "findings": [
+        {
+          "id": "E-01",
+          "sev": "high",
+          "title": "The flat priority bid overpays uncontested slots 13x and underbids contested ones (0.36-0.78x his landed bid); the Jito bundle tip is 1/94 of his Jito winners; the contention fee rule is off",
+          "fix_class": "user_decision",
+          "verdict": "partly",
+          "sev_after": "medium"
+        },
+        {
+          "id": "E-02",
+          "sev": "medium",
+          "title": "bloxroute_global sends submit-plain-text to the global edge, which bloXroute's method page says only regional endpoints serve",
+          "fix_class": "box_measurement",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "E-03",
+          "sev": "medium",
+          "title": "Published relay minimums are checked only on the burst's BUY paths; sells, RECLAIM/SWEEP and non-burst buys are never checked against min_tip / min_priority",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "E-04",
+          "sev": "medium",
+          "title": "node1's public page states a 0.002 SOL minimum tip; every node1 buy path tips 1,100,000 lamports and node1 sells tip 1,000,000",
+          "fix_class": "box_measurement",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "E-05",
+          "sev": "medium",
+          "title": "node1 rate-limit scope contradicts itself: the engine's derivation says 5 TPS per account, the config and RELAY_FACTS say per region, and the page says neither",
+          "fix_class": "box_measurement",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "E-06",
+          "sev": "medium",
+          "title": "Nozomi documents that block builders may deprioritise durable-nonce transactions; all nine Nozomi paths carry nonce copies only",
+          "fix_class": "box_measurement",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "E-07",
+          "sev": "low",
+          "title": "accepts_v1 is recorded per relay, while the gate covers lanes with different methods and endpoints",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "E-08",
+          "sev": "low",
+          "title": "Jito lanes have no warm action at all, so the first copy after start or after a server idle close pays TCP+TLS inside the send",
+          "fix_class": "box_measurement",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "E-09",
+          "sev": "low",
+          "title": "The leader map's age is never checked, and the leader copy is now only a second copy into a region that already gets a fixed copy",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "E-10",
+          "sev": "low",
+          "title": "relay/mod.rs says the nine Sender lanes share one limit; the code gives the seven regional Sender relays seven buckets",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        }
+      ],
+      "n_measurements_owed": 5,
+      "n_user_decisions": 2
+    },
+    {
+      "surface": "F_book",
+      "findings": [
+        {
+          "id": "F1",
+          "sev": "high",
+          "title": "A landed BUY whose fill fetch fails or returns null is never fetched again: never booked, never sold, invisible to the orphan sweep, holds the one open-position slot",
+          "fix_class": "routine",
+          "verdict": "confirmed",
+          "sev_after": "high"
+        },
+        {
+          "id": "F6",
+          "sev": "high",
+          "title": "The orphan sweep books ANY hot-key token account (airdrop or griefing) as Open; it is unsellable and holds max_open_positions for ever",
+          "fix_class": "routine",
+          "verdict": "confirmed",
+          "sev_after": "high"
+        },
+        {
+          "id": "F2",
+          "sev": "high",
+          "title": "A sell verdict consumed during HALT leaves the position Selling with no intent once HALT clears: never sold again this run",
+          "fix_class": "routine",
+          "verdict": "partly",
+          "sev_after": "medium"
+        },
+        {
+          "id": "F3",
+          "sev": "medium",
+          "title": "Nonce reads applied without ordering or ownership: a stale read rolls the pool back to the spent N; a stray reply RECLAIMs a fresh BUY before its deadline",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "F4",
+          "sev": "medium",
+          "title": "A RECLAIM whose BUY resolved another way is never removed: re-sent for ever, and can pin the nonce in Reclaiming for the run",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "F5",
+          "sev": "medium",
+          "title": "Own-tx frames are not de-duplicated: a failed sell copy seen twice counts as two, and its fee is metered twice",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "F9",
+          "sev": "medium",
+          "title": "hft-bot.service says 'touch bot/out/KILL'; the bot polls <paths.out_dir>/KILL (bot/out_burst for the live config)",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "F7",
+          "sev": "low",
+          "title": "No orphan sweep at start-up (SPEC §7.5 says at start-up); the first runs 60 s after start",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "F8",
+          "sev": "low",
+          "title": "One nonce read steps the close-out twice: two status polls, and the second clears read_in_flight",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "F10",
+          "sev": "low",
+          "title": "Recovered positions misbook P&L: an orphan has sol_in=0; a sell landing after a restart is unmatched, then closed externally at 0",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        }
+      ],
+      "n_measurements_owed": 4,
+      "n_user_decisions": 1
+    },
+    {
+      "surface": "D_program",
+      "findings": [
+        {
+          "id": "D1",
+          "sev": "medium",
+          "title": "Live sell verdict re-sends on our persistent program codes and treats pump-curve 6004 as slippage",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "D2",
+          "sev": "medium",
+          "title": "Live buy path neither stops nor alarms on guard template-bug codes (213/215/216/201-204)",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "D3",
+          "sev": "low",
+          "title": "classify.rs is unwired; live keys on the code string alone, and Custom(0) from InitializeAccount3 is misread as AccountAlreadyInUse",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "D4",
+          "sev": "low",
+          "title": "Shadow configs name the SVM-harness program GCkWCknJ46..., and no startup check confirms the executor is the deployed ELF",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "D5",
+          "sev": "low",
+          "title": "Guard hold check (tracked_min = 1, provisional) is vacuous on re-buys",
+          "fix_class": "user_decision",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "D6",
+          "sev": "low",
+          "title": "The SPEC_CORE §8 row for 212 ('re-issue at most once while slot <= deadline-2') is unimplemented and cannot fire",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        }
+      ],
+      "n_measurements_owed": 3,
+      "n_user_decisions": 1
+    },
+    {
+      "surface": "G_scorer",
+      "findings": [
+        {
+          "id": "G1",
+          "sev": "high",
+          "title": "The list age stop counts from the bot's load time, not from the scorer's generated_at/slot, so a 12-day-old list is traded for 2 h after every bot start",
+          "fix_class": "routine",
+          "verdict": "partly",
+          "sev_after": "medium"
+        },
+        {
+          "id": "G2",
+          "sev": "medium",
+          "title": "Restarting the scorer on the old state writes an empty list; the reloader pushes it to the trigger feeds and the preprocessed feed subscribes to all of pump",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "G3",
+          "sev": "medium",
+          "title": "In the refill, an entry re-registers on a single trade: t uses a recency-weighted sharpe times sqrt(raw n), and outcomes 12 days old weigh 1/4096",
+          "fix_class": "user_decision",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "G4",
+          "sev": "medium",
+          "title": "hft-scorer.service lacks --exclude-wallet, so our live fills will count as other wallets' inflow behind the leaders we copy",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "G5",
+          "sev": "medium",
+          "title": "Creators that fail the consistency gate stay listable in the scorer and act in the bot (lane C ignores `consistent`)",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "G6",
+          "sev": "medium",
+          "title": "Neutral consistent wallets are listed and acted on at +0.067 per SOL, below the +0.081 bar",
+          "fix_class": "user_decision",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "G7",
+          "sev": "low",
+          "title": "The scorer never emits bot_hints.contention_tercile/contention_share",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "G8",
+          "sev": "low",
+          "title": "decodable_share counts a direct pump `buy` (max_sol_cost bound) as decodable, but decide skips it as SizeIsBound",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "G9",
+          "sev": "low",
+          "title": "The preconf class filter [\"hot\"] drops 'strict' wallets in config.burst/live/probe",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        }
+      ],
+      "n_measurements_owed": 4,
+      "n_user_decisions": 2
+    },
+    {
+      "surface": "HI_ops",
+      "findings": [
+        {
+          "id": "HI-1",
+          "sev": "high",
+          "title": "The cron guard cannot stop any planned run: it watches the swept trial key and trial folders and does not count the bot's credits",
+          "fix_class": "routine",
+          "verdict": "partly",
+          "sev_after": "medium"
+        },
+        {
+          "id": "HI-2",
+          "sev": "high",
+          "title": "config.burst.json is refused by check-config and at start: three bloXroute relays are in no burst path",
+          "fix_class": "routine",
+          "verdict": "partly",
+          "sev_after": "medium"
+        },
+        {
+          "id": "HI-3",
+          "sev": "high",
+          "title": "Step 5's 'most-contested third of leads' has no selection mechanism, so the go/no-go lines would be read on every lead",
+          "fix_class": "user_decision",
+          "verdict": "partly",
+          "sev_after": "medium"
+        },
+        {
+          "id": "HI-4",
+          "sev": "high",
+          "title": "Step 4's relay measurements have no command: no stale-nonce probe exists, and a shadow run opens no relay",
+          "fix_class": "routine",
+          "verdict": "partly",
+          "sev_after": "medium"
+        },
+        {
+          "id": "HI-5",
+          "sev": "medium",
+          "title": "risk.credits_per_day never acts",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "HI-6",
+          "sev": "medium",
+          "title": "The credit plan leaves out the decoded-shred feed; budgets are lifetime per out_dir; feed-lead is unmetered",
+          "fix_class": "user_decision",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "HI-7",
+          "sev": "medium",
+          "title": "Units fail on a fresh clone: scorer 209/STDOUT, leader-regions 226/NAMESPACE",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "HI-8",
+          "sev": "medium",
+          "title": "Isolated core unspecified for the EPYC: SMT sibling, IRQs, no isolation check, shreds core 6",
+          "fix_class": "box_measurement",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "HI-9",
+          "sev": "medium",
+          "title": "At 0.01 SOL, a landed position's fixed cost (~0.0064 SOL) exceeds its best-case edge",
+          "fix_class": "user_decision",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "HI-10",
+          "sev": "medium",
+          "title": "VPS_RUNBOOK describes the old box; §12(3) and §11 are wrong for the new one",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "HI-11",
+          "sev": "low",
+          "title": "hft-bot.service carries [Install], so 'enable' would start a run on every boot",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "HI-12",
+          "sev": "low",
+          "title": "Relay worker threads cannot be pinned by config",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "HI-13",
+          "sev": "low",
+          "title": "The tiers shadow reads engine v2; the live config reads L1",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        }
+      ],
+      "n_measurements_owed": 6,
+      "n_user_decisions": 5
+    },
+    {
+      "surface": "J_console",
+      "findings": [
+        {
+          "id": "J1",
+          "sev": "high",
+          "title": "List age is counted from the bot's own load, not from when the scorer wrote the file: a run started on a stale list buys on it for list.max_age_s (2 h)",
+          "fix_class": "routine",
+          "verdict": "partly",
+          "sev_after": "medium"
+        },
+        {
+          "id": "J2",
+          "sev": "high",
+          "title": "Shadow arm (c), the companion shadow bot, would pin its spinning hot thread to the live bot's isolated core",
+          "fix_class": "routine",
+          "verdict": "partly",
+          "sev_after": "medium"
+        },
+        {
+          "id": "J3",
+          "sev": "medium",
+          "title": "The brake folder disagrees across the code, Hello, the unit comment and guard.sh: a KILL can be written where nothing polls it",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "J4",
+          "sev": "medium",
+          "title": "Pre-live check 2 cannot pass as written: --version carries no commit, and the program data is padded",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "J5",
+          "sev": "medium",
+          "title": "The pre-live checks miss a leftover drain KILL, node1's certificate re-pin and the engine's live-buy permission",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "J6",
+          "sev": "medium",
+          "title": "The Status event cannot feed the Header, Feeds or Money panels",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "J7",
+          "sev": "medium",
+          "title": "The landing event belongs in runtime/live.rs, not the relay runtime, and the landed copy's path is not retained",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "J8",
+          "sev": "medium",
+          "title": "Paper arm (a) is valued at the study's position-1 fill, not on the live position, and no arm reaches the socket",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "J9",
+          "sev": "medium",
+          "title": "The Before-screen answers compose configs that were never shadow-run; 'act before outcome' is refused live; a send-path subset is impossible",
+          "fix_class": "user_decision",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "J10",
+          "sev": "low",
+          "title": "Position 'closed' events carry the sale proceeds in the sol_in field",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "J11",
+          "sev": "low",
+          "title": "Closing options lack procedures: curve hand-sell, sweep, nonce close, arms report, companion unit",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        },
+        {
+          "id": "J12",
+          "sev": "low",
+          "title": "The Trigger event omits the engine's skip reason",
+          "fix_class": "routine",
+          "verdict": null,
+          "sev_after": null
+        }
+      ],
+      "n_measurements_owed": 3,
+      "n_user_decisions": 3
+    }
+  ],
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Review"
+    },
+    {
+      "type": "workflow_phase",
+      "index": 2,
+      "title": "Refute"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "review:A_streams",
+      "phaseIndex": 1,
+      "phaseTitle": "Review",
+      "agentId": "a696bc5f915e139d7",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791048038894,
+      "queuedAt": 1791048038840,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "A. The streams and how they stay in sync (folder: /home/mdg…",
+      "promptPreview": "You are one reviewer in a whole-system review of HFT_system at /home/mdghlas/HFT_system - a pump.fun copy-trading system: an off-chain Rust bot (bot/, about 47,500 lines in bot/src), an on-chain pinocchio program (program/), the scorer that writes the follow list (scorer/ = ~/pump_scorer, its own git repository), and deploy files (deploy/). The system's goal is the most edge it can get: at least t…",
+      "promptFramed": true,
+      "lastProgressAt": 1791049008743,
+      "tokens": 301576,
+      "toolCalls": 111,
+      "durationMs": 969844,
+      "resultPreview": "{\"surface\":\"A. The streams and how they stay in sync (folder: /home/mdghlas/HFT_system/docs/review_2026-10-03/A_streams/)\",\"hypotheses\":[{\"h\":\"H1: some dedup that runs before seen_triggers swallows a second feed's copy of the same transaction, so the outcome rule never decides it\",\"outcome\":\"held\",\"note\":\"The Padre (payer, nonce) ring in detector/mod.rs:403-409 runs first. Finding A1. Replays of t…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 2,
+      "label": "review:B_hotpath",
+      "phaseIndex": 1,
+      "phaseTitle": "Review",
+      "agentId": "a548a45e063abc85c",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791048038896,
+      "queuedAt": 1791048038841,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "B. The hot path - trigger seen to copies handed off",
+      "promptPreview": "You are one reviewer in a whole-system review of HFT_system at /home/mdghlas/HFT_system - a pump.fun copy-trading system: an off-chain Rust bot (bot/, about 47,500 lines in bot/src), an on-chain pinocchio program (program/), the scorer that writes the follow list (scorer/ = ~/pump_scorer, its own git repository), and deploy files (deploy/). The system's goal is the most edge it can get: at least t…",
+      "promptFramed": true,
+      "lastProgressAt": 1791049244049,
+      "tokens": 310767,
+      "toolCalls": 124,
+      "durationMs": 1204043,
+      "resultPreview": "{\"surface\":\"B. The hot path - trigger seen to copies handed off\",\"hypotheses\":[{\"h\":\"H1 Work that does not feed the decision runs before it on every trigger (recorder clone+push, trigger-row JSON+writer push)\",\"outcome\":\"held\",\"note\":\"ingest/mod.rs:275-277 clone+push before handle; ingest/mod.rs:1099 emit before rt.on_trigger at :1124. Microseconds; fix P1/P2.\"},{\"h\":\"H2 LaserStream records are de…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 3,
+      "label": "review:C_money",
+      "phaseIndex": 1,
+      "phaseTitle": "Review",
+      "agentId": "a6569e64f2e199f52",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791048038897,
+      "queuedAt": 1791048038841,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "C. The decision and the money rules (decide.rs, engine_json…",
+      "promptPreview": "You are one reviewer in a whole-system review of HFT_system at /home/mdghlas/HFT_system - a pump.fun copy-trading system: an off-chain Rust bot (bot/, about 47,500 lines in bot/src), an on-chain pinocchio program (program/), the scorer that writes the follow list (scorer/ = ~/pump_scorer, its own git repository), and deploy files (deploy/). The system's goal is the most edge it can get: at least t…",
+      "promptFramed": true,
+      "lastProgressAt": 1791048848163,
+      "tokens": 254274,
+      "toolCalls": 101,
+      "durationMs": 808154,
+      "resultPreview": "{\"surface\":\"C. The decision and the money rules (decide.rs, engine_json.rs, six engine files, guard, fees, exits, risk). Folder: /home/mdghlas/HFT_system/docs/review_2026-10-03/C_money/ (notes.md, findings.json, tests/, patches/)\",\"hypotheses\":[{\"h\":\"H1: live config (config.burst.json + L1) buys the engine's 1 SOL, not the approved 0.01-0.05; other caps effectively off\",\"outcome\":\"held\",\"note\":\"mi…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 4,
+      "label": "review:E_relays",
+      "phaseIndex": 1,
+      "phaseTitle": "Review",
+      "agentId": "af1f54f5f26219564",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791048038897,
+      "queuedAt": 1791048038841,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "E. Relays and the send path (bot/src/relay/*, landing.rs, b…",
+      "promptPreview": "You are one reviewer in a whole-system review of HFT_system at /home/mdghlas/HFT_system - a pump.fun copy-trading system: an off-chain Rust bot (bot/, about 47,500 lines in bot/src), an on-chain pinocchio program (program/), the scorer that writes the follow list (scorer/ = ~/pump_scorer, its own git repository), and deploy files (deploy/). The system's goal is the most edge it can get: at least t…",
+      "promptFramed": true,
+      "lastProgressAt": 1791049032855,
+      "tokens": 272530,
+      "toolCalls": 89,
+      "durationMs": 992848,
+      "resultPreview": "{\"surface\":\"E. Relays and the send path (bot/src/relay/*, landing.rs, burst.rs, runtime/build.rs hand-off, templates fees, leader_map, config.burst.json 36 relays, engine landing.burst 35 paths) and the stale-nonce probe tool. Long form: /home/mdghlas/HFT_system/docs/review_2026-10-03/E_relays/ (notes.md, vendor_pages.md, findings.json, tests/bids_vs_target.py, patches/relay_probe.rs, patches/prob…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 5,
+      "label": "review:F_book",
+      "phaseIndex": 1,
+      "phaseTitle": "Review",
+      "agentId": "af5bbfc76c6e39cc0",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791048850790,
+      "queuedAt": 1791048038842,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "F. Position book, exits and recovery (bot/src/book.rs, runt…",
+      "promptPreview": "You are one reviewer in a whole-system review of HFT_system at /home/mdghlas/HFT_system - a pump.fun copy-trading system: an off-chain Rust bot (bot/, about 47,500 lines in bot/src), an on-chain pinocchio program (program/), the scorer that writes the follow list (scorer/ = ~/pump_scorer, its own git repository), and deploy files (deploy/). The system's goal is the most edge it can get: at least t…",
+      "promptFramed": true,
+      "lastProgressAt": 1791049674126,
+      "tokens": 226066,
+      "toolCalls": 58,
+      "durationMs": 823336,
+      "resultPreview": "{\"surface\":\"F. Position book, exits and recovery (bot/src/book.rs, runtime/live.rs, runtime/mod.rs, runtime/journal.rs, writer.rs, runtime/boundary.rs, exit_loop.rs, streams/laser.rs, main.rs, landing.rs). Long form: /home/mdghlas/HFT_system/docs/review_2026-10-03/F_book/ (notes.md, findings.json, tests/review_f_tests.rs, patches/*.diff)\",\"hypotheses\":[{\"h\":\"H1: a landed BUY whose getTransaction f…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 6,
+      "label": "review:D_program",
+      "phaseIndex": 1,
+      "phaseTitle": "Review",
+      "agentId": "aeb2e104df7dc3688",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791049011020,
+      "queuedAt": 1791048038842,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "D. The on-chain program (program/src, SPEC_CORE, PARITY, an…",
+      "promptPreview": "You are one reviewer in a whole-system review of HFT_system at /home/mdghlas/HFT_system - a pump.fun copy-trading system: an off-chain Rust bot (bot/, about 47,500 lines in bot/src), an on-chain pinocchio program (program/), the scorer that writes the follow list (scorer/ = ~/pump_scorer, its own git repository), and deploy files (deploy/). The system's goal is the most edge it can get: at least t…",
+      "promptFramed": true,
+      "lastProgressAt": 1791049645268,
+      "tokens": 203722,
+      "toolCalls": 71,
+      "durationMs": 634247,
+      "resultPreview": "{\"surface\":\"D. The on-chain program (program/src, SPEC_CORE, PARITY, and how the bot builds our instructions and reacts to their errors). Long form: /home/mdghlas/HFT_system/docs/review_2026-10-03/D_program/ (notes.md, findings.json, tests/live_persistent_sell_codes.rs, patches/live_sell_persistent_codes.diff, patches/live_buy_template_bug_stop.diff).\",\"hypotheses\":[{\"h\":\"H1: The bot's live reacti…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 7,
+      "label": "review:G_scorer",
+      "phaseIndex": 1,
+      "phaseTitle": "Review",
+      "agentId": "adf027840d971f02d",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791049035475,
+      "queuedAt": 1791048038842,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "G. The scorer and the list contract (pump_scorer score.rs/r…",
+      "promptPreview": "You are one reviewer in a whole-system review of HFT_system at /home/mdghlas/HFT_system - a pump.fun copy-trading system: an off-chain Rust bot (bot/, about 47,500 lines in bot/src), an on-chain pinocchio program (program/), the scorer that writes the follow list (scorer/ = ~/pump_scorer, its own git repository), and deploy files (deploy/). The system's goal is the most edge it can get: at least t…",
+      "promptFramed": true,
+      "lastProgressAt": 1791049724175,
+      "tokens": 233121,
+      "toolCalls": 96,
+      "durationMs": 688699,
+      "resultPreview": "{\"surface\":\"G. The scorer and the list contract (pump_scorer score.rs/registry.rs/report.rs/route.rs; bot list.rs/decide.rs/detector; hft-scorer.service). Long form: /home/mdghlas/HFT_system/docs/review_2026-10-03/G_scorer/ (notes.md, findings.json, tests/, patches/)\",\"hypotheses\":[{\"h\":\"H1: the dry run's empty list is wall-clock dormancy of the 2026-09-21 state; entries return only on their own n…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 8,
+      "label": "review:HI_ops",
+      "phaseIndex": 1,
+      "phaseTitle": "Review",
+      "agentId": "aa1e84e374204e9bc",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791049246605,
+      "queuedAt": 1791048038842,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "HI — the server, deploy files, configs and operations. Fold…",
+      "promptPreview": "You are one reviewer in a whole-system review of HFT_system at /home/mdghlas/HFT_system - a pump.fun copy-trading system: an off-chain Rust bot (bot/, about 47,500 lines in bot/src), an on-chain pinocchio program (program/), the scorer that writes the follow list (scorer/ = ~/pump_scorer, its own git repository), and deploy files (deploy/). The system's goal is the most edge it can get: at least t…",
+      "promptFramed": true,
+      "lastProgressAt": 1791050207798,
+      "tokens": 273074,
+      "toolCalls": 100,
+      "durationMs": 961192,
+      "resultPreview": "{\"surface\":\"HI — the server, deploy files, configs and operations. Folder: /home/mdghlas/HFT_system/docs/review_2026-10-03/HI_ops/ (notes.md, config.live_tiers.json, guard.sh, rtt_probe.py, patches/hft-bot.service.diff, patches/VPS_RUNBOOK_new_box_section.md, tests/shipped_configs_pass_the_relay_rule.rs, findings.json)\",\"hypotheses\":[{\"h\":\"H1: guard.sh cannot stop the planned runs (swept key, tria…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 9,
+      "label": "review:J_console",
+      "phaseIndex": 1,
+      "phaseTitle": "Review",
+      "agentId": "ac6e3b403f706bc94",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791049647384,
+      "queuedAt": 1791048038843,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "J. The operator console specification (docs/TUI_SPEC.md; CL…",
+      "promptPreview": "You are one reviewer in a whole-system review of HFT_system at /home/mdghlas/HFT_system - a pump.fun copy-trading system: an off-chain Rust bot (bot/, about 47,500 lines in bot/src), an on-chain pinocchio program (program/), the scorer that writes the follow list (scorer/ = ~/pump_scorer, its own git repository), and deploy files (deploy/). The system's goal is the most edge it can get: at least t…",
+      "promptFramed": true,
+      "lastProgressAt": 1791050380184,
+      "tokens": 198444,
+      "toolCalls": 102,
+      "durationMs": 732796,
+      "resultPreview": "{\"surface\":\"J. The operator console specification (docs/TUI_SPEC.md; CLAUDE.md 3.7/8; metrics socket, runtime emitters, paper arms, deploy). Folder: /home/mdghlas/HFT_system/docs/review_2026-10-03/J_console/ (notes.md, tests/console_status.rs, tests/program_hash_check.py, patches/list_age_from_file.diff, patches/TUI_SPEC_corrections.diff, findings.json)\",\"hypotheses\":[{\"h\":\"H1 The Status event can…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 10,
+      "label": "refute:C_money:C1",
+      "phaseIndex": 2,
+      "phaseTitle": "Refute",
+      "agentId": "a598e5c0dae9fc351",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791049676468,
+      "queuedAt": 1791048850898,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "C1",
+      "promptPreview": "You are an independent refuter in a code review of HFT_system at /home/mdghlas/HFT_system (a pump.fun copy-trading bot in bot/, an on-chain program in program/, a scorer in scorer/ = /home/mdghlas/pump_scorer, deploy files in deploy/). The live config is bot/config.burst.json; the three-feed shadow config is bot/config.tiers.json; the live engine is bot/engine/FINAL_MATH_ENGINE_L1.json.\n\nA reviewe…",
+      "promptFramed": true,
+      "lastProgressAt": 1791049729591,
+      "tokens": 56012,
+      "toolCalls": 7,
+      "durationMs": 53123,
+      "resultPreview": "{\"id\":\"C1\",\"verdict\":\"partly\",\"severity_after\":\"high\",\"reasoning\":\"The defect stands, but rating it critical is too high, and one of the cost claims is wrong.\\n\\nHow the sizing works today:\\n- bot/config.burst.json:51 sets risk.max_sol_per_position to 1.0, and the L1 engine's risk block also has 1.0.\\n- engine_json.rs:316 takes the smaller of the engine and config values, so the effective cap is 1…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 11,
+      "label": "refute:C_money:C2",
+      "phaseIndex": 2,
+      "phaseTitle": "Refute",
+      "agentId": "a300900ff71dcb168",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791049726213,
+      "queuedAt": 1791048850899,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "C2",
+      "promptPreview": "You are an independent refuter in a code review of HFT_system at /home/mdghlas/HFT_system (a pump.fun copy-trading bot in bot/, an on-chain program in program/, a scorer in scorer/ = /home/mdghlas/pump_scorer, deploy files in deploy/). The live config is bot/config.burst.json; the three-feed shadow config is bot/config.tiers.json; the live engine is bot/engine/FINAL_MATH_ENGINE_L1.json.\n\nA reviewe…",
+      "promptFramed": true,
+      "lastProgressAt": 1791049797193,
+      "tokens": 64971,
+      "toolCalls": 13,
+      "durationMs": 70978,
+      "resultPreview": "{\"id\":\"C2\",\"verdict\":\"partly\",\"severity_after\":\"low\",\"reasoning\":\"The handler bug is real: runtime/mod.rs:618-633 books a getBalance reply that has no result.value as 0 lamports. But the case the finding rates high, a failed first read, cannot reach that handler in the shipped binary.\\n\\n1. **A failed start-up read stops the bot.** main.rs:380-385 makes each of the four startup_reads() calls throu…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 12,
+      "label": "refute:A_streams:A1",
+      "phaseIndex": 2,
+      "phaseTitle": "Refute",
+      "agentId": "a5985eb91ba95c722",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791049731719,
+      "queuedAt": 1791049011052,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "A1",
+      "promptPreview": "You are an independent refuter in a code review of HFT_system at /home/mdghlas/HFT_system (a pump.fun copy-trading bot in bot/, an on-chain program in program/, a scorer in scorer/ = /home/mdghlas/pump_scorer, deploy files in deploy/). The live config is bot/config.burst.json; the three-feed shadow config is bot/config.tiers.json; the live engine is bot/engine/FINAL_MATH_ENGINE_L1.json.\n\nA reviewe…",
+      "promptFramed": true,
+      "lastProgressAt": 1791049820664,
+      "tokens": 69412,
+      "toolCalls": 13,
+      "durationMs": 88944,
+      "resultPreview": "{\"id\":\"A1\",\"verdict\":\"partly\",\"severity_after\":\"medium\",\"reasoning\":\"The bug is real, but nothing pays for it today. It only costs something once two things are both true, so I rate it medium, not high.\\n\\nWhy the mechanism holds. In `Detector::detect`, any Padre trade checks the ring keyed on (payer, nonce) first (bot/src/detector/mod.rs:402-409). That happens before validity and before ingest's …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 13,
+      "label": "refute:A_streams:A2",
+      "phaseIndex": 2,
+      "phaseTitle": "Refute",
+      "agentId": "a2bff50789054ef09",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791049799292,
+      "queuedAt": 1791049011052,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "A2",
+      "promptPreview": "You are an independent refuter in a code review of HFT_system at /home/mdghlas/HFT_system (a pump.fun copy-trading bot in bot/, an on-chain program in program/, a scorer in scorer/ = /home/mdghlas/pump_scorer, deploy files in deploy/). The live config is bot/config.burst.json; the three-feed shadow config is bot/config.tiers.json; the live engine is bot/engine/FINAL_MATH_ENGINE_L1.json.\n\nA reviewe…",
+      "promptFramed": true,
+      "lastProgressAt": 1791049855356,
+      "tokens": 52865,
+      "toolCalls": 8,
+      "durationMs": 56062,
+      "resultPreview": "{\"id\":\"A2\",\"verdict\":\"partly\",\"severity_after\":\"medium\",\"reasoning\":\"The bug is real. bot/src/streams/laser.rs:269 creates one `Backoff` for the life of `run()`. The only call on it is `backoff.next_delay()` at laser.rs:285, and nothing in laser.rs calls `session_ended`. ws.rs:160-172 doubles the delay from 1 s up to `BACKOFF_MAX` = 30 s (ws.rs:49), and only `session_ended(>= HEALTHY_SESSION = 60 …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 14,
+      "label": "refute:E_relays:E-01",
+      "phaseIndex": 2,
+      "phaseTitle": "Refute",
+      "agentId": "ab45d9dc536d47c51",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791049822782,
+      "queuedAt": 1791049035530,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "E-01",
+      "promptPreview": "You are an independent refuter in a code review of HFT_system at /home/mdghlas/HFT_system (a pump.fun copy-trading bot in bot/, an on-chain program in program/, a scorer in scorer/ = /home/mdghlas/pump_scorer, deploy files in deploy/). The live config is bot/config.burst.json; the three-feed shadow config is bot/config.tiers.json; the live engine is bot/engine/FINAL_MATH_ENGINE_L1.json.\n\nA reviewe…",
+      "promptFramed": true,
+      "lastProgressAt": 1791049941064,
+      "tokens": 78832,
+      "toolCalls": 13,
+      "durationMs": 118282,
+      "resultPreview": "{\"id\":\"E-01\",\"verdict\":\"partly\",\"severity_after\":\"medium\",\"reasoning\":\"Two parts of the finding hold and one does not.\\n\\n**The \\\"13x overpay on uncontested slots\\\" half is wrong.** It comes from comparing price per compute unit (CU) against RESULT_target_copies.md:17-20. Those per-contention p50s mix in his Jito and Helius Sender winners, which carry cu_price 0 because they pay through the tip (2…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 15,
+      "label": "refute:F_book:F1",
+      "phaseIndex": 2,
+      "phaseTitle": "Refute",
+      "agentId": "a99a9a7961030f610",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791049857375,
+      "queuedAt": 1791049676483,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "F1",
+      "promptPreview": "You are an independent refuter in a code review of HFT_system at /home/mdghlas/HFT_system (a pump.fun copy-trading bot in bot/, an on-chain program in program/, a scorer in scorer/ = /home/mdghlas/pump_scorer, deploy files in deploy/). The live config is bot/config.burst.json; the three-feed shadow config is bot/config.tiers.json; the live engine is bot/engine/FINAL_MATH_ENGINE_L1.json.\n\nA reviewe…",
+      "promptFramed": true,
+      "lastProgressAt": 1791049967576,
+      "tokens": 72075,
+      "toolCalls": 14,
+      "durationMs": 110200,
+      "resultPreview": "{\"id\":\"F1\",\"verdict\":\"confirmed\",\"severity_after\":\"high\",\"reasoning\":\"I could not break the dead end. Every step the finding cites holds in the code, apart from small line-number slips.\\n\\n**How the buy gets stuck**\\n1. A Buy past its deadline goes ReadNonce, then the nonce reply (value != N) gives ChangedUnknown (live.rs:1066-1072; exit_loop.rs:571).\\n2. That leads to PollStatuses. A Landed statu…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 16,
+      "label": "refute:F_book:F6",
+      "phaseIndex": 2,
+      "phaseTitle": "Refute",
+      "agentId": "aac24989b64b6caa6",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791049943063,
+      "queuedAt": 1791049676484,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "F6",
+      "promptPreview": "You are an independent refuter in a code review of HFT_system at /home/mdghlas/HFT_system (a pump.fun copy-trading bot in bot/, an on-chain program in program/, a scorer in scorer/ = /home/mdghlas/pump_scorer, deploy files in deploy/). The live config is bot/config.burst.json; the three-feed shadow config is bot/config.tiers.json; the live engine is bot/engine/FINAL_MATH_ENGINE_L1.json.\n\nA reviewe…",
+      "promptFramed": true,
+      "lastProgressAt": 1791050000681,
+      "tokens": 58157,
+      "toolCalls": 9,
+      "durationMs": 57616,
+      "resultPreview": "{\"id\":\"F6\",\"verdict\":\"confirmed\",\"severity_after\":\"high\",\"reasoning\":\"I tried to break this finding and could not; I confirm it as high. I traced it by reading the code. I did not run the reviewer's test, because builds are not allowed in this review.\\n\\n1. **The sweep runs in live.** It runs every 60 s (ingest/status.rs:47, config.burst.json:938 orphan_sweep_interval_s=60, shadow=false at :4). It…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 17,
+      "label": "refute:F_book:F2",
+      "phaseIndex": 2,
+      "phaseTitle": "Refute",
+      "agentId": "ad4e92a7723f5d99c",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791049969616,
+      "queuedAt": 1791049676484,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "F2",
+      "promptPreview": "You are an independent refuter in a code review of HFT_system at /home/mdghlas/HFT_system (a pump.fun copy-trading bot in bot/, an on-chain program in program/, a scorer in scorer/ = /home/mdghlas/pump_scorer, deploy files in deploy/). The live config is bot/config.burst.json; the three-feed shadow config is bot/config.tiers.json; the live engine is bot/engine/FINAL_MATH_ENGINE_L1.json.\n\nA reviewe…",
+      "promptFramed": true,
+      "lastProgressAt": 1791050031734,
+      "tokens": 68498,
+      "toolCalls": 12,
+      "durationMs": 62116,
+      "resultPreview": "{\"id\":\"F2\",\"verdict\":\"partly\",\"severity_after\":\"medium\",\"reasoning\":\"The bug is real. I read the code and found nothing that stops this path. While HALT is on, on_slot_boundary returns early (boundary.rs:128-131), before live_boundary runs. The LaserStream ingest still hands our own transactions to rt.on_own_tx without checking HALT (ingest/mod.rs:831). When every live copy of a sell lands and fai…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 18,
+      "label": "refute:G_scorer:G1",
+      "phaseIndex": 2,
+      "phaseTitle": "Refute",
+      "agentId": "a84e84691e2d919ba",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791050002635,
+      "queuedAt": 1791049726247,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "G1",
+      "promptPreview": "You are an independent refuter in a code review of HFT_system at /home/mdghlas/HFT_system (a pump.fun copy-trading bot in bot/, an on-chain program in program/, a scorer in scorer/ = /home/mdghlas/pump_scorer, deploy files in deploy/). The live config is bot/config.burst.json; the three-feed shadow config is bot/config.tiers.json; the live engine is bot/engine/FINAL_MATH_ENGINE_L1.json.\n\nA reviewe…",
+      "promptFramed": true,
+      "lastProgressAt": 1791050078989,
+      "tokens": 62963,
+      "toolCalls": 13,
+      "durationMs": 76353,
+      "resultPreview": "{\"id\":\"G1\",\"verdict\":\"partly\",\"severity_after\":\"medium\",\"reasoning\":\"**What holds (checked in the code):**\\n- main.rs:515 loads the list with `unix0`, the bot's start time.\\n- ingest/mod.rs:1122 counts the age from `loaded_unix_ns`. That age feeds runtime/mod.rs:1015 `list_stale`, then decide.rs:479 `Skip(ListStale)`.\\n- `file_slot` and `generated_at` are stored at list.rs:193-194 but never used t…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 19,
+      "label": "refute:HI_ops:HI-1",
+      "phaseIndex": 2,
+      "phaseTitle": "Refute",
+      "agentId": "a44e1ef14fcb109e1",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791050210139,
+      "queuedAt": 1791050210132,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "HI-1",
+      "promptPreview": "You are an independent refuter in a code review of HFT_system at /home/mdghlas/HFT_system (a pump.fun copy-trading bot in bot/, an on-chain program in program/, a scorer in scorer/ = /home/mdghlas/pump_scorer, deploy files in deploy/). The live config is bot/config.burst.json; the three-feed shadow config is bot/config.tiers.json; the live engine is bot/engine/FINAL_MATH_ENGINE_L1.json.\n\nA reviewe…",
+      "promptFramed": true,
+      "lastProgressAt": 1791050246564,
+      "tokens": 49569,
+      "toolCalls": 5,
+      "durationMs": 36419,
+      "resultPreview": "{\"id\":\"HI-1\",\"verdict\":\"partly\",\"severity_after\":\"medium\",\"reasoning\":\"The facts hold, so the finding is not refuted. Two things lower it from high to medium: the bot keeps its own stops inside the process, and the repo already lists the guard's staleness as a pre-live step.\\n\\nWhat I checked and found to hold:\\n- deploy/scripts/guard.sh:16 hard-codes HOT=SWATm6p…, the trial key swept on 2026-09-2…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 20,
+      "label": "refute:HI_ops:HI-2",
+      "phaseIndex": 2,
+      "phaseTitle": "Refute",
+      "agentId": "ae89d7f9ac9208743",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791050210142,
+      "queuedAt": 1791050210133,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "HI-2",
+      "promptPreview": "You are an independent refuter in a code review of HFT_system at /home/mdghlas/HFT_system (a pump.fun copy-trading bot in bot/, an on-chain program in program/, a scorer in scorer/ = /home/mdghlas/pump_scorer, deploy files in deploy/). The live config is bot/config.burst.json; the three-feed shadow config is bot/config.tiers.json; the live engine is bot/engine/FINAL_MATH_ENGINE_L1.json.\n\nA reviewe…",
+      "promptFramed": true,
+      "lastProgressAt": 1791050405250,
+      "tokens": 56603,
+      "toolCalls": 13,
+      "durationMs": 195101,
+      "resultPreview": "{\"id\":\"HI-2\",\"verdict\":\"partly\",\"severity_after\":\"medium\",\"reasoning\":\"The defect is real. I could not break it, but \\\"high\\\" overstates the cost.\\n\\nChecked:\\n- bot/config.burst.json declares 36 relays, including all six bloXroute relays. Three of them are bloxroute_uk, bloxroute_ny and bloxroute_tokyo. Its paths.engine_json is bot/engine/FINAL_MATH_ENGINE_L1.json.\\n- In that engine, landing.rela…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 21,
+      "label": "refute:HI_ops:HI-3",
+      "phaseIndex": 2,
+      "phaseTitle": "Refute",
+      "agentId": "a0440213d99a66de8",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791050210144,
+      "queuedAt": 1791050210133,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "HI-3",
+      "promptPreview": "You are an independent refuter in a code review of HFT_system at /home/mdghlas/HFT_system (a pump.fun copy-trading bot in bot/, an on-chain program in program/, a scorer in scorer/ = /home/mdghlas/pump_scorer, deploy files in deploy/). The live config is bot/config.burst.json; the three-feed shadow config is bot/config.tiers.json; the live engine is bot/engine/FINAL_MATH_ENGINE_L1.json.\n\nA reviewe…",
+      "promptFramed": true,
+      "lastProgressAt": 1791050294223,
+      "tokens": 59717,
+      "toolCalls": 12,
+      "durationMs": 84069,
+      "resultPreview": "{\"id\":\"HI-3\",\"verdict\":\"partly\",\"severity_after\":\"medium\",\"reasoning\":\"The core claim holds. I found nothing that limits trading to the most-contested third.\\n\\nWhat I checked:\\n- **Scorer.** /home/mdghlas/pump_scorer/src has no match for contention_tercile or contention_share.\\n- **Bot.** It reads the hint only into the fee rule and guard rule (list.rs:47-54 and 181-182, guard_rule.rs, fee_rule.r…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 22,
+      "label": "refute:HI_ops:HI-4",
+      "phaseIndex": 2,
+      "phaseTitle": "Refute",
+      "agentId": "ab92a5a0db7ec5ffa",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791050248586,
+      "queuedAt": 1791050210133,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "HI-4",
+      "promptPreview": "You are an independent refuter in a code review of HFT_system at /home/mdghlas/HFT_system (a pump.fun copy-trading bot in bot/, an on-chain program in program/, a scorer in scorer/ = /home/mdghlas/pump_scorer, deploy files in deploy/). The live config is bot/config.burst.json; the three-feed shadow config is bot/config.tiers.json; the live engine is bot/engine/FINAL_MATH_ENGINE_L1.json.\n\nA reviewe…",
+      "promptFramed": true,
+      "lastProgressAt": 1791050297054,
+      "tokens": 49712,
+      "toolCalls": 5,
+      "durationMs": 48467,
+      "resultPreview": "{\"id\":\"HI-4\",\"verdict\":\"partly\",\"severity_after\":\"medium\",\"reasoning\":\"The finding is correct about the code. The severity is overstated, and the interim fix it proposes covers only one of the six measurements.\\n\\nWhat I checked in the code:\\n- bot/src/main.rs:350-363 installs LiveSender only under `#[cfg(feature = \\\"live\\\")] if !cfg.mode.shadow`. A shadow run therefore opens no relay lanes and it…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 23,
+      "label": "refute:J_console:J1",
+      "phaseIndex": 2,
+      "phaseTitle": "Refute",
+      "agentId": "af04634134df6370b",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791050382667,
+      "queuedAt": 1791050382647,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "J1",
+      "promptPreview": "You are an independent refuter in a code review of HFT_system at /home/mdghlas/HFT_system (a pump.fun copy-trading bot in bot/, an on-chain program in program/, a scorer in scorer/ = /home/mdghlas/pump_scorer, deploy files in deploy/). The live config is bot/config.burst.json; the three-feed shadow config is bot/config.tiers.json; the live engine is bot/engine/FINAL_MATH_ENGINE_L1.json.\n\nA reviewe…",
+      "promptFramed": true,
+      "lastProgressAt": 1791050455783,
+      "tokens": 58419,
+      "toolCalls": 10,
+      "durationMs": 73103,
+      "resultPreview": "{\"id\":\"J1\",\"verdict\":\"partly\",\"severity_after\":\"medium\",\"reasoning\":\"The code finding is correct. bot/src/main.rs:515 calls ListSnapshot::load(&list_path, unix0). bot/src/list.rs:203-205 passes the caller's clock to parse, which sets loaded_unix_ns at list.rs:197. bot/src/ingest/mod.rs:1122 computes list_age_s = recv_unix_ns - loaded_unix_ns, and bot/src/runtime/mod.rs:1015 sets list_stale = list_…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 24,
+      "label": "refute:J_console:J2",
+      "phaseIndex": 2,
+      "phaseTitle": "Refute",
+      "agentId": "abd3f4efa15c9b92e",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1791050382677,
+      "queuedAt": 1791050382650,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "J2",
+      "promptPreview": "You are an independent refuter in a code review of HFT_system at /home/mdghlas/HFT_system (a pump.fun copy-trading bot in bot/, an on-chain program in program/, a scorer in scorer/ = /home/mdghlas/pump_scorer, deploy files in deploy/). The live config is bot/config.burst.json; the three-feed shadow config is bot/config.tiers.json; the live engine is bot/engine/FINAL_MATH_ENGINE_L1.json.\n\nA reviewe…",
+      "promptFramed": true,
+      "lastProgressAt": 1791050451880,
+      "tokens": 54972,
+      "toolCalls": 8,
+      "durationMs": 69192,
+      "resultPreview": "{\"id\":\"J2\",\"verdict\":\"partly\",\"severity_after\":\"medium\",\"reasoning\":\"The code path holds, but no current procedure reaches it, so the severity drops from high to medium.\\n\\nWhat I confirmed:\\n- Every config that pins the hot thread uses ops.hot_core = 7 with require_pinning = true: burst, live, live_preconf, feeds, tiers, preconf_ab, probe, probe_L2 and probe_preconf. Only example, config.json and…"
+    }
+  ],
+  "totalTokens": 3186351,
+  "totalToolCalls": 1007
+}

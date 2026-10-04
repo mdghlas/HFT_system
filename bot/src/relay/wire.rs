@@ -73,6 +73,14 @@ impl LaneKind {
 /// `accepts_v1: true`; otherwise the run is refused here, by relay name, before any socket is
 /// opened.  No relay's acceptance of a v1 transaction is recorded yet (BUILD_LOG 3B, left open).
 pub fn lanes_from_config(cfg: &Config, engine_relays: &[String], burst: Option<&BurstPlan>, key: &ApiKey) -> Result<Vec<LaneCfg>, String> {
+    lanes_from_config_with(cfg, engine_relays, burst, key, &load_named_key)
+}
+
+/// `lanes_from_config` with the relays' own credentials looked up through `named_key` instead of
+/// the environment (2026-10-04): a run passes `config::load_named_key` — the function above —
+/// and a test passes its own table, so no test depends on, or changes, the process's environment
+/// (or opens a `.env` file) to build the lane list of a whole config.
+pub fn lanes_from_config_with(cfg: &Config, engine_relays: &[String], burst: Option<&BurstPlan>, key: &ApiKey, named_key: &dyn Fn(&str) -> Option<ApiKey>) -> Result<Vec<LaneCfg>, String> {
     let buy_v1 = cfg.landing.envelope == Envelope::V1;
     let sell_v1 = cfg.landing.sell_envelope == Envelope::V1;
     let v1_gate = |lane_name: &str, relay: &str, r: &RelayCfg, which: &str| -> Result<(), String> {
@@ -90,7 +98,7 @@ pub fn lanes_from_config(cfg: &Config, engine_relays: &[String], burst: Option<&
         if buy_v1 && burst.is_none() {
             v1_gate(name, name, r, "landing.envelope")?;
         }
-        lanes.push(lane(name, name, r, LaneKind::default_of(name, r)?, key)?);
+        lanes.push(lane(name, name, r, LaneKind::default_of(name, r)?, key, named_key)?);
     }
     if let Some(b) = burst {
         for (lane_name, relay, variant) in b.lanes() {
@@ -101,7 +109,7 @@ pub fn lanes_from_config(cfg: &Config, engine_relays: &[String], burst: Option<&
             if lanes.iter().any(|l| l.relay == lane_name) {
                 continue;
             }
-            lanes.push(lane(&lane_name, &relay, r, LaneKind::of_variant(variant), key)?);
+            lanes.push(lane(&lane_name, &relay, r, LaneKind::of_variant(variant), key, named_key)?);
         }
     }
     let service = &cfg.landing.service_relay;
@@ -110,13 +118,13 @@ pub fn lanes_from_config(cfg: &Config, engine_relays: &[String], burst: Option<&
         if r.protocol.as_deref() != Some("http_jsonrpc") {
             return Err(format!("relays.{service}: the service relay must be http_jsonrpc"));
         }
-        lanes.push(lane(service, service, r, LaneKind::Plain, key)?);
+        lanes.push(lane(service, service, r, LaneKind::Plain, key, named_key)?);
     }
     Ok(lanes)
 }
 
 /// One lane: the endpoint the kind needs, the method, the key, the warm-up.
-fn lane(lane_name: &str, relay: &str, r: &RelayCfg, kind: LaneKind, key: &ApiKey) -> Result<LaneCfg, String> {
+fn lane(lane_name: &str, relay: &str, r: &RelayCfg, kind: LaneKind, key: &ApiKey, named_key: &dyn Fn(&str) -> Option<ApiKey>) -> Result<LaneCfg, String> {
     let base = r.endpoint.clone().ok_or_else(|| format!("relays.{relay}.endpoint: required for a live run (lane {lane_name})"))?;
     let endpoint = match kind {
         LaneKind::JitoBundle => r.bundle_endpoint.clone().ok_or_else(|| format!("relays.{relay}.bundle_endpoint: required for the jito_bundle path (lane {lane_name})"))?,
@@ -139,10 +147,10 @@ fn lane(lane_name: &str, relay: &str, r: &RelayCfg, kind: LaneKind, key: &ApiKey
         return Err(format!("relays.{relay}.protocol: lane {lane_name} needs {}", if protocol == Protocol::Quic { "quic" } else { "http_jsonrpc" }));
     }
     let api_key = match kind {
-        LaneKind::Quic => Some(load_named_key("NODE1_API_KEY").ok_or_else(|| format!("relays.{relay}: NODE1_API_KEY is not set (env or .env); node1 cannot authenticate"))?),
-        LaneKind::SenderMax | LaneKind::SenderSwqos => load_named_key("SENDER_API_KEY"),
-        LaneKind::Nozomi => Some(load_named_key("NOZOMI_API_KEY").ok_or_else(|| format!("relays.{relay}: NOZOMI_API_KEY is not set (env or .env); Nozomi takes the key as ?c= (lane {lane_name})"))?),
-        LaneKind::Bloxroute => Some(load_named_key("BLOXROUTE_AUTH_HEADER").ok_or_else(|| format!("relays.{relay}: BLOXROUTE_AUTH_HEADER is not set (env or .env); bloXroute takes it as the Authorization header (lane {lane_name})"))?),
+        LaneKind::Quic => Some(named_key("NODE1_API_KEY").ok_or_else(|| format!("relays.{relay}: NODE1_API_KEY is not set (env or .env); node1 cannot authenticate"))?),
+        LaneKind::SenderMax | LaneKind::SenderSwqos => named_key("SENDER_API_KEY"),
+        LaneKind::Nozomi => Some(named_key("NOZOMI_API_KEY").ok_or_else(|| format!("relays.{relay}: NOZOMI_API_KEY is not set (env or .env); Nozomi takes the key as ?c= (lane {lane_name})"))?),
+        LaneKind::Bloxroute => Some(named_key("BLOXROUTE_AUTH_HEADER").ok_or_else(|| format!("relays.{relay}: BLOXROUTE_AUTH_HEADER is not set (env or .env); bloXroute takes it as the Authorization header (lane {lane_name})"))?),
         LaneKind::Plain => Some(key.clone()),
         LaneKind::JitoTx | LaneKind::JitoBundle => None,
     };

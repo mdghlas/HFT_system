@@ -1,0 +1,16 @@
+--- a/bot/src/runtime/mod.rs
++++ b/bot/src/runtime/mod.rs
+@@ -1012,7 +1012,13 @@
+             now_slot,
+             kill_state: self.kill.load(Ordering::Relaxed),
+             gap: t.key.slot <= self.gap_through_slot,
+-            list_stale: list_age_s > self.cfg.list_max_age_s,
++            // G review 2026-10-03: the age also counts from the scorer's own `slot` in the file,
++            // so a list the scorer wrote days ago is stale at load (the reload time alone made a
++            // 12-day-old file fresh for 2 h after every start).  0.4 s a slot; a file with no
++            // slot (0) is judged on the load time alone, as before.
++            list_stale: list_age_s > self.cfg.list_max_age_s
++                || (list.file_slot > 0 && now_slot.saturating_sub(list.file_slot).saturating_mul(2) / 5 > self.cfg.list_max_age_s),
+             risk,
+             shadow: self.cfg.shadow,
+             nonce_free: self.landing.nonces.free_count() > 0,

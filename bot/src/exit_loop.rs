@@ -13,7 +13,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::classify::BotAction;
-use crate::engine_json::{Base, EngineKeysPinned, ExitSpecPinned};
+use crate::engine_json::{chain_gap, chain_tick, Base, EngineKeysPinned, ExitSpecPinned};
 use crate::templates::Template;
 
 // ------------------------------------------------------------------ §8.2 the evaluator
@@ -121,6 +121,27 @@ pub struct EvalState {
     pub deferrals: u32,
     /// the curve completed (a `CompleteEvent`, `BondingCurve.complete`, or a 6005 on our sell)
     pub complete: bool,
+    /// where a `Base::Chain` stands (review batch 9); untouched by every other base
+    pub chain: ChainState,
+}
+
+/// The state a `Base::Chain` carries between boundaries — the study's `ci, due, used, kref,
+/// n_landed` (`tails_replay.py:77`).  All zero / `None` for every other base.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ChainState {
+    /// the chunk that is due next
+    pub ix: usize,
+    /// the slot it is due at; `None` until the first look (= the first chunk's own slot)
+    pub due: Option<usize>,
+    /// deferrals THIS chunk has taken (the cap counts these)
+    pub used: u32,
+    /// the slot whose end price the condition compares against: the slot the previous chunk
+    /// landed in, or — before any chunk landed — the slot before the first chunk first came due
+    pub k_ref: Option<usize>,
+    /// chunks that have landed
+    pub landed: u32,
+    /// deferrals over the whole position (the study's `n_def`)
+    pub deferrals: u32,
 }
 
 impl EvalState {
@@ -130,7 +151,7 @@ impl EvalState {
     /// unreachable and `overlay_flow`'s `price_live > stop × peak` always false.
     pub fn new(total: u128, p_entry: f64) -> EvalState {
         let peak = if p_entry > 0.0 { 1.0 } else { 0.0 };
-        EvalState { total, remaining: total, peak, deferrals: 0, complete: false }
+        EvalState { total, remaining: total, peak, deferrals: 0, complete: false, chain: ChainState::default() }
     }
 }
 
@@ -139,7 +160,8 @@ impl EvalState {
 ///
 /// 1. interrupts (only when `spec.protect`): lead ≥ L, creator ≥ C in the last completed slot;
 ///    curve complete; `k ≥ timeout_k` — any one sells everything;
-/// 2. the base: `Tick(t)` stays while `k < t`; `Ladder` sells the chunk due at `k`;
+/// 2. the base: `Tick(t)` stays while `k < t`; `Ladder` sells the chunk due at `k`; `Chain`
+///    (paper arms only) sells the chunk that is due unless its deferral holds it;
 /// 3. at or after the tick, walk the enabled overlays — none says stay → SELL;
 /// 4. the caller turns SELL into the §7.4 loop (live) or a `Sale` (paper).
 pub fn evaluate(spec: &ExitSpecPinned, obs: &[SlotObs], k: usize, st: &mut EvalState) -> Verdict {
@@ -190,6 +212,66 @@ pub fn evaluate(spec: &ExitSpecPinned, obs: &[SlotObs], k: usize, st: &mut EvalS
                 return Verdict::Stay { overlay: None };
             }
             return Verdict::Sell { tokens, reason: Reason::Scheduled };
+        }
+        // Review batch 9 (2026-10-04) — the target's clock, `tails_replay.py:99-125` line for
+        // line.  The rule reads the END price of the slot a chunk is due in, so it is decided
+        // on the last CLOSED slot (`here`): in the study's replay that slot is `k` itself; at a
+        // live boundary it is `k − 1`, and the sale lands one slot after the study's — the
+        // closed-data bracket of SPEC §8.3, with no lag added from chunk to chunk.  The chain
+        // advances on the verdict: a paper sale lands in the slot it is decided for.
+        Base::Chain { chunks, defer } => {
+            let n = chunks.len();
+            let Some(o) = here else {
+                return Verdict::Stay { overlay: None };
+            };
+            let kk = o.k;
+            let ci = st.chain.ix;
+            if ci >= n {
+                return Verdict::Stay { overlay: None };
+            }
+            let due = st.chain.due.unwrap_or(chunks[0].0);
+            if kk < due {
+                return Verdict::Stay { overlay: None };
+            }
+            // "the price test anchors on the previous landed chunk (first chunk: the slot
+            // before)" — set when the first chunk first comes due, never moved by its deferrals
+            if st.chain.used == 0 && st.chain.landed == 0 {
+                st.chain.k_ref = kk.checked_sub(1);
+            }
+            if defer.cap.is_none_or(|cap| st.chain.used < cap) {
+                let held = st.chain.k_ref.and_then(|r| obs.iter().rev().find(|p| p.k == r)).is_some_and(|r| defer.holds(o.vs_end, o.vt_end, r.vs_end, r.vt_end));
+                if held {
+                    // on the horizon a hold has nowhere to go: no deferral is counted and the
+                    // caller censors the position there (`tails_replay.py:116-120`: `to` is
+                    // clamped to `hz`, `to > k` fails, `censored = 1`)
+                    if kk >= spec.timeout_k {
+                        return Verdict::Stay { overlay: Some("defer") };
+                    }
+                    // re-evaluated one tick later; a tick past the horizon is never reached,
+                    // and the caller censors the position there (the study's `censored = 1`)
+                    st.chain.used += 1;
+                    st.chain.deferrals += 1;
+                    st.chain.due = Some(kk + chain_tick(chunks, ci));
+                    return Verdict::Stay { overlay: Some("defer") };
+                }
+            }
+            let reason = if st.chain.used > 0 { Reason::Deferred } else { Reason::Scheduled };
+            // the last chunk sells the rest, and so does any chunk that comes due at the
+            // horizon (`if last or k >= hz`, the horizon being the spec's timeout)
+            if ci + 1 == n || kk >= spec.timeout_k {
+                st.chain.ix = n;
+                return Verdict::Sell { tokens: st.remaining, reason };
+            }
+            let tokens = ((st.total / 100) * chunks[ci].1 as u128).min(st.remaining);
+            st.chain.k_ref = Some(kk);
+            st.chain.landed += 1;
+            st.chain.ix = ci + 1;
+            st.chain.used = 0;
+            st.chain.due = Some(kk + chain_gap(chunks, ci + 1));
+            if tokens == 0 {
+                return Verdict::Stay { overlay: None };
+            }
+            return Verdict::Sell { tokens, reason };
         }
     }
     // ---- 3. the overlays, in order; an overlay can only EXTEND
@@ -242,6 +324,9 @@ pub enum PauseReason {
     /// OUR code at `sell_keep` (201 / 202 / 203 / 204 / 213 / 221 / 222): the transaction we
     /// built is wrong — `program/SPEC_CORE.md:308`, `docs/DECISIONS.md` 43
     TemplateBug(u32),
+    /// the coin has no pump bonding curve (the chain answered "absent"): no template can sell it —
+    /// an airdropped token the old orphan rule booked (review F6, 2026-10-03)
+    NoCurve,
 }
 
 /// A position's state (SPEC §2).
@@ -543,11 +628,26 @@ pub struct CloseOut {
     /// how many status polls returned nothing while the nonce had moved
     pub empty_polls: u64,
     pub reclaim_sent: bool,
+    /// review F3 (2026-10-03): the read in flight is this close-out's own nonce read — only its
+    /// reply steps the close-out (a read `nonce_back` asked for an intent since resolved never does)
+    #[serde(default)]
+    pub nonce_read: bool,
+    /// review F1: an empty status poll is asked again at the NEXT boundary — one ask a slot, never
+    /// inside its own reply at the RPC's pace
+    #[serde(default)]
+    pub poll_due: bool,
+    /// review F1: fetches of the landed copy's fill that failed or came back empty; at
+    /// `runtime::live::FILL_FETCH_MAX` the seeded account's balance books the position
+    #[serde(default)]
+    pub fetch_failures: u32,
+    /// the slot a status (or the copy's own frame) says the copy landed in; 0 = not known
+    #[serde(default)]
+    pub landed_slot: u64,
 }
 
 impl CloseOut {
     pub fn new(since_slot: u64) -> CloseOut {
-        CloseOut { since_slot, waited: 0, empty_polls: 0, reclaim_sent: false }
+        CloseOut { since_slot, waited: 0, empty_polls: 0, reclaim_sent: false, nonce_read: false, poll_due: false, fetch_failures: 0, landed_slot: 0 }
     }
 
     /// Step 1 → 2: the clock passed the deadline (or the operator cancelled early).
@@ -605,10 +705,13 @@ impl CloseOut {
     }
 
     /// The last resort: the seeded token account exists with tokens → opened; absent → dead.
+    /// Exists EMPTY → dead too (review F1, 2026-10-03): the BUY landed and its tokens are gone —
+    /// the runtime alarms for the operator; an alarm alone left the close-out waiting for ever,
+    /// holding an open-position slot for the run.
     pub fn on_seeded(&mut self, balance: Option<u64>, slot: u64) -> CloseStep {
         match balance {
             Some(b) if b > 0 => CloseStep::Opened { slot },
-            Some(_) => CloseStep::Alarm { level: 4, what: "seeded account exists with 0 tokens" },
+            Some(_) => CloseStep::Dead { why: "seeded account empty" },
             None => CloseStep::Dead { why: "seeded account absent" },
         }
     }

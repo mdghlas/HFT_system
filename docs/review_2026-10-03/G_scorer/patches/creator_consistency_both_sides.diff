@@ -1,0 +1,22 @@
+--- a/scorer/src/registry.rs   (pump_scorer repository)
++++ b/scorer/src/registry.rs
+@@ pub fn follow_list (registry.rs:2213)
+         } else if e.role == Role::Wallet && (e.status == Status::Rejected || (p.wallet_gates && e.verdict() == score::WalletVerdict::Ungated)) {
+             ...
++        } else if e.role == Role::Creator && p.wallet_gates && e.cons().measured() && !e.cons().consistent {
++            // lane C's consistency gate (FINAL_MATH_ENGINE.json list.consistency, +0.0617 vs
++            // -0.0164 held out) is a listing gate, not only a registration gate: a registered
++            // creator whose record stops being consistent leaves the list like a wallet does.
++            counts.excluded_by_gates += 1;
++            *counts.gate_verdicts.entry("creator_inconsistent").or_default() += 1;
+         } else if e.status == Status::Dormant {
+--- a/bot/src/decide.rs
++++ b/bot/src/decide.rs
+@@ pub fn engine_class_of (decide.rs:329)
+         Lane::C => match class {
+-            "good" | "strong" => Some("good"),
++            // a creator the consistency gate failed is not the engine's `good` row
++            "good" | "strong" if consistent != Some(false) => Some("good"),
+             "neutral" => Some("mid"),
+             _ => None,
+         },

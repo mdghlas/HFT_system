@@ -1,0 +1,1 @@
+FATAL live mode needs keys.hot_keypair_path and 2..=8 keys.nonce_pool entries

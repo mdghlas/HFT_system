@@ -1,0 +1,58 @@
+--- a/bot/src/runtime/live.rs	2026-10-03 20:44:59.031976834 +0300
++++ b/bot/src/runtime/live.rs	2026-10-03 20:44:59.067976830 +0300
+@@ -559,6 +559,7 @@
+         match sent.kind {
+             SentKind::Buy(buy) => {
+                 self.counters.live.buys_landed += 1;
++                self.drop_reclaims_of(sent.intent_id);
+                 if let Some(n) = sent.nonce {
+                     self.nonce_back(&n);
+                 }
+@@ -610,6 +611,7 @@
+         match sent.kind {
+             SentKind::Buy(_) => {
+                 self.counters.live.buys_failed += 1;
++                self.drop_reclaims_of(sent.intent_id);
+                 if let Some(n) = sent.nonce {
+                     self.nonce_back(&n);
+                 }
+@@ -704,7 +706,16 @@
+             let mut advance = true;
+             match &s.kind {
+                 SentKind::Buy(b) => {
+-                    if overdue && !s.read_in_flight {
++                    if overdue && !s.read_in_flight && s.landed_sig.is_some() {
++                        // review F1 (2026-10-03): a status named the landed copy and the fill fetch
++                        // failed or came back empty (`confirmed` lags `processed`): fetch again — a
++                        // landed BUY is never left unbooked, unsold and invisible to the sweep
++                        let sig = s.landed_sig.clone().unwrap_or_default();
++                        self.counters.live.tx_fetches += 1;
++                        self.live.sent[i].read_in_flight = true;
++                        self.live.sent[i].read_asked_slot = slot;
++                        self.ask_chain(RpcMethod::GetTransaction { signature: sig });
++                    } else if overdue && !s.read_in_flight {
+                         if b.close.is_none() {
+                             let mut c = CloseOut::new(slot);
+                             let step = c.on_deadline();
+@@ -785,6 +796,7 @@
+             CloseStep::Dead { why } => {
+                 let sent = self.live.sent.remove(ix);
+                 self.counters.live.buys_dead_by_status += 1;
++                self.drop_reclaims_of(sent.intent_id);
+                 if let Some(n) = sent.nonce {
+                     self.nonce_back(&n);
+                 }
+@@ -924,6 +936,13 @@
+     /// the read delivers the new value (`on_nonce_account`'s no-holder branch frees it).  Never
+     /// freed on the leased value itself: a copy signed against a spent `N` is dropped at
+     /// validation, and a RECLAIM against it would prove nothing.
++    /// review F4 (2026-10-03): a BUY resolved by any path ends the RECLAIM that covered it — its
++    /// bytes can never land once the nonce moved, and left listed it would hold the nonce (it is
++    /// the `holds` match for the old value) and be re-sent for ever.
++    fn drop_reclaims_of(&mut self, buy_intent_id: u64) {
++        self.live.sent.retain(|s| !matches!(&s.kind, SentKind::Reclaim(r) if r.buy_intent_id == buy_intent_id));
++    }
++
+     fn nonce_back(&mut self, lease: &NonceLease) {
+         match self.landing.nonces.slot_of(&lease.account).map(|s| s.value) {
+             Some(v) if v != lease.value => {

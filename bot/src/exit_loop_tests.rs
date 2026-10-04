@@ -431,6 +431,9 @@ fn reclaim_state_machine_all_paths() {
     }
     assert_eq!(co.on_statuses(&[], wait), CloseStep::ReadSeeded);
     assert_eq!(co.on_seeded(Some(7), 150), CloseStep::Opened { slot: 150 });
+    // review F1 (2026-10-03): an EMPTY seeded account ends the close-out (it used to alarm and wait
+    // for ever, holding an open-position slot)
+    assert_eq!(CloseOut::new(100).on_seeded(Some(0), 150), CloseStep::Dead { why: "seeded account empty" });
     // path F: a second RECLAIM is never sent while one is outstanding
     let mut co = CloseOut::new(100);
     assert_eq!(co.on_nonce(NonceNow::Unchanged), CloseStep::SendReclaim);
@@ -457,4 +460,135 @@ fn not_included_is_never_a_verdict() {
         crate::classify::classify(&map, &Outcome::NotIncluded(NotIncludedKind::BlockhashNotFound)),
         BotAction::VerdictByNonce
     );
+}
+
+// ---------------- review batch 9 (2026-10-04): the target's chain (`Base::Chain`)
+//
+// `docs/review_2026-10-03/fixes/batch9_arms.md`.  The rule is the study's
+// (`research/docs/study_final/results/06_tails_exit_replay/tails_replay.py:99-125`): chunks
+// chained from the slot the previous chunk landed in, and ONE conditional element — a chunk that
+// comes due is held while the price is at least 1.10 × the price at the previous chunk, then
+// looked at again one tick later.  A hold, never an early sell.
+
+fn chain(chunks: &[(usize, u8)], cap: Option<u32>, timeout_k: usize) -> ExitSpecPinned {
+    let mut s = spec(Base::Chain { chunks: chunks.to_vec(), defer: crate::engine_json::Deferral { num: 11, den: 10, cap } });
+    s.protect = false;
+    s.timeout_k = timeout_k;
+    s
+}
+
+/// One closed slot whose market price is `vs / 1_000_000`.
+fn priced(k: usize, vs: u64) -> SlotObs {
+    SlotObs { vs_end: vs, vt_end: 1_000_000, price_end: vs as f64 / 1e6, ..obs(k) }
+}
+
+/// What one walk over a path saw: the sales `(k, tokens, reason)`, the holds `(k, overlay)`, and
+/// the deferrals counted.
+type Walk = (Vec<(usize, u128, Reason)>, Vec<(usize, &'static str)>, u32);
+
+/// `prices[k]` → the dense observations `k = 0..`.
+fn path(prices: &[u64]) -> Vec<SlotObs> {
+    prices.iter().enumerate().map(|(k, vs)| priced(k, *vs)).collect()
+}
+
+/// His L40 with the uncapped hold, the study's timing (slot `k` is closed when step `k` runs).
+/// The first chunk goes at its slot (1.09 × the slot before is not a hold); the second is due
+/// SIX slots after the first LANDED.  One unit under 1.10 × the price at the first chunk it is
+/// sold there; at exactly 1.10 × (`≥`) it is held, looked at again one tick (6 slots) later, and
+/// sold then.
+#[test]
+fn review_b9_chain_holds_a_due_chunk_while_the_price_is_110_percent_of_the_previous_chunk() {
+    let s = chain(&[(1, 40), (7, 60)], None, 90);
+    let walk = |at_7: u64| -> Walk {
+        //            k: 0      1      2..6 (flat)                         7     8..12                              13
+        let prices = [1_000, 1_090, 1_090, 1_090, 1_090, 1_090, 1_090, at_7, 1_300, 1_300, 1_300, 1_300, 1_300, 1_198];
+        let all = path(&prices);
+        let mut st = EvalState::new(1_000, 1.0);
+        let (mut sold, mut holds) = (Vec::new(), Vec::new());
+        for k in 1..all.len() {
+            st.remaining = 1_000 - sold.iter().map(|(_, t, _): &(usize, u128, Reason)| *t).sum::<u128>();
+            match evaluate(&s, &all[..=k], k, &mut st) {
+                Verdict::Sell { tokens, reason } => sold.push((k, tokens, reason)),
+                Verdict::Stay { overlay: Some(o) } => holds.push((k, o)),
+                Verdict::Stay { overlay: None } => {}
+            }
+        }
+        (sold, holds, st.chain.deferrals)
+    };
+    // 10 × 1_198 = 11_980 < 11 × 1_090 = 11_990: one unit under the line, no hold
+    assert_eq!(walk(1_198), (vec![(1, 400, Reason::Scheduled), (7, 600, Reason::Scheduled)], vec![], 0), "40 % at slot 1, the rest six slots after it landed");
+    // 10 × 1_199 = 11_990 = 11 × 1_090: at least 1.10 × the previous chunk's price holds the chunk
+    assert_eq!(
+        walk(1_199),
+        (vec![(1, 400, Reason::Scheduled), (13, 600, Reason::Deferred)], vec![(7, "defer")], 1),
+        "held at 7, looked at again one tick (6 slots) later: 1_198 is under the line, sold"
+    );
+}
+
+/// Before any chunk has landed the reference is the slot BEFORE the first chunk first came due,
+/// and a deferral does not move it: his D (`[(6, 100)]`) with the price at 1.15 × slot 5 in slot
+/// 6 and 1.12 × slot 5 in slot 7 — under 1.10 × slot 6, still over 1.10 × slot 5 — holds twice
+/// and sells at 8.  The cap counts deferrals of ONE chunk: capped at one, it sells at 7.
+#[test]
+fn review_b9_a_first_chunk_is_measured_against_the_slot_before_it_came_due_and_the_cap_is_per_chunk() {
+    let prices = [1_000, 1_000, 1_000, 1_000, 1_000, 1_000, 1_150, 1_120, 1_050, 1_050];
+    let all = path(&prices);
+    let run = |s: &ExitSpecPinned| -> (Vec<(usize, u128, Reason)>, u32) {
+        let mut st = EvalState::new(1_000, 1.0);
+        let mut log = Vec::new();
+        for k in 1..all.len() {
+            if let Verdict::Sell { tokens, reason } = evaluate(s, &all[..=k], k, &mut st) {
+                log.push((k, tokens, reason));
+                break;
+            }
+        }
+        (log, st.chain.deferrals)
+    };
+    assert_eq!(run(&chain(&[(6, 100)], None, 90)), (vec![(8, 1_000, Reason::Deferred)], 2), "held at 6 and at 7 against slot 5");
+    assert_eq!(run(&chain(&[(6, 100)], Some(1), 90)), (vec![(7, 1_000, Reason::Deferred)], 1), "one deferral, one slot");
+    assert_eq!(run(&chain(&[(6, 100)], Some(0), 90)), (vec![(6, 1_000, Reason::Scheduled)], 0), "no deferral allowed: the plain hold6");
+    // a quiet path: nothing is held, and nothing sells before its slot — a hold, never an early sell
+    let flat = path(&[1_000; 10]);
+    let mut st = EvalState::new(1_000, 1.0);
+    for k in 1..6 {
+        assert_eq!(evaluate(&chain(&[(6, 100)], None, 90), &flat[..=k], k, &mut st), Verdict::Stay { overlay: None }, "k {k}");
+    }
+    assert_eq!(evaluate(&chain(&[(6, 100)], None, 90), &flat[..=6], 6, &mut st), Verdict::Sell { tokens: 1_000, reason: Reason::Scheduled });
+}
+
+/// At a live boundary only slot `k − 1` is closed, and the rule reads the END price of the slot
+/// a chunk is due in: every decision of the chain is the study's, taken one boundary later — the
+/// lag is one slot for every chunk, it does not add up from chunk to chunk.
+#[test]
+fn review_b9_chain_on_closed_data_decides_one_boundary_after_the_study() {
+    let s = chain(&[(1, 40), (7, 60)], None, 90);
+    let all = path(&[1_000; 12]);
+    let mut st = EvalState::new(1_000, 1.0);
+    let mut log = Vec::new();
+    for k in 0..all.len() {
+        st.remaining = 1_000 - log.iter().map(|(_, t): &(usize, u128)| *t).sum::<u128>();
+        // the boundary that opens slot k: slots 0..k-1 are closed
+        if let Verdict::Sell { tokens, .. } = evaluate(&s, &all[..k], k, &mut st) {
+            log.push((k, tokens));
+        }
+    }
+    assert_eq!(log, vec![(2, 400), (8, 600)], "the study's slots 1 and 7, each decided at the next boundary");
+}
+
+/// A chunk that comes due on the horizon sells everything that is left, not its own share
+/// (`tails_replay.py:121` `if last or k >= hz`); the horizon is the spec's timeout.
+#[test]
+fn review_b9_a_chunk_due_on_the_horizon_sells_the_rest() {
+    let s = chain(&[(10, 30), (12, 20), (14, 50)], None, 12);
+    let all = path(&[1_000; 14]);
+    let mut st = EvalState::new(1_000, 1.0);
+    assert_eq!(evaluate(&s, &all[..=10], 10, &mut st), Verdict::Sell { tokens: 300, reason: Reason::Scheduled });
+    st.remaining = 700;
+    assert_eq!(evaluate(&s, &all[..=11], 11, &mut st), Verdict::Stay { overlay: None });
+    assert_eq!(evaluate(&s, &all[..=12], 12, &mut st), Verdict::Sell { tokens: 700, reason: Reason::Scheduled }, "the second of three chunks, due on the horizon: everything");
+    // and the state of every other base is untouched by all this
+    let mut st = EvalState::new(1_000, 1.0);
+    let _ = evaluate(&spec(Base::Tick(5)), &all[..=5], 5, &mut st);
+    let _ = evaluate(&spec(Base::Ladder(vec![(6, 100)])), &all[..=6], 6, &mut st);
+    assert_eq!(st.chain, ChainState::default());
 }

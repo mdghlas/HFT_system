@@ -1,0 +1,36 @@
+Finding A4 — a list rewrite with the same addresses reconnects both trigger feeds.
+Hand-written unified diff against the tree of 2026-10-03.
+
+--- a/bot/src/streams/merge.rs
++++ b/bot/src/streams/merge.rs
+@@ -108,12 +108,19 @@
+-    /// Replaces the list and bumps the version (the running session ends at its next mark).
+-    pub fn set(&self, addrs: Vec<Pubkey>) {
+-        match self.addrs.lock() {
+-            Ok(mut g) => *g = addrs,
+-            Err(p) => *p.into_inner() = addrs,
+-        }
+-        self.version.fetch_add(1, Ordering::Release);
+-    }
++    /// Replaces the list and bumps the version (the running session ends at its next mark) — only
++    /// when the address SET changed: the scorer rewrites the file every report round with a new
++    /// `generated_at` and new scores, and a reconnect for that costs a ~1 s hole in both trigger
++    /// feeds (review 2026-10-03 A4).  Returns whether it changed.
++    pub fn set(&self, addrs: Vec<Pubkey>) -> bool {
++        let mut g = self.addrs.lock().unwrap_or_else(|p| p.into_inner());
++        let same = g.len() == addrs.len() && {
++            let old: std::collections::HashSet<&Pubkey> = g.iter().collect();
++            addrs.iter().all(|a| old.contains(a))
++        };
++        if same {
++            return false;
++        }
++        *g = addrs;
++        drop(g);
++        self.version.fetch_add(1, Ordering::Release);
++        true
++    }
+
+The existing test `dynamic_include_bumps_its_version` (set to a different list) still passes;
+callers in main.rs ignore the return value (or log it).  Also correct the comment at
+main.rs:1430-1436, which states this behaviour as already true.

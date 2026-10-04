@@ -498,24 +498,22 @@ fn shred_tier_keys_default_off_and_are_bounded() {
     c.streams.shreds.enabled = true;
     c.streams.shreds.core = 2;
     assert_eq!(c.validate(), Ok(()));
-    // the outcome rule: off by default, bounded, and never on a config that sends
+    // the outcome rule: off by default, bounded, and allowed on a config that sends since
+    // 2026-10-04 (DECISIONS 98; it was refused there under 91(m))
     let c = valid();
-    assert!(!c.streams.act_without_outcome && c.streams.unconfirmed_suspend_slots == 2_250);
+    assert!(!c.streams.act_without_outcome.any() && c.streams.unconfirmed_suspend_slots == 2_250);
     let mut c = valid();
-    c.streams.act_without_outcome = true;
+    c.streams.act_without_outcome = true.into();
     assert_eq!(c.validate(), Ok(()), "a shadow run may measure it");
     bad(&|c| c.streams.unconfirmed_suspend_slots = 0, "streams.unconfirmed_suspend_slots");
     let mut c = live_shaped();
     c.keys.executor_program_id = Pubkey::new_from_array([0x55; 32]).to_string();
     assert_eq!(c.live_rules(), Ok(()));
-    c.streams.act_without_outcome = true;
-    assert!(matches!(c.live_rules(), Err(ConfigError::Range { field: "streams.act_without_outcome", .. })), "{:?}", c.live_rules());
-    if crate::live_feature() {
-        assert!(matches!(c.validate(), Err(ConfigError::Range { field: "streams.act_without_outcome", .. })), "{:?}", c.validate());
-    }
+    c.streams.act_without_outcome = true.into();
+    assert_eq!(c.live_rules(), Ok(()), "DECISIONS 98: every cell may act on a config that sends");
     let text = valid_json().replace(r#""max_supported_transaction_version": 1"#, r#""act_without_outcome": true, "unconfirmed_suspend_slots": 500, "max_supported_transaction_version": 1"#);
     let c = Config::parse(&text).unwrap();
-    assert!(c.streams.act_without_outcome && c.streams.unconfirmed_suspend_slots == 500);
+    assert!(c.streams.act_without_outcome == ActWithoutOutcome::All(true) && c.streams.unconfirmed_suspend_slots == 500, "the bool of every config written so far loads as it did");
     // DECISIONS 91(n): the trigger feeds carry only what the bot acts on — the buy and launch
     // markers by name, an exclude list, and the any-of list only beside the signer filter
     let c = valid();
@@ -561,4 +559,438 @@ fn shred_tier_keys_default_off_and_are_bounded() {
     let mut c = valid();
     c.streams.preprocessed.require_programs = vec!["not-a-key".into()];
     assert!(matches!(c.validate(), Err(ConfigError::BadPubkey { .. })));
+}
+
+/// Every shipped config passes the relay rule `check-config` and a run apply (2026-10-03 review,
+/// HI-2): `config.burst.json` carried three bloXroute relays that no burst path of its engine
+/// uses, and was refused at start by name — found only by running the rule over the files.
+#[test]
+fn shipped_configs_pass_the_relay_rule() {
+    let crate_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let tree = crate_dir.parent().expect("the tree above the crate");
+    let mut names: Vec<String> = std::fs::read_dir(crate_dir)
+        .expect("the crate directory")
+        .filter_map(|e| e.ok())
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| n.starts_with("config") && n.ends_with(".json"))
+        .collect();
+    names.sort();
+    let mut failures = Vec::new();
+    for name in &names {
+        let text = std::fs::read_to_string(crate_dir.join(name)).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let c = Config::parse(&text).unwrap_or_else(|e| panic!("{name} no longer parses: {e}"));
+        // config paths are relative to the tree (the service's WorkingDirectory)
+        let engine = tree.join(&c.paths.engine_json);
+        let Some(relays) = read_engine_relays(&engine) else {
+            continue; // an engine outside the crate (`research/…`): nothing to check here
+        };
+        if let Err(e) = c.validate_relays_with(&relays, &read_engine_burst_relays(&engine)) {
+            failures.push(format!("{name}: {e}"));
+        }
+    }
+    assert!(failures.is_empty(), "shipped configs that check-config and a run refuse: {failures:?}");
+}
+
+/// Review E-03 (2026-10-03) over the shipped files: no config that SENDS is under a published
+/// minimum on any send kind (it would be refused at start, `Config::send_minimum_violations`), and
+/// the shadow configs on engine v2 — a zero priority by design, never sent — are told so, by kind
+/// and relay, instead of passing in silence (the 90 Sender copies with priority 0 of the
+/// 2026-10-03 smoke runs' intents).
+#[test]
+fn shipped_configs_meet_the_relay_minimums_on_every_send_kind() {
+    let crate_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let tree = crate_dir.parent().expect("the tree above the crate");
+    let mut names: Vec<String> = std::fs::read_dir(crate_dir)
+        .expect("the crate directory")
+        .filter_map(|e| e.ok())
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| n.starts_with("config") && n.ends_with(".json"))
+        .collect();
+    names.sort();
+    let mut live_seen = 0;
+    for name in &names {
+        let text = std::fs::read_to_string(crate_dir.join(name)).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let c = Config::parse(&text).unwrap_or_else(|e| panic!("{name} no longer parses: {e}"));
+        let engine = crate::engine_json::EngineConfig::load(&tree.join(&c.paths.engine_json)).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let v = c.send_minimum_violations(&engine.landing);
+        if !c.mode.shadow {
+            live_seen += 1;
+            assert!(v.is_empty(), "{name} sends and would be refused at start: {v:?}");
+        } else if engine.landing.priority_fee.1 == 0 && c.relays.get("helius_sender_fra").is_some_and(|r| r.min_priority_fee_lamports.is_some()) {
+            // engine v2 on a config that declares Sender's minimum: `config.json`, `config.tiers.json`, …
+            assert!(v.iter().any(|m| m.starts_with("SELL") && m.contains("helius_sender_fra") && m.contains("min_priority_fee_lamports")), "{name}: the zero sell priority on Sender must be said: {v:?}");
+        }
+    }
+    assert!(live_seen >= 2, "config.live_tiers.json and config.burst.json at least: {names:?}");
+    let v2 = crate::engine_json::EngineConfig::load(&tree.join("bot/engine/FINAL_MATH_ENGINE_v2.json")).expect("engine v2");
+    for name in ["config.json", "config.tiers.json"] {
+        let c = Config::parse(&std::fs::read_to_string(crate_dir.join(name)).unwrap()).unwrap();
+        let engine = crate::engine_json::EngineConfig::load(&tree.join(&c.paths.engine_json)).unwrap();
+        assert!(c.mode.shadow && !c.send_minimum_violations(&engine.landing).is_empty(), "{name}: a shadow config on engine v2 carries a zero sell priority");
+        // the start-up rule: a shadow run starts and is told
+        let warned = c.send_minimums_at_start(&engine.landing).unwrap_or_else(|e| panic!("{name}: a shadow config is never refused on a minimum: {e}"));
+        assert!(!warned.is_empty(), "{name}");
+    }
+    // the start-up rule on a config that sends: the live file starts on its own engine, and the
+    // same file on engine v2 (sell priority 0) is refused, naming the send kind and the relay
+    let live = Config::parse(&std::fs::read_to_string(crate_dir.join("config.live_tiers.json")).unwrap()).unwrap();
+    let own = crate::engine_json::EngineConfig::load(&tree.join(&live.paths.engine_json)).unwrap();
+    assert_eq!(live.send_minimums_at_start(&own.landing), Ok(Vec::new()));
+    let e = live.send_minimums_at_start(&v2.landing).expect_err("a live config on a zero sell priority");
+    assert!(e.starts_with("send minimums: SELL on helius_sender_fra") && e.contains("min_priority_fee_lamports"), "{e}");
+    // the service sends on a tip relay: refused too, RECLAIM named first and the SWEEP counted
+    let mut on_sender = live.clone();
+    on_sender.landing.service_relay = "helius_sender_fra".into();
+    let e = on_sender.send_minimums_at_start(&own.landing).expect_err("a tipless RECLAIM through Sender");
+    assert!(e.contains("RECLAIM on helius_sender_fra") && e.contains("and 1 more"), "{e}");
+}
+
+/// The two configs of the next live run and its shadow twin (2026-10-03 review, C1, HI-13): the
+/// position cap inside the approved 0.01–0.05 SOL, the deployed program, a known outcome before
+/// any decision, and a twin that differs from the live file in mode, keys and paths only.
+#[test]
+fn the_next_live_configs_carry_the_approved_size_and_a_true_shadow_twin() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let load = |name: &str| -> serde_json::Value {
+        let text = std::fs::read_to_string(dir.join(name)).unwrap_or_else(|e| panic!("{name}: {e}"));
+        Config::parse(&text).unwrap_or_else(|e| panic!("{name}: {e}"));
+        serde_json::from_str(&text).unwrap()
+    };
+    for name in ["config.live_tiers.json", "config.burst.json"] {
+        let v = load(name);
+        assert_eq!(v["mode"]["shadow"], false, "{name}");
+        let cap = v["risk"]["max_sol_per_position"].as_f64().unwrap();
+        assert!((0.01..=0.05).contains(&cap), "{name}: {cap} SOL a position is outside the approved 0.01–0.05");
+        // more than one position live since 2026-10-04 (the user, DECISIONS 96): at most 3 × the cap at risk
+        assert_eq!(v["risk"]["max_open_positions"], 3, "{name}");
+        assert_eq!(v["keys"]["executor_program_id"], "3yNH6TcwSZkkEhFyA9vJ4KQokHnNw277B1eDyYECe9ii", "{name}: the deployed program");
+    }
+    // DECISIONS 98 (the user, 2026-10-04): the live config acts on the first sight of every
+    // trigger — all four cells by name, so the file says which; its shadow twin the same (the
+    // twin check below compares everything but mode, keys and paths)
+    for name in ["config.live_tiers.json", "config.shadow_live_tiers.json"] {
+        let v = load(name);
+        assert_eq!(
+            v["streams"]["act_without_outcome"],
+            serde_json::json!({"bam_preconf": {"C": true, "W": true}, "shreds": {"C": true, "W": true}}),
+            "{name}: every trigger acts on its first sight"
+        );
+        let text = std::fs::read_to_string(dir.join(name)).unwrap();
+        assert_eq!(Config::parse(&text).unwrap().streams.act_without_outcome.cells_on(), OutcomeCell::ALL.to_vec(), "{name}");
+    }
+    let (mut live, mut twin) = (load("config.live_tiers.json"), load("config.shadow_live_tiers.json"));
+    assert_eq!(twin["mode"]["shadow"], true);
+    assert_eq!(twin["keys"]["hot_keypair_path"], "");
+    for v in [&mut live, &mut twin] {
+        let o = v.as_object_mut().unwrap();
+        for k in ["_comment", "mode", "paths"] {
+            o.remove(k);
+        }
+        let keys = o["keys"].as_object_mut().unwrap();
+        for k in ["_comment", "hot_keypair_path", "nonce_pool"] {
+            keys.remove(k);
+        }
+    }
+    // the engine is under `paths`: compare it apart
+    assert_eq!(load("config.live_tiers.json")["paths"]["engine_json"], load("config.shadow_live_tiers.json")["paths"]["engine_json"]);
+    assert_eq!(live, twin, "the shadow twin must run the live file's feeds, filters, risk, relays and landing");
+}
+
+/// Review 2026-10-03 (surface A, question 8): `streams.act_without_outcome` is a bool or the four
+/// cells by name.  Every config written so far keeps loading; a shadow config may turn any cell
+/// on; a config that SENDS refuses each cell that is on, naming it (DECISIONS 91(m) — the user
+/// decides a cell on its shadow numbers).
+#[test]
+fn the_outcome_switch_loads_per_cell_and_a_config_that_sends_refuses_each_cell_by_name() {
+    let with = |value: &str| valid_json().replace(r#""max_supported_transaction_version": 1"#, &format!(r#""act_without_outcome": {value}, "max_supported_transaction_version": 1"#));
+    // the old forms
+    assert_eq!(valid().streams.act_without_outcome, ActWithoutOutcome::All(false), "absent = off");
+    assert_eq!(Config::parse(&with("false")).unwrap().streams.act_without_outcome, ActWithoutOutcome::All(false));
+    assert_eq!(Config::parse(&with("true")).unwrap().streams.act_without_outcome, ActWithoutOutcome::All(true));
+    // the cells by name
+    let c = Config::parse(&with(r#"{"bam_preconf": {"C": false, "W": false}, "shreds": {"C": true, "W": false}}"#)).unwrap();
+    assert_eq!(c.streams.act_without_outcome.cells_on(), vec![OutcomeCell::ShredC]);
+    assert_eq!(c.validate(), Ok(()), "a shadow run may measure a cell");
+    let c = Config::parse(&with(r#"{"bam_preconf": {"W": true}}"#)).unwrap();
+    assert_eq!(c.streams.act_without_outcome.cells_on(), vec![OutcomeCell::BamW], "a cell left out is off");
+    // a mistyped cell is refused, naming it — never read as "off"
+    let e = Config::parse(&with(r#"{"shred": {"C": true}}"#)).unwrap_err();
+    assert!(e.contains("shred"), "{e}");
+    assert!(Config::parse(&with(r#"{"shreds": {"c": true}}"#)).is_err());
+    // it is written back as it was read (`config_effective.json`)
+    let v = serde_json::to_value(Config::parse(&with("true")).unwrap()).unwrap();
+    assert_eq!(v["streams"]["act_without_outcome"], true);
+    let v = serde_json::to_value(valid()).unwrap();
+    assert_eq!(v["streams"]["act_without_outcome"], false);
+    let v = serde_json::to_value(&c).unwrap();
+    assert_eq!(v["streams"]["act_without_outcome"], serde_json::json!({"bam_preconf": {"C": false, "W": true}, "shreds": {"C": false, "W": false}}));
+    // a config that sends: since DECISIONS 98 every cell is accepted, one by one and all at once
+    let mut live = live_shaped();
+    live.keys.executor_program_id = Pubkey::new_from_array([0x55; 32]).to_string();
+    live.streams.act_without_outcome = ActWithoutOutcome::Cells(OutcomeCells::default());
+    assert_eq!(live.live_rules(), Ok(()), "the cells by name, all off");
+    for cell in OutcomeCell::ALL {
+        let mut cells = OutcomeCells::default();
+        match cell {
+            OutcomeCell::BamC => cells.bam_preconf.c = true,
+            OutcomeCell::BamW => cells.bam_preconf.w = true,
+            OutcomeCell::ShredC => cells.shreds.c = true,
+            OutcomeCell::ShredW => cells.shreds.w = true,
+        }
+        live.streams.act_without_outcome = ActWithoutOutcome::Cells(cells);
+        assert_eq!(live.live_rules(), Ok(()), "{}: a config that sends may act without an outcome", cell.key());
+    }
+    assert_eq!(OutcomeCell::ShredC.field(), "streams.act_without_outcome.shreds.C");
+    live.streams.act_without_outcome = ActWithoutOutcome::Cells(OutcomeCells { bam_preconf: LaneSwitch { c: true, w: true }, shreds: LaneSwitch { c: true, w: true } });
+    assert_eq!(live.live_rules(), Ok(()), "all four");
+}
+
+/// Review J4 (2026-10-03): `hft-bot --version` printed `hft-bot 0.1.0` for every build.  It prints
+/// the crate's version string, which names the commit and the features (`lib.rs` `BOT_VERSION`).
+#[test]
+fn the_cli_version_carries_the_commit_and_the_features() {
+    use clap::CommandFactory;
+    let v = Cli::command().render_version();
+    assert_eq!(v.trim_end(), format!("hft-bot {}", crate::BOT_VERSION));
+    assert!(v.contains("(commit ") && v.contains(crate::GIT_COMMIT) && v.contains("features "), "{v:?}");
+    assert!(!crate::GIT_COMMIT.is_empty() && !crate::BUILD_FEATURES.is_empty());
+}
+
+/// 2026-10-04: `hft-bot probe-lanes` — the stale-nonce lane probe (`relay/probe.rs`).  The
+/// subcommand is on the command line of every build (a build without `live` answers that it
+/// cannot send), its flags parse as the runbook writes them, `--yes` is off unless given, and
+/// `--help` says what it does, that it costs no SOL, and what each exit code means.
+#[test]
+fn the_cli_carries_probe_lanes_with_its_flags_and_help() {
+    use clap::CommandFactory;
+    let cli = Cli::try_parse_from(["hft-bot", "--config", "bot/config.live_tiers.json", "probe-lanes", "--mint", "DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump"]).unwrap();
+    assert_eq!(cli.config, PathBuf::from("bot/config.live_tiers.json"));
+    match cli.cmd {
+        Some(Cmd::ProbeLanes { mint, nonce_account, lanes, envelopes, out, yes }) => {
+            assert_eq!(mint, "DVL2mEFgtnyFL6m2HG2RCiRCaxazKkQ7kuTiCt4rpump");
+            assert_eq!((nonce_account, lanes.len(), yes), (None, 0, false), "a dry run of every lane unless told otherwise");
+            assert_eq!(envelopes, vec!["legacy".to_string(), "v1".to_string()], "both envelopes by default");
+            assert_eq!(out, PathBuf::from("bot/out_probe_lanes"));
+        }
+        other => panic!("{other:?}"),
+    }
+    let cli = Cli::try_parse_from(["hft-bot", "probe-lanes", "--mint", "M", "--nonce-account", "N", "--lanes", "node1_fra,jito_fra/bundle", "--envelopes", "v1", "--out", "/tmp/p", "--yes"]).unwrap();
+    match cli.cmd {
+        Some(Cmd::ProbeLanes { nonce_account, lanes, envelopes, out, yes, .. }) => {
+            assert_eq!(nonce_account.as_deref(), Some("N"));
+            assert_eq!(lanes, vec!["node1_fra".to_string(), "jito_fra/bundle".to_string()]);
+            assert_eq!((envelopes, out, yes), (vec!["v1".to_string()], PathBuf::from("/tmp/p"), true));
+        }
+        other => panic!("{other:?}"),
+    }
+    assert!(Cli::try_parse_from(["hft-bot", "probe-lanes"]).is_err(), "--mint is required");
+    // `hft-bot --help` lists it with what it is; `hft-bot probe-lanes --help` is the usage text
+    let top = Cli::command().render_long_help().to_string();
+    assert!(top.contains("probe-lanes") && top.contains("stale-nonce lane probe") && top.contains("no SOL"), "{top}");
+    let mut cmd = Cli::command();
+    let sub = cmd.find_subcommand_mut("probe-lanes").expect("the subcommand").render_long_help().to_string();
+    for word in ["--mint", "--nonce-account", "--lanes", "--envelopes", "--out", "--yes", "Exit codes", "refused_after_parse", "nothing sent", "can never hold", "accepts_v1", "KILL"] {
+        assert!(sub.contains(word), "the help does not say {word:?}:\n{sub}");
+    }
+    for code in ["0 every lane", "1 at least one lane failed", "3 a safety check refused", "4 ALARM"] {
+        assert!(sub.contains(code), "the help does not explain exit {code:?}:\n{sub}");
+    }
+}
+
+// ================================================================== review batch 8b (2026-10-04): more than one open position
+
+/// Item 5: each BUY in flight holds a nonce account until the chain rules on it, and
+/// `risk.max_open_positions` buys can be in flight at once — so a live config carries at least
+/// that many nonce accounts.  With the cap at 1 the pool's own floor of two covered it; with 3 a
+/// pool of two made the third trigger a `no_nonce` skip.  Refused where every live rule is (the
+/// start, `check-config`, the lane probe), naming both numbers.
+#[test]
+fn a_live_config_needs_a_nonce_account_for_every_open_position() {
+    let third = Pubkey::new_from_array([3; 32]).to_string();
+    let mut c = live_shaped(); // two nonce accounts
+    c.keys.executor_program_id = Pubkey::new_from_array([0x55; 32]).to_string();
+    c.risk.max_open_positions = 2;
+    assert_eq!(c.live_rules(), Ok(()), "two accounts for two positions");
+    c.risk.max_open_positions = 3;
+    assert_eq!(c.live_rules(), Err(ConfigError::NoncePoolBelowPositions { nonces: 2, positions: 3 }));
+    let text = c.live_rules().unwrap_err().to_string();
+    assert!(text.contains("2 nonce accounts") && text.contains("risk.max_open_positions is 3"), "the refusal names both numbers: {text}");
+    if crate::live_feature() {
+        assert_eq!(c.validate(), Err(ConfigError::NoncePoolBelowPositions { nonces: 2, positions: 3 }), "what the start and check-config run");
+    }
+    c.keys.nonce_pool.push(third.clone());
+    assert_eq!(c.live_rules(), Ok(()), "three accounts for three positions");
+    // the shipped three-position configs, filled on the box as the runbook says: two accounts
+    // are refused, three pass
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    for name in ["config.live_tiers.json", "config.burst.json"] {
+        let mut live = Config::parse(&std::fs::read_to_string(dir.join(name)).unwrap()).unwrap();
+        assert_eq!(live.risk.max_open_positions, 3, "{name}");
+        live.keys.nonce_pool = vec![Pubkey::new_from_array([1; 32]).to_string(), Pubkey::new_from_array([2; 32]).to_string()];
+        assert_eq!(live.live_rules(), Err(ConfigError::NoncePoolBelowPositions { nonces: 2, positions: 3 }), "{name}");
+        live.keys.nonce_pool.push(third.clone());
+        assert_eq!(live.live_rules(), Ok(()), "{name}");
+    }
+    // a shadow config has no pool and no such rule
+    let mut shadow = valid();
+    shadow.risk.max_open_positions = 4;
+    assert_eq!(shadow.validate(), Ok(()));
+}
+
+/// Item 3: `risk.max_positions_per_mint` — the most positions of ours on one coin (open, selling
+/// or a BUY in flight) — is a number in the risk block: 1 when the file does not say, within
+/// 1..=`max_open_positions`, and written out in the three-position configs.
+#[test]
+fn positions_per_mint_defaults_to_one_and_stays_within_the_position_cap() {
+    let c = valid();
+    assert_eq!(c.risk.max_positions_per_mint, 1, "a file without the key: one position per coin");
+    assert_eq!(c.validate(), Ok(()), "the default stands beside a closed position cap (0)");
+    let text = valid_json().replace(r#""credits_per_day": 0 }"#, r#""credits_per_day": 0, "max_positions_per_mint": 2 }"#);
+    let mut c = Config::parse(&text).expect("the key is read from the risk block");
+    assert_eq!(c.risk.max_positions_per_mint, 2);
+    assert!(matches!(c.validate(), Err(ConfigError::Range { field: "risk.max_positions_per_mint", .. })), "2 a coin against a position cap of 0: {:?}", c.validate());
+    c.risk.max_open_positions = 3;
+    for ok in 1..=3 {
+        c.risk.max_positions_per_mint = ok;
+        assert_eq!(c.validate(), Ok(()), "{ok} of 3");
+    }
+    for bad in [0, 4] {
+        c.risk.max_positions_per_mint = bad;
+        assert!(matches!(c.validate(), Err(ConfigError::Range { field: "risk.max_positions_per_mint", .. })), "{bad} of 3: {:?}", c.validate());
+    }
+    // every shipped config runs one position per coin; the three-position ones say so in the file
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    for e in std::fs::read_dir(dir).expect("the crate directory").filter_map(|e| e.ok()) {
+        let name = e.file_name().to_string_lossy().into_owned();
+        if !(name.starts_with("config") && name.ends_with(".json")) {
+            continue;
+        }
+        let c = Config::parse(&std::fs::read_to_string(e.path()).unwrap()).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_eq!(c.risk.max_positions_per_mint, 1, "{name}");
+    }
+    for name in ["config.live_tiers.json", "config.shadow_live_tiers.json", "config.burst.json"] {
+        let raw: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(dir.join(name)).unwrap()).unwrap();
+        assert_eq!((raw["risk"]["max_open_positions"].as_u64(), raw["risk"]["max_positions_per_mint"].as_u64()), (Some(3), Some(1)), "{name}: three positions, one a coin, both written in the risk block");
+    }
+}
+
+// ---------------------------------------------------------------- review batch 9 (2026-10-04)
+//
+// `docs/review_2026-10-03/fixes/batch9_arms.md`: a switch per paper-arm family, each ON when the
+// file does not say (`docs/TUI_SPEC.md` §2.1, "Shadow arms beside the live run").
+
+/// `paper.arms.study` (the ten of SPEC §8.3), `paper.arms.target` (the reversed target's
+/// seventeen) and `paper.late_default` (the paper copies of refused triggers): all on by
+/// default, read from the file, refused under a mistyped key.  The target's arms and the
+/// late-default copies are both read against the study arms, so neither runs without them; all
+/// three off is a run with no paper arm, which is allowed.  Every shipped config keeps loading,
+/// with every switch on.
+#[test]
+fn paper_switches_default_on_and_the_two_dependent_ones_need_the_study_arms() {
+    let c = valid();
+    assert_eq!(c.paper, PaperCfg { arms: PaperArms { study: true, target: true }, late_default: true, age_out: true }, "a file without the block: everything on");
+    assert_eq!(c.paper, PaperCfg::default());
+    assert_eq!(c.validate(), Ok(()));
+    assert_eq!(c.paper.arm_switches(), crate::paper::ArmSwitches { study: true, target: true });
+    assert!(c.paper.summary().contains("27 arms"), "{}", c.paper.summary());
+    let with = |block: &str| valid_json().replace(r#""mode": { "shadow": true },"#, &format!(r#""mode": {{ "shadow": true }}, "paper": {block},"#));
+    // each key alone, the others keep their default
+    let c = Config::parse(&with(r#"{ "arms": { "target": false } }"#)).expect("one key");
+    assert_eq!(c.paper, PaperCfg { arms: PaperArms { study: true, target: false }, late_default: true, age_out: true });
+    assert_eq!(c.validate(), Ok(()));
+    assert!(c.paper.summary().contains("10 arms") && c.paper.summary().contains("the target's arms off"), "{}", c.paper.summary());
+    let c = Config::parse(&with(r#"{ "late_default": false }"#)).expect("one key");
+    assert_eq!(c.paper, PaperCfg { arms: PaperArms { study: true, target: true }, late_default: false, age_out: true });
+    assert_eq!(c.validate(), Ok(()));
+    // everything off: no paper arm at all — allowed (review batch 10: `age_out` is the fourth
+    // switch that needs the study arms, so "everything off" names it too)
+    let c = Config::parse(&with(r#"{ "arms": { "study": false, "target": false }, "late_default": false, "age_out": false }"#)).expect("all four");
+    assert_eq!(c.validate(), Ok(()));
+    assert!(!c.paper.arm_switches().any());
+    assert!(c.paper.summary().contains("no paper position is opened"), "{}", c.paper.summary());
+    // the target's arms without the study arms: refused, naming the key
+    let c = Config::parse(&with(r#"{ "arms": { "study": false }, "late_default": false }"#)).expect("parses");
+    assert!(matches!(c.validate(), Err(ConfigError::Range { field: "paper.arms.target", .. })), "{:?}", c.validate());
+    assert!(c.validate().unwrap_err().to_string().contains("paper.arms.study"));
+    // the late-default copies without the study arms: refused, naming the key
+    let c = Config::parse(&with(r#"{ "arms": { "study": false, "target": false } }"#)).expect("parses");
+    assert!(matches!(c.validate(), Err(ConfigError::Range { field: "paper.late_default", .. })), "{:?}", c.validate());
+    // a mistyped key is an error, not a silent default
+    for bad in [r#"{ "arms": { "his": false } }"#, r#"{ "late": false }"#, r#"{ "arms": { "target": "no" } }"#] {
+        assert!(Config::parse(&with(bad)).is_err(), "{bad}");
+    }
+    // every shipped config loads and runs every paper arm; none of them writes the block
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut seen = 0;
+    for e in std::fs::read_dir(dir).expect("the crate directory").filter_map(|e| e.ok()) {
+        let name = e.file_name().to_string_lossy().into_owned();
+        if !(name.starts_with("config") && name.ends_with(".json")) {
+            continue;
+        }
+        let c = Config::parse(&std::fs::read_to_string(e.path()).unwrap()).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_eq!(c.paper, PaperCfg::default(), "{name}");
+        seen += 1;
+    }
+    assert!(seen >= 11, "the shipped configs: {seen}");
+}
+
+// ---------------------------------------------------------------- review batch 10 (2026-10-04)
+//
+// `docs/review_2026-10-03/fixes/batch10_age_out.md`: `paper.age_out`, the paper copies of
+// lane-W triggers skipped only for the coin's age (study 22 addendum I, DECISIONS 97(a)).
+
+/// `paper.age_out` is ON when the file does not say, read from the file, refused under a
+/// mistyped key, and — the rule of `paper.late_default` — needs `paper.arms.study` (its rows
+/// are read on the flip, a study arm).  The summary line `check-config` and the start print
+/// names it either way.  Every shipped config keeps loading, with the switch on.
+#[test]
+fn paper_age_out_defaults_on_needs_the_study_arms_and_is_named() {
+    let c = valid();
+    assert!(c.paper.age_out, "a file without the block: on");
+    assert_eq!(c.validate(), Ok(()));
+    let s = c.paper.summary();
+    assert!(s.contains("copies of lane-W triggers skipped only for the coin's age on (paper.age_out)"), "{s}");
+    assert!(s.contains("27 arms on every acted trigger at 1 and 3 SOL, on each age-out copy, and on each of our own landed buys in a live run"), "{s}");
+    let with = |block: &str| valid_json().replace(r#""mode": { "shadow": true },"#, &format!(r#""mode": {{ "shadow": true }}, "paper": {block},"#));
+    // the key alone: the other three keep their default
+    let c = Config::parse(&with(r#"{ "age_out": false }"#)).expect("one key");
+    assert_eq!(c.paper, PaperCfg { arms: PaperArms { study: true, target: true }, late_default: true, age_out: false });
+    assert_eq!(c.validate(), Ok(()));
+    let s = c.paper.summary();
+    assert!(s.contains("skipped only for the coin's age off (paper.age_out)") && !s.contains("age-out copy"), "{s}");
+    assert!(s.contains("27 arms on every acted trigger at 1 and 3 SOL, and on each of our own landed buys in a live run"), "{s}");
+    // with the target's arms off it stays on: the ten value its rows
+    let c = Config::parse(&with(r#"{ "arms": { "target": false } }"#)).expect("parses");
+    assert!(c.paper.age_out && c.validate() == Ok(()));
+    assert!(c.paper.summary().contains("10 arms") && c.paper.summary().contains("age on (paper.age_out)"), "{}", c.paper.summary());
+    // without the study arms: refused, naming the key and what it needs
+    let c = Config::parse(&with(r#"{ "arms": { "study": false, "target": false }, "late_default": false }"#)).expect("parses");
+    assert!(matches!(c.validate(), Err(ConfigError::Range { field: "paper.age_out", .. })), "{:?}", c.validate());
+    assert!(c.validate().unwrap_err().to_string().contains("paper.arms.study"));
+    let c = Config::parse(&with(r#"{ "arms": { "study": false, "target": false }, "late_default": false, "age_out": true }"#)).expect("parses");
+    assert!(matches!(c.validate(), Err(ConfigError::Range { field: "paper.age_out", .. })), "{:?}", c.validate());
+    // every paper family off: allowed, and the line says so
+    let c = Config::parse(&with(r#"{ "arms": { "study": false, "target": false }, "late_default": false, "age_out": false }"#)).expect("all four");
+    assert_eq!(c.validate(), Ok(()));
+    let s = c.paper.summary();
+    assert!(s.contains("no paper position is opened") && s.contains("age off (paper.age_out)"), "{s}");
+    // a mistyped key is an error, not a silent default
+    for bad in [r#"{ "ageout": false }"#, r#"{ "age_out": "no" }"#, r#"{ "arms": { "age_out": false } }"#] {
+        assert!(Config::parse(&with(bad)).is_err(), "{bad}");
+    }
+    // every shipped config loads with the switch on; none of them writes the block
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut seen = 0;
+    for e in std::fs::read_dir(dir).expect("the crate directory").filter_map(|e| e.ok()) {
+        let name = e.file_name().to_string_lossy().into_owned();
+        if !(name.starts_with("config") && name.ends_with(".json")) {
+            continue;
+        }
+        let text = std::fs::read_to_string(e.path()).unwrap();
+        let c = Config::parse(&text).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert!(c.paper.age_out && c.paper == PaperCfg::default(), "{name}");
+        assert!(serde_json::from_str::<serde_json::Value>(&text).unwrap().get("paper").is_none(), "{name}: no shipped config writes the block");
+        seen += 1;
+    }
+    assert!(seen >= 11, "the shipped configs: {seen}");
 }

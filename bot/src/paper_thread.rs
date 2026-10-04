@@ -27,7 +27,7 @@ use solana_pubkey::Pubkey;
 
 use crate::detector::{Trigger, TriggerKey};
 use crate::engine_json::ExitSpecPinned;
-use crate::paper::PaperBook;
+use crate::paper::{AgeOutTag, OwnFillIn, PaperBook};
 use crate::wire::events::Trade;
 
 /// Bounded queue: ~37k backbone trades an hour today (`bot/BUILD_LOG.md`, the 24 h shadow), so
@@ -52,6 +52,11 @@ pub enum PaperMsg {
         spec: ExitSpecPinned,
         terminal: String,
     },
+    /// review batch 9: a live position was booked from its own frame — the arm set opens on it
+    OpenLiveFill(Box<OwnFillIn>),
+    /// review batch 10 (`paper.age_out`): `OpenTrigger`'s arguments for a trigger `decide`
+    /// skipped only for the coin's age, and the two fields its rows add
+    OpenAgeOut { key: TriggerKey, creator: Pubkey, class: String, engine_class: Option<String>, class_ix: usize, r1: (u64, u64), spec: ExitSpecPinned, tag: AgeOutTag },
     Trade { mint: Pubkey, slot: u64, txi: u32, trade: Box<Trade> },
     Complete { mint: Pubkey, slot: u64 },
     Gap,
@@ -180,6 +185,23 @@ impl PaperHandle {
         true
     }
 
+    /// `PaperBook::open_live_fill` (review batch 9): one bounded, non-blocking push — a full
+    /// queue drops it and counts, exactly as every other message.
+    pub fn open_live_fill(&self, f: OwnFillIn) {
+        self.push(PaperMsg::OpenLiveFill(Box::new(f)));
+    }
+
+    /// `PaperBook::open_age_out` (review batch 10): `open_trigger`'s message under its own name —
+    /// one bounded, non-blocking push.  `false` = the queue refused it: that copy is lost and the
+    /// CALLER counts it (`paper_age_out_dropped`).  Unlike every other message it is not counted
+    /// in `dropped`, so a refused age-out copy never censors the windows that are open: it
+    /// carried nothing they need (a refused trade does, and is counted there as ever).
+    #[allow(clippy::too_many_arguments)]
+    pub fn open_age_out(&self, t: &Trigger, creator: Pubkey, class: &str, engine_class: Option<&str>, class_ix: usize, r1: (u64, u64), spec: &ExitSpecPinned, tag: AgeOutTag) -> bool {
+        let Some(tx) = self.tx.as_ref() else { return false };
+        tx.try_send(PaperMsg::OpenAgeOut { key: t.key.clone(), creator, class: class.to_string(), engine_class: engine_class.map(String::from), class_ix, r1, spec: spec.clone(), tag }).is_ok()
+    }
+
     pub fn on_trade(&self, mint: &Pubkey, slot: u64, txi: u32, trade: &Trade) {
         self.push(PaperMsg::Trade { mint: *mint, slot, txi, trade: Box::new(trade.clone()) });
     }
@@ -219,6 +241,12 @@ fn apply(book: &mut PaperBook, m: PaperMsg) {
         }
         PaperMsg::OpenLateDefault { mint, lead, slot, txi, creator, class, engine_class, class_ix, r_end, size_lamports, spec, terminal } => {
             book.open_late_default(&mint, &lead, slot, txi, creator, &class, engine_class.as_deref(), class_ix, r_end, size_lamports, &spec, &terminal);
+        }
+        PaperMsg::OpenLiveFill(f) => {
+            book.open_live_fill(*f);
+        }
+        PaperMsg::OpenAgeOut { key, creator, class, engine_class, class_ix, r1, spec, tag } => {
+            book.open_age_out(&key, creator, &class, engine_class.as_deref(), class_ix, r1, &spec, tag);
         }
         PaperMsg::Trade { mint, slot, txi, trade } => book.on_trade(&mint, slot, txi, &trade),
         PaperMsg::Complete { mint, slot } => book.on_complete(&mint, slot),
@@ -397,6 +425,161 @@ mod tests {
         let book = h.finish().unwrap();
         assert_eq!(book.censored, 2, "both paper sizes of the open trigger were censored by the drop");
         assert_eq!(book.written, 2, "and written (censored, never priced) at the end");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// Review batch 9 (2026-10-04): the arm set on our own landed buy goes to the paper thread as
+    /// ONE message — the threaded book writes the inline book's `paper_live_fill` line byte for
+    /// byte — and a full queue never holds the decision thread: the push returns at once, the
+    /// message is dropped and counted.
+    #[test]
+    fn an_own_fill_is_one_message_and_never_blocks() {
+        let d = dir("own");
+        let (mint, lead, hot) = (pk(1), pk(4), pk(0x5A));
+        let own = || crate::paper::OwnFillIn {
+            position_id: 9,
+            key: TriggerKey { lane: Lane::W, mint, slot: 1_000, lead, lead_txi: 5 },
+            creator: pk(9),
+            launcher: pk(9),
+            class: "hot".into(),
+            engine_class: Some("hot".into()),
+            class_ix: 0,
+            hot,
+            fill_slot: 1_001,
+            fill_txi: 3,
+            size_lamports: 50_000_000,
+            sol_amount: 49_382_716,
+            token_amount: 1_400_000_000_000,
+            vs: 33_050_000_000,
+            vt: 998_500_000_000_000,
+            spec: spec(),
+        };
+        let feed = |inline: Option<&mut PaperBook>, threaded: Option<&PaperHandle>| {
+            let mut inline = inline;
+            if let Some(b) = inline.as_deref_mut() {
+                assert!(b.open_live_fill(own()));
+            }
+            if let Some(h) = threaded {
+                h.open_live_fill(own());
+            }
+            for k in 0..=95u64 {
+                let slot = 1_001 + k;
+                // a stranger every slot; our own sale in the second slot of the window
+                let mut trades = vec![trade(mint, pk(7), k % 3 != 2, 100_000_000, 33_050_000_000 + k * 90_000_000, 998_500_000_000_000 - k * 900_000_000_000)];
+                if k == 1 {
+                    trades.push(trade(mint, hot, false, 50_100_000, 33_089_900_000, 999_000_000_000_000));
+                }
+                for (i, tr) in trades.iter().enumerate() {
+                    if let Some(b) = inline.as_deref_mut() {
+                        b.on_trade(&mint, slot, 10 + i as u32, tr);
+                    }
+                    if let Some(h) = threaded {
+                        h.on_trade(&mint, slot, 10 + i as u32, tr);
+                    }
+                }
+                if let Some(b) = inline.as_deref_mut() {
+                    b.on_slot_boundary(slot + 1);
+                }
+                if let Some(h) = threaded {
+                    h.on_slot_boundary(slot + 1);
+                }
+            }
+        };
+        let mut inline = PaperBook::new(&d, "inline", Vec::new()).unwrap();
+        feed(Some(&mut inline), None);
+        inline.finish();
+        let mut h = PaperHandle::spawn(PaperBook::new(&d, "thread", Vec::new()).unwrap());
+        feed(None, Some(&h));
+        let book = h.finish().expect("the thread returns the book");
+        assert_eq!((h.dropped(), book.opened_own, book.written), (0, 1, 1));
+        let a = std::fs::read_to_string(d.join("paper_positions_inline.jsonl")).unwrap();
+        let b = std::fs::read_to_string(d.join("paper_positions_thread.jsonl")).unwrap();
+        assert!(a.starts_with("{\"ev\":\"paper_live_fill\"") && a.contains("\"position_id\":9,\"fill_slot\":1001,"), "{}", &a[..a.len().min(400)]);
+        assert_eq!(a, b, "the threaded book writes the inline book's line, byte for byte");
+        // a parked thread and a queue of one: the second push is refused at once
+        let mut h = PaperHandle::spawn_with_capacity(PaperBook::new(&d, "full", Vec::new()).unwrap(), 1);
+        let arrived = Arc::new(std::sync::Barrier::new(2));
+        let release = Arc::new(std::sync::Barrier::new(2));
+        h.push(PaperMsg::Park { arrived: arrived.clone(), release: release.clone() });
+        arrived.wait();
+        let before = std::time::Instant::now();
+        h.open_live_fill(own());
+        h.open_live_fill(own());
+        assert!(before.elapsed() < std::time::Duration::from_secs(1), "a full channel must not block the caller");
+        assert_eq!(h.dropped(), 1, "capacity 1: the first fits, the second is dropped and counted");
+        release.wait();
+        let book = h.finish().unwrap();
+        assert_eq!(book.opened_own, 1);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// Review batch 10 (2026-10-04, `paper.age_out`): the copy of a trigger skipped only for the
+    /// coin's age goes to the paper thread as ONE message — the threaded book writes the inline
+    /// book's `paper_age_out` lines byte for byte.  A full queue never holds the decision
+    /// thread: the push returns `false` at once and that copy is lost — and ONLY that copy: the
+    /// refusal is not counted in `dropped`, so the windows that are open are not censored (a
+    /// refused trade still is, and still censors them).
+    #[test]
+    fn an_age_out_copy_is_one_message_and_a_refused_one_censors_nothing() {
+        use crate::decide::AgeSkip;
+        let d = dir("age-out");
+        let (mint, old_mint, lead) = (pk(1), pk(2), pk(4));
+        let r1 = (33_000_000_000u64, 1_000_000_000_000_000u64);
+        let tag = AgeOutTag { age_slots: Some(459), skip: AgeSkip::AgeOutOfRange };
+        let t_old = trigger(old_mint, lead, 1_000);
+        let feed = |inline: Option<&mut PaperBook>, threaded: Option<&PaperHandle>| {
+            let mut inline = inline;
+            if let Some(b) = inline.as_deref_mut() {
+                assert_eq!(b.open_age_out(&t_old.key, pk(9), "strict", Some("hot"), 0, r1, &spec(), tag), 2);
+            }
+            if let Some(h) = threaded {
+                assert!(h.open_age_out(&t_old, pk(9), "strict", Some("hot"), 0, r1, &spec(), tag), "room in the queue: accepted");
+            }
+            for k in 0..=95u64 {
+                let slot = 1_000 + k;
+                let tr = trade(old_mint, pk(7), k % 3 != 2, 100_000_000, 33_000_000_000 + k * 100_000_000, 1_000_000_000_000_000 - k * 1_000_000_000_000);
+                if let Some(b) = inline.as_deref_mut() {
+                    b.on_trade(&old_mint, slot, 10, &tr);
+                    b.on_slot_boundary(slot + 1);
+                }
+                if let Some(h) = threaded {
+                    h.on_trade(&old_mint, slot, 10, &tr);
+                    h.on_slot_boundary(slot + 1);
+                }
+            }
+        };
+        let mut inline = PaperBook::new(&d, "inline", Vec::new()).unwrap();
+        feed(Some(&mut inline), None);
+        inline.finish();
+        let mut h = PaperHandle::spawn(PaperBook::new(&d, "thread", Vec::new()).unwrap());
+        feed(None, Some(&h));
+        let book = h.finish().expect("the thread returns the book");
+        assert_eq!((h.dropped(), book.opened_age_out, book.written), (0, 2, 2));
+        let a = std::fs::read_to_string(d.join("paper_positions_inline.jsonl")).unwrap();
+        let b = std::fs::read_to_string(d.join("paper_positions_thread.jsonl")).unwrap();
+        assert!(a.starts_with("{\"ev\":\"paper_age_out\"") && a.contains(",\"age_slots\":459,\"skip\":\"age_out_of_range\","), "{}", &a[..a.len().min(400)]);
+        assert_eq!(a, b, "the threaded book writes the inline book's lines, byte for byte");
+
+        // a parked thread and a full queue of two: an acted trigger's windows are open
+        let mut h = PaperHandle::spawn_with_capacity(PaperBook::new(&d, "full", Vec::new()).unwrap(), 2);
+        h.open_trigger(&trigger(mint, lead, 1_000), pk(9), "hot", Some("hot"), 0, r1, &spec());
+        let arrived = Arc::new(std::sync::Barrier::new(2));
+        let release = Arc::new(std::sync::Barrier::new(2));
+        h.push(PaperMsg::Park { arrived: arrived.clone(), release: release.clone() });
+        arrived.wait();
+        for k in 0..2u64 {
+            h.on_trade(&mint, 1_000 + k, 10, &trade(mint, pk(7), true, 100_000_000, 33_100_000_000 + k, 999_000_000_000_000 - k));
+        }
+        assert_eq!(h.dropped(), 0, "setup: the two trades filled the queue, nothing refused yet");
+        let before = std::time::Instant::now();
+        assert!(!h.open_age_out(&t_old, pk(9), "strict", Some("hot"), 0, r1, &spec(), tag), "a full queue refuses the copy");
+        assert!(before.elapsed() < std::time::Duration::from_secs(1), "and never holds the caller");
+        assert_eq!(h.dropped(), 0, "the refused copy is the caller's to count: it is not a dropped market message");
+        release.wait();
+        let book = h.finish().unwrap();
+        assert_eq!((book.opened_age_out, book.censored, book.written), (0, 0, 2), "the copy is lost alone: the acted trigger's two windows are written, not censored");
+        // a handle whose thread is gone refuses too, without a panic
+        assert!(!h.open_age_out(&t_old, pk(9), "strict", Some("hot"), 0, r1, &spec(), tag));
         let _ = std::fs::remove_dir_all(&d);
     }
 }

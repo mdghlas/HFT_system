@@ -18,7 +18,12 @@ ExecStart=/home/hft/HFT_system/scorer/target/release/pump-scorer \
   --venue pump --quote-prices prices/latest.json \
   --credit-budget 12000000 \
   --dev-trigger-no-buy --record-custom-quote \
-  --record-triggers out_v1/rows --record-keep 168
+  --record-triggers out_v1/rows --record-keep 168 \
+  --exclude-wallet-file /home/hft/.config/hft/keys/hot.pubkey
+# hot.pubkey = the hot key's PUBLIC key, one base58 line, written on the box right after the key is made
+# (`solana-keygen pubkey ~/.config/hft/keys/hot.json > ~/.config/hft/keys/hot.pubkey`); the scorer refuses to start
+# without it. Our own fills must never count as a leader's inflow, followers or motion (review 2026-10-03, G4;
+# scorer README "Excluding our own wallets").
 StandardOutput=append:/home/hft/HFT_system/scorer/logs_v1/scorer.stdout.log
 StandardError=inherit
 Restart=on-failure

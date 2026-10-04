@@ -1,0 +1,39 @@
+--- a/bot/src/ingest/mod.rs	2026-10-03 20:34:32.988123660 +0300
++++ b/bot/src/ingest/mod.rs	2026-10-03 20:34:33.008123661 +0300
+@@ -272,10 +272,13 @@
+     /// Runs until the source closes or `stop` is set.  Returns the counters.
+     pub fn run(&mut self, source: &mut dyn Source, stop: &AtomicBool) -> &Counters {
+         while let Some(rec) = source.next() {
++            self.handle(&rec, source.id());
++            // review B (2026-10-03): the recorder push comes AFTER the decision and takes the
++            // record by move: no ~10 KB clone and no recorder-thread wake in front of a trigger.
++            // The recorder's file order is unchanged (one consumer, FIFO).
+             if self.recorders.iter().any(|r| r.is_some()) {
+-                self.record(rec.clone());
++                self.record(rec);
+             }
+-            self.handle(&rec, source.id());
+             if stop.load(Ordering::Relaxed) {
+                 break;
+             }
+@@ -1097,7 +1100,11 @@
+                         self.await_confirmation(view.signature, &t, ctx.first_seen, Waiting::Held);
+                     }
+                 }
+-                self.emit(&line);
++                // review B (2026-10-03): a deciding copy's row (serde_json + a writer push that
++                // wakes the writer thread) is written after the decision and the hand-off
++                if !decides {
++                    self.emit(&line);
++                }
+                 if decides {
+                     match ctx.first_seen {
+                         StreamId::Preconf => self.counters.triggers_first_preconf += 1,
+@@ -1123,6 +1130,7 @@
+                     if let Some(rt) = self.runtime.as_mut() {
+                         rt.on_trigger(&t, &list, now_slot, list_age_s, &line.sig);
+                     }
++                    self.emit(&line);
+                 }
+             }
+             Outcome::Discard { terminal, why } => {

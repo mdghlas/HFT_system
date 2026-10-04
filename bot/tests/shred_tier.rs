@@ -232,7 +232,7 @@ fn with_act_without_outcome_a_shred_copy_decides_once_per_lead_and_a_false_one_h
 fn a_trigger_feeds_gap_is_counted_and_a_trigger_feed_never_moves_the_slot_boundary() {
     let lead = kp(5);
     let (mut p, dir) = pipeline("roles", &[&lead]);
-    let gap = |stream: StreamId, at_ms: u64| Record::control(at_ms, at_ms * MS, &Control::Gap { feeds: vec![stream] });
+    let gap = |stream: StreamId, at_ms: u64| Record::control(at_ms, at_ms * MS, &Control::Gap { feeds: vec![stream], through_slot: None });
     let recs = vec![
         ws(&buy(&lead, 1_000_000_000), 100, 3, 1),
         // the shred tier is a slot ahead of the backbone

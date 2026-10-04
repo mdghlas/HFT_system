@@ -183,6 +183,22 @@ pub struct FeedLead {
     pub hist: BTreeMap<&'static str, u64>,
 }
 
+impl FeedLead {
+    /// One lead, in ns: the later copy's stamp minus the earlier one's.
+    pub fn note(&mut self, lead_ns: i64) {
+        self.n += 1;
+        if lead_ns < 0 {
+            self.negative += 1;
+            return;
+        }
+        let ms = lead_ns as f64 / 1e6;
+        self.sum_ms += ms;
+        self.max_ms = self.max_ms.max(ms);
+        let bin = FEED_LEAD_BINS.iter().find(|(_, edge)| lead_ns as u64 <= edge * 1_000_000).map(|(name, _)| *name).unwrap_or(FEED_LEAD_OVER);
+        *self.hist.entry(bin).or_insert(0) += 1;
+    }
+}
+
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Counters {
     pub records: u64,
@@ -284,7 +300,9 @@ pub struct Counters {
     /// `feed_lead`).  `sightings_unconfirmed`: held sightings the backbone never showed — the
     /// false triggers the rule kept the bot from acting on.  `acted_without_outcome`: decided
     /// on the shred copy itself (only with `streams.act_without_outcome`).  `leads_suspended`:
-    /// suspensions started.
+    /// suspensions started.  (With the cells set one by one, review 2026-10-03, a sighting held
+    /// by a cell that is off can be decided by a LATER copy with no outcome from a cell that is
+    /// on: it is in `sightings_held` and `acted_without_outcome`, not in `sightings_decided_later`.)
     pub sightings_held: u64,
     pub sightings_held_by_reason: BTreeMap<String, u64>,
     pub sightings_first_shred: u64,
@@ -295,6 +313,34 @@ pub struct Counters {
     pub sightings_unconfirmed: u64,
     pub acted_without_outcome: u64,
     pub leads_suspended: u64,
+    /// Review 2026-10-03 — the outcome rule PER CELL (`outcome::OutcomeCell`; keys `bam/C`,
+    /// `bam/W`, `shred/C`, `shred/W`: a BAM pre-confirmation or a shred copy, raw or decoded, of a
+    /// listed creator's launch or of a listed wallet's buy).  BUYS and LAUNCHES only — what the
+    /// bot acts on; a listed sell stays in the totals above.  A Padre intent counts once, on its
+    /// first transaction.  These are what the shadow run measures before any cell is turned on
+    /// (`docs/review_2026-10-03/A_streams/design_act_without_outcome.md` §5).
+    ///
+    /// `sightings_first_by_cell`: a copy with no outcome that was the trigger's FIRST copy, held or
+    /// acted on, by that copy's cell.  Each ends in exactly one of the next three, or is still
+    /// waiting at the end of the run.
+    pub sightings_first_by_cell: BTreeMap<String, u64>,
+    /// …CONFIRMED by the backbone: the histogram (the `feed_lead` bins) of first copy → the first
+    /// copy WITH an outcome (a pre-confirmation success, or the backbone's copy) — what acting on
+    /// the sighting would have gained.  `n` is the count confirmed.
+    pub sighting_lead_ms_by_cell: BTreeMap<String, FeedLead>,
+    /// …FALSE: never shown by the backbone within `CONFIRM_SLOTS` — it failed, or its block did
+    /// not stay — while the backbone had no gap.
+    pub sightings_false_by_cell: BTreeMap<String, u64>,
+    /// …NOT JUDGED: never shown by the backbone, but a backbone gap overlapped the wait, so
+    /// nothing is known.  Never in `sightings_false_by_cell`: one reconnect would otherwise read
+    /// as a burst of false sightings.  (The totals above — `sightings_unconfirmed`,
+    /// `triggers_unconfirmed` — and the mute's rate count these as before.)
+    pub sightings_unjudged_by_cell: BTreeMap<String, u64>,
+    /// decided with no outcome, by the cell of the copy that was acted on (a cell that is on)
+    pub acted_without_outcome_by_cell: BTreeMap<String, u64>,
+    /// …and never shown by the backbone within `CONFIRM_SLOTS`, the backbone whole: over
+    /// `acted_without_outcome_by_cell` it is the rate at which acting in that cell was wrong
+    pub triggers_unconfirmed_by_cell: BTreeMap<String, u64>,
     /// 2026-10-03 (DECISIONS 91(o)): listed addresses left out of the trigger feeds'
     /// subscriptions after `streams.mute_after_unconfirmed` failures in a row (rows
     /// `ev: "muted"`), and put back when their time was up (`ev: "unmuted"`)
@@ -327,6 +373,10 @@ pub struct Counters {
     pub alt: crate::alt::AltStats,
     /// drift alarms raised (DECISIONS 49(a)) and decode kits written
     pub drift_alarms: u64,
+    /// …of which the FLOOR's (review 2026-10-03, `drift.rs`): a terminal that decoded less than
+    /// half of its trades over at least ten `layout_drift` / `unknown` discards — raised inside
+    /// the hour, at level 3, once per terminal per hour
+    pub drift_floor_alarms: u64,
     pub decode_kits: u64,
     /// kits an alarm asked for that `max_kits` refused (`drift.rs` `write_kit`): without it a run
     /// that hit the cap looks like a run with fewer alarms worth investigating
@@ -379,17 +429,7 @@ impl Counters {
 
     /// A `duplicate_feed` sighting: `lead_ns` = the second copy's stamp minus the acted copy's.
     pub fn note_feed_lead(&mut self, first: StreamId, second: StreamId, lead_ns: i64) {
-        let e = self.feed_lead.entry(format!("{}>{}", first.label(), second.label())).or_default();
-        e.n += 1;
-        if lead_ns < 0 {
-            e.negative += 1;
-            return;
-        }
-        let ms = lead_ns as f64 / 1e6;
-        e.sum_ms += ms;
-        e.max_ms = e.max_ms.max(ms);
-        let bin = FEED_LEAD_BINS.iter().find(|(_, edge)| lead_ns as u64 <= edge * 1_000_000).map(|(name, _)| *name).unwrap_or(FEED_LEAD_OVER);
-        *e.hist.entry(bin).or_insert(0) += 1;
+        self.feed_lead.entry(format!("{}>{}", first.label(), second.label())).or_default().note(lead_ns);
     }
 
     pub fn finish(&mut self) {

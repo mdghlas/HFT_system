@@ -1,0 +1,56 @@
+--- a/bot/src/runtime/mod.rs	2026-10-03 20:35:59.584105649 +0300
++++ b/bot/src/runtime/mod.rs	2026-10-03 20:35:59.596105648 +0300
+@@ -173,6 +173,13 @@
+     /// shadow and live alike; meaningless in replay (replay's "now" is unrelated), which is why
+     /// it lives here and not on the intent line.
+     pub trigger_age_ms_hist: BTreeMap<String, u64>,
++    /// review B (2026-10-03): the in-box path at microsecond resolution, receive stamp ->
++    /// hand-off stamp, for the first batch (`b1/…`) and the second (`b2/…`) of every BUY — the
++    /// ms histogram above cannot resolve the ~0.2-1.5 ms this path is, and a shadow run writes
++    /// no per-copy stamp anywhere else (`ShadowSender` is never drained).  Shadow and live alike;
++    /// not on any line, so replay stays byte-identical.
++    #[serde(default)]
++    pub in_box_us_hist: BTreeMap<String, u64>,
+     /// BUYs refused live because the trigger was older than `landing.max_trigger_age_ms`
+     pub trigger_too_old: u64,
+     /// positions an earlier run left open, paused at start-up (§7.6)
+--- a/bot/src/runtime/build.rs	2026-10-03 20:35:59.580105649 +0300
++++ b/bot/src/runtime/build.rs	2026-10-03 20:35:59.596105648 +0300
+@@ -301,6 +301,7 @@
+         // and not in the intents line, so a replay stays byte-identical.
+         let stamps = SendStamps { trigger_recv_mono_ns: t.recv_mono_ns, send_mono_ns: self.cfg.live_clock.mono_ns() };
+         let sent = send_copies(&mut intent, &copies, self.active_sender(), stamps, self.cfg.shadow);
++        *self.counters.in_box_us_hist.entry(in_box_bucket("b1", stamps)).or_insert(0) += 1;
+         if let Err(e) = sent {
+             // nothing was sent or recorded (`send_copies`): the nonce lease goes back to the pool
+             // and the journaled `built` intent is closed as dead, journaled again so a restart
+@@ -327,7 +328,9 @@
+                     }
+                     self.journal_intent(bix);
+                     let stamps2 = SendStamps { trigger_recv_mono_ns: t.recv_mono_ns, send_mono_ns: self.cfg.live_clock.mono_ns() };
+-                    match send_copies(&mut intent, &copies2, self.active_sender(), stamps2, self.cfg.shadow) {
++                    let sent2 = send_copies(&mut intent, &copies2, self.active_sender(), stamps2, self.cfg.shadow);
++                    *self.counters.in_box_us_hist.entry(in_box_bucket("b2", stamps2)).or_insert(0) += 1;
++                    match sent2 {
+                         Ok(_) => self.counters.burst_second_batches += 1,
+                         Err(e) => self.note_refusal(&format!("send_copies_batch2:{e:?}")),
+                     }
+@@ -868,6 +871,18 @@
+     b.tx.signatures.first().map(|s| bs58::encode(s.as_ref()).into_string()).unwrap_or_default()
+ }
+ 
++/// review B (2026-10-03): `<batch>/<lo>-<hi>us` of `send_mono_ns - trigger_recv_mono_ns`, 50 us
++/// steps to 2 ms, then coarse.  Sorts lexically by the zero-padded lower edge.
++pub(crate) fn in_box_bucket(batch: &str, s: SendStamps) -> String {
++    let us = s.send_mono_ns.saturating_sub(s.trigger_recv_mono_ns) / 1_000;
++    if us >= 2_000 {
++        let lo = if us >= 10_000 { 10_000 } else { 2_000 };
++        return format!("{batch}/{lo:06}+us");
++    }
++    let lo = us / 50 * 50;
++    format!("{batch}/{lo:06}-{:06}us", lo + 50)
++}
++
+ /// The histogram bucket of a trigger age (DECISIONS 56(a)): fine below 100 ms, where the budget
+ /// will sit, coarse above.  Sorts lexically in `counters.json` by the zero-padded lower edge.
+ pub(crate) fn age_bucket(ms: u64) -> String {

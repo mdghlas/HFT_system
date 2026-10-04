@@ -456,3 +456,97 @@ The recommended rule is unchanged and is now supported by **663 SOL-form Routes 
 windows** (298 in the recording, 365 here). The three things to change are documentation, not code:
 drop the "1.0125 constant" wording (B.4), drop "each length has one shape" (B.5), and widen
 `has_amount` to `{0,1,2}` if a general grammar walk is ever built (B.6).
+
+---
+
+# The fee form — 2026-10-03 (Padre's platform fee on `Route`)
+
+Source: `docs/review_2026-10-03/padre_drift/REPORT.md` §2–§3 (scripts and outputs in that folder: `census_*.txt`,
+`fee_rule_today.txt`, `map_discards_today.txt`, `verify_fix.txt`). Population: every Padre `Route` in the frames of
+`bot/out_tiers_smoke/run_1..8` (WS + decoded shreds, 2026-10-03 12:26–14:09Z; 2,371 distinct Padre transactions, 2,364 v1
+and 7 v0, 0 parse failures in 2,414 rows) against the 2026-09-20 08:43–08:52Z and 2026-09-21 11:00–11:24Z recordings.
+Every figure is `[measured]`. Decoder: `bot/src/detector/routers.rs::padre_route`, `tier2.rs` `PADRE_FEE_BPS` /
+`PADRE_FEE_BLOCK`; tests `bot/tests/detector_route.rs` (`padre_route_fee_forms_decode_on_real_v1_bytes`,
+`padre_route_fee_block_is_pinned`) on `bot/tests/fixtures/padre_route_fee_20261003.jsonl` (four real v1 transactions,
+byte-exact).
+
+## F.1 What changed
+
+Padre began charging a **1% platform fee** on `Route`. Length, marker and pre-block are unchanged
+(`u64@14 == u64@39` on 1,263/1,263 buys; `u64@13 == 0` on 1,030/1,030 sells). Two things moved, always together:
+
+- the u16 LE at `len-5` — the field §1 recorded as `0000` on 358/358 — is the fee in basis points: `0x0064` = 100;
+- a fee-charging Route carries **three more accounts**: buys 36 → 39, sells 33 → 36.
+
+| sample | trailer `len-5..len` | fee_bps | accounts (buy / sell) |
+|---|---|---|---|
+| 2026-09-19 (this file, §1) | `0000 01 0000`, 358/358 | 0 | 36 / 33 |
+| 2026-09-20 08:43–08:52Z | `0000 01 0000`, 314/314 | 0 | 36 / 33 |
+| 2026-09-21 11:00–11:24Z | `0000 01 0000`, 1,945/1,945 | 0 | 36 / 33 |
+| **2026-10-03 12:26–14:09Z** | `6400 01 0000` ×2,293; `0000 01 0000` ×19 | **100** / 0 | **39 / 36** and 36 / 33 |
+
+The fee and the block go together on 2,293/2,293; none of the 19 fee-less Routes carries the block. The fee forms come
+from 591 payers and 238 mints, the fee-less ones from 12 other payers, and no payer sent both: the fee is set per
+account. All 40 multi-leg Routes of the day also read 100.
+
+## F.2 The accounts
+
+Positions `0..n-5` are identical to the fee-less list. The block is inserted before the old final WSOL:
+
+| index | account | check |
+|---|---|---|
+| `ta[n-4]` | the fee wallet `J5XGHmzrRmnYWbmw45DbYkdZAU2bwERFZ11qCDXPvFB5`, writable | 2,293/2,293 — NOT pinned by the decoder (no rule reads it; a rotated wallet must not cause another outage) |
+| `ta[n-3]` | WSOL | pinned when it resolves |
+| `ta[n-2]` | the same index as `ta[6]` (the trader's temporary WSOL account) | pinned |
+| `ta[n-1]` | WSOL | pinned when it resolves |
+
+Every index the decoder reads (0, 1, 7, 8, 9, 11, 13) sits in front of the block. The lead's token account is still
+`ta[8]` (buy) and `ta[13]` (sell): checked against the frames' token balances on 1,226/1,226 and 996/996. The curve PDA
+of the mint is at the same index as before on 2,293/2,293.
+
+## F.3 The size rule
+
+Against each frame's own `TradeEvent` and lamport balances (landed WS copies):
+
+| rule | holds |
+|---|---|
+| buy: `declared − ⌊declared · 100 / 10⁴⌋ == sol + fee + creator_fee` | **1,226 / 1,226** (rounding the cut UP: 1,176) |
+| buy: the old rule `declared == sol + fee + creator_fee` | **0 / 1,226** |
+| buy: fee wallet credit `== ⌊declared · 1%⌋` | 1,226 / 1,226 |
+| sell: `u64@30 == token_amount` | 996 / 996 |
+| sell: fee wallet credit `== ⌊(sol − fee − creator_fee) · 1%⌋` | 995 / 996 (the exception is a creator-fee-0 coin) |
+| side, mint, user | 2,241 / 2,241 |
+
+So the declared buy amount is now GROSS of Padre's cut, which leaves before the pump leg; the exact fee-inclusive
+amount that reaches the curve is `declared − ⌊declared · bps / 10 000⌋`. A sell's token amount is untouched (the cut
+comes off the SOL received). Worked example `5mrwnUMy…` (39 accounts): declared 29,562,500; cut 295,625 = the fee
+wallet's credit; 29,266,875 = sol 28,905,555 + fee 274,603 + creator_fee 86,717.
+
+## F.4 The rule as built
+
+`fee_bps = u16 LE @ len-5`: **0** → the old count (36 / 33); **100** → the old count + 3 with the block's shape checked
+(F.2); **any other rate** → `Discard(unknown)` (the size rule is verified at 100 only). A wrong count for the declared
+fee stays `layout_drift`. Everything of §8 is kept: the two lengths and markers, the pre-block, the curve PDA derived
+from the mint, the `ta[7]` WSOL cross-check, `ta[0] == ta[1]`, the dedup key before sizing. Buy size as F.3; sell size
+`u64@30`.
+
+Under the fixed rule (the Python mirror, `verify_fix.txt`): 314/314 SOL forms of 09-20 and 1,945/1,945 of 09-21 decode
+as before; **2,312 of 2,312** of 10-03 decode (the old rule: 19 trades, 2,293 `layout_drift`), sizes exact on 1,237
+buys and 1,004 sells; the bot's own 160 Padre rows of the day (117 signatures, 48 intents) become trades instead of 48
+`layout_drift` discards and 112 duplicates of them.
+
+## F.5 What it was not, and when
+
+Not the v1 envelope: v1 Routes with the old counts decode end to end (4 buys, 8 sells; fixture records `buy_nofee_v1`,
+`sell_nofee_v1`), the PDA sits at the same index in v1 on 1,263/1,263, and the bot counted `envelope_fail` 0 on 13,156 v1
+frames in run_7. Padre's move from v0 (100% on 09-20/21) to v1 (99.7% on 10-03) happened in the same window and is
+harmless. The change falls between 2026-09-21 16:35Z (the VPS smoke run: 35 Padre triggers) and 2026-10-03 12:26Z (the
+first broken frame); nothing was recorded in between.
+
+## F.6 Still open
+
+- Creator-fee-0 coins: the fee-less buy field is a bound there (pump leaves 0.2963% of the input unspent, 9/9 on
+  09-21 — the 6 `size_mismatch` of 1,915 in the shadow run); no such buy occurred among the fee forms.
+- SOL-quoted multi-leg Routes stay undecoded: len 63 ×2 (pump sell + PumpSwap buy), len 71 ×3 on 10-03.
+- A rate other than 0 or 100 has never been seen; it is discarded as `unknown` and the drift alarm's floor
+  (`bot/src/drift.rs`, 2026-10-03) speaks after ten such discards if Padre stops decoding again.

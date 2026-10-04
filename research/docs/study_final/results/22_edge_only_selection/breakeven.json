@@ -1,0 +1,317 @@
+[
+ {
+  "part": 1,
+  "group": "every hot wallet (all triggers, both halves)",
+  "n": 23541,
+  "edge_1sol": 0.10768443524064399,
+  "se": 0.0023289298034945265,
+  "g0": 0.11490196359542926,
+  "impact_per_sol": 0.005107528354785271,
+  "break_even": 0.038358920194430206,
+  "bar_size": 0.13242807325830896
+ },
+ {
+  "part": 1,
+  "group": "most contested third",
+  "n": 1279,
+  "edge_1sol": 0.19647283815480845,
+  "se": 0.008621441086286284,
+  "g0": 0.20655148944487883,
+  "impact_per_sol": 0.007968651290070378,
+  "break_even": 0.02131973005857395,
+  "bar_size": 0.03512368296287471
+ },
+ {
+  "part": 1,
+  "group": "middle third",
+  "n": 1331,
+  "edge_1sol": 0.14446222389181068,
+  "se": 0.0058662920048959885,
+  "g0": 0.15312309917355374,
+  "impact_per_sol": 0.006550875281743057,
+  "break_even": 0.028770462733429213,
+  "bar_size": 0.06134865671008428
+ },
+ {
+  "part": 1,
+  "group": "least contested third",
+  "n": 1026,
+  "edge_1sol": 0.091241306042885,
+  "se": 0.005643829188147032,
+  "g0": 0.09792415204678363,
+  "impact_per_sol": 0.004572846003898637,
+  "break_even": 0.04502741363271368,
+  "bar_size": 0.2813755282989218
+ },
+ {
+  "part": 1,
+  "group": "top third of leads by the arrival score",
+  "n": 1029,
+  "edge_1sol": 0.1770393002915452,
+  "se": 0.007707672651771181,
+  "g0": 0.18680860544217687,
+  "impact_per_sol": 0.007659305150631679,
+  "break_even": 0.02357630878750086,
+  "bar_size": 0.04171045778188675
+ },
+ {
+  "part": 1,
+  "group": "leads with a score above zero (what the gate keeps)",
+  "n": 2441,
+  "edge_1sol": 0.1605907701761573,
+  "se": 0.005190182745550429,
+  "g0": 0.16970572511265875,
+  "impact_per_sol": 0.00700495493650144,
+  "break_even": 0.025955040609090645,
+  "bar_size": 0.04979803947276618
+ },
+ {
+  "part": 1,
+  "group": "creators, class good, hold 5 slots (lane C, both halves)",
+  "n": 9006,
+  "edge_1sol": 0.06914085276482344,
+  "se": 0.0026594601465941797,
+  "g0": 0.0757425716189207,
+  "impact_per_sol": 0.004491718854097257,
+  "break_even": 0.05829301947640029,
+  "bar_size": null
+ },
+ {
+  "part": 1,
+  "group": "exploratory: hot wallet buys in the creation slot, flip",
+  "n": 14059,
+  "edge_1sol": 0.06103583683050004,
+  "se": 0.002202390401386558,
+  "g0": 0.06638052884273421,
+  "impact_per_sol": 0.0032346920122341624,
+  "break_even": 0.06649999164081727,
+  "bar_size": null
+ },
+ {
+  "part": 1,
+  "group": "exploratory: hot wallet buys in the creation slot, hold 5",
+  "n": 14059,
+  "edge_1sol": 0.09001157123550751,
+  "se": 0.0036389322911926677,
+  "g0": 0.0969873863717192,
+  "impact_per_sol": 0.00486581513621169,
+  "break_even": 0.045470452806657305,
+  "bar_size": 0.30319539804731294
+ },
+ {
+  "part": 2,
+  "group": "top third of leads by the arrival score",
+  "X": 113,
+  "n": 1029,
+  "fill_share": 0.36443148688046645,
+  "cost_per_fill": 0.007539200000000001,
+  "g0": 0.09407985333333335,
+  "break_even": 0.08043421618035966,
+  "bar_size": 0.7758489991772219,
+  "sol_per_100_sends_at_0.05": -0.103718740281827
+ },
+ {
+  "part": 2,
+  "group": "leads with a score above zero (what the gate keeps)",
+  "X": 113,
+  "n": 2441,
+  "fill_share": 0.30069643588693157,
+  "cost_per_fill": 0.008586103542234333,
+  "g0": 0.08241463215258857,
+  "break_even": 0.10469369669928966,
+  "bar_size": null,
+  "sol_per_100_sends_at_0.05": -0.13456149426464564
+ },
+ {
+  "part": 2,
+  "group": "every eligible hot lead",
+  "X": 113,
+  "n": 3636,
+  "fill_share": 0.27805280528052806,
+  "cost_per_fill": 0.00907359050445104,
+  "g0": 0.0684949109792285,
+  "break_even": 0.13333069418403354,
+  "bar_size": null,
+  "sol_per_100_sends_at_0.05": -0.15729796926567657
+ },
+ {
+  "part": 2,
+  "group": "most contested third",
+  "X": 113,
+  "n": 1279,
+  "fill_share": 0.20953870211102424,
+  "cost_per_fill": 0.011190298507462688,
+  "g0": 0.10940809701492539,
+  "break_even": 0.10271588589197714,
+  "bar_size": 0.4222598076868278,
+  "sol_per_100_sends_at_0.05": -0.12009050234558247
+ },
+ {
+  "part": 2,
+  "group": "middle third",
+  "X": 113,
+  "n": 1331,
+  "fill_share": 0.24793388429752067,
+  "cost_per_fill": 0.00986,
+  "g0": 0.08075709090909092,
+  "break_even": 0.12281371219437294,
+  "bar_size": null,
+  "sol_per_100_sends_at_0.05": -0.14458938204357621
+ },
+ {
+  "part": 2,
+  "group": "least contested third",
+  "X": 113,
+  "n": 1026,
+  "fill_share": 0.40253411306042886,
+  "cost_per_fill": 0.007071670702179176,
+  "g0": 0.032148050847457636,
+  "break_even": 0.22322853232661377,
+  "bar_size": null,
+  "sol_per_100_sends_at_0.05": -0.22016685794346977
+ },
+ {
+  "part": 2,
+  "group": "exploratory: hot wallet buys in the creation slot, hold 5",
+  "X": 113,
+  "n": 14059,
+  "fill_share": 0.6804893662422647,
+  "cost_per_fill": 0.005245155221072437,
+  "g0": 0.0736414116232884,
+  "break_even": 0.07150205574409732,
+  "bar_size": null,
+  "sol_per_100_sends_at_0.05": -0.1070436397503378
+ },
+ {
+  "part": 2,
+  "group": "top third of leads by the arrival score",
+  "X": 175,
+  "n": 1029,
+  "fill_share": 0.3080660835762877,
+  "cost_per_fill": 0.008442902208201892,
+  "g0": 0.08222736593059936,
+  "break_even": 0.10318827191540918,
+  "bar_size": null,
+  "sol_per_100_sends_at_0.05": -0.13374364067055397
+ },
+ {
+  "part": 2,
+  "group": "leads with a score above zero (what the gate keeps)",
+  "X": 175,
+  "n": 2441,
+  "fill_share": 0.25030725112658747,
+  "cost_per_fill": 0.009791162029459902,
+  "g0": 0.07181954991816693,
+  "break_even": 0.13724956614852823,
+  "bar_size": null,
+  "sol_per_100_sends_at_0.05": -0.15541449559606718
+ },
+ {
+  "part": 2,
+  "group": "every eligible hot lead",
+  "X": 175,
+  "n": 3636,
+  "fill_share": 0.23212321232123212,
+  "cost_per_fill": 0.010354502369668247,
+  "g0": 0.059033424170616126,
+  "break_even": 0.17699683320918352,
+  "bar_size": null,
+  "sol_per_100_sends_at_0.05": -0.17201143770627061
+ },
+ {
+  "part": 2,
+  "group": "most contested third",
+  "X": 175,
+  "n": 1279,
+  "fill_share": 0.16184519155590305,
+  "cost_per_fill": 0.013721739130434781,
+  "g0": 0.10705504830917877,
+  "break_even": 0.1288688889602211,
+  "bar_size": 0.5855368205306068,
+  "sol_per_100_sends_at_0.05": -0.1356291116106333
+ },
+ {
+  "part": 2,
+  "group": "middle third",
+  "X": 175,
+  "n": 1331,
+  "fill_share": 0.20060105184072127,
+  "cost_per_fill": 0.011573033707865167,
+  "g0": 0.07477234082397004,
+  "break_even": 0.1559629454555726,
+  "bar_size": null,
+  "sol_per_100_sends_at_0.05": -0.15734205766341097
+ },
+ {
+  "part": 2,
+  "group": "least contested third",
+  "X": 175,
+  "n": 1026,
+  "fill_share": 0.36062378167641324,
+  "cost_per_fill": 0.007591351351351352,
+  "g0": 0.020809729729729727,
+  "break_even": 0.37656064345607193,
+  "bar_size": null,
+  "sol_per_100_sends_at_0.05": -0.2363953947368421
+ },
+ {
+  "part": 2,
+  "group": "exploratory: hot wallet buys in the creation slot, hold 5",
+  "X": 175,
+  "n": 14059,
+  "fill_share": 0.5883775517462124,
+  "cost_per_fill": 0.005659260154738878,
+  "g0": 0.06898155222437136,
+  "break_even": 0.08241541115980004,
+  "bar_size": null,
+  "sol_per_100_sends_at_0.05": -0.13060269933850205
+ },
+ {
+  "part": 3,
+  "fill_share": 1.0,
+  "cost_per_fill": 0.0044,
+  "break_even": 0.046869979761204335
+ },
+ {
+  "part": 3,
+  "fill_share": 0.75,
+  "cost_per_fill": 0.005,
+  "break_even": 0.05327709970164749
+ },
+ {
+  "part": 3,
+  "fill_share": 0.5,
+  "cost_per_fill": 0.006200000000000001,
+  "break_even": 0.06610275569033547
+ },
+ {
+  "part": 3,
+  "fill_share": 0.36,
+  "cost_per_fill": 0.007600000000000001,
+  "break_even": 0.08108532035688039
+ },
+ {
+  "part": 3,
+  "fill_share": 0.24,
+  "cost_per_fill": 0.010100000000000001,
+  "break_even": 0.1078918574425172
+ },
+ {
+  "part": 3,
+  "fill_share": 0.13,
+  "cost_per_fill": 0.016446153846153846,
+  "break_even": 0.1762414653590667
+ },
+ {
+  "part": 3,
+  "fill_share": 0.1,
+  "cost_per_fill": 0.0206,
+  "break_even": 0.22121730291152508
+ },
+ {
+  "part": 3,
+  "fill_share": 0.07,
+  "cost_per_fill": 0.02831428571428571,
+  "break_even": 0.3052526063954758
+ }
+]

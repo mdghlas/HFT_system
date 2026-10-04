@@ -1,0 +1,19 @@
+--- a/bot/src/main.rs
++++ b/bot/src/main.rs
+@@ (spawn_list_reloader, inside `if changed {`)
+-                        if let Some((d, wallets_only, classes)) = a.preproc.as_ref() {
+-                            d.set(new.addresses_filtered(if *wallets_only { Some(hft_bot::list::Role2::Wallet) } else { None }, classes));
+-                        }
++                        // G review 2026-10-03: a scorer restarted on an old state writes an EMPTY
++                        // list (every entry dormant).  An empty include beside accountRequired
++                        // [pump] is the whole program on the decoded feed: keep the last
++                        // non-empty set (the decision thread already skips NotListed).
++                        if let Some((d, wallets_only, classes)) = a.preproc.as_ref() {
++                            let s = new.addresses_filtered(if *wallets_only { Some(hft_bot::list::Role2::Wallet) } else { None }, classes);
++                            if s.is_empty() {
++                                eprintln!("WARN follow list has no address for the preprocessed feed; the last subscription stays");
++                            } else {
++                                d.set(s);
++                            }
++                        }
+         (and the same guard on `a.dynamic` for the pre-confirmation feed)

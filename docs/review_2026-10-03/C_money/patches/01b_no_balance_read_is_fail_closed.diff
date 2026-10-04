@@ -1,0 +1,13 @@
+--- a/bot/src/runtime/mod.rs
++++ b/bot/src/runtime/mod.rs
+@@ -1012,7 +1012,9 @@
+             failed_fees_last_hour: self.failed_fees_hour.iter().map(|(_, l)| *l as f64 / 1e9).sum(),
+             credits_24h: 0.0,
+             in_flight_buys,
+-            hot_lamports: if self.cfg.shadow { None } else { self.hot_lamports },
++            // review C: live with no good balance read yet is a balance of 0 — the floor refuses
++            // the buy (fail-closed) instead of skipping both the floor and the loss stop
++            hot_lamports: if self.cfg.shadow { None } else { Some(self.hot_lamports.unwrap_or(0)) },
+             fixed_cost_lamports: self.fixed_cost_lamports(),
+             realised_loss_sol: realised_loss_sol.max(0.0),
+             max_loss_sol: self.cfg.config_risk.max_loss_sol,

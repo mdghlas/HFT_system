@@ -1,0 +1,20 @@
+--- a/bot/src/streams/laser.rs	2026-10-03 20:34:32.992123660 +0300
++++ b/bot/src/streams/laser.rs	2026-10-03 20:34:33.008123661 +0300
+@@ -355,6 +355,9 @@
+ 
+     /// One `SubscribeUpdate` → one kind-3 record (prost bytes as received, `frame.rs:22-23`).
+     fn on_update(&self, update: SubscribeUpdate) {
++        // review B (2026-10-03): stamped when the update is in hand, BEFORE the re-encode below,
++        // so trigger_recv_mono_ns -> sent_mono_ns covers it
++        let (u, m) = self.clock.stamp();
+         let slot = match &update.update_oneof {
+             Some(UpdateOneof::Transaction(t)) => t.slot,
+             Some(UpdateOneof::Slot(s)) => s.slot,
+@@ -365,7 +368,6 @@
+             _ => 0,
+         };
+         let payload = update.encode_to_vec();
+-        let (u, m) = self.clock.stamp();
+         self.stats.frames.fetch_add(1, Ordering::Relaxed);
+         self.stats.bytes.fetch_add(payload.len() as u64, Ordering::Relaxed);
+         // 2 credits per 0.1 MB of streamed data (`streams.md:13`, the same meter the WS uses)

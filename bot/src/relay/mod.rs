@@ -67,9 +67,13 @@
 //! never received), re-sign anything, read the chain, or block.  Layout: this file holds the
 //! sender, the lanes, the worker and the log; `http.rs` the JSON-RPC lane; `quic.rs` the node1
 //! lane with its certificate pin and the operator probes; `warm.rs` the warm-up and its config;
-//! `tests.rs` the tests.
+//! `tests.rs` the tests; `probe.rs` the stale-nonce lane probe, which sends through the same
+//! `http.rs` / `quic.rs` lanes outside the sender (its own pacing, no queue, no bucket).
 
 mod http;
+/// the stale-nonce lane probe (`hft-bot probe-lanes`, review 2026-10-03, built 2026-10-04): a BUY
+/// copy that can never land, through every lane of a live config — no SOL
+pub mod probe;
 mod quic;
 #[cfg(test)]
 mod tests;
@@ -449,9 +453,12 @@ impl LiveSender {
         let mut map = BTreeMap::new();
         // one rate bucket per config RELAY, shared by every lane of it (2026-09-30 review): Jito's
         // documented limit is 1 request/s per IP, and `jito_fra` (sells) and `jito_fra/bundle`
-        // (buys) are one IP to the block engine; the nine Sender lanes likewise share Sender's
-        // one limit.  The bucket is the first lane's `rate_limit_tps` (lanes of one relay carry
-        // the relay's value).
+        // (buys) are one IP to the block engine.  Relays share a bucket only through
+        // `rate_limit_group` (bloXroute's account budget; node1's two Frankfurt hosts): each of the
+        // seven regional Sender relays has its own 50/s bucket, and only `helius_sender_fra` and
+        // its SWQoS lane share one (review 2026-10-03, E-10: Sender's page states no scope today).
+        // The bucket is the first lane's `rate_limit_tps` (lanes of one relay carry the relay's
+        // value).
         let mut buckets: BTreeMap<String, Arc<std::sync::Mutex<Option<Bucket>>>> = BTreeMap::new();
         for cfg in lanes {
             let (tx, rx) = amp::channel::<SendJob>(LANE_QUEUE);

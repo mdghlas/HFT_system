@@ -1,0 +1,19 @@
+--- a/bot/src/ingest/status.rs	2026-10-03 20:45:28.427129939 +0300
++++ b/bot/src/ingest/status.rs	2026-10-03 20:45:28.439130689 +0300
+@@ -34,6 +34,16 @@
+     pub(super) fn maybe_sweep(&mut self, unix_ns: u64) {
+         if self.next_sweep_ns == 0 {
+             self.next_sweep_ns = unix_ns + self.sweep_every_ns;
++            // review F7 (2026-10-03): SPEC §7.5 — live, the sweep runs AT START-UP too: a BUY that
++            // landed unseen before a crash is otherwise held unbooked for the first full interval
++            let live = self.runtime.as_ref().map(|rt| !rt.cfg.shadow).unwrap_or(false);
++            if !live {
++                return;
++            }
++            if let Some(rt) = self.runtime.as_mut() {
++                rt.live_orphan_sweep();
++                rt.counters.orphan_sweeps += 1;
++            }
+             return;
+         }
+         if unix_ns < self.next_sweep_ns {

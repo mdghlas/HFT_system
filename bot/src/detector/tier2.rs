@@ -88,6 +88,16 @@ pub const PADRE_ROUTE_DISC: [u8; 8] = [0xe5, 0x17, 0xcb, 0x97, 0x7a, 0xe3, 0xad,
 pub(super) const PADRE_VENUE_CURVE: u8 = 0x05;
 pub(super) const PADRE_OP_BUY: u8 = 0x18;
 pub(super) const PADRE_OP_SELL: u8 = 0x17;
+/// Padre's platform fee on a `Route`, in basis points: the u16 LE at `len-5` of the two SOL forms
+/// (`docs/review_2026-10-03/padre_drift/REPORT.md`).  `0000` on every Route recorded through
+/// 2026-09-21 (358/358 and 365/365 in `padre_route.md`; 2,259/2,259 SOL forms on 2026-09-20/21);
+/// `0x0064` = 100 on 2,293 of the 2,312 SOL forms of 2026-10-03.  100 is the ONE non-zero rate the
+/// size rule of `routers.rs::padre_route` is verified at, so any other rate is a counted discard.
+pub(super) const PADRE_FEE_BPS: u16 = 100;
+/// The accounts a fee-charging `Route` adds (2026-10-03, 2,293/2,293): the fee-less list with
+/// `[fee wallet, WSOL, ta[6] again]` inserted before its final WSOL — 36 → 39 on the buy, 33 → 36
+/// on the sell.  Every index the decoder reads (0, 1, 7, 8, 9, 11, 13) is in front of the block.
+pub(super) const PADRE_FEE_BLOCK: usize = 3;
 /// Padre `V2BuyExactInPumpFun` — `padre_verified.json:58`.
 pub const PADRE_BUY_DISC: [u8; 8] = [0xa0, 0xbb, 0xe3, 0x97, 0xd2, 0x05, 0x22, 0x55];
 /// Padre `V2SellExactInPumpFun` — `padre_verified.json:70`.

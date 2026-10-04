@@ -1,0 +1,65 @@
+transactions (distinct sigs): 2353 {'v0': 2353}
+ws err: {'null': 2353}
+
+Route forms (envelope, data len, marker, n accounts) -> n, exits:
+   ('v0', 60, '051801', 36) 1138 {'OK': 1138} e.g. 4UM14ftMtXthUAue
+   ('v0', 51, '051701', 33) 807 {'OK': 807} e.g. 4ugzQBNDvxoXCCPw
+   ('v0', 86, '-', 67) 117 {'unknown_len': 117} e.g. B1oKz6XDfnguPtjd
+   ('v0', 86, '-', 64) 104 {'unknown_len': 104} e.g. 2e6GgdEBNUATmEWe
+   ('v0', 77, '-', 64) 83 {'unknown_len': 83} e.g. 29DqBxH2verUtmAK
+   ('v0', 77, '-', 61) 48 {'unknown_len': 48} e.g. 4GhAphnTC3QfvfTL
+   ('v0', 77, '-', 66) 10 {'unknown_len': 10} e.g. 2QNcyeryx1nNSajt
+   ('v0', 86, '-', 71) 7 {'unknown_len': 7} e.g. 4nBzPnR6VUTvzE2D
+   ('v0', 73, '-', 53) 6 {'unknown_len': 6} e.g. 4A79nHTZPJwZkpAH
+   ('v0', 63, '-', 42) 4 {'unknown_len': 4} e.g. shvtXz4Yc4udE4H2
+   ('v0', 71, '-', 43) 3 {'unknown_len': 3} e.g. 9VcPvABXeUB2WUG9
+   ('v0', 64, '-', 44) 3 {'unknown_len': 3} e.g. 2WE4M5vDYNEzFM72
+   ('v0', 64, '-', 50) 3 {'unknown_len': 3} e.g. 56egbYTseD1Kaomt
+   ('v0', 81, '-', 47) 2 {'unknown_len': 2} e.g. F92wq5utUardvFrW
+   ('v0', 86, '-', 66) 2 {'unknown_len': 2} e.g. Ef6FcRuKnRsoKdNv
+   ('v0', 73, '-', 61) 1 {'unknown_len': 1} e.g. gN31274k4vMf6tA1
+
+exits overall: {'OK': 1945, 'unknown_len': 393}
+
+SOL-form account positions:
+   (51, 33, 'v0') {'PUMP@()': 807, 'WSOL@()': 807, 'curve@(9,)': 807, 'curve_v2@(30,)': 807, 'mint@(11,)': 807, 'nkeys_static=19': 807, 'payer@(0, 1)': 807}
+   (60, 36, 'v0') {'PUMP@()': 1138, 'WSOL@()': 1138, 'curve@(11,)': 1138, 'curve_v2@(32,)': 1138, 'mint@(9, 13)': 1138, 'nkeys_static=19': 1138, 'payer@(0, 1)': 1138}
+
+SOL-form size / side / user checks vs TradeEvent (landed WS copies):
+   (51, 33, 'v0') {'event mint == mint True': 807, 'event user == ta0 True': 807, 'quote SOL': 807, 'sell exact': 807, 'sell pre==0 True': 807, 'side ok True': 807}
+   (60, 36, 'v0') {'buy declared>exec': 9, 'buy exact': 1129, 'buy pre==leg True': 1138, 'event mint == mint True': 1138, 'event user == ta0 True': 1138, 'quote SOL': 1138, 'side ok True': 1138}
+
+##### fee block
+('buy', 36, 'v0')
+    bps=0                                                                  1138
+    declared-ceil(declared*bps/1e4)==curve_total False                     9
+    declared-ceil(declared*bps/1e4)==curve_total True                      1129
+    declared-floor(declared*bps/1e4)==curve_total False                    9
+    declared-floor(declared*bps/1e4)==curve_total True                     1129
+    declared==curve_total False                                            9
+    declared==curve_total True                                             1129
+    diff=1057                                                              1
+    diff=1430                                                              2
+    diff=1534                                                              2
+    diff=2963                                                              1
+    diff=29630                                                             1
+    diff=919                                                               1
+    diff=988                                                               1
+    n_pre=2                                                                1138
+    ta[base-1]==WSOL False                                                 1138
+    ta[base-2]==ta[6] True                                                 1138
+    tail=0000010000                                                        1138
+('sell', 33, 'v0')
+    bps=0                                                                  807
+    n_pre=1                                                                807
+    sell tokens exact True                                                 807
+    ta[base-1]==WSOL False                                                 807
+    ta[base-2]==ta[6] True                                                 807
+    tail=0000010000                                                        807
+
+fee wallets: []
+
+first/last unix per form:
+   ('buy', 36, 'v0') 2026-09-21T11:00:01 2026-09-21T11:24:00
+   ('sell', 33, 'v0') 2026-09-21T11:00:00 2026-09-21T11:24:05
+

@@ -1,15 +1,23 @@
 # The bot on the VPS. NOT enabled by default: each run is a decision (a shadow window or a live rung), started by
 # hand with the config named in the environment file /home/hft/HFT_system/bot/.run.env:
-#   HFT_BOT_CONFIG=bot/config.feeds.json      (shadow window on the real feeds)
-#   HFT_BOT_CONFIG=bot/config.live.json       (the landing test — only after the user's go)
-#   HFT_BOT_DURATION_S=86400
-#   HFT_BOT_OUT=bot/out/runs/<name>
+#   HFT_BOT_CONFIG=bot/config.tiers.json        (shadow window, three feeds; out_dir bot/out_tiers)
+#   HFT_BOT_CONFIG=bot/config.live_tiers.json   (live: burst + three feeds — only after the user's go; out_dir bot/out_live_tiers)
+#   HFT_BOT_DURATION_S=14400
+#   HFT_BOT_OUT=<the config's out_dir>/<run name>
 # `systemctl start hft-bot` runs ONE bounded run and exits; Restart=no by design — a live run never restarts itself
-# (a restart never assumes continuity, SPEC §9.6). Kill switch: touch bot/out/KILL (no new buys) / bot/out/HALT.
+# (a restart never assumes continuity, SPEC §9.6). Kill switch: touch <paths.out_dir>/KILL (no new buys) / HALT.
+# NO [Install] section (review 2026-10-03): `systemctl enable hft-bot` must fail, so a reboot can never start a run —
+# live or shadow — from whatever bot/.run.env names. A crashed run is not restarted; the cron guard reports a dead unit
+# with a live position in the book (deploy/scripts/guard.sh check 4).
+# Cores: the hot thread pins itself to ops.hot_core (an isolcpus core). Every other thread of the bot (relay workers,
+# stream clients, recorders, writer) inherits this unit's mask; keep them off the scorer's cores, e.g.
+#   CPUAffinity=8-15 56-63        (the hot thread's sched_setaffinity to the isolated core is not limited by this)
 [Unit]
 Description=HFT bot (one bounded run; shadow or live per bot/.run.env)
 After=network-online.target hft-scorer.service
-Wants=network-online.target
+# Wants= starts the scorer with the bot (the bot refuses new buys on a list older than list.max_age_s, counted from
+# the file's generated_at since 2026-10-03); not Requires=: a scorer restart must never stop a live run mid-position
+Wants=network-online.target hft-scorer.service
 
 [Service]
 User=hft
@@ -32,6 +40,3 @@ ProtectSystem=strict
 ReadWritePaths=/home/hft/HFT_system/bot
 ReadOnlyPaths=/home/hft/.config/hft/keys /home/hft/HFT_system/scorer
 PrivateTmp=true
-
-[Install]
-WantedBy=multi-user.target

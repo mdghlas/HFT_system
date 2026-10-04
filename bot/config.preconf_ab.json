@@ -1,5 +1,5 @@
 {
-  "_comment": "Pre-confirmation A/B window (2026-09-22 03:5xZ, the user's instruction): shadow, the preconf feed ON with the filters \u2014 ALL regions, BAM on, listed wallets AND creators (wallets_only false), accountRequired pump \u2014 beside LaserStream; every frame recorded; first copy per signature wins (the ingest dedups; the analysis takes the earliest arrival). Nothing is sent.",
+  "_comment": "Pre-confirmation A/B window (2026-09-22 03:5xZ, the user's instruction): shadow, the preconf feed ON with the filters — ALL regions, BAM on, listed wallets AND creators (wallets_only false), accountRequired pump — beside LaserStream; every frame recorded; first copy per signature wins (the ingest dedups; the analysis takes the earliest arrival). Nothing is sent.",
   "mode": {
     "shadow": true
   },
@@ -55,7 +55,7 @@
     "hot_keypair_path": "",
     "nonce_pool": [],
     "shadow_seed": "REPLACE_WITH_64_HEX_CHARS_GENERATED_ONCE_PER_INSTALL",
-    "executor_program_id": "GCkWCknJ46pyPNHC9DPjTxedvjLHYJUVioxe7X5o6xa4"
+    "executor_program_id": "3yNH6TcwSZkkEhFyA9vJ4KQokHnNw277B1eDyYECe9ii"
   },
   "relays": {
     "helius_sender_fra": {

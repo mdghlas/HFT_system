@@ -1,0 +1,346 @@
+diff --git a/bot/src/detector/routers.rs b/bot/src/detector/routers.rs
+index 88c305c..61c9175 100644
+--- a/bot/src/detector/routers.rs
++++ b/bot/src/detector/routers.rs
+@@ -8,14 +8,14 @@
+ use solana_pubkey::Pubkey;
+ 
+ use super::tier2::{
+-    check_user, nonzero, program_at, ta, trade, u64_at, Terminal, Tier2, AXIOM_HOP_AMM, AXIOM_HOP_AMM_V2, AXIOM_HOP_CURVE_BUY, AXIOM_HOP_CURVE_BUY_V2,
+-    AXIOM_HOP_CURVE_BUY_V3, AXIOM_HOP_CURVE_SELL, AXIOM_HOP_CURVE_SELL_V2, AXIOM_HOP_CURVE_SELL_V3, AXIOM_HOP_UNWRAP,
++    check_user, nonzero, program_at, ta, trade, u16_at, u64_at, Terminal, Tier2, AXIOM_HOP_AMM, AXIOM_HOP_AMM_V2, AXIOM_HOP_CURVE_BUY,
++    AXIOM_HOP_CURVE_BUY_V2, AXIOM_HOP_CURVE_BUY_V3, AXIOM_HOP_CURVE_SELL, AXIOM_HOP_CURVE_SELL_V2, AXIOM_HOP_CURVE_SELL_V3, AXIOM_HOP_UNWRAP,
+ };
+ use super::tier2::{
+     disc, need, try_d, AXIOM_GAP_OLD, AXIOM_GAP_V3_BUY, AXIOM_GAP_V3_SELL, PADRE_AMM_SELL_EXACT_OUT_DISC, PADRE_BUY_DISC, PADRE_BUY_WSOL_DISC,
+-    PADRE_INITIALIZE_DISC, PADRE_RAYDIUM_CLMM_DISC, PADRE_RAYDIUM_V4_DISC, PADRE_ROUTE_CLOSE_DISC, PADRE_ROUTE_DISC, PADRE_ROUTE_OPEN_DISC,
+-    PADRE_SELL_ALL_CLMM_DISC, PADRE_SELL_DISC, PADRE_SELL_EXACT_OUT_DISC, PADRE_SELL_WSOL_DISC, PADRE_VALIDATE_NONCE_DISC, PADRE_OP_BUY, PADRE_OP_SELL,
+-    PADRE_VENUE_CURVE,
++    PADRE_FEE_BLOCK, PADRE_FEE_BPS, PADRE_INITIALIZE_DISC, PADRE_RAYDIUM_CLMM_DISC, PADRE_RAYDIUM_V4_DISC, PADRE_ROUTE_CLOSE_DISC, PADRE_ROUTE_DISC,
++    PADRE_ROUTE_OPEN_DISC, PADRE_SELL_ALL_CLMM_DISC, PADRE_SELL_DISC, PADRE_SELL_EXACT_OUT_DISC, PADRE_SELL_WSOL_DISC, PADRE_VALIDATE_NONCE_DISC,
++    PADRE_OP_BUY, PADRE_OP_SELL, PADRE_VENUE_CURVE,
+ };
+ use super::DiscardReason;
+ use crate::envelope::{CompiledIx, TxView};
+@@ -231,17 +231,24 @@ pub(super) fn padre(view: &TxView, i: u8, ix: &CompiledIx, listed: &[Pubkey], de
+ 
+ /// Padre's `Route` — DECISIONS 47; rule `bot/facts/padre_route.md` §8, confirmed out of sample
+ /// (§B: side 365/365, size 365/365 exact, accounts 365/365, PDA 365/365) and independently
+-/// re-derived in `bot/out/analysis/padre_route_independent.md`.
++/// re-derived in `bot/out/analysis/padre_route_independent.md`.  The platform-fee forms of
++/// 2026-10: `docs/review_2026-10-03/padre_drift/REPORT.md`.
+ ///
+-/// Only the **two proven single-leg SOL forms** are accepted; every other length, op, venue and
+-/// account count is a counted discard (§B.7: doing so lost 0 SOL-quoted pump.fun trades out of
+-/// 526 Routes, while the multi-leg forms carry no SOL amount *in the transaction at all*).
++/// Only the **two proven single-leg SOL forms** are accepted, each without and with Padre's
++/// platform fee; every other length, op, venue, fee rate and account count is a counted discard
++/// (§B.7: doing so lost 0 SOL-quoted pump.fun trades out of 526 Routes, while the multi-leg forms
++/// carry no SOL amount *in the transaction at all*).
+ ///
+ /// ```text
+-/// len 60, data[36..39] == 05 18 01 -> BUY  size = u64 LE @14 (fee-inclusive lamports, EXACT)
++/// len 60, data[36..39] == 05 18 01 -> BUY  declared = u64 LE @14 (== @39)
+ ///                                    mint ta[9] (== ta[13]), curve ta[11], user ta[0] (== ta[1])
+ /// len 51, data[27..30] == 05 17 01 -> SELL size = u64 LE @30 (exact tokens)
+ ///                                    mint ta[11], curve ta[9], user ta[0]
++/// both: fee_bps = u16 LE @len-5:   0 -> 36 / 33 accounts
++///                                100 -> 39 / 36 accounts, ta[n-4] fee wallet, ta[n-3] WSOL,
++///                                       ta[n-2] == ta[6], ta[n-1] WSOL
++///                                else -> Discard
++/// BUY size = declared - floor(declared * fee_bps / 10_000)  (fee-inclusive lamports, EXACT)
+ /// both: bonding_curve_pda(mint) == curve, else Discard
+ /// ```
+ ///
+@@ -252,11 +259,11 @@ pub(super) fn padre(view: &TxView, i: u8, ix: &CompiledIx, listed: &[Pubkey], de
+ /// anchors on nothing and derives the curve instead.
+ fn padre_route(view: &TxView, i: u8, ix: &CompiledIx, listed: &[Pubkey], dedup: Option<(Pubkey, u16)>) -> Tier2 {
+     let d = &ix.data;
+-    // (buy, marker offset, size offset, mint index, curve index, lead-ATA index, account count)
+-    let (buy, marker, size_at, mint_i, curve_i, lta_i, n_acct) = match d.len() {
++    // (buy, marker offset, size offset, mint index, curve index, lead-ATA index, fee-less account count)
++    let (buy, marker, size_at, mint_i, curve_i, lta_i, n_base) = match d.len() {
+         60 => (true, 36, 14, 9, 11, 8, 36),
+         51 => (false, 27, 30, 11, 9, 13, 33),
+-        // 33 / 63 / 64 / 71 / 73 / 77 / 81 / 86 and anything unseen: the pump leg carries
++        // 33 / 63 / 64 / 71 / 73 / 77 / 81 / 82 / 86 and anything unseen: the pump leg carries
+         // `has_amount = 0` there (its input is the previous leg's output, computed on chain) and
+         // every one of them is token-quoted — the number is not in the transaction (§3)
+         _ => return Tier2::Discard(DiscardReason::Unknown),
+@@ -267,13 +274,47 @@ fn padre_route(view: &TxView, i: u8, ix: &CompiledIx, listed: &[Pubkey], dedup:
+         // venue/op (§B.5 found ten more venues out of sample) — discard, never guess a side
+         return Tier2::Discard(DiscardReason::Unknown);
+     }
++    // Padre's platform fee (2026-10): the u16 at `len-5`, the field `padre_route.md` §1 saw as
++    // `0000` on 358/358.  It reads 100 on 2,293 of the 2,312 SOL forms of 2026-10-03 and 0 on the
++    // other 19; any other rate is a form the size rule below was never checked on.
++    let fee_bps = need!(u16_at(d, d.len() - 5));
++    let fee_block = match fee_bps {
++        0 => 0,
++        PADRE_FEE_BPS => PADRE_FEE_BLOCK,
++        _ => return Tier2::Discard(DiscardReason::Unknown),
++    };
+     // the account list follows the LEG list, not the data length (§B.5 corrects §1), so the count
+-    // is pinned per form: 36 on 405 buys and 33 on 258 sells across two disjoint windows
+-    if ix.accounts.len() != n_acct {
++    // is pinned per form: 36 on 405 buys and 33 on 258 sells across two disjoint windows, and three
++    // more exactly when a fee is charged — 39 on 1,263 buys and 36 on 1,030 sells of 2026-10-03,
++    // where 2,293 of 2,293 fee forms carried the block and 19 of 19 fee-less ones did not.  This pin
++    // ALONE discarded every Padre trade of 2026-10-03 as `layout_drift` (160 of 160 logged rows)
++    // before the fee was read.
++    let n = ix.accounts.len();
++    if n != n_base + fee_block {
+         return Tier2::Discard(DiscardReason::LayoutDrift);
+     }
+-    // the pre-block copy of the size (177/177, 228/228) and the zero pre-block on sells
+-    // (121/121, 137/137): a mismatch means the grammar moved under us
++    if fee_block > 0 {
++        // the fee block, inserted before the fee-less list's final WSOL (2,293/2,293): `ta[n-4]`
++        // the fee wallet (one wallet, `J5XGHmzr…`, credited exactly the buy's cut below on
++        // 1,226/1,226), `ta[n-3]` WSOL, `ta[n-2]` the SAME index as `ta[6]` (the trader's
++        // temporary WSOL account), `ta[n-1]` WSOL.  Every index read below sits in front of it.
++        // The wallet is read by no rule, so it is not pinned; the block's shape is.
++        if ix.accounts.get(n - 2) != ix.accounts.get(6) {
++            return Tier2::Discard(DiscardReason::LayoutDrift);
++        }
++        // WSOL is table-loaded on a v0 frame, so — as `ta[7]` below — a cross-check only when it
++        // resolves (every fee form seen so far is v1, where it always does)
++        for w in [n - 3, n - 1] {
++            if let Ok(q) = ta(view, ix, w) {
++                if q != WSOL {
++                    return Tier2::Discard(DiscardReason::LayoutDrift);
++                }
++            }
++        }
++    }
++    // the pre-block copy of the size (177/177, 228/228; and on the fee form 1,263/1,263 — the
++    // copy is the GROSS declared amount too) and the zero pre-block on sells (121/121, 137/137,
++    // 1,030/1,030): a mismatch means the grammar moved under us
+     let pre_ok = if buy { u64_at(d, 14) == u64_at(d, 39) } else { u64_at(d, 13) == Some(0) };
+     if !pre_ok {
+         return Tier2::Discard(DiscardReason::LayoutDrift);
+@@ -305,13 +346,29 @@ fn padre_route(view: &TxView, i: u8, ix: &CompiledIx, listed: &[Pubkey], dedup:
+     let Some(key) = dedup else {
+         return Tier2::Discard(DiscardReason::NoDedupKey);
+     };
+-    let size = try_d!(nonzero(u64_at(d, size_at)));
++    let declared = try_d!(nonzero(u64_at(d, size_at)));
++    // BUY: the declared amount is GROSS of Padre's cut, which leaves before the pump leg, so what
++    // reaches the curve fee-inclusive — the amount `decide.rs` projects as `ExactSolIn` — is
++    // `declared − ⌊declared · fee_bps / 10 000⌋`: equal to `quote + fee + creator_fee` on 1,226 of
++    // 1,226 landed fee-form buys of 2026-10-03 (rounding the cut UP fails 50 of them; the declared
++    // amount itself matched 0), with the fee wallet credited exactly the cut on 1,226/1,226.  At
++    // 0 bps this is `declared`, as before.  SELL: Padre's cut comes off the SOL received, after the
++    // curve, so the token amount is untouched (`== TradeEvent.token_amount` on 996/996 fee forms).
++    let size = if buy {
++        let cut = (u128::from(declared) * u128::from(fee_bps) / 10_000) as u64;
++        try_d!(nonzero(Some(declared - cut)))
++    } else {
++        declared
++    };
+     let lta = ta(view, ix, lta_i).ok();
+-    // Both sizes are EXACT, not bounds: the buy field equals `quote + fee + creator_fee` on
+-    // 405/405 and the sell field equals `TradeEvent.token_amount` on 258/258, across two
+-    // disjoint windows.  §C keeps one caveat open — a partially-absorbed buy could in principle
+-    // declare more than it spends — which the position book's declared-vs-reconciled alarm
+-    // catches; an unknown op is a discard above, so no unseen form reaches here.
++    // Both sizes are EXACT, not bounds: the buy size equals `quote + fee + creator_fee` on
++    // 405/405 fee-less buys across two disjoint windows and 1,226/1,226 fee buys, and the sell
++    // field equals `TradeEvent.token_amount` on 258/258 and 996/996.  §C's open caveat — a
++    // partially-absorbed buy could declare more than it spends — has one MEASURED case: on a coin
++    // whose creator fee is 0, pump leaves 0.2963% of the input unspent (9 of 9 such buys in the
++    // 2026-09-21 11:00Z hour; the shadow run's cross-check counted 6 `size_mismatch` in 1,915 Padre
++    // triggers), and none such occurred among the fee forms.  The position book's declared-vs-
++    // reconciled alarm catches it; an unknown op is a discard above, so no unseen form reaches here.
+     let side = if buy { Side::Buy } else { Side::Sell };
+     trade(Terminal::Padre, i, side, Venue::Curve, size, true, None, mint, curve, user, lta, Some(key))
+ }
+diff --git a/bot/src/detector/tier2.rs b/bot/src/detector/tier2.rs
+index d0d85b1..0913d7d 100644
+--- a/bot/src/detector/tier2.rs
++++ b/bot/src/detector/tier2.rs
+@@ -88,6 +88,16 @@ pub const PADRE_ROUTE_DISC: [u8; 8] = [0xe5, 0x17, 0xcb, 0x97, 0x7a, 0xe3, 0xad,
+ pub(super) const PADRE_VENUE_CURVE: u8 = 0x05;
+ pub(super) const PADRE_OP_BUY: u8 = 0x18;
+ pub(super) const PADRE_OP_SELL: u8 = 0x17;
++/// Padre's platform fee on a `Route`, in basis points: the u16 LE at `len-5` of the two SOL forms
++/// (`docs/review_2026-10-03/padre_drift/REPORT.md`).  `0000` on every Route recorded through
++/// 2026-09-21 (358/358 and 365/365 in `padre_route.md`; 2,259/2,259 SOL forms on 2026-09-20/21);
++/// `0x0064` = 100 on 2,293 of the 2,312 SOL forms of 2026-10-03.  100 is the ONE non-zero rate the
++/// size rule of `routers.rs::padre_route` is verified at, so any other rate is a counted discard.
++pub(super) const PADRE_FEE_BPS: u16 = 100;
++/// The accounts a fee-charging `Route` adds (2026-10-03, 2,293/2,293): the fee-less list with
++/// `[fee wallet, WSOL, ta[6] again]` inserted before its final WSOL — 36 → 39 on the buy, 33 → 36
++/// on the sell.  Every index the decoder reads (0, 1, 7, 8, 9, 11, 13) is in front of the block.
++pub(super) const PADRE_FEE_BLOCK: usize = 3;
+ /// Padre `V2BuyExactInPumpFun` — `padre_verified.json:58`.
+ pub const PADRE_BUY_DISC: [u8; 8] = [0xa0, 0xbb, 0xe3, 0x97, 0xd2, 0x05, 0x22, 0x55];
+ /// Padre `V2SellExactInPumpFun` — `padre_verified.json:70`.
+diff --git a/bot/tests/detector_route.rs b/bot/tests/detector_route.rs
+index 56a7b6b..0b28a1a 100644
+--- a/bot/tests/detector_route.rs
++++ b/bot/tests/detector_route.rs
+@@ -3,6 +3,13 @@
+ //! * Padre `Route` — DECISIONS 47, rule `bot/facts/padre_route.md` §8.  Fixture
+ //!   `fixtures/padre_route_frames.jsonl`: five records copied **verbatim** out of
+ //!   `bot/out/padre_frames.jsonl` (the 10-minute recording of 2026-09-19), one per form.
++//! * Padre `Route` with the platform fee of 2026-10 (`docs/review_2026-10-03/padre_drift/REPORT.md`).
++//!   Fixture `fixtures/padre_route_fee_20261003.jsonl`: four REAL v1 transactions of 2026-10-03,
++//!   one per form (fee buy, fee sell, fee-less buy, fee-less sell), their wire bytes copied
++//!   byte-exact out of the WS frames of `bot/out_tiers_smoke/run_{1,3,5,8}` together with the
++//!   frame's own `TradeEvent` and the fee wallet's balance change.  Those bytes are parsed as a live
++//!   frame is (`TxView::parse`), with NO key substituted: the detector never checks a signature,
++//!   so the recorded lead's own pubkey goes on the list.
+ //! * Axiom's safe subset — DECISIONS 50(c)(d), sheet `bot/facts/axiom_v3.md`.  Fixture
+ //!   `fixtures/axiom_v3_frames.jsonl`: nine transactions fetched by `getTransaction`
+ //!   (`maxSupportedTransactionVersion: 1`) — the sheet's own worked examples of §10.5 and §11.3
+@@ -17,10 +24,12 @@
+ 
+ mod common;
+ 
++use base64::Engine as _;
+ use common::*;
+-use hft_bot::detector::tier2::{AXIOM, PADRE};
++use hft_bot::detector::tier2::{AXIOM, PADRE, PADRE_ROUTE_DISC};
+ use hft_bot::detector::{Detector, DiscardReason, Outcome, Terminal, Trigger};
+-use hft_bot::types::{Side, Venue};
++use hft_bot::envelope::TxView;
++use hft_bot::types::{EnvelopeKind, Side, Venue};
+ use hft_bot::wire::{self, PUMP};
+ use solana_keypair::Keypair;
+ use solana_pubkey::Pubkey;
+@@ -270,6 +279,124 @@ fn padre_route_wrong_coin_fails_the_pda_guard() {
+     assert_eq!(discard(detect(&v0_from_frame(&user, &ixs), &l)), (Terminal::Padre, DiscardReason::LayoutDrift));
+ }
+ 
++// ------------------------------------------------------------------ Padre: the 2026-10 fee forms, real v1 bytes
++
++/// One record's recorded wire bytes, parsed exactly as a live frame is.
++fn fee_view(rec: &serde_json::Value) -> TxView {
++    let b64 = rec["wire_b64"].as_str().expect("wire_b64");
++    let bytes = base64::engine::general_purpose::STANDARD.decode(b64).expect("base64");
++    TxView::parse(&bytes).expect("the recorded v1 bytes parse")
++}
++
++fn fee_rec<'a>(recs: &'a [serde_json::Value], form: &str) -> &'a serde_json::Value {
++    recs.iter().find(|r| r["form"].as_str() == Some(form)).unwrap_or_else(|| panic!("no {form} record in the fixture"))
++}
++
++/// The recorded lead: the `TradeEvent`'s user, which is also the fee payer and `ta[0] == ta[1]`.
++fn fee_lead(rec: &serde_json::Value) -> Pubkey {
++    rec["trade_event"]["user"].as_str().expect("user").parse().expect("user pubkey")
++}
++
++/// The index of the transaction's `Route` instruction.
++fn route_at(v: &TxView) -> usize {
++    v.ixs.iter().position(|x| v.program_of(x) == Some(&PADRE) && x.data.len() >= 8 && x.data[..8] == PADRE_ROUTE_DISC).expect("a Route instruction")
++}
++
++/// A fresh detector (and so an empty dedup ring) on one view, the lead listed.
++fn fee_detect(v: &mut TxView, lead: Pubkey, slot: u64) -> Outcome {
++    let l = list(&[(lead, "wallet", "hot")]);
++    let mut d = Detector::new();
++    d.detect(v, &l, &ctx(slot, 1))
++}
++
++/// 2026-10-03: Padre began charging a platform fee on `Route` — `u16@len-5` = 100 bps and three
++/// more accounts — and the old pin of 36 / 33 accounts discarded every Padre trade of the day as
++/// `layout_drift` (160 of 160 logged rows; `docs/review_2026-10-03/padre_drift/REPORT.md`).  On
++/// four REAL v1 transactions, one per form: the fee forms decode, the buy size is NET of Padre's
++/// cut — equal to the frame's own `sol_amount + fee + creator_fee`, the identity 1,226 of 1,226
++/// fee buys held — and the cut equals what the fee wallet was credited; the fee-less forms decode
++/// as before IN v1, which is what shows the v1 envelope was never the cause.
++#[test]
++fn padre_route_fee_forms_decode_on_real_v1_bytes() {
++    let recs = jsonl("padre_route_fee_20261003.jsonl");
++    assert_eq!(recs.len(), 4, "one record per form");
++    for rec in &recs {
++        let form = rec["form"].as_str().expect("form");
++        let ev = &rec["trade_event"];
++        let lead = fee_lead(rec);
++        let mut v = fee_view(rec);
++        assert_eq!(v.envelope, EnvelopeKind::V1, "{form}");
++        assert_eq!(bs58::encode(v.signature).into_string(), rec["signature"].as_str().expect("signature"), "{form}: the bytes are that transaction");
++        let r = route_at(&v);
++        assert_eq!(Some(v.ixs[r].accounts.len() as u64), rec["n_accounts"].as_u64(), "{form}");
++        let fee_bps = rec["fee_bps"].as_u64().expect("fee_bps");
++        let len = v.ixs[r].data.len();
++        assert_eq!(u64::from(u16::from_le_bytes([v.ixs[r].data[len - 5], v.ixs[r].data[len - 4]])), fee_bps, "{form}: the fee field");
++        let t = trigger(fee_detect(&mut v, lead, rec["slot"].as_u64().expect("slot")));
++        let buy = ev["is_buy"].as_bool().expect("is_buy");
++        let side = if buy { Side::Buy } else { Side::Sell };
++        assert_eq!((t.terminal.clone(), t.side, t.venue), (Terminal::Padre, side, Venue::Curve), "{form}");
++        assert!(t.size_exact, "{form}");
++        assert_eq!(t.key.lead, lead, "{form}");
++        assert_eq!(t.key.mint.to_string(), ev["mint"].as_str().expect("mint"), "{form}");
++        assert_eq!(t.curve_or_pool, wire::bonding_curve(&t.key.mint), "{form}: the curve is the derived PDA");
++        let nonce = u16::try_from(rec["nonce"].as_u64().expect("nonce")).expect("u16 nonce");
++        assert_eq!(t.dedup, Some((lead, nonce)), "{form}: (fee payer, ValidateNonce)");
++        assert_eq!(t.lead_token_account.map(|k| k.to_string()).as_deref(), rec["lead_token_account"].as_str(), "{form}: ta[8] / ta[13]");
++        let declared = rec["declared"].as_u64().expect("declared");
++        if buy {
++            let gross = ev["sol_amount"].as_u64().expect("sol") + ev["fee"].as_u64().expect("fee") + ev["creator_fee"].as_u64().expect("creator_fee");
++            assert_eq!(t.size_lamports, gross, "{form}: what reached the curve, fee-inclusive");
++            assert_eq!(declared - t.size_lamports, rec["fee_wallet_lamports"].as_u64().expect("fee_wallet_lamports"), "{form}: Padre's cut == its fee wallet's credit");
++            if fee_bps > 0 {
++                assert!(t.size_lamports < declared, "{form}: the declared amount is gross of the cut and is NOT the size");
++            }
++        } else {
++            assert_eq!(Some(t.size_lamports), ev["token_amount"].as_u64(), "{form}: u64@30 == TradeEvent.token_amount");
++            assert_eq!(t.size_lamports, declared, "{form}");
++        }
++    }
++}
++
++/// The fee form's own guards, on the same real bytes: three more accounts exactly when a fee is
++/// charged; a rate the size rule was never checked on is a counted `unknown`; a fee block whose
++/// `ta[n-2]` is not `ta[6]`, or a WSOL slot holding something else, is a layout change — never a
++/// trade at a guessed size.
++#[test]
++fn padre_route_fee_block_is_pinned() {
++    let recs = jsonl("padre_route_fee_20261003.jsonl");
++    for form in ["buy_fee", "sell_fee"] {
++        let rec = fee_rec(&recs, form);
++        let lead = fee_lead(rec);
++        let slot = rec["slot"].as_u64().expect("slot");
++        let base = fee_view(rec);
++        let r = route_at(&base);
++        let len = base.ixs[r].data.len();
++        let n = base.ixs[r].accounts.len();
++        assert!(matches!(fee_detect(&mut base.clone(), lead, slot), Outcome::Trigger(_)), "{form}: the untouched bytes decode");
++        // a rate never seen: 50 bps
++        let mut v = base.clone();
++        v.ixs[r].data[len - 5] = 50;
++        assert_eq!(discard(fee_detect(&mut v, lead, slot)), (Terminal::Padre, DiscardReason::Unknown), "{form}: 50 bps");
++        // the field says no fee, but the block is there
++        let mut v = base.clone();
++        v.ixs[r].data[len - 5] = 0;
++        assert_eq!(discard(fee_detect(&mut v, lead, slot)), (Terminal::Padre, DiscardReason::LayoutDrift), "{form}: 0 bps with the block");
++        // a fee, one account short
++        let mut v = base.clone();
++        v.ixs[r].accounts.truncate(n - 1);
++        assert_eq!(discard(fee_detect(&mut v, lead, slot)), (Terminal::Padre, DiscardReason::LayoutDrift), "{form}: n - 1 accounts");
++        // the block's repeat of the trader's WSOL account moved
++        let mut v = base.clone();
++        v.ixs[r].accounts[n - 2] = v.ixs[r].accounts[n - 4];
++        assert_eq!(discard(fee_detect(&mut v, lead, slot)), (Terminal::Padre, DiscardReason::LayoutDrift), "{form}: ta[n-2] != ta[6]");
++        // a WSOL slot of the block holding the fee wallet instead
++        let mut v = base.clone();
++        v.ixs[r].accounts[n - 1] = v.ixs[r].accounts[n - 4];
++        assert_eq!(discard(fee_detect(&mut v, lead, slot)), (Terminal::Padre, DiscardReason::LayoutDrift), "{form}: ta[n-1] != WSOL");
++    }
++}
++
+ // ------------------------------------------------------------------ Axiom: the fetched frames
+ 
+ /// One Axiom `0x00` instruction of a fetched transaction, its trader replaced by `user`.
+diff --git a/bot/tests/fixtures/padre_route_fee_20261003.jsonl b/bot/tests/fixtures/padre_route_fee_20261003.jsonl
+new file mode 100644
+index 0000000..2fbe39e
+--- /dev/null
++++ b/bot/tests/fixtures/padre_route_fee_20261003.jsonl
+@@ -0,0 +1,4 @@
++{"form": "buy_fee", "signature": "5mrwnUMyPBbMzMjpbqsBDmMVQ6BignviYP3bFiiMxokLzCF3eLVdi12NvZHv4xVgwMQEZG5AYqHBkaiH59FWXr4x", "slot": 452955574, "recorded_in": "bot/out_tiers_smoke/run_8/frames (ws, kind 1)", "envelope": "v1", "route_ix": 1, "data_len": 60, "n_accounts": 39, "fee_bps": 100, "declared": 29562500, "nonce": 56884, "lead_token_account": "HvJN1CQMaavD7iaURTm8mwgGpTvySdzCDEyX76P5WpDe", "fee_wallet": "J5XGHmzrRmnYWbmw45DbYkdZAU2bwERFZ11qCDXPvFB5", "fee_wallet_lamports": 295625, "trade_event": {"mint": "4MWHLwgqtTooG4HqKV3ienrNhpKM81Uyt29Sb2nm9JZ5", "user": "HodLXSGKApwv2ZYi1BTwo5DAwwxWV4zhMGa4Wz17URvd", "is_buy": true, "sol_amount": 28905555, "token_amount": 108013615522, "fee": 274603, "creator_fee": 86717, "quote_mint": "11111111111111111111111111111111"}, "wire_b64": "gQEAEA8AAAAiIcCg7M4wQCP0PA6o+ClLffeTkuV3LxjoGWIghY5YowMi+azLQ7KqI+5N/isPtbRiGGCNFN/4on+6910lBOALxd6E/EpdIGdOat+ltin9WFYxJ8D/UxeqrFlKMcfv0yWPU9/cddZjhtb3R0fQDV4kAhihnXwkdEUz/R9KV0QjVnNo+2Jnth5hmU0HNN28UHE8oXpqChxRp/EZ7jkXqxZTY0GZJDNyTXNG1E3hKZes+Iduupi0YdSFYd6mwSea6KntxkrC+NDdXLyX4yicGXy1BipU89lWuc5uURX5ZWeqXLPmd9kVlV+IgHMc60p1oMyWwXT6QJXE4dmWes/EKEWuZ66HcBV+6+tnimVduZs39rEybHZX25DPuKh6vvjHtvLIaQx9HZ2C2BoSA0B31CW/4sADlNUw2ChFC7R4GayjACORqF8x7GePVQKpHgm3d0tjuGBAxK/EplZFIzYWEvZbGoeKwozOSnI/UVft4tiW6J1WNqjhNEUBeIInrRuWEbQLXLYpseO+c1Yy7Dw1lNyjBFI0JmsId3iyPqyfiAh6y3vcGAwEjhHZpD5pjI1sfDBR/KBoBrC8rGEZRLec4axXyHwcNhMDkze4FLOwUGtl1unycd3kONZ68R+9IxN0LZ3lNSOHlJ6yC7I1of/Ji5J/G4TTUOFFqN68yShkjcCNZBSqfpZ+XkmuV7oQftBJW/P9e4c4wzQDK8XRP3HA+4qFQOn9vzhcCrPz0f/j6SyuigEW/2Pijx6zeG/ORNTWuqAbKEK+N+w6n6xaErdQUoDP9v9CKo2tUDHn57tYU2F/egANDTttaRJ46c/mLiITKHxEDyKtnLj2rs5SW170kOfnQYgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbd9uHXZaGT2cvhRs7reawctIXtX1s3kTqM9YV+/wCpBt324e51j94YQl285GzN2rYa/E2DuQ0n/r35KNihi/yMlyWPTiSJ8bs9ECkUjg2DC1oTmdr/EIQEjnvY2+n4WQabiFf+q4GE+2h/Y0YYwDXaxDncGus7VZig8AAAAAABMdPJNmloTQcD/ILBLL+rFPu0pNCIa2KS7WhYzvXOtAgBVuD2k2Zaz0TbFWi/F1uqUYnLl/XS/ztlXSu2/W0YsDqGXmnuD1SAyrz2Y1fk3C8Y1Y1Fwep0ifs3I9l5PHKmjJ6ROr5gllmRlcBwNwm2J/gyOguJkmwIXJ9fAZD83vRvmrSk8ZWNwKnJTD+3LAeZWEPtpIXjok8QxpOZ+BmUDww1/6kFWo5Wjaj3vAdWFSdM8ckspB9AAJxRaqQUwnxwrPE26wH8HE6IPSPItYRKtZo39mrdV8XprDtT4FnTXGRsB9gqLnErxwqgcaQ12Tw4gtzlEBFnu9UmJUqD7zC6jvoJEaVIY0EtYx9OB4cDKWwDXw0TM6DZyIONc7cQ/m4tCvHDQyGIyjpjUTWhOhiVGs69cvLjjEQ+8Cawy3+cgwlAQg8AAAAAAHjOBAAAAAAEEgIKABInPAATAgwAAQDeRO47ubY/iDTeAAATFBUWAhcDGBkEGhgXAgMFBgcICQoLDBsNDg8cHR4fIAIQFwIX5RfLl3rjrSoCAAAAAQCEFsMBAAAAAAAAAAAAAAAAAAABAAAABRgBhBbDAQAAAAABAAAAAAAAAGQAAQAAABECAAAAgJaYAAAAAADuwSfcR3z51kCX5MqgrDoeMSyoQeL66aCZdelx0LTJ8FpYAHx1qqI1Nwdg3PLXdlWUXsuxMUTdbTi6W7/9yNEJ"}
++{"form": "sell_fee", "signature": "2DRrNZ7RRSup7ahU4jL6YBZnoaSWww8XaDbUr1xYBDCoZfkNDMh5ANNBCvN8JatKAuya6i7JpPmDSQctBRvhn4TL", "slot": 452933222, "recorded_in": "bot/out_tiers_smoke/run_1/frames (ws, kind 1)", "envelope": "v1", "route_ix": 1, "data_len": 51, "n_accounts": 36, "fee_bps": 100, "declared": 10503831270945, "nonce": 9611, "lead_token_account": "892dCAayaj9raoULJR5GSPkXKsCRdzx4iHTWL49Faxbn", "fee_wallet": "J5XGHmzrRmnYWbmw45DbYkdZAU2bwERFZ11qCDXPvFB5", "fee_wallet_lamports": 5609025, "trade_event": {"mint": "4Adz9Z8FGxAqrmnzYvNvDhoQpE5XMb122GeB6oMcaE1a", "user": "F5CbRKW1AzRXZayzh7czPVPf1ytqDrwy5giQuzoZGFUZ", "is_buy": false, "sol_amount": 568002542, "token_amount": 10503831270945, "fee": 5396025, "creator_fee": 1704008, "quote_mint": "11111111111111111111111111111111"}, "wire_b64": "gQEADw8AAABkXg5HcyZGsbtZq3Sl2CUFrlkhh5K1DJIEHtN2kqz44AMh0RcMh6wpcQwqNliPlv8ZG6SO8N29fx2CBcC0lVor7o6INvG1XW4hpvzU0HYvA8pnzYDBtvZbQXCMp8+610UjrkIHCJoQNBZLrQoxaONA9O6nwEtjUHzsyUC3RK9NF3kEWpgHOiBkUAiICIkOlV+04vGKhb5IdPa6qE9Vc9xDp5FqEEqOBTvBdM01EtRiiU7GnBIDiaJILS4zgFCzkoJw5UrC+NDdXLyX4yicGXy1BipU89lWuc5uURX5ZWeqXLPmd9kVlV+IgHMc60p1oMyWwXT6QJXE4dmWes/EKEWuZ65DnmUQwD1l+tkx6J0Evgu3DVGXH1HEFfs0TAfbQZ8hIviYOaHLfelZXc130cKF1Wp2yPUrfeQuTx942oIfbErbPkZVitxdEHX8nDgVGbJI+NoicEFlyU2WFSXpI49Erm5AgvFM0M25yiITTwIoUUH1FjUxRvJApPah4cuNAt9SKSxx0r+Stu1XRZ+QwIvdsBjTYmVb6ODCbahnla8oJKJScQFepPxHCOAhlrE0VFHfAUbiGo54Usr8bwlRnxUlCiYtGo9oy2Eoz2AdZvdZrUt3XmAV2cd+XZZczZktKp0XzQ3G5tfvx0nPOh6fD9EJMYTNjRAoKZHy6YCUWBgKf3q31W+ToPmmirf+ovu521R7lzEyzamzkSxmaXtuPG8hh7L9vzhcCrPz0f/j6SyuigEW/2Pijx6zeG/ORNTWuqAbKH/HPKgetNJEguLHq1xBUkXp0UMie1rRLkZ04ImJyUp7DTttaRJ46c/mLiITKHxEDyKtnLj2rs5SW170kOfnQYgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbd9uHXZaGT2cvhRs7reawctIXtX1s3kTqM9YV+/wCpBt324e51j94YQl285GzN2rYa/E2DuQ0n/r35KNihi/yMlyWPTiSJ8bs9ECkUjg2DC1oTmdr/EIQEjnvY2+n4WQabiFf+q4GE+2h/Y0YYwDXaxDncGus7VZig8AAAAAABAVbg9pNmWs9E2xVovxdbqlGJy5f10v87ZV0rtv1tGLA6hl5p7g9UgMq89mNX5NwvGNWNRcHqdIn7NyPZeTxypi8LG4NwLDVhiJNIxLFo3DtWIsKXxHvFyb2n/MBlhjfNMgYWXVQyKxxUpuHmZhSx/VQKUU52AV0GcelycSWldztvmrSk8ZWNwKnJTD+3LAeZWEPtpIXjok8QxpOZ+BmUDww1/6kFWo5Wjaj3vAdWFSdM8ckspB9AAJxRaqQUwnxwrPE26wH8HE6IPSPItYRKtZo39mrdV8XprDtT4FnTXGRQA2aNou3gJS7BEaF+SUDdDs3/CwQRLyiKW1BPqO/zywrxw0MhiMo6Y1E1oToYlRrOvXLy44xEPvAmsMt/nIMJIKEHAAAAAAB4zgQAAAAABBICCgASJDMAEwIMAAEA3kTuO7m2P4iLJQAAExQVFgIXGAMZGhcEAgUGBwgJCgsMGw0ODxwdHh8CEBcCF+UXy5d6460qAQAAAAEAAAAAAAAAAAAAAQAAAAUXASG2IZ2NCQAA8KAPDwAAAABkAAEAAAARAgAAAEBLTAAAAAAAPLweZK8UnxsTqJydiYT4BhvyLxmogEdEcZcymAsB7NPeinPcTsiSJRRbnDPM3DKp2y8hQhHDV3tJoLMcWksvCw=="}
++{"form": "buy_nofee_v1", "signature": "3FwXfQp2tLJz4kcYkWmuc81akYo9MX7MMLqdEXgKLd35kHqMjdezsxUixQYs76erZAnjMRr5f9xkQEzPdnEAtWgw", "slot": 452951106, "recorded_in": "bot/out_tiers_smoke/run_5/frames (ws, kind 1)", "envelope": "v1", "route_ix": 1, "data_len": 60, "n_accounts": 36, "fee_bps": 0, "declared": 50000000, "nonce": 30341, "lead_token_account": "Eez2v5EzseEtv6nLBNhcwvNjFyHYkECRxJi29dVzQGNF", "fee_wallet": null, "fee_wallet_lamports": 0, "trade_event": {"mint": "CXExkNXm85zxYL5znKG7kEw8smXSoPXrS7n1jo4Pgmva", "user": "2FiM9dq3mbuxZx7VMdYTBuTASyqMrvQkyUMxpFv3Enbv", "is_buy": true, "sol_amount": 49382715, "token_amount": 296619066763, "fee": 469136, "creator_fee": 148149, "quote_mint": "11111111111111111111111111111111"}, "wire_b64": "gQEAEA8AAAAJc8BzI5nY48C+a8LvPvXkLte62Fpe9+DqNyQt5RX+0QQiEqCR5Q5cO1dxUngI+uSU111oAzz3kmvYN2fU8aBR34UhfvgU9EalxCHIP5sMVkfCTFcI/s2T0KKLTqesgmbKVpxlC0K2BG603hUDLmib1SIx4y0oE2hR0k2BS9UtVCEnyuLoTITzY0iKHQt9zPUsbdUQ47CeJv6oXrgyQ1u5JZT1Is6731p7KrETpnRCTkysEnDHL0wpRa+uzFAPlGCvkkrC+NDdXLyX4yicGXy1BipU89lWuc5uURX5ZWeqXLPmd9kVlV+IgHMc60p1oMyWwXT6QJXE4dmWes/EKEWuZ65DnmUQwD1l+tkx6J0Evgu3DVGXH1HEFfs0TAfbQZ8hIviYOaHLfelZXc130cKF1Wp2yPUrfeQuTx942oIfbErb37Cn/E6MkW6NsrMMOjU8cJt7GHPhqc7WdOKreKIafdOYMxqehkuDzuECXESUQNSEE+9RrvHzCo5QZtFZwGZIzTH86XzonfjwllwbdLI+nC414ndGTC/KH4aza0dXcZpXA+h93OfOWsoo8p/xjMrRo8TwUxzZnR1MEs6Q+UIhzWt+Sej4w8oWcn5xQlDLM3kKPQ9zxpJpMOiIo+6InIm/Gh24xDIPvZeFbQQBeWMOk5dOF3liUgIVylkE/1mF4uoK5+dgTdC03XbkghWsSqoKnsUZ+neE7Hyx15MGW7VoZ6Uu7nuJKk74pEqr+XDMDjfq9yZ2dRcMHWmc0xJ0SWxUP/2/OFwKs/PR/+PpLK6KARb/Y+KPHrN4b85E1Na6oBsoDTttaRJ46c/mLiITKHxEDyKtnLj2rs5SW170kOfnQYgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbd9uHXZaGT2cvhRs7reawctIXtX1s3kTqM9YV+/wCpBt324e51j94YQl285GzN2rYa/E2DuQ0n/r35KNihi/yMlyWPTiSJ8bs9ECkUjg2DC1oTmdr/EIQEjnvY2+n4WQabiFf+q4GE+2h/Y0YYwDXaxDncGus7VZig8AAAAAABqy/EMyu4OMx5fO66Qhzsq8t/r1g/QR4ktoYN0c34RSsBVuD2k2Zaz0TbFWi/F1uqUYnLl/XS/ztlXSu2/W0YsDqGXmnuD1SAyrz2Y1fk3C8Y1Y1Fwep0ifs3I9l5PHKmQ5A7vC+vhFmu7s1tEjVoDOXz5Sez/NsecFSKph2KcTdvmrSk8ZWNwKnJTD+3LAeZWEPtpIXjok8QxpOZ+BmUDww1/6kFWo5Wjaj3vAdWFSdM8ckspB9AAJxRaqQUwnxwrPE26wH8HE6IPSPItYRKtZo39mrdV8XprDtT4FnTXGSMPkZ5tT/hx0NAKOyii/qhnXDgW1qQsFcGjI6CSmnZtvoJEaVIY0EtYx9OB4cDKWwDXw0TM6DZyIONc7cQ/m4tCvHDQyGIyjpjUTWhOhiVGs69cvLjjEQ+8Cawy3+cgwkPJwAAAAAAAOCTBAAAAAAEEgIKABIkPAATAgwAEwIMAAEA3kTuO7m2P4iFdgAAExQVFgIXAxgZBBoYFwIDBQYHCAkKCwwbDQ4PHB0eHyACF+UXy5d6460qAgAAAAEAgPD6AgAAAAAAAAAAAAAAAAAAAQAAAAUYAYDw+gIAAAAAhJCIfRgAAAAAAAEAAAAQAgAAAKCGAQAAAAAAABECAAAAIKEHAAAAAABw6vXiqWsdXwS/ebesoPpgM5aq+4S0NbDJG7kj6xa8CmCZ+FUfvnXbdHEMB8uqK6Rdh1dkSSQvgZgWlk5h1toI"}
++{"form": "sell_nofee_v1", "signature": "2ah5PwdWFvTtB97AxtbYgsobZqptQL3DYZUYHGKYyMf6aaFX1RdE191E7rbVJdw9j1ZBffnjrEq6oo5BUCKVNwXU", "slot": 452936715, "recorded_in": "bot/out_tiers_smoke/run_3/frames (ws, kind 1)", "envelope": "v1", "route_ix": 1, "data_len": 51, "n_accounts": 33, "fee_bps": 0, "declared": 97197629597, "nonce": 11736, "lead_token_account": "3YRZ3HqxJymgLMWhL5Y29cAWz3XMHHxrR5xRuiJJ2F3P", "fee_wallet": null, "fee_wallet_lamports": 0, "trade_event": {"mint": "Ban1QaquJCpWkZXMneVBqVBkqeBTFYQqZRkco2CYpump", "user": "6MwSaPyjMLAuGFtJLDF8Rw9AAdDx6rPwBvta8ZvZhgLP", "is_buy": false, "sol_amount": 21894398, "token_amount": 97197629597, "fee": 207997, "creator_fee": 65684, "quote_mint": "11111111111111111111111111111111"}, "wire_b64": "gQEADw8AAAAp2JNmkiZ6Q/kqzywNrHmWQHLT5CFNItoX66Bzax4dQQQhT6ebfuj5p/i/tB8i2nVfbiSR8ApECNGUws3pogzsu8A3NOU8KY1+kJu+GqZoZ8+hT04/QJYebnEbKJzfEy9k6URCFPeMuhsO9W8TPWuoBOaHguXiVLeBuQRG85A+McoG6azck738TQ0O/L7tBNBEcxf1BDby4MGp8TpU9h5m5TYlxCPzA+Qv1xFbwTSa6VfZH1eYyeXhrpL1AB4sdkOQmkrC+NDdXLyX4yicGXy1BipU89lWuc5uURX5ZWeqXLPmd9kVlV+IgHMc60p1oMyWwXT6QJXE4dmWes/EKEWuZ64CI1UWqRcTTGdYjEk4IK4VXulmZVd6wbcY2kfdzyoFDuE+Y3CK7mRY45GBuOuCJMAMqtrHXcRAyLnBz4fC4UQrLQ1xLmeGdUz1alHaoS2p3oACy3ROHK05+mAXQHq2BH9xfeXd1bJLgO4WR65BktOlf0g8Ayiaiv2Ft3R0QxsZc6zOLlMPQSZ5jP9oh6En/kHvLmukQQiZbz/N5OB+VuK0G7p2K58xM5GITKJmHh8NPKNJIQz2QTagWjWz1kXuNgbiK/PfCemUWEbmuarrQRXJtGk/fKCWw1AXI/ghpAf+ctv3FiJl5yiq/J0DvA4xlJQvkYsXczEyvSqiFseKMjVIb287ugSEoHNuXhThcLGw4IiCpDod0TLp12TQdatcA/Dxh+yH0fdFyzoDOEompp7aDKLRqg9B5CQWN36R/1tdMf2/OFwKs/PR/+PpLK6KARb/Y+KPHrN4b85E1Na6oBsoDTttaRJ46c/mLiITKHxEDyKtnLj2rs5SW170kOfnQYgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbd9uHXZaGT2cvhRs7reawctIXtX1s3kTqM9YV+/wCpBt324e51j94YQl285GzN2rYa/E2DuQ0n/r35KNihi/yMlyWPTiSJ8bs9ECkUjg2DC1oTmdr/EIQEjnvY2+n4WQabiFf+q4GE+2h/Y0YYwDXaxDncGus7VZig8AAAAAABAVbg9pNmWs9E2xVovxdbqlGJy5f10v87ZV0rtv1tGLA6hl5p7g9UgMq89mNX5NwvGNWNRcHqdIn7NyPZeTxypp077PD7BsmXlC9vAQVN0gGEGnWIZ+vSAkczYxkUJ6/fieP7fAm9oAa3WCKhfEi1L1Jm55rM0SyCi823rTCCIpVvmrSk8ZWNwKnJTD+3LAeZWEPtpIXjok8QxpOZ+BmUDww1/6kFWo5Wjaj3vAdWFSdM8ckspB9AAJxRaqQUwnxwrPE26wH8HE6IPSPItYRKtZo39mrdV8XprDtT4FnTXGQmrFBWAJslx2dijL3TNHtYCDtA0F2pX1w2xo/m63aaYgrxw0MhiMo6Y1E1oToYlRrOvXLy44xEPvAmsMt/nIMJH6EHAAAAAADgkwQAAAAABBICCgASITMAEwIMABMCDAABAN5E7ju5tj+I2C0AABMUFRYCFxgDGRoXBAIFBgcICQoLDBsNDg8cHR4fAhflF8uXeuOtKgEAAAABAAAAAAAAAAAAAAEAAAAFFwGdIG6hFgAAAJdVCwEAAAAAAAABAAAAEAIAAABAQg8AAAAAAAARAgAAAI9MAwAAAAAATxIgRnpxRYqvnKDoE5oby7LSreBt9uUy3gW5vp/fPBydD+4QQsCIRog6mq085u+QFuV/PZDtn2dkKjthi7GPBw=="}

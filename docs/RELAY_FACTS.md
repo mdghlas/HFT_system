@@ -73,3 +73,22 @@ A higher tier raises the number in one key.
 - **Per vendor:** Sender `GET /ping` after 5 s idle (its guidance); Nozomi `GET /ping` after 30 s (their 60 s under a 65 s timeout); bloXroute `HEAD /` after 30 s (their "every 30-seconds"; no ping path documented); Jito nothing (every documented call counts against the 1 req/s — the box measures its cold cost after idle gaps first, `docs/NEXT_SESSION.md` step 4); node1 QUIC: quinn's keep-alive every 2 s under a 30 s idle timeout, a background connect whenever the connection is missing, pins re-probed before every run.
 - **The rest of the send path:** the hot thread signs the table's first seven copies and hands them to the relay runtime before it signs the other 28 (`landing.burst_first_batch`); the relay runtime's workers (`landing.relay_threads`) put them on the wire from several cores; each copy is its own task on its lane, bounded by the lane's in-flight permits and the relay's rate bucket (per-second per region, or bloXroute's calendar-minute budget); a copy a bucket refuses is dropped at once, never queued stale; every copy and every ping is one line of `relay_log_<stamp>.jsonl` with queued / wire / reply stamps on the trigger's clock.
 - **Not changed, on purpose:** HTTP/1.1 (not HTTP/2 — the vendors' examples and limits are HTTP/1.1); no DNS pre-resolution (with warm pools, DNS is a reconnect cost only; the box's resolver should support EDNS client subnet for bloXroute's global edge); different bytes per regional copy (rotated tip accounts, as the target's copies) rather than one signature fanned out — the landing report is per lane; to be revisited if Nozomi flags the nine copies as spam.
+
+## Re-read 2026-10-03 (the whole-system review, surface E; page notes `docs/review_2026-10-03/E_relays/vendor_pages.md`)
+
+Every vendor's tip-account list still equals the config's; the Sender (0.001 SOL Max, 0.000005 SOL SWQoS), Jito (1,000
+lamports), Nozomi (0.001 SOL) and bloXroute (0.001 SOL with `useStakedRPCs`) minimums still match. What changed or
+conflicts — each supersedes the rows above where they disagree:
+
+| relay | 2026-10-03 [doc] | consequence |
+|---|---|---|
+| Helius Sender | `helius.dev/docs/sending-transactions/sender`: "Default Rate Limit: 50 transactions per second" — the page no longer states a scope (region, IP or key); "Every transaction must include both a tip and a priority fee" | the bot keeps one 50/s bucket per regional relay; re-check the FAQ's "per region" before raising rates. A sell or RECLAIM with priority 0 is refused (finding E-03: the start-up check now covers every send kind) |
+| Jito | unchanged: 1 request per second per IP per region; minimum tip 1,000 lamports | — |
+| node1 | `node1.me/docs.html`: "Minimum tip 0.002, tps rate 5" on the entry tier, "Transaction Tip 0.002 SOL" on all plans; no TPS scope stated | **conflicts** with the user's 0.001 SOL (2026-09-20) and with our 1.1M-lamport buy / 1.0M sell tips: if 0.002 is enforced every node1 copy is dropped without notice. The user re-confirms with node1 before any run that spends SOL; the stale-nonce probe cannot see a silent tip drop |
+| Nozomi | `use.temporal.xyz/nozomi/tipping-and-faq.md`: "Block builders may deprioritize durable-nonce transactions because they are associated with spam"; "Start with 100% of your bid in the Nozomi tip. Only add a priority fee if you observe it improving landing"; below 0.001 SOL a tip is "silently dropped". The 5 requests/s per key per region of `llms-full.txt` is not on the endpoints or tipping pages today | every buy copy of ours is a durable-nonce transaction: the nine Nozomi paths' landing share is a box measurement (prune if they never win). The rate limit is now [doc, not re-found] |
+| bloXroute | `…/transaction-submisson/submit-plain-text`: **"Only regional endpoints can be used for this method at the moment."** | `bloxroute_global` (burst path 16) uses plain text against the global edge — expected to be refused; the stale-nonce probe settles it, then the path goes or moves to the JSON `submit` form (finding E-02) |
+
+**2026-10-04 — node1's floor settled by the user: the minimum tip is 0.001 SOL** [user; DECISIONS 95(b)]. The public
+page's "Minimum tip 0.002" (row above) does not apply to this account; our 1.1M-lamport buy tip and 1.0M sell tip clear
+the floor. A silent drop would still be invisible to the stale-nonce probe: node1's share of landed copies in the first
+live window is the check.

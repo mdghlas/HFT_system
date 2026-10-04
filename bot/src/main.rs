@@ -23,7 +23,7 @@ use hft_bot::list::{ListHandle, ListSnapshot};
 use hft_bot::streams::recorder::Recorder;
 use hft_bot::streams::replay::{Pace, ReplaySource};
 use hft_bot::streams::rpc::CreditMeter;
-use hft_bot::streams::merge::{inject_channel, DynamicInclude, IdleWait, Injector, MergedLive, TryNextSource};
+use hft_bot::streams::merge::{inject_channel, DynamicInclude, IdleWait, Injector, ListUpdate, MergedLive, TryNextSource};
 use solana_pubkey::Pubkey;
 use hft_bot::streams::shred::{DeshredCfg, LeaderSchedule, LiveShredSource, ShredSourceCfg, Verify};
 use hft_bot::streams::ws::{Feed, LiveWsSource, WsSourceCfg};
@@ -111,9 +111,28 @@ fn main() -> ExitCode {
                 }
             }
         }
+        // the stale-nonce lane probe (2026-10-04, `relay/probe.rs`): exit 0 / 1 from the round, 3 a
+        // safety check refused and nothing was sent, 4 the nonce alarm; 2 a bad flag or file
+        #[cfg(feature = "live")]
+        Some(Cmd::ProbeLanes { mint, nonce_account, lanes, envelopes, out, yes }) => {
+            init_logging();
+            match tools::probe_lanes(tools::ProbeLanesArgs { config: config_path, mint, nonce_account, lanes, envelopes, out, yes }) {
+                Ok(code) => ExitCode::from(code),
+                Err(e) => {
+                    eprintln!("FATAL {e}");
+                    ExitCode::from(2)
+                }
+            }
+        }
+        // without the `live` feature no relay client is compiled: the first safety check, refused
+        #[cfg(not(feature = "live"))]
+        Some(Cmd::ProbeLanes { .. }) => {
+            eprintln!("probe-lanes REFUSED, nothing sent: this binary was built without --features live (the probe sends through the live lanes)");
+            ExitCode::from(3)
+        }
         None => {
             eprintln!(
-                "hft-bot {} (build {}): use `check-config <file>`, `run --duration-s N --out DIR`, `record --duration-s N --out DIR`, `replay --pace fast|slot FILES… --out DIR`, `shred-probe`, `feed-lead` or `--version`",
+                "hft-bot {} (build {}): use `check-config <file>`, `run --duration-s N --out DIR`, `record --duration-s N --out DIR`, `replay --pace fast|slot FILES… --out DIR`, `shred-probe`, `feed-lead`, `probe-lanes --mint MINT [--yes]` or `--version`",
                 hft_bot::BOT_VERSION,
                 hft_bot::BUILD_UNIX
             );
@@ -214,6 +233,9 @@ struct RunOps {
     kill: std::thread::JoinHandle<()>,
     writer: std::thread::JoinHandle<()>,
     sock: PathBuf,
+    /// the metrics ring's producer, for the side threads' alarms (the list reloader, the stall
+    /// watchdog): lossy and non-blocking like every other event (review batch 3a, 2026-10-03)
+    metrics: MetricsTx,
 }
 
 /// SPEC §9.6, the start-up order, for the parts the detector-only path does not have:
@@ -253,6 +275,13 @@ fn start_run_mode(
     } else {
         None
     };
+    // review E-03 (2026-10-03): EVERY send kind against the published minimums of the relay it
+    // goes through — the sells, a buy without the burst and the service sends were never compared
+    // (`burst::check_send_minimums`).  A run that sends is refused, naming the kind and the relay;
+    // a shadow run is told (the shadow configs on engine v2 carry a zero priority by design)
+    for u in cfg.send_minimums_at_start(&engine.landing)? {
+        eprintln!("WARN send minimums (shadow: nothing is sent): {u}");
+    }
     // step 3B (2026-09-30): a v1 envelope needs the engine's loaded-data keys — refused at start,
     // by name, rather than sent at the 64 MiB default the key exists to replace
     engine.check_envelopes(cfg.landing.envelope.kind(), cfg.landing.sell_envelope.kind())?;
@@ -302,7 +331,8 @@ fn start_run_mode(
     let kill_handle = ks.spawn(stop.clone());
     // the metrics socket: bounded ring + one writer thread, both lossy by construction
     let (tx, rx) = hft_bot::metrics::ring(cfg.ops.metrics_ring);
-    let sock = cfg.paths.out_dir.join("hft-bot.sock");
+    let alarm_tx = tx.clone();
+    let sock = cfg.paths.out_dir.join(hft_bot::config::METRICS_SOCKET_FILE);
     let hello = MetricsEvent::Hello {
         schema: EVENT_SCHEMA,
         bot_version: hft_bot::BOT_VERSION.into(),
@@ -342,9 +372,13 @@ fn start_run_mode(
         fee_estimate_poll_ms: cfg.landing.fee_estimate_poll_ms,
         run_id,
         live_clock: clock,
+        paper: cfg.paper,
     };
     #[allow(unused_mut)]
     let mut runtime = Runtime::new(out, stamp, Arc::new(engine), rcfg, hot, tx, ks.state.clone()).map_err(|e| e.to_string())?;
+    // review C5 / A6 / HI-5 (2026-10-03): `risk.credits_per_day` reads the run's own meter (the
+    // status line's; `meter.json` carries it across restarts) — live and shadow; a replay has none
+    runtime.set_credit_meter(meter.clone(), unix0);
     // the relay client (2026-09-21): only the `live` feature links it, only a non-shadow run
     // installs it, and it needs every relay the engine names to carry an endpoint + protocol
     #[cfg(feature = "live")]
@@ -394,7 +428,8 @@ fn start_run_mode(
         return Err(format!("the start-up chain reads did not produce Global + Rent + FeeConfig ({fed} records)"));
     }
     // live (2026-09-21): the real nonce pool (values from chain) and a first blockhash, read
-    // the same way and fed as records; a pool below two is fatal before anything is sent
+    // the same way and fed as records; a pool below two — or below the positions the cap allows
+    // (review batch 8b) — is fatal before anything is sent
     if !cfg.mode.shadow {
         let (rec_tx, rec_rx) = std::sync::mpsc::sync_channel(8);
         let client = hft_bot::streams::rpc::RpcClient::new(&cfg.streams.backfill.url, key.clone(), Some(rec_tx)).map_err(|e| format!("{e}"))?;
@@ -411,7 +446,11 @@ fn start_run_mode(
         }
         let r = pipeline.runtime.as_ref().expect("runtime");
         if !r.nonces_ready() {
-            return Err("live: fewer than two initialised nonce accounts with the hot key as authority — run deploy/scripts/create_nonces.sh".into());
+            // review batch 8b (2026-10-04): two at least, and one for every position the cap allows
+            let (installed, needed) = r.live_nonces();
+            return Err(format!(
+                "live: {installed} initialised nonce accounts with the hot key as authority, {needed} needed (two at least, and one for each position the effective risk.max_open_positions allows: a buy in flight holds one until its verdict) — run deploy/scripts/create_nonces.sh"
+            ));
         }
         if r.live_blockhash().is_none() {
             return Err("live: getLatestBlockhash gave no blockhash".into());
@@ -422,7 +461,7 @@ fn start_run_mode(
         eprintln!("ALARM 4: the throw-away key holds lamports — NEVER FUND it; the run continues (SPEC §6.5)");
     }
     eprintln!("chain reads: pump Global + rent sysvar + FeeConfig + the shadow key's balance ({fed} kind-5 records, 4 credits)");
-    Ok(RunOps { stop, kill: kill_handle, writer: writer_handle, sock })
+    Ok(RunOps { stop, kill: kill_handle, writer: writer_handle, sock, metrics: alarm_tx })
 }
 
 /// An advisory exclusive lock on `<dir>/.hft-bot.lock`, held by the returned `File` for as long as
@@ -433,10 +472,7 @@ fn pin_this_thread(core: i32) -> Result<Option<i32>, String> {
     if core < 0 {
         return Ok(None);
     }
-    let ncpu = unsafe { libc::sysconf(libc::_SC_NPROCESSORS_ONLN) };
-    if ncpu <= 0 || core as i64 >= ncpu {
-        return Err(format!("core {core} is not on this machine ({ncpu} online)"));
-    }
+    tools::core_is_online(core)?;
     let mut set: libc::cpu_set_t = unsafe { std::mem::zeroed() };
     unsafe {
         libc::CPU_ZERO(&mut set);
@@ -452,7 +488,7 @@ fn pin_this_thread(core: i32) -> Result<Option<i32>, String> {
 fn lock_out_dir(dir: &Path) -> Result<std::fs::File, String> {
     use std::os::unix::io::AsRawFd;
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    let path = dir.join(".hft-bot.lock");
+    let path = dir.join(hft_bot::config::OUT_DIR_LOCK_FILE);
     let f = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     // LOCK_EX | LOCK_NB: fail immediately rather than queue behind the other run
     let rc = unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) };
@@ -480,11 +516,67 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
     if hft_bot::config::is_forbidden_output_path(out) {
         return Err(format!("--out {} is inside a read-only tree (research/ or study_archive/)", out.display()));
     }
+    // review J5 (2026-10-03): the brake files.  A drain leaves `<paths.out_dir>/KILL` behind, and
+    // so do the bot's own stops (`seeded_in_use`, `guard_template_bug`, the stall watchdog);
+    // nothing removed it, so the next LIVE run passed every check and bought nothing.  A live run
+    // refuses to start while KILL or HALT is there, naming the file and its reason; a shadow run
+    // starts, loudly — its would-be buys are skipped as `kill`
+    if args.run_mode {
+        for b in hft_bot::metrics::brakes_at_start(&cfg.paths.out_dir, cfg.mode.shadow)? {
+            eprintln!(
+                "WARNING: brake file {} is present ({}) — this SHADOW run starts {}: remove it to see the run's decisions act",
+                b.path.display(),
+                if b.reason.is_empty() { "no reason written" } else { b.reason.as_str() },
+                if b.name == "HALT" { "HALTed (no buys, no sells)" } else { "KILLed (no new buys)" }
+            );
+        }
+    }
     // Two `hft-bot run` processes must not share `paths.out_dir`: they allocate intent ids from
     // the same starting value, both write `book.json` / `meter.json`, and the meter counts both
     // subscriptions (`bot/BUILD_LOG.md`, 2026-09-19 — it happened).  An advisory `flock` on
     // `<out_dir>/.hft-bot.lock`, held for the whole run, makes the second process refuse.
     let _out_lock = lock_out_dir(&cfg.paths.out_dir)?;
+    // review J4 (2026-10-03): which binary this is — the commit it was built from and its features
+    eprintln!("hft-bot {} (build {})", hft_bot::BOT_VERSION, hft_bot::BUILD_UNIX);
+    // review J2 + HI-8 (2026-10-03): the hot core is claimed here, before anything is created
+    // (`cores::claim_hot_core`).  Its lock keeps a second bot — a companion shadow run beside the
+    // live one — from pinning its spinning hot thread onto this bot's core: every pinned config
+    // names the same `ops.hot_core`, and the out_dir lock above is per folder.  And the kernel's
+    // isolated set is read: a LIVE run with `ops.require_pinning` refuses a core that is not
+    // isolated; any other run is warned.  The guard lives until this function returns; the thread
+    // itself pins further down, once every other thread has been spawned.  A core the machine
+    // does not have is refused here too when the pin is required (it used to be found at the pin,
+    // after the streams were up).
+    if cfg.ops.require_pinning {
+        tools::core_is_online(cfg.ops.hot_core).map_err(|e| format!("ops.require_pinning: ops.hot_core — {e}"))?;
+    }
+    let hot_core = hft_bot::cores::claim_hot_core(&hft_bot::cores::HotCoreArgs {
+        core: cfg.ops.hot_core,
+        require_pinning: cfg.ops.require_pinning,
+        live: args.run_mode && !cfg.mode.shadow,
+        out_dir: &cfg.paths.out_dir,
+        lock_dir: Path::new(hft_bot::cores::CORE_LOCK_DIR),
+        sysfs_cpu: Path::new(hft_bot::cores::SYSFS_CPU),
+    })?;
+    if let Some(iso) = hot_core.isolation.as_ref() {
+        eprintln!("hot core: {}", iso.summary());
+    }
+    for w in &hot_core.warnings {
+        eprintln!("WARNING: {w}");
+    }
+    // the raw shred feed's receive thread pins too (`streams.shreds.core`): the same lock, so it
+    // never lands on a core another bot's pinned thread holds
+    let _shred_core_lock = match u32::try_from(cfg.streams.shreds.core) {
+        Ok(core) if cfg.streams.shreds.enabled => match hft_bot::cores::CoreLock::acquire(core, &cfg.paths.out_dir) {
+            Ok(l) => Some(l),
+            Err(e @ hft_bot::cores::CoreLockError::Held { .. }) => return Err(format!("streams.shreds.core — {e}")),
+            Err(e) => {
+                eprintln!("WARNING: streams.shreds.core — {e}; the receive thread pins without it");
+                None
+            }
+        },
+        _ => None,
+    };
     let list_path = args.list.clone().unwrap_or_else(|| cfg.paths.follow_list.clone());
     let ws_url = args.ws_url.clone().unwrap_or_else(|| cfg.streams.ws.url.clone());
     let preconf_url = args.preconf_url.clone().unwrap_or_else(|| cfg.streams.preconf.url.clone());
@@ -514,6 +606,27 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
     std::fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
     let list = ListSnapshot::load(&list_path, unix0).map_err(|e| e.to_string())?;
     eprintln!("list {} entries ({} wallets, {} creators) sha256 {}", list.len(), list.n_wallets(), list.n_creators(), list.sha256_hex());
+    // review batch 8 (2026-10-04): what the list carries of the scorer's arrival hints — the
+    // third the rows and the landing report split by (resolved as the rows resolve it: through
+    // the engine's bounds when the list sends a share alone), the arrival score, the side
+    // wallets by identity.  A list written before the scorer carried them says so plainly
+    let hint_bounds = EngineConfig::load(&cfg.paths.engine_json).ok().and_then(|e| e.landing.guard_rule.and_then(|r| r.tercile_bounds));
+    eprintln!("list hints: {}", list.hint_counts(hint_bounds.as_ref()).summary());
+    // review batch 9 (2026-10-04): which paper arms this run values beside the bot's own exit
+    eprintln!("paper arms: {}", cfg.paper.summary());
+    // review G1 / J1 (2026-10-03): the list's age counts from the scorer's own `generated_at`
+    // (`ListSnapshot::age_s`), not from this load — shown at start, and a list already past
+    // `list.max_age_s` is called out: every new BUY is refused (`list_stale`) until a rewrite
+    let list_age_s = list.age_s(unix0);
+    eprintln!(
+        "list generated_at {} — {list_age_s} s old at start (list.max_age_s {}){}",
+        if list.generated_at.is_empty() { "-" } else { list.generated_at.as_str() },
+        cfg.list.max_age_s,
+        if list.generated_unix_ns.is_none() { "; no parseable generated_at: the age counts from this load" } else { "" }
+    );
+    if args.run_mode && list_age_s > cfg.list.max_age_s {
+        eprintln!("WARNING: the follow list {} is {list_age_s} s old, past list.max_age_s {}: every new BUY is refused (list_stale) until the scorer rewrites it", list_path.display(), cfg.list.max_age_s);
+    }
     let pre_role = if cfg.streams.preconf.wallets_only { Some(hft_bot::list::Role2::Wallet) } else { None };
     let pre_classes = cfg.streams.preconf.classes.clone();
     let addresses = list.addresses_filtered(pre_role, &pre_classes);
@@ -572,6 +685,20 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
     let mut preconf_src: Option<(LiveWsSource, Recorder)> = None;
     let mut dynamic: Option<Arc<DynamicInclude>> = None;
     if preconf {
+        // review A7 / G2 (2026-10-03): Helius reads an empty `signerInclude` / `accountInclude`
+        // as no constraint — every signer's pump buys at 10 credits a message.  An empty list is
+        // never subscribed: the source starts and waits, unconnected, for the first reload with
+        // an address (the scorer writes an empty list right after a restart on an old state; its
+        // next round fills it).  The run itself starts: the backbone, the book and the exits need
+        // no list, and a list with no address has no trigger to act on anyway.
+        if addresses.is_empty() {
+            eprintln!(
+                "WARNING preconf: the follow list ({} entries; wallets_only {}, classes {:?}) leaves no address to subscribe — the feed stays UNSUBSCRIBED until a reload brings one",
+                list.len(),
+                cfg.streams.preconf.wallets_only,
+                pre_classes
+            );
+        }
         let d = Arc::new(DynamicInclude::new(addresses.clone()));
         // every name checked (`config::programs_of`): an unknown one used to be dropped silently
         let (required, any, exclude) = cfg.streams.preconf.preconf_filters().map_err(|e| e.to_string())?;
@@ -588,7 +715,7 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
             eprintln!("preconf: accountExclude {:?}", cfg.streams.preconf.exclude);
         }
         let feed = Feed::Preconf { include: addresses.clone(), regions: cfg.streams.preconf.regions.clone(), include_bam: cfg.streams.preconf.include_bam, required, by_signer: cfg.streams.preconf.match_signer, any, exclude };
-        let req = feed.request();
+        let req = feed.request_dynamic(&addresses, &[]).unwrap_or_else(|| "(not subscribed: the follow list leaves no address)".into());
         let rec = Recorder::spawn(&frames_dir, StreamId::Preconf, header(StreamId::Preconf, run_id, &preconf_url, &req, &list), channel_capacity, record_keep).map_err(|e| e.to_string())?;
         // the preconf feed is not continuous: only a missing pong reconnects (SPEC §3.2)
         let cfg_pre = WsSourceCfg { url: preconf_url.clone(), feed, channel_capacity, silence_warn: silence_reconnect, silence_reconnect, dynamic: Some(d.clone()), extra_requests: Vec::new() };
@@ -609,13 +736,22 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
         let include = list.addresses_filtered(preproc_role, &pc.classes);
         let required = pc.programs().map_err(|e| e.to_string())?;
         let exclude = pc.excluded().map_err(|e| e.to_string())?;
-        if include.is_empty() && required.is_empty() {
-            return Err("streams.preprocessed: the list and require_programs are both empty — the method has no unfiltered stream".into());
+        // review A7 / G2 (2026-10-03): an empty `accountInclude` beside `accountRequired [pump]`
+        // is every pump transaction at 0.1 credits each.  An empty list is never subscribed: the
+        // source waits, unconnected, for a reload with an address (the rule that used to refuse
+        // only a list AND a program list both empty is this one now)
+        if include.is_empty() {
+            eprintln!(
+                "WARNING preprocessed: the follow list ({} entries; wallets_only {}, classes {:?}) leaves no address to subscribe — the feed stays UNSUBSCRIBED until a reload brings one",
+                list.len(),
+                pc.wallets_only,
+                pc.classes
+            );
         }
         eprintln!("preprocessed: {} of {} addresses as accountInclude, accountRequired {:?}, accountExclude {:?} → {}", include.len(), list.len(), pc.require_programs, pc.exclude, pc.url);
         let d = Arc::new(DynamicInclude::new(include.clone()));
-        let feed = Feed::Preprocessed { include, required, exclude };
-        let req = feed.request();
+        let feed = Feed::Preprocessed { include: include.clone(), required, exclude };
+        let req = feed.request_dynamic(&include, &[]).unwrap_or_else(|| "(not subscribed: the follow list leaves no address)".into());
         let rec = Recorder::spawn(&frames_dir, StreamId::Preproc, header(StreamId::Preproc, run_id, &pc.url, &req, &list), channel_capacity, record_keep).map_err(|e| e.to_string())?;
         let cfg_p = WsSourceCfg { url: pc.url.clone(), feed, channel_capacity, silence_warn: silence_reconnect, silence_reconnect, dynamic: Some(d.clone()), extra_requests: Vec::new() };
         let src = LiveWsSource::spawn(rt_p.handle(), cfg_p, key.clone(), clock, meter.clone());
@@ -682,8 +818,10 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
         shred_mutes = Some(mutes);
     }
     if cfg.streams.shreds.enabled || cfg.streams.preprocessed.enabled {
-        if cfg.streams.act_without_outcome {
-            eprintln!("shred tier: a shred copy DECIDES (streams.act_without_outcome) — one unconfirmed trigger per lead; a lead is held back {} slots after one the backbone never confirmed", cfg.streams.unconfirmed_suspend_slots);
+        let cells_on = cfg.streams.act_without_outcome.cells_on();
+        if !cells_on.is_empty() {
+            let cells: Vec<&str> = cells_on.iter().map(|c| c.key()).collect();
+            eprintln!("shred tier: a copy with no outcome DECIDES in {} (streams.act_without_outcome) — one unconfirmed trigger per lead; a lead is held back {} slots after one the backbone never confirmed", cells.join(", "), cfg.streams.unconfirmed_suspend_slots);
         } else {
             eprintln!("shred tier: measured only — a shred copy carries no outcome, so the decision waits for the first copy that does (streams.act_without_outcome = false)");
         }
@@ -718,7 +856,9 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
         };
         let req = format!("{:?}", lcfg.request(None));
         let rec = Recorder::spawn(&frames_dir, StreamId::Laser, header(StreamId::Laser, run_id, &lcfg.endpoint, &req, &list), channel_capacity, record_keep).map_err(|e| e.to_string())?;
-        let src = LiveLaserSource::spawn(rt.handle(), lcfg, key.clone(), clock, meter.clone());
+        // review A5 (2026-10-03): after a reconnect the replay's triggers are voided through the
+        // server's head, read once per reconnect on the backfill endpoint (`getSlot`, 1 credit)
+        let src = LiveLaserSource::spawn_with_head(rt.handle(), lcfg, key.clone(), clock, meter.clone(), Some(&cfg.streams.backfill.url));
         laser_src = Some((src, rec));
         eprintln!("laserstream: enabled → {}", cfg.streams.laserstream.url);
     }
@@ -808,6 +948,7 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
     // point in the stream.
     let (injector, inject_rx) = inject_channel();
     let reload_failures = Arc::new(AtomicU64::new(0));
+    let list_empty_refusals = Arc::new(AtomicU64::new(0));
     let reloader = spawn_list_reloader(ReloadArgs {
         wallets_only: cfg.streams.preconf.wallets_only,
         classes: cfg.streams.preconf.classes.clone(),
@@ -822,6 +963,8 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
         shred_mutes: shred_mutes.clone().map(|d| (d, cfg.streams.shreds.wallets_only, cfg.streams.shreds.classes.clone())),
         stops: stops.clone(),
         failures: reload_failures.clone(),
+        empty_refusals: list_empty_refusals.clone(),
+        alarms: ops.as_ref().map(|o| o.metrics.clone()),
     });
     // the leader → region map (step 3A part 3, `leader_map.rs`): read once here and fed as a
     // kind-4 record — the record is what installs it, live and on replay — then re-read by its
@@ -830,7 +973,17 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
         (true, Some(path)) => {
             match hft_bot::leader_map::LeaderMap::load(path) {
                 Ok(map) => {
-                    eprintln!("leader map: {} identities placed from {} (generated {}, {} skipped)", map.len(), path.display(), map.generated_at, map.skipped);
+                    eprintln!("leader map: {} identities placed from {} ({}, {} skipped)", map.len(), path.display(), tools::leader_map_age_text(&map, unix0), map.skipped);
+                    // review E-09 (2026-10-03): past 48 h the runtime treats the map as absent
+                    // (`Runtime::rebuild_slot_regions`, on the record clock); the record is fed
+                    // all the same — it is the runtime that judges, live and on replay
+                    if map.is_stale(unix0) {
+                        eprintln!(
+                            "WARNING: the leader map {} is older than {} h: it is treated as ABSENT — every leader-region copy falls back to its path's own relay until bot/scripts/ops/leader_regions.py rewrites it (hft-leader-regions.service)",
+                            path.display(),
+                            hft_bot::leader_map::LEADER_MAP_MAX_AGE_S / 3_600
+                        );
+                    }
                     pipeline.feed(Record::control(unix0, mono0, &map.to_control()), StreamId::Rpc);
                 }
                 Err(e) => eprintln!("WARN leader map not loaded ({e}); every leader-region copy falls back to its relay until the file appears"),
@@ -887,6 +1040,7 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
             out_dir: cfg.paths.out_dir.clone(),
             stall_s: cfg.ops.stall_s,
             stops: stops.clone(),
+            alarms: ops.as_ref().map(|o| o.metrics.clone()),
         }))
     } else {
         None
@@ -922,7 +1076,10 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
     // the hot path (decode → decide → sign → send) is THIS thread: pin it to `ops.hot_core` when
     // the box has one (CLAUDE.md §3.3 "a pinned core"; -1 = no pinning, the laptop).  The
     // sources, the recorder, the writer and the chain reader stay on the other cores.
-    let pinned = match pin_this_thread(cfg.ops.hot_core) {
+    // `hot_core.pin` is false when no core is named or when another bot holds the core and
+    // `ops.require_pinning` is off (said at start): this run then yields instead of spinning
+    let pin = if hot_core.pin { pin_this_thread(cfg.ops.hot_core) } else { Ok(None) };
+    let pinned = match pin {
         Ok(Some(core)) => {
             eprintln!("hot path pinned to core {core}");
             true
@@ -972,10 +1129,16 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
     let laser_summary = laser_src.map(|(s, r)| {
         let f = s.stats.fatal.load(Ordering::Relaxed);
         let highest = s.highest_slot.load(Ordering::Relaxed);
-        (r.close(), f, highest, s.stats.health())
+        let heads = (s.stats.head_reads.load(Ordering::Relaxed), s.stats.head_read_failures.load(Ordering::Relaxed));
+        (r.close(), f, highest, s.stats.health(), heads)
     });
+    // the default build's stand-in for the tuple above, named so the annotation stays inside
+    // clippy's `type_complexity` (the head-read pair of review A5 took it past the limit; the
+    // default build's clippy was first run in batch 3b)
     #[cfg(not(feature = "laserstream"))]
-    let laser_summary: Option<(serde_json::Value, bool, u64, serde_json::Value)> = None;
+    type LaserSummary = (serde_json::Value, bool, u64, serde_json::Value, (u64, u64));
+    #[cfg(not(feature = "laserstream"))]
+    let laser_summary: Option<LaserSummary> = None;
     let preproc_summary = preproc_src.map(|(s, r)| {
         let f = s.stats.fatal.load(Ordering::Relaxed);
         (r.close(), f, s.stats.health())
@@ -1041,11 +1204,11 @@ fn record(args: RecordArgs) -> Result<ExitCode, String> {
         "config": args.config.display().to_string(),
         "ws": source.as_ref().map(|src| serde_json::json!({ "recorder": ws_summary, "stats": src.stats.health(), "connections": src.stats.connections.load(Ordering::Relaxed), "control_drops": src.stats.control_drops.load(Ordering::Relaxed), "last_error": src.stats.last_error(), "fatal": fatal })),
         "preconf": pre_summary.as_ref().map(|(r, f)| serde_json::json!({"recorder": r, "fatal": f})),
-        "laserstream": laser_summary.as_ref().map(|(r, f, hi, h)| serde_json::json!({"recorder": r, "fatal": f, "highest_slot": hi, "stats": h})),
+        "laserstream": laser_summary.as_ref().map(|(r, f, hi, h, heads)| serde_json::json!({"recorder": r, "fatal": f, "highest_slot": hi, "stats": h, "head_reads": heads.0, "head_read_failures": heads.1})),
         "preprocessed": preproc_summary.as_ref().map(|(r, f, h)| serde_json::json!({"recorder": r, "fatal": f, "stats": h})),
         "shreds": shred_summary.as_ref().map(|(r, rep)| serde_json::json!({"recorder": r, "report": rep})),
         "credits": { "lifetime_total": meter.lifetime_total(), "carried_in": carried, "budget": cfg.streams.credit_budget, "stopped": credit_stopped, "ws": meter.lifetime(StreamId::Ws), "preconf": meter.lifetime(StreamId::Preconf), "preproc": meter.lifetime(StreamId::Preproc), "laser": meter.lifetime(StreamId::Laser), "rpc": meter.lifetime(StreamId::Rpc) },
-        "list": { "path": list_path.display().to_string(), "reload_failures": reload_failures.load(Ordering::Relaxed) },
+        "list": { "path": list_path.display().to_string(), "reload_failures": reload_failures.load(Ordering::Relaxed), "empty_refusals": list_empty_refusals.load(Ordering::Relaxed) },
         "ws_programs": cfg.streams.ws.programs,
         "metrics_socket": socket_path,
         "runtime": runtime_summary,
@@ -1287,6 +1450,11 @@ fn spawn_alt_fetcher(a: AltFetchArgs) -> std::thread::JoinHandle<()> {
 /// the runtime reports live exposure, (1) the KILL file goes down once (no new buys, with the
 /// reason), (2) a `StallTick` is injected so the runtime's boundary runs on this clock and the
 /// exit loop keeps deciding.  Shadow never reports exposure, so this never fires there.
+///
+/// Review 2026-10-03: that KILL was never removed, so one backbone hiccup ended new buys for the
+/// rest of the run.  The watchdog's KILL now starts with `STALL_MARKER`, and after
+/// `STALL_RESUME_MS` of backbone frames the watchdog removes it — only if the file still carries
+/// that first line (`StallWatch`); the third stall KILL of a run stays.
 struct StallArgs {
     sources: Vec<Arc<hft_bot::streams::ws::WsStats>>,
     exposure: Arc<AtomicU64>,
@@ -1295,38 +1463,170 @@ struct StallArgs {
     out_dir: PathBuf,
     stall_s: u64,
     stops: Vec<Arc<AtomicBool>>,
+    /// the run's alarm channel: the stall and the resumption reach the console
+    alarms: Option<MetricsTx>,
 }
 
 fn spawn_stall_watchdog(a: StallArgs) -> std::thread::JoinHandle<()> {
     std::thread::spawn(move || {
-        let mut last_frames: u64 = 0;
-        let mut last_change = std::time::Instant::now();
-        let mut killed = false;
+        let t0 = std::time::Instant::now();
+        let mut watch = StallWatch::new(a.stall_s, 0);
+        let alarm = |level: u8, code: &str, text: String| {
+            if let Some(m) = a.alarms.as_ref() {
+                m.push(MetricsEvent::Alarm { level, code: code.into(), text, position: None });
+            }
+        };
         loop {
             std::thread::sleep(Duration::from_millis(500));
             if a.stops.iter().all(|s| s.load(Ordering::Relaxed)) {
                 break;
             }
             let frames: u64 = a.sources.iter().map(|s| s.frames.load(Ordering::Relaxed)).sum();
-            if frames != last_frames {
-                last_frames = frames;
-                last_change = std::time::Instant::now();
-                killed = false;
-                continue;
+            let now_ms = t0.elapsed().as_millis() as u64;
+            let step = watch.step(now_ms, frames, a.exposure.load(Ordering::Relaxed), &a.out_dir);
+            let silent_s = step.tick_ms.unwrap_or(0) / 1_000;
+            if let Some((nth, stays)) = step.placed {
+                let text = if stays {
+                    format!("every backbone feed silent for {silent_s} s with a live position open — stall KILL {nth} of this run: it STAYS until the operator removes it")
+                } else {
+                    format!("every backbone feed silent for {silent_s} s with a live position open — stall KILL {nth} of this run, lifted after {} s of backbone frames", STALL_RESUME_MS / 1_000)
+                };
+                eprintln!("ALARM 4: {text}; boundaries on the watchdog clock");
+                alarm(4, "stall_kill", text);
             }
-            let silent = last_change.elapsed();
-            if silent.as_secs() < a.stall_s || a.exposure.load(Ordering::Relaxed) == 0 {
-                continue;
+            if step.foreign_kill {
+                let text = format!("every backbone feed silent for {silent_s} s with a live position open — a KILL the watchdog did not write is already down: left as it is");
+                eprintln!("ALARM 4: {text}; boundaries on the watchdog clock");
+                alarm(4, "stall_kill", text);
             }
-            if !killed {
-                killed = true;
-                let _ = std::fs::write(a.out_dir.join("KILL"), format!("stall: every feed silent for {} s with live exposure\n", silent.as_secs()));
-                eprintln!("ALARM 4: every feed silent for {} s with a live position open — KILL placed, boundaries on the watchdog clock", silent.as_secs());
+            if step.lifted {
+                let text = format!("buys resumed: the backbone delivered frames for {} s; the stall watchdog removed its KILL", STALL_RESUME_MS / 1_000);
+                eprintln!("ALARM 3: {text}");
+                alarm(3, "buys_resumed", text);
             }
-            let silent_ms = silent.as_millis() as u64;
-            a.injector.push_with(&a.clock, |u, m| Record::control(u, m, &Control::StallTick { silent_ms }));
+            if step.kept_not_ours {
+                let text = format!("the backbone delivered frames for {} s, but {} no longer carries the stall watchdog's first line: left for the operator", STALL_RESUME_MS / 1_000, a.out_dir.join("KILL").display());
+                eprintln!("ALARM 3: {text}");
+                alarm(3, "stall_kill_kept", text);
+            }
+            if let Some(e) = step.error.as_ref() {
+                eprintln!("ALARM 4: the stall watchdog's KILL file: {e}");
+                alarm(4, "stall_kill_file", e.clone());
+            }
+            if let Some(silent_ms) = step.tick_ms {
+                a.injector.push_with(&a.clock, |u, m| Record::control(u, m, &Control::StallTick { silent_ms }));
+            }
         }
     })
+}
+
+/// The first words of the stall watchdog's own KILL: the only KILL it ever removes.
+const STALL_MARKER: &str = "stall-watchdog:";
+/// Backbone frames, unbroken, for this long lift the watchdog's KILL.
+const STALL_RESUME_MS: u64 = 30_000;
+/// "Unbroken": no stretch longer than this without a new frame (two missed 500 ms ticks restart
+/// the count; the live backbone carries one block meta per slot, ~2.5 records a second at least).
+const STALL_FRAME_GAP_MS: u64 = 1_000;
+/// The stall KILL with this ordinal in a run is never lifted: a backbone that keeps stalling
+/// stays stopped until the operator has looked.
+const STALL_KILLS_KEPT: u32 = 3;
+
+/// The stall watchdog's state, on a caller's clock in ms so a test drives it with a fake one.
+struct StallWatch {
+    stall_ms: u64,
+    last_frames: u64,
+    last_change_ms: u64,
+    /// when the current unbroken stretch of frames began
+    healthy_since_ms: Option<u64>,
+    /// inside a stall: silent ≥ `stall_ms` with exposure (one KILL per stall)
+    stalled: bool,
+    /// the watchdog's own KILL is down
+    owned: bool,
+    /// stall KILLs placed in this run
+    placed: u32,
+}
+
+/// What one tick of the stall watchdog did (the thread logs it, alarms and injects).
+#[derive(Debug, Default, PartialEq, Eq)]
+struct StallStep {
+    /// a `StallTick` to inject: the silence so far, in ms
+    tick_ms: Option<u64>,
+    /// a KILL placed now: its ordinal in this run and whether it stays
+    placed: Option<(u32, bool)>,
+    /// a stall began over a KILL the watchdog did not write: left as it is
+    foreign_kill: bool,
+    /// the watchdog lifted its own KILL: buys resume
+    lifted: bool,
+    /// the KILL to lift no longer carried the watchdog's first line: left for the operator
+    kept_not_ours: bool,
+    /// the KILL file could not be written or removed
+    error: Option<String>,
+}
+
+impl StallWatch {
+    fn new(stall_s: u64, now_ms: u64) -> Self {
+        Self { stall_ms: stall_s.saturating_mul(1_000), last_frames: 0, last_change_ms: now_ms, healthy_since_ms: None, stalled: false, owned: false, placed: 0 }
+    }
+
+    /// One tick: `frames` = the backbone sources' frame count, `exposure` = open positions and
+    /// buys in flight, `out_dir` = where the KILL file lives.
+    fn step(&mut self, now_ms: u64, frames: u64, exposure: u64, out_dir: &Path) -> StallStep {
+        let mut s = StallStep::default();
+        if frames != self.last_frames {
+            // a frame since the last tick: the stretch goes on, or starts again after a hole
+            if self.healthy_since_ms.is_none() || now_ms.saturating_sub(self.last_change_ms) > STALL_FRAME_GAP_MS {
+                self.healthy_since_ms = Some(now_ms);
+            }
+            self.last_frames = frames;
+            self.last_change_ms = now_ms;
+            self.stalled = false;
+            let healthy_for = self.healthy_since_ms.map(|h| now_ms.saturating_sub(h)).unwrap_or(0);
+            if self.owned && self.placed < STALL_KILLS_KEPT && healthy_for >= STALL_RESUME_MS {
+                self.owned = false;
+                match KillSwitch::lift_kill_if_marked(out_dir, STALL_MARKER) {
+                    Ok(hft_bot::metrics::KillLift::Lifted) => s.lifted = true,
+                    Ok(hft_bot::metrics::KillLift::NotOurs) => s.kept_not_ours = true,
+                    Ok(hft_bot::metrics::KillLift::Absent) => {}
+                    Err(e) => s.error = Some(format!("removing {}: {e}", out_dir.join("KILL").display())),
+                }
+            }
+            return s;
+        }
+        let silent = now_ms.saturating_sub(self.last_change_ms);
+        if silent < self.stall_ms || exposure == 0 {
+            return s;
+        }
+        if !self.stalled {
+            self.stalled = true;
+            // a stall while the watchdog's KILL is still down needs no second one
+            if !self.owned {
+                let nth = self.placed + 1;
+                let stays = nth >= STALL_KILLS_KEPT;
+                match KillSwitch::place_kill_if_absent(out_dir, &stall_kill_text(silent, nth, stays)) {
+                    Ok(true) => {
+                        self.owned = true;
+                        self.placed = nth;
+                        s.placed = Some((nth, stays));
+                    }
+                    Ok(false) => s.foreign_kill = true,
+                    Err(e) => s.error = Some(format!("writing {}: {e}", out_dir.join("KILL").display())),
+                }
+            }
+        }
+        s.tick_ms = Some(silent);
+        s
+    }
+}
+
+/// The watchdog's KILL: its first line starts with `STALL_MARKER` (what it recognises as its own),
+/// and says whether the bot lifts it.
+fn stall_kill_text(silent_ms: u64, nth: u32, stays: bool) -> String {
+    let what = if stays {
+        format!("stall KILL {nth} of this run: it STAYS — a backbone that keeps stalling stays stopped; remove this file once the feed is sound")
+    } else {
+        format!("stall KILL {nth} of this run: the bot removes it after {} s of backbone frames", STALL_RESUME_MS / 1_000)
+    };
+    format!("{STALL_MARKER} every backbone feed silent for {} s with live exposure — {what}\n", silent_ms / 1_000)
 }
 
 struct ChainReaderArgs {
@@ -1397,12 +1697,43 @@ struct ReloadArgs {
     shred_mutes: Option<(Arc<DynamicInclude>, bool, Vec<String>)>,
     stops: Vec<Arc<AtomicBool>>,
     failures: Arc<AtomicU64>,
+    /// reloads that left a trigger feed nothing to subscribe (review A7 / G2)
+    empty_refusals: Arc<AtomicU64>,
+    /// the run's alarm channel (run mode); `None` for a bare `record`
+    alarms: Option<MetricsTx>,
+}
+
+/// A reloaded list into the trigger feeds' subscriptions (`DynamicInclude::set`, one per feed):
+/// a new address set re-subscribes; the same set does nothing (review A4: the scorer rewrites the
+/// file every round); a list that leaves a feed nothing to subscribe keeps that feed's last
+/// non-empty set (review A7 / G2: an empty include is the whole network) — counted once per
+/// reload, a loud line and one level-3 alarm naming the feeds.  Returns the feeds that kept theirs.
+fn apply_list_to_feeds(feeds: Vec<(&'static str, &DynamicInclude, Vec<Pubkey>)>, entries: usize, refusals: &AtomicU64, alarms: Option<&MetricsTx>) -> Vec<&'static str> {
+    let mut kept = Vec::new();
+    for (name, d, addrs) in feeds {
+        if d.set(addrs) == ListUpdate::RefusedEmpty {
+            kept.push(name);
+        }
+    }
+    if !kept.is_empty() {
+        refusals.fetch_add(1, Ordering::Relaxed);
+        let text = format!(
+            "the reloaded follow list ({entries} entries) leaves nothing to subscribe on {}: each keeps its last list — an empty include would stream the whole network",
+            kept.join(", ")
+        );
+        eprintln!("ALARM 3: {text}");
+        if let Some(m) = alarms {
+            m.push(MetricsEvent::Alarm { level: 3, code: "follow_list_empty".into(), text, position: None });
+        }
+    }
+    kept
 }
 
 /// Polls the follow list and pushes a kind-6 record when its sha256 changed (SPEC §3.3, §9.6).
-/// A read or parse failure keeps the last good snapshot and is counted (alarm 4).  With the
-/// pre-confirmation feed on, the new addresses are handed to `DynamicInclude`, which ends that
-/// session so the next one subscribes with the new list.
+/// A read or parse failure keeps the last good snapshot and is counted (alarm 4).  With a
+/// trigger feed on, the new addresses are handed to its `DynamicInclude`, which ends that session
+/// when the address set changed, so the next one subscribes with the new list
+/// (`apply_list_to_feeds`).
 fn spawn_list_reloader(a: ReloadArgs) -> std::thread::JoinHandle<()> {
     std::thread::spawn(move || {
         let mut sha = a.sha0;
@@ -1431,19 +1762,24 @@ fn spawn_list_reloader(a: ReloadArgs) -> std::thread::JoinHandle<()> {
                     // quiet scorer (it rewrites only when the registry changed) let
                     // `list.max_age_s` stop every buy after two hours.  The scorer is alive and
                     // the list is current whenever the file is rewritten: the snapshot is
-                    // refreshed (new `loaded_unix_ns`) on every rewrite; the pre-confirmation
-                    // subscription is re-sent only when the ADDRESSES changed.
+                    // refreshed (new `loaded_unix_ns`) on every rewrite.  The sha differs on
+                    // EVERY rewrite (`generated_at` and the scores are in the file), so the trigger
+                    // subscriptions are handed every rewrite, and `DynamicInclude::set` re-sends
+                    // one only when its ADDRESS SET changed (review A4, 2026-10-03: until then each
+                    // round ended both trigger sessions, ~96 needless reconnects a day).
                     let changed = new_sha != sha;
                     sha = new_sha;
                     if changed {
+                        let mut feeds: Vec<(&'static str, &DynamicInclude, Vec<Pubkey>)> = Vec::new();
                         if let Some(d) = a.dynamic.as_ref() {
-                            d.set(new.addresses_filtered(if a.wallets_only { Some(hft_bot::list::Role2::Wallet) } else { None }, &a.classes));
+                            feeds.push(("preconf", d, new.addresses_filtered(if a.wallets_only { Some(hft_bot::list::Role2::Wallet) } else { None }, &a.classes)));
                         }
                         // the shred tier follows the same list: the preprocessed subscription is
                         // re-sent, the raw feed's filter swaps its address set on the spot
                         if let Some((d, wallets_only, classes)) = a.preproc.as_ref() {
-                            d.set(new.addresses_filtered(if *wallets_only { Some(hft_bot::list::Role2::Wallet) } else { None }, classes));
+                            feeds.push(("preprocessed", d, new.addresses_filtered(if *wallets_only { Some(hft_bot::list::Role2::Wallet) } else { None }, classes)));
                         }
+                        apply_list_to_feeds(feeds, new.len(), &a.empty_refusals, a.alarms.as_ref());
                         if let Some((d, wallets_only, classes)) = a.shred_mutes.as_ref() {
                             d.set(new.addresses_filtered(if *wallets_only { Some(hft_bot::list::Role2::Wallet) } else { None }, classes));
                         }
@@ -1462,6 +1798,7 @@ fn spawn_list_reloader(a: ReloadArgs) -> std::thread::JoinHandle<()> {
 
 fn replay(config_path: &Path, pace: &str, out: &Path, list: Option<&Path>, files: &[PathBuf]) -> Result<ExitCode, String> {
     let pace = Pace::parse(pace)?;
+    eprintln!("hft-bot {} (build {})", hft_bot::BOT_VERSION, hft_bot::BUILD_UNIX);
     // the same guard as a live run: a replay writes a trigger log and counters (SPEC §9.5)
     let cfg = Config::load(config_path).map_err(|e| e.to_string())?;
     cfg.validate().map_err(|e| e.to_string())?;
@@ -1543,6 +1880,7 @@ fn replay(config_path: &Path, pace: &str, out: &Path, list: Option<&Path>, files
         // replay has no live feed: a fresh clock, whose readings the runtime documents as
         // meaningless here (the age histogram is not part of the replay-clean diff)
         live_clock: LiveClock::new(),
+        paper: cfg.paper,
     };
     let kill = Arc::new(std::sync::atomic::AtomicU8::new(0));
     let runtime = Runtime::new(out, &stamp, Arc::new(engine), rcfg, hot, MetricsTx::disabled(), kill).map_err(|e| e.to_string())?;
@@ -1635,9 +1973,69 @@ fn check_config(file: &std::path::Path) -> ExitCode {
                 engine.fee_rule_summary(),
                 engine.guard_rule_summary(cfg.landing.guard_rule)
             );
+            // review E-03 (2026-10-03): every send kind against its relay's published minimums,
+            // exactly as a run reads them — a config that sends is refused on the first, a shadow
+            // config is told (nothing of it is sent)
+            let under = cfg.send_minimum_violations(&engine.landing);
+            if under.is_empty() {
+                println!(
+                    "send minimums: no send kind is under a published minimum the config declares (BUY {}, SELL on {:?}, the tipless RECLAIM / SWEEP on {})",
+                    if cfg.landing.burst_buys { "as the burst's paths" } else { "on the engine relays" },
+                    engine.landing.relays,
+                    cfg.landing.service_relay
+                );
+            } else if cfg.mode.shadow {
+                for u in &under {
+                    println!("WARN send minimums (a shadow config: nothing of it is sent; a config that sends is refused on this): {u}");
+                }
+            } else {
+                for u in &under {
+                    eprintln!("FATAL send minimums: {u}");
+                }
+                return ExitCode::from(2);
+            }
         }
         Err(_) => println!("envelope: buy {} sell {}; guard {} (engine not readable — checked at start)", cfg.landing.envelope.as_str(), cfg.landing.sell_envelope.as_str(), cfg.landing.guard_rule.as_str()),
     }
+    // review E-09, J2 + HI-8 (2026-10-03): the leader map's age, and the hot core — whether the
+    // kernel isolates it, its SMT sibling, whether another bot holds it (`tools.rs`)
+    tools::check_leader_map(&cfg);
+    tools::check_hot_core(&cfg);
+    // review J5 (2026-10-03): the brake files a run would start over — a live run refuses to
+    // start while one is there (`metrics::brakes_at_start`)
+    for b in KillSwitch::brake_files(&cfg.paths.out_dir) {
+        println!(
+            "WARN brake file {} ({}): {}",
+            b.path.display(),
+            if b.reason.is_empty() { "no reason written" } else { b.reason.as_str() },
+            if cfg.mode.shadow { "a shadow run starts KILLed / HALTed" } else { "a LIVE run refuses to start until it is removed" }
+        );
+    }
+    // review G1 / J1: the follow list's age, counted from its own `generated_at` as the run counts it
+    let now_ns = hft_bot::streams::unix_ns_now();
+    match ListSnapshot::load(&cfg.paths.follow_list, now_ns) {
+        Ok(list) => {
+            let age = list.age_s(now_ns);
+            println!(
+                "list {}: {} entries, generated_at {} — {age} s old (list.max_age_s {}){}",
+                cfg.paths.follow_list.display(),
+                list.len(),
+                if list.generated_at.is_empty() { "-" } else { list.generated_at.as_str() },
+                cfg.list.max_age_s,
+                if list.generated_unix_ns.is_none() { "; no parseable generated_at: a run counts the age from its load" } else { "" }
+            );
+            if age > cfg.list.max_age_s {
+                println!("WARN the follow list is already stale: a run started now refuses every new BUY (list_stale) until the scorer rewrites it");
+            }
+            // review batch 8 (2026-10-04): the scorer's arrival hints the list carries, as the
+            // start line prints them
+            let hint_bounds = EngineConfig::load(&cfg.paths.engine_json).ok().and_then(|e| e.landing.guard_rule.and_then(|r| r.tercile_bounds));
+            println!("list hints: {}", list.hint_counts(hint_bounds.as_ref()).summary());
+        }
+        Err(e) => println!("list {}: {e} — read at start", cfg.paths.follow_list.display()),
+    }
+    // review batch 9 (2026-10-04): the paper arms' switches, as the start line prints them
+    println!("paper arms: {}", cfg.paper.summary());
     let api_key = load_api_key().ok();
     match cfg.effective_json(api_key.as_ref().map(|k| k.expose())) {
         Ok(j) => println!("{j}"),
@@ -1655,4 +2053,183 @@ fn check_config(file: &std::path::Path) -> ExitCode {
         hft_bot::BUILD_UNIX
     );
     ExitCode::SUCCESS
+}
+
+#[cfg(test)]
+mod review_batch3a_tests {
+    //! Fix batch 3a (`docs/review_2026-10-03/fixes/batch3a_streams.md`): the stall watchdog's KILL
+    //! on a fake clock, and a reloaded list into the trigger feeds' subscriptions (A4, A7 / G2).
+
+    use super::*;
+
+    fn scratch(tag: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("hft-main-3a-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).expect("mkdir");
+        d
+    }
+
+    fn kill_text(dir: &Path) -> Option<String> {
+        std::fs::read_to_string(dir.join("KILL")).ok()
+    }
+
+    /// Drives the watch every 500 ms from `from` to `to` (exclusive), frames flowing when `flow`,
+    /// a position open; returns every step that did something.
+    fn run(w: &mut StallWatch, frames: &mut u64, from: u64, to: u64, flow: bool, dir: &Path) -> Vec<(u64, StallStep)> {
+        let mut out = Vec::new();
+        let mut t = from;
+        while t < to {
+            if flow {
+                *frames += 10;
+            }
+            let s = w.step(t, *frames, 1, dir);
+            if s != StallStep::default() {
+                out.push((t, s));
+            }
+            t += 500;
+        }
+        out
+    }
+
+    /// The stall KILL (review 2026-10-03): the watchdog wrote KILL after `stall_s` with exposure
+    /// open and never removed it, so one backbone hiccup ended new buys for the rest of the run.
+    /// Its KILL now carries a first line of its own, and it lifts that KILL — only that one —
+    /// after 30 s of backbone frames.
+    #[test]
+    fn review_stall_the_watchdog_lifts_its_own_kill_after_30_s_of_frames() {
+        let dir = scratch("lift");
+        let mut w = StallWatch::new(5, 0);
+        let mut frames = 0;
+        assert!(run(&mut w, &mut frames, 0, 1_500, true, &dir).is_empty(), "frames flowing: nothing");
+        // silent from 1.0 s on: the stall is called at 6.0 s (5 s of silence)
+        let steps = run(&mut w, &mut frames, 1_500, 7_000, false, &dir);
+        assert_eq!(steps[0].0, 6_000, "{steps:?}");
+        assert_eq!(steps[0].1.placed, Some((1, false)));
+        assert_eq!(steps[0].1.tick_ms, Some(5_000));
+        assert!(steps[1..].iter().all(|(_, s)| s.placed.is_none() && s.tick_ms.is_some()), "one KILL a stall, a tick every 500 ms: {steps:?}");
+        let text = kill_text(&dir).expect("the KILL is down");
+        assert!(text.starts_with(STALL_MARKER), "a first line the watchdog recognises as its own: {text:?}");
+        // frames again from 7.0 s: buys stay stopped for 30 s of them
+        let steps = run(&mut w, &mut frames, 7_000, 36_999, true, &dir);
+        assert!(steps.is_empty(), "{steps:?}");
+        assert!(kill_text(&dir).is_some(), "not lifted before 30 s of frames");
+        let steps = run(&mut w, &mut frames, 37_000, 37_500, true, &dir);
+        assert_eq!(steps, vec![(37_000, StallStep { lifted: true, ..Default::default() })]);
+        assert!(kill_text(&dir).is_none(), "lifted: buys resume");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A KILL the watchdog did not write — the operator's, the guard's, a drain's — is never
+    /// overwritten and never lifted, including one written over the watchdog's own.
+    #[test]
+    fn review_stall_an_operators_kill_is_never_touched() {
+        let dir = scratch("foreign");
+        std::fs::write(dir.join("KILL"), "operator: hands off\n").expect("write");
+        let mut w = StallWatch::new(5, 0);
+        let mut frames = 0;
+        run(&mut w, &mut frames, 0, 1_500, true, &dir);
+        let steps = run(&mut w, &mut frames, 1_500, 7_000, false, &dir);
+        assert_eq!(steps[0].1, StallStep { tick_ms: Some(5_000), foreign_kill: true, ..Default::default() }, "{steps:?}");
+        assert_eq!(kill_text(&dir).as_deref(), Some("operator: hands off\n"), "not overwritten");
+        let steps = run(&mut w, &mut frames, 7_000, 60_000, true, &dir);
+        assert!(steps.is_empty(), "nothing of its own to lift: {steps:?}");
+        assert_eq!(kill_text(&dir).as_deref(), Some("operator: hands off\n"), "never lifted");
+        // the watchdog's KILL, replaced by the operator's while it waits: kept
+        let dir2 = scratch("replaced");
+        let mut w = StallWatch::new(5, 0);
+        let mut frames = 0;
+        run(&mut w, &mut frames, 0, 1_500, true, &dir2);
+        assert_eq!(run(&mut w, &mut frames, 1_500, 6_500, false, &dir2)[0].1.placed, Some((1, false)));
+        std::fs::write(dir2.join("KILL"), "operator: keep it stopped\n").expect("write");
+        let steps = run(&mut w, &mut frames, 7_000, 40_000, true, &dir2);
+        assert_eq!(steps, vec![(37_000, StallStep { kept_not_ours: true, ..Default::default() })]);
+        assert_eq!(kill_text(&dir2).as_deref(), Some("operator: keep it stopped\n"));
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&dir2);
+    }
+
+    /// A backbone that keeps stalling stays stopped: the third stall KILL of a run is left in
+    /// place (it says so).  A stall while the watchdog's KILL is still down places no second one,
+    /// and the 30 s count restarts when frames stop for more than a second.
+    #[test]
+    fn review_stall_the_third_stall_kill_of_a_run_stays() {
+        let dir = scratch("third");
+        let mut w = StallWatch::new(5, 0);
+        let mut frames = 0;
+        let mut t = 0;
+        run(&mut w, &mut frames, t, t + 1_500, true, &dir);
+        t += 1_500;
+        for nth in 1..=2u32 {
+            let s = run(&mut w, &mut frames, t, t + 5_500, false, &dir);
+            assert_eq!(s[0].1.placed, Some((nth, false)), "stall {nth}: {s:?}");
+            t += 5_500;
+            // flapping: 10 s of frames, a 1.5 s hole, then 31 s of frames — the hole restarts the count
+            assert!(run(&mut w, &mut frames, t, t + 10_000, true, &dir).is_empty());
+            t += 10_000;
+            assert!(run(&mut w, &mut frames, t, t + 1_500, false, &dir).is_empty(), "under 5 s: not a stall");
+            t += 1_500;
+            let s = run(&mut w, &mut frames, t, t + 31_000, true, &dir);
+            assert_eq!(s.len(), 1, "{s:?}");
+            assert_eq!(s[0], (t + 30_000, StallStep { lifted: true, ..Default::default() }), "30 s after the hole, not after the stall");
+            t += 31_000;
+            assert!(kill_text(&dir).is_none());
+        }
+        let s = run(&mut w, &mut frames, t, t + 5_500, false, &dir);
+        assert_eq!(s[0].1.placed, Some((3, true)), "{s:?}");
+        t += 5_500;
+        assert!(run(&mut w, &mut frames, t, t + 120_000, true, &dir).is_empty(), "never lifted");
+        let text = kill_text(&dir).expect("the third stays");
+        assert!(text.starts_with(STALL_MARKER) && text.contains("STAYS"), "{text:?}");
+        // a stall during a KILL still down places no second one
+        let dir2 = scratch("still-down");
+        let mut w = StallWatch::new(5, 0);
+        let mut frames = 0;
+        run(&mut w, &mut frames, 0, 1_500, true, &dir2);
+        assert_eq!(run(&mut w, &mut frames, 1_500, 6_500, false, &dir2)[0].1.placed, Some((1, false)));
+        run(&mut w, &mut frames, 6_500, 16_500, true, &dir2);
+        let s = run(&mut w, &mut frames, 16_500, 22_000, false, &dir2);
+        assert!(s.iter().all(|(_, x)| x.placed.is_none() && x.tick_ms.is_some()) && !s.is_empty(), "{s:?}");
+        let s = run(&mut w, &mut frames, 22_000, 53_000, true, &dir2);
+        assert_eq!(s, vec![(52_000, StallStep { lifted: true, ..Default::default() })]);
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&dir2);
+    }
+
+    /// Review A4 + A7 / G2 on the reload path: an empty list (the scorer restarted on an old
+    /// state) keeps each trigger feed's last non-empty subscription — counted, one level-3 alarm
+    /// naming the feeds — and a rewrite with the same addresses re-subscribes nothing.
+    #[test]
+    fn review_a7_an_empty_reload_keeps_each_feeds_last_list_and_alarms_once() {
+        let (a, b) = (Pubkey::new_from_array([1; 32]), Pubkey::new_from_array([2; 32]));
+        let pre = DynamicInclude::new(vec![a]);
+        let proc_ = DynamicInclude::new(vec![a]);
+        let (v_pre, v_proc) = (pre.version(), proc_.version());
+        let (tx, rx) = hft_bot::metrics::ring(16);
+        let refusals = AtomicU64::new(0);
+        // the preconf feed's filter leaves nothing, the preprocessed feed's keeps one address
+        let kept = apply_list_to_feeds(vec![("preconf", &pre, Vec::new()), ("preprocessed", &proc_, vec![b])], 1, &refusals, Some(&tx));
+        assert_eq!(kept, vec!["preconf"]);
+        assert_eq!((pre.addrs(), pre.version()), (vec![a], v_pre), "the last non-empty list stays subscribed");
+        assert_eq!(proc_.addrs(), vec![b]);
+        assert_ne!(proc_.version(), v_proc, "a changed list re-subscribes");
+        assert_eq!(refusals.load(Ordering::Relaxed), 1);
+        let mut alarms = Vec::new();
+        while let Some(ev) = rx.recv_timeout(Duration::from_millis(20)) {
+            alarms.push(ev);
+        }
+        assert_eq!(alarms.len(), 1, "{alarms:?}");
+        match &alarms[0] {
+            MetricsEvent::Alarm { level, code, text, .. } => {
+                assert_eq!((*level, code.as_str()), (3, "follow_list_empty"));
+                assert!(text.contains("preconf") && !text.contains("preprocessed"), "{text}");
+            }
+            other => panic!("an alarm: {other:?}"),
+        }
+        // the scorer's next round, same addresses: nothing re-subscribed, nothing raised
+        let v = proc_.version();
+        assert!(apply_list_to_feeds(vec![("preprocessed", &proc_, vec![b])], 1, &refusals, Some(&tx)).is_empty());
+        assert_eq!(proc_.version(), v);
+        assert_eq!(refusals.load(Ordering::Relaxed), 1);
+        assert!(rx.recv_timeout(Duration::from_millis(20)).is_none());
+    }
 }

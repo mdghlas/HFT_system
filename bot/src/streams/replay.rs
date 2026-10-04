@@ -289,7 +289,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("hftf_replay_{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
-        let gap = Control::Gap { feeds: vec![StreamId::Ws] };
+        let gap = Control::Gap { feeds: vec![StreamId::Ws], through_slot: None };
         let ws = vec![
             Record::new(kind::WS_TEXT, 10, 1_000, 5, b"a".to_vec()),
             Record::control(11, 2_000, &gap),

@@ -223,6 +223,18 @@ impl QuicLane {
         })
     }
 
+    /// How long the reconnect gate keeps a connect from being tried — `None` when the lane has a
+    /// live connection or the gate is open.  Read by the stale-nonce probe (`probe.rs`), which
+    /// waits the gate out between its copies; a live copy never waits (it fails at once on a shut
+    /// gate, by design).
+    pub(crate) async fn gate_left(&self) -> Option<Duration> {
+        let st = self.state.lock().await;
+        if st.conn.as_ref().is_some_and(|c| c.close_reason().is_none()) {
+            return None;
+        }
+        st.gate.open_at(Instant::now()).err()
+    }
+
     /// Under the lock: the live connection, or a fresh one (gate permitting).
     async fn ensure(&self, st: &mut ConnState, stats: &LaneStats) -> Result<quinn::Connection, String> {
         let live = st.conn.as_ref().filter(|c| c.close_reason().is_none()).cloned();
@@ -316,6 +328,33 @@ impl QuicLane {
             &stats.retries,
         )
         .await
+    }
+
+    /// `send`, handing back the body of the last reply the relay gave beside the attempt
+    /// (2026-10-04, the stale-nonce probe, `probe.rs`: node1's answer to an accepted copy is on
+    /// its rows too).  The same rule as `send` — the shared connection, one re-send on a fresh
+    /// one if that one was closed; the live path is untouched.  The body is node1's own text,
+    /// unredacted; empty when no reply came.
+    pub(crate) async fn send_with_body(&self, bytes: &[u8], stats: &LaneStats, clock: &LiveClock) -> (Attempt, String) {
+        let last: std::sync::Mutex<Vec<u8>> = std::sync::Mutex::new(Vec::new());
+        let attempt = send_with_one_retry(
+            move || self.connection(stats),
+            |conn| {
+                let last = &last;
+                async move {
+                    let on = Self::send_on(conn, bytes, clock).await;
+                    if let (Ok((_, body)), Ok(mut g)) = (&on.reply, last.lock()) {
+                        *g = body.clone();
+                    }
+                    on
+                }
+            },
+            move |conn| self.discard(conn),
+            &stats.retries,
+        )
+        .await;
+        let body = last.into_inner().unwrap_or_default();
+        (attempt, String::from_utf8_lossy(&body).into_owned())
     }
 }
 

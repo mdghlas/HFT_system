@@ -33,10 +33,21 @@ impl Pipeline {
     /// the rest of the RPC client.
     pub(super) fn maybe_sweep(&mut self, unix_ns: u64) {
         if self.next_sweep_ns == 0 {
-            self.next_sweep_ns = unix_ns + self.sweep_every_ns;
-            return;
-        }
-        if unix_ns < self.next_sweep_ns {
+            // review F7 (2026-10-03): SPEC §7.5 — the live sweep runs AT START-UP, then every
+            // interval; the first one went out a full interval in, so a BUY that landed unseen
+            // before a restart sat unbooked for it.  It goes out on the first record after `main`
+            // installs the chain reader (the start-up records are fed before it exists, and a
+            // read asked then is dropped; a replay never has one, and asks nothing).  Shadow keeps
+            // its first record-only sweep one interval in.
+            match self.runtime.as_ref().map(|rt| (!rt.cfg.shadow, rt.chain_reads.is_some())) {
+                Some((true, false)) => return,
+                Some((true, true)) => {}
+                _ => {
+                    self.next_sweep_ns = unix_ns + self.sweep_every_ns;
+                    return;
+                }
+            }
+        } else if unix_ns < self.next_sweep_ns {
             return;
         }
         self.next_sweep_ns = unix_ns + self.sweep_every_ns;
@@ -150,15 +161,15 @@ impl Pipeline {
             entries: snap.len() as u32,
             wallets: snap.n_wallets() as u32,
             creators: snap.n_creators() as u32,
-            reloaded_s_ago: unix_ns.saturating_sub(snap.loaded_unix_ns) / 1_000_000_000,
-            // §9.6 step 6: a snapshot older than `list.max_age_s` stops new BUYs — the same
+            // review G1 / J1 (2026-10-03): the list's AGE as the stop counts it — from the scorer's
+            // `generated_at` (`ListSnapshot::age_s`; from this load only when the file carries
+            // none).  The field keeps its socket name (`metrics::ListStat`), so a list the scorer
+            // wrote days ago no longer reads "reloaded 0s ago" at start
+            reloaded_s_ago: snap.age_s(unix_ns),
+            // §9.6 step 6: a list older than `list.max_age_s` stops new BUYs — the same
             // comparison `decide` makes (`DecideCtx.list_stale`), so the flag on the line is the
             // one that is actually in force
-            stale: self
-                .runtime
-                .as_ref()
-                .map(|r| unix_ns.saturating_sub(snap.loaded_unix_ns) / 1_000_000_000 > r.cfg.list_max_age_s)
-                .unwrap_or(false),
+            stale: self.runtime.as_ref().map(|r| snap.age_s(unix_ns) > r.cfg.list_max_age_s).unwrap_or(false),
         });
         // §9.2: discards per terminal and the tier-2 mismatch count belong on the minute line
         st.xcheck_mismatches = c.xcheck_mismatches;

@@ -1,0 +1,87 @@
+Findings A2 (the backbone's reconnect delay ratchets to 30 s for the life of the process) and A3
+(a LaserStream record or its Gap marker lost to a full channel leaves no gap in the pipeline).
+Hand-written unified diff against bot/src/streams/laser.rs of 2026-10-03; line numbers approximate.
+
+--- a/bot/src/streams/laser.rs
++++ b/bot/src/streams/laser.rs
+@@ -245,6 +245,9 @@
+ struct Task {
+     cfg: LaserCfg,
+     key: ApiKey,
+     clock: LiveClock,
+     meter: Arc<super::rpc::CreditMeter>,
+     tx: mpsc::Sender<Record>,
+     stop: Arc<AtomicBool>,
+     stats: Arc<WsStats>,
+     highest_slot: Arc<AtomicU64>,
++    /// a backbone Gap is owed before the next record: a record (or the Gap itself) was lost to a
++    /// full channel — the WebSocket source's rule (ws.rs `gap_pending`), SPEC §3.4
++    gap_pending: AtomicBool,
+ }
+@@ (Task construction in LiveLaserSource::spawn)
+-        let task = Task { cfg, key, clock, meter, tx, stop: stop.clone(), stats: stats.clone(), highest_slot: highest_slot.clone() };
++        let task = Task { cfg, key, clock, meter, tx, stop: stop.clone(), stats: stats.clone(), highest_slot: highest_slot.clone(), gap_pending: AtomicBool::new(false) };
+@@ -268,22 +271,30 @@
+     async fn run(self) {
+         let mut backoff = Backoff::new();
+         loop {
+             if self.stop.load(Ordering::Relaxed) {
+                 break;
+             }
+             self.control(Control::Connect { stream: StreamId::Laser, endpoint: self.cfg.endpoint.clone() });
++            let started = tokio::time::Instant::now();
+             match self.session().await {
+                 Ok(()) => break,
+                 Err(e) => {
++                    // the WebSocket rule (ws.rs Backoff::session_ended): a session that streamed
++                    // for HEALTHY_SESSION resets the delay to 1 s; before, the delay only ever
++                    // doubled, so from the sixth reconnect of the process on every backbone hole
++                    // lasted >= 30 s
++                    backoff.session_ended(started.elapsed());
+                     let reason = self.redact(&e);
+                     warn!(stream = ?StreamId::Laser, error = %reason, "laserstream session ended");
+                     *self.stats.last_error.lock().unwrap_or_else(|p| p.into_inner()) = reason.clone();
+                     self.stats.connected.store(false, Ordering::Relaxed);
+                     self.stats.reconnects.fetch_add(1, Ordering::Relaxed);
+                     self.control(Control::Close { stream: StreamId::Laser, reason });
+-                    self.control(Control::Gap { feeds: vec![StreamId::Laser] });
++                    self.gap_pending.store(true, Ordering::Relaxed);
++                    self.flush_gap();
+                     let d = backoff.next_delay();
+                     tokio::time::sleep(d).await;
+                 }
+             }
+         }
+     }
++
++    /// Sends the owed Gap; it stays owed while the channel is full.
++    fn flush_gap(&self) -> bool {
++        if !self.gap_pending.load(Ordering::Relaxed) {
++            return true;
++        }
++        let (u, m) = self.clock.stamp();
++        if self.tx.try_send(Record::control(u, m, &Control::Gap { feeds: vec![StreamId::Laser] })).is_ok() {
++            self.gap_pending.store(false, Ordering::Relaxed);
++            self.stats.gaps.fetch_add(1, Ordering::Relaxed);
++            true
++        } else {
++            self.stats.control_drops.fetch_add(1, Ordering::Relaxed);
++            false
++        }
++    }
+@@ fn on_update
+-        if self.tx.try_send(Record::new(kind::LASER, u, m, slot, payload)).is_err() {
+-            self.stats.drops.fetch_add(1, Ordering::Relaxed);
+-        }
++        if !self.flush_gap() {
++            self.stats.drops.fetch_add(1, Ordering::Relaxed);
++            return;
++        }
++        if self.tx.try_send(Record::new(kind::LASER, u, m, slot, payload)).is_err() {
++            self.stats.drops.fetch_add(1, Ordering::Relaxed);
++            self.gap_pending.store(true, Ordering::Relaxed);
++        }
+
+Note: `session_ended` measures from connect, not from the first update; a session that connects
+and dies at once stays < 60 s and keeps doubling, as on the WebSocket.  `HEALTHY_SESSION` is
+`ws::HEALTHY_SESSION` (60 s); import it beside `Backoff`.

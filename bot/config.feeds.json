@@ -58,7 +58,7 @@
     "hot_keypair_path": "",
     "nonce_pool": [],
     "shadow_seed": "REPLACE_WITH_64_HEX_CHARS_GENERATED_ONCE_PER_INSTALL",
-    "executor_program_id": "GCkWCknJ46pyPNHC9DPjTxedvjLHYJUVioxe7X5o6xa4"
+    "executor_program_id": "3yNH6TcwSZkkEhFyA9vJ4KQokHnNw277B1eDyYECe9ii"
   },
   "relays": {
     "helius_sender_fra": {

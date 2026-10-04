@@ -20,7 +20,9 @@
 //!    positions, exits and the curve state).  `failed: false`, `vote: false`.
 //! 2. **`from_slot`** on reconnect, so the gap is replayed rather than skipped — Helius keeps
 //!    ~216,000 slots (≈ 24 h) (`crate_deps.md:110-113`).  The slot is the highest one this source
-//!    has delivered, never a wall clock.
+//!    has delivered, never a wall clock.  The replay's TRIGGERS are old, though they arrive with
+//!    fresh stamps: the resubscription reads the server's head and its Gap voids every trigger up
+//!    to it (review A5, 2026-10-03, `Task::replay_head_gap`).
 //! 3. **The `x-token` is the Helius key from the environment**, never from the manifest, never in
 //!    a log: every error string goes through `config::redact` before it is recorded (CLAUDE.md §7).
 //! 4. **Pings are sent on the open sink, not in the initial request** — and each ping carries the
@@ -79,6 +81,25 @@ pub const CURVES_FILTER: &str = "curves";
 pub const PING_INTERVAL: Duration = Duration::from_secs(30);
 /// Data silence that ends a LaserStream session (the pump.fun firehose never pauses this long).
 pub const SILENCE_RECONNECT: Duration = Duration::from_secs(20);
+/// Review A5 (2026-10-03): how long a resubscription that replays waits for the head read
+/// (`getSlot`) before it voids a conservative span instead.  The replay waits behind it — the
+/// first update is read off the stream only after the Gap is in the channel.
+pub const HEAD_READ_TIMEOUT: Duration = Duration::from_secs(2);
+/// The conservative span when the head read fails: one slot per `FALLBACK_SLOT_MS` of outage —
+/// faster than the cluster's ~400 ms slot, so the count errs high — plus `FALLBACK_MARGIN_SLOTS`
+/// (≈ 10 s at 400 ms) for the replay's own catch-up.  Over-voiding skips live triggers for a few
+/// seconds; under-voiding sends a copy whose deadline has passed on chain and pays its fee.
+pub const FALLBACK_SLOT_MS: u64 = 300;
+pub const FALLBACK_MARGIN_SLOTS: u64 = 25;
+
+/// The slot a failed head read voids through: `from` plus every slot `outage_ns` could have held
+/// at `FALLBACK_SLOT_MS` a slot (a started slot counted), plus `FALLBACK_MARGIN_SLOTS`.  The
+/// outage runs from the last data record this process received; with none it is the process's
+/// age (a first connect that replays from `LaserCfg::from_slot`, which no shipped config sets).
+pub fn fallback_head(from: u64, outage_ns: u64) -> u64 {
+    let ms = outage_ns.div_ceil(1_000_000);
+    from.saturating_add(ms.div_ceil(FALLBACK_SLOT_MS)).saturating_add(FALLBACK_MARGIN_SLOTS)
+}
 
 /// What the source needs to connect (the key is separate, and never printed).
 #[derive(Debug, Clone)]
@@ -199,12 +220,41 @@ pub struct LiveLaserSource {
 }
 
 impl LiveLaserSource {
+    /// Without a head read: a resubscription that replays voids the conservative span
+    /// (`fallback_head`) — the measurement tools' way (`hft-bot feed-lead` decides nothing).
     pub fn spawn(rt: &tokio::runtime::Handle, cfg: LaserCfg, key: ApiKey, clock: LiveClock, meter: Arc<super::rpc::CreditMeter>) -> Self {
+        Self::spawn_with_head(rt, cfg, key, clock, meter, None)
+    }
+
+    /// `head_rpc` = the RPC endpoint WITHOUT the key (`streams.backfill.url`): after a reconnect
+    /// the server's head is read there (`getSlot` at processed, 1 credit on the meter) and every
+    /// trigger the replay re-delivers up to it is voided (review A5, 2026-10-03).
+    pub fn spawn_with_head(rt: &tokio::runtime::Handle, cfg: LaserCfg, key: ApiKey, clock: LiveClock, meter: Arc<super::rpc::CreditMeter>, head_rpc: Option<&str>) -> Self {
         let (tx, rx) = mpsc::channel(cfg.channel_capacity.max(16));
         let stop = Arc::new(AtomicBool::new(false));
         let stats = Arc::new(WsStats::default());
         let highest_slot = Arc::new(AtomicU64::new(cfg.from_slot.unwrap_or(0)));
-        let task = Task { cfg, key, clock, meter, tx, stop: stop.clone(), stats: stats.clone(), highest_slot: highest_slot.clone() };
+        let head = head_rpc.and_then(|url| match super::rpc::RpcClient::new(url, key.clone(), None) {
+            Ok(c) => Some(c),
+            Err(e) => {
+                warn!(stream = ?StreamId::Laser, error = %e, "no RPC client for the head read: a replay after a reconnect voids the conservative span");
+                None
+            }
+        });
+        let task = Task {
+            cfg,
+            key,
+            clock,
+            meter,
+            tx,
+            stop: stop.clone(),
+            stats: stats.clone(),
+            highest_slot: highest_slot.clone(),
+            gap_pending: AtomicBool::new(false),
+            gap_through: AtomicU64::new(0),
+            last_data_mono: AtomicU64::new(0),
+            head,
+        };
         let handle = rt.spawn(async move { task.run().await });
         Self { rx, stop, stats, highest_slot, task: Some(handle) }
     }
@@ -249,6 +299,37 @@ struct Task {
     stop: Arc<AtomicBool>,
     stats: Arc<WsStats>,
     highest_slot: Arc<AtomicU64>,
+    /// review A3 (2026-10-03): a Gap is owed before the next record — a record, or a session's
+    /// own Gap, was lost to a full channel (the WebSocket source's rule, `ws.rs` `gap_pending`)
+    gap_pending: AtomicBool,
+    /// review A5: the slot the owed Gap voids triggers through (0 = none) — the server's head
+    /// after a resubscription that replays
+    gap_through: AtomicU64,
+    /// the receive stamp of the last data record: where the outage a failed head read estimates
+    /// began (0 = none this process)
+    last_data_mono: AtomicU64,
+    /// review A5: the head read (`getSlot` at processed, metered); `None` = no endpoint, a replay
+    /// voids the conservative span
+    head: Option<super::rpc::RpcClient>,
+}
+
+/// Why a session ended, and how long it streamed data (review A2: a healthy session resets the
+/// reconnect delay).
+struct SessionEnd {
+    reason: String,
+    streamed_for: Duration,
+}
+
+impl SessionEnd {
+    /// `data` = data updates this session delivered; a session that delivered none streamed for 0
+    /// (the WebSocket's rule: `ws.rs` `session`, from the ack, only with data frames)
+    fn after(reason: String, data: u64, subscribed_at: tokio::time::Instant) -> Self {
+        Self { reason, streamed_for: if data > 0 { subscribed_at.elapsed() } else { Duration::ZERO } }
+    }
+
+    fn before_data(reason: String) -> Self {
+        Self { reason, streamed_for: Duration::ZERO }
+    }
 }
 
 impl Task {
@@ -274,32 +355,100 @@ impl Task {
             self.control(Control::Connect { stream: StreamId::Laser, endpoint: self.cfg.endpoint.clone() });
             match self.session().await {
                 Ok(()) => break,
-                Err(e) => {
-                    let reason = self.redact(&e);
-                    warn!(stream = ?StreamId::Laser, error = %reason, "laserstream session ended");
-                    *self.stats.last_error.lock().unwrap_or_else(|p| p.into_inner()) = reason.clone();
-                    self.stats.connected.store(false, Ordering::Relaxed);
-                    self.stats.reconnects.fetch_add(1, Ordering::Relaxed);
-                    self.control(Control::Close { stream: StreamId::Laser, reason });
-                    self.control(Control::Gap { feeds: vec![StreamId::Laser] });
-                    let d = backoff.next_delay();
+                Err(end) => {
+                    let d = self.session_lost(&mut backoff, end.reason, end.streamed_for);
                     tokio::time::sleep(d).await;
                 }
             }
         }
     }
 
-    async fn session(&self) -> Result<(), String> {
+    /// One session's end: the stats, the `close` record, the gap, and the delay before the next
+    /// connect.
+    ///
+    /// Review A2 (2026-10-03): the delay goes back to 1 s after a session that streamed data for
+    /// `HEALTHY_SESSION` (60 s), as on the WebSocket; it used to double for the life of the
+    /// process, so from the sixth reconnect every backbone hole lasted ≥ 30 s.  Review A3: the Gap
+    /// is owed until it reaches the channel — a full channel used to drop it, and nothing voided.
+    fn session_lost(&self, backoff: &mut Backoff, error: String, streamed_for: Duration) -> Duration {
+        backoff.session_ended(streamed_for);
+        let reason = self.redact(&error);
+        warn!(stream = ?StreamId::Laser, error = %reason, streamed_secs = streamed_for.as_secs(), "laserstream session ended");
+        *self.stats.last_error.lock().unwrap_or_else(|p| p.into_inner()) = reason.clone();
+        self.stats.connected.store(false, Ordering::Relaxed);
+        self.stats.reconnects.fetch_add(1, Ordering::Relaxed);
+        self.control(Control::Close { stream: StreamId::Laser, reason });
+        self.gap_pending.store(true, Ordering::Relaxed);
+        self.flush_gap();
+        backoff.next_delay()
+    }
+
+    /// Puts the owed Gap in the channel; `false` while the channel is full (it stays owed — the
+    /// next record waits behind it).
+    fn flush_gap(&self) -> bool {
+        if !self.gap_pending.load(Ordering::Relaxed) {
+            return true;
+        }
+        let through = self.gap_through.load(Ordering::Relaxed);
+        let (u, m) = self.clock.stamp();
+        let gap = Control::Gap { feeds: vec![StreamId::Laser], through_slot: (through > 0).then_some(through) };
+        if self.tx.try_send(Record::control(u, m, &gap)).is_err() {
+            return false;
+        }
+        self.gap_pending.store(false, Ordering::Relaxed);
+        self.gap_through.store(0, Ordering::Relaxed);
+        self.stats.gaps.fetch_add(1, Ordering::Relaxed);
+        true
+    }
+
+    /// Review A5 (2026-10-03): a resubscription that replays from `from`.  LaserStream re-delivers
+    /// every update since, each stamped as it arrives, so a trigger of the outage looks fresh to
+    /// the age gate, and on a LaserStream-only run its slot is the clock's — the deadline check
+    /// passed too.  `head` is the server's slot read once the subscription is up (`read_head`); the
+    /// Gap through it is put in the channel before the first replayed update is read, and the
+    /// runtime voids every trigger up to it (`Runtime::on_gap`).  A failed read voids
+    /// `fallback_head` instead, counted.  Returns the slot voided through.
+    fn replay_head_gap(&self, from: u64, head: Result<u64, String>) -> u64 {
+        self.stats.head_reads.fetch_add(1, Ordering::Relaxed);
+        let through = match head {
+            Ok(h) => h.max(from),
+            Err(e) => {
+                self.stats.head_read_failures.fetch_add(1, Ordering::Relaxed);
+                let outage_ns = self.clock.mono_ns().saturating_sub(self.last_data_mono.load(Ordering::Relaxed));
+                let through = fallback_head(from, outage_ns);
+                warn!(stream = ?StreamId::Laser, error = %self.redact(&e), from, through, "the head read failed: the replay is voided through a conservative span");
+                through
+            }
+        };
+        self.gap_through.fetch_max(through, Ordering::Relaxed);
+        self.gap_pending.store(true, Ordering::Relaxed);
+        self.flush_gap();
+        through
+    }
+
+    /// The server's current slot (`getSlot` at processed through the bot's RPC endpoint, one
+    /// credit on the meter), within `HEAD_READ_TIMEOUT`.
+    async fn read_head(&self) -> Result<u64, String> {
+        let Some(client) = self.head.as_ref() else { return Err("no RPC endpoint for the head read".into()) };
+        match tokio::time::timeout(HEAD_READ_TIMEOUT, client.call(&super::rpc::RpcMethod::GetSlot, &self.meter, self.clock.stamp())).await {
+            Ok(Ok(v)) => v.as_u64().ok_or_else(|| format!("getSlot: not a slot: {v}")),
+            Ok(Err(e)) => Err(e.to_string()),
+            Err(_) => Err(format!("getSlot: no reply within {} ms", HEAD_READ_TIMEOUT.as_millis())),
+        }
+    }
+
+    async fn session(&self) -> Result<(), SessionEnd> {
+        let lost = |e: &dyn std::fmt::Display| SessionEnd::before_data(format!("{e}"));
         // the key travels as the `x-token` metadata header and nowhere else
         let mut client = GeyserGrpcBuilder::from_shared(self.cfg.endpoint.clone())
-            .map_err(|e| format!("{e}"))?
+            .map_err(|e| lost(&e))?
             .x_token(Some(self.key.expose().to_string()))
-            .map_err(|e| format!("{e}"))?
+            .map_err(|e| lost(&e))?
             .tls_config(ClientTlsConfig::new().with_webpki_roots())
-            .map_err(|e| format!("{e}"))?
+            .map_err(|e| lost(&e))?
             .connect()
             .await
-            .map_err(|e| format!("{e}"))?;
+            .map_err(|e| lost(&e))?;
 
         // `from_slot` = the highest slot this source has delivered, so a reconnect replays the
         // gap instead of skipping it (Helius keeps ~24 h of slots)
@@ -309,11 +458,20 @@ impl Task {
         };
         let request = self.cfg.request(from);
         self.control(Control::SubscribeSent { stream: StreamId::Laser, request: format!("laserstream transactions {:?} from_slot {from:?}", self.cfg.programs) });
-        let (mut sink, mut stream) = client.subscribe_with_request(Some(request.clone())).await.map_err(|e| format!("{e}"))?;
+        let (mut sink, mut stream) = client.subscribe_with_request(Some(request.clone())).await.map_err(|e| lost(&e))?;
         self.stats.connected.store(true, Ordering::Relaxed);
         self.stats.connections.fetch_add(1, Ordering::Relaxed);
         info!(stream = ?StreamId::Laser, endpoint = %self.cfg.endpoint, "laserstream subscribed");
+        // review A5: a replay's head, read now — after the subscription, so every slot of the
+        // outage and of the backoff is covered — and its Gap in the channel before the first
+        // replayed update is read off the stream
+        if let Some(from) = from {
+            let head = self.read_head().await;
+            self.replay_head_gap(from, head);
+        }
 
+        let subscribed_at = tokio::time::Instant::now();
+        let mut data: u64 = 0;
         let mut ping = tokio::time::interval(PING_INTERVAL);
         ping.tick().await; // the first tick is immediate
         let mut ping_id: i32 = 0;
@@ -329,7 +487,7 @@ impl Task {
             }
             tokio::select! {
                 _ = tokio::time::sleep_until(last_data + SILENCE_RECONNECT) => {
-                    return Err(format!("no data for {} s: reconnecting", SILENCE_RECONNECT.as_secs()));
+                    return Err(SessionEnd::after(format!("no data for {} s: reconnecting", SILENCE_RECONNECT.as_secs()), data, subscribed_at));
                 }
                 _ = ping.tick() => {
                     // the ping carries the subscription's own filters: a server that reads a
@@ -338,15 +496,19 @@ impl Task {
                     let mut keepalive = request.clone();
                     keepalive.ping = Some(SubscribeRequestPing { id: ping_id });
                     if let Err(e) = sink.send(keepalive).await {
-                        return Err(format!("ping: {e}"));
+                        return Err(SessionEnd::after(format!("ping: {e}"), data, subscribed_at));
                     }
                 }
                 item = stream.next() => {
                     last_data = tokio::time::Instant::now();
                     match item {
-                        None => return Err("stream closed".into()),
-                        Some(Err(e)) => return Err(format!("{e}")),
-                        Some(Ok(update)) => self.on_update(update),
+                        None => return Err(SessionEnd::after("stream closed".into(), data, subscribed_at)),
+                        Some(Err(e)) => return Err(SessionEnd::after(format!("{e}"), data, subscribed_at)),
+                        Some(Ok(update)) => {
+                            if self.on_update(update) {
+                                data += 1;
+                            }
+                        }
                     }
                 }
             }
@@ -354,18 +516,22 @@ impl Task {
     }
 
     /// One `SubscribeUpdate` → one kind-3 record (prost bytes as received, `frame.rs:22-23`).
-    fn on_update(&self, update: SubscribeUpdate) {
+    /// `true` for a data update (a ping / pong is not data and is not recorded).
+    fn on_update(&self, update: SubscribeUpdate) -> bool {
+        // review B3 (2026-10-03, `B_hotpath/patches/P3_laser_stamp_first.diff`): stamped when the
+        // update is in hand, BEFORE the ~10 KB re-encode below, so the trigger's receive → send
+        // interval covers the re-encode instead of starting after it
+        let (u, m) = self.clock.stamp();
         let slot = match &update.update_oneof {
             Some(UpdateOneof::Transaction(t)) => t.slot,
             Some(UpdateOneof::Slot(s)) => s.slot,
             Some(UpdateOneof::Account(a)) => a.slot,
             Some(UpdateOneof::BlockMeta(b)) => b.slot,
             // a ping / pong is not data: it is not recorded
-            Some(UpdateOneof::Ping(_)) | Some(UpdateOneof::Pong(_)) | None => return,
+            Some(UpdateOneof::Ping(_)) | Some(UpdateOneof::Pong(_)) | None => return false,
             _ => 0,
         };
         let payload = update.encode_to_vec();
-        let (u, m) = self.clock.stamp();
         self.stats.frames.fetch_add(1, Ordering::Relaxed);
         self.stats.bytes.fetch_add(payload.len() as u64, Ordering::Relaxed);
         // 2 credits per 0.1 MB of streamed data (`streams.md:13`, the same meter the WS uses)
@@ -374,8 +540,25 @@ impl Task {
             self.stats.highest_slot.store(slot, Ordering::Relaxed);
             self.highest_slot.store(slot, Ordering::Relaxed);
         }
+        self.last_data_mono.store(m, Ordering::Relaxed);
+        // review A3 (2026-10-03): an owed Gap goes first; while it cannot, this record is lost
+        // too (counted) and the gap stays owed — a hole is never silent (SPEC §3.4)
+        if !self.flush_gap() {
+            self.count_drop();
+            return true;
+        }
         if self.tx.try_send(Record::new(kind::LASER, u, m, slot, payload)).is_err() {
-            self.stats.drops.fetch_add(1, Ordering::Relaxed);
+            self.gap_pending.store(true, Ordering::Relaxed);
+            self.count_drop();
+        }
+        true
+    }
+
+    /// A record lost to a full consumer channel (`ws.rs` `count_drop`).
+    fn count_drop(&self) {
+        let n = self.stats.drops.fetch_add(1, Ordering::Relaxed) + 1;
+        if n == 1 || n.is_power_of_two() {
+            warn!(stream = ?StreamId::Laser, dropped = n, "consumer channel full; dropping backbone records (a gap is owed: the windows it touches are voided)");
         }
     }
 }
@@ -724,6 +907,123 @@ mod tests {
         let bare = SubscribeUpdateTransactionInfo { meta: None, ..ok };
         assert!(pump_events(&bare, &statics).is_empty());
         assert_eq!(truth(&bare), (vec![], vec![]));
+    }
+
+    // ---------------------------------------------------------------- review 2026-10-03 (A2, A3, A5)
+
+    /// A task with no socket: what `run` and `session` do to the channel, driven by hand.
+    fn test_task(capacity: usize) -> (Task, mpsc::Receiver<Record>) {
+        let (tx, rx) = mpsc::channel(capacity);
+        let task = Task {
+            cfg: cfg(),
+            key: ApiKey::test_key("k"),
+            clock: LiveClock::new(),
+            meter: Arc::new(super::super::rpc::CreditMeter::new()),
+            tx,
+            stop: Arc::new(AtomicBool::new(false)),
+            stats: Arc::new(WsStats::default()),
+            highest_slot: Arc::new(AtomicU64::new(0)),
+            gap_pending: AtomicBool::new(false),
+            gap_through: AtomicU64::new(0),
+            last_data_mono: AtomicU64::new(0),
+            head: None,
+        };
+        (task, rx)
+    }
+
+    /// One data update at `slot` (a block meta, the smallest update the backbone carries).
+    fn meta_update(slot: u64) -> SubscribeUpdate {
+        use yellowstone_grpc_proto::prelude::SubscribeUpdateBlockMeta;
+        SubscribeUpdate { filters: vec![META_FILTER.into()], update_oneof: Some(UpdateOneof::BlockMeta(SubscribeUpdateBlockMeta { slot, ..Default::default() })), created_at: None }
+    }
+
+    /// What reached the consumer, in order: `laser:<slot>` for a data record, `gap:<through>` for
+    /// a Gap (`-` without one), the control's name otherwise.
+    fn drained(rx: &mut mpsc::Receiver<Record>) -> Vec<String> {
+        let mut out = Vec::new();
+        while let Ok(r) = rx.try_recv() {
+            out.push(match r.as_control() {
+                Some(Control::Gap { through_slot, .. }) => format!("gap:{}", through_slot.map(|s| s.to_string()).unwrap_or_else(|| "-".into())),
+                Some(c) => serde_json::to_value(&c).ok().and_then(|v| v["ev"].as_str().map(String::from)).unwrap_or_default(),
+                None => format!("laser:{}", r.slot_hint),
+            });
+        }
+        out
+    }
+
+    /// Review A2: the backbone's reconnect delay doubled 1 → 30 s and never came back, so from
+    /// the sixth reconnect of a process every LaserStream hole lasted ≥ 30 s.  A session that
+    /// streamed for `HEALTHY_SESSION` resets it, as on the WebSocket (`ws.rs` `run`).
+    #[test]
+    fn review_a2_a_healthy_session_resets_the_backbone_reconnect_delay() {
+        let (t, _rx) = test_task(64);
+        let mut b = Backoff::new();
+        let short: Vec<u64> = (0..6).map(|_| t.session_lost(&mut b, "stream closed".into(), Duration::ZERO).as_secs()).collect();
+        assert_eq!(short, vec![1, 2, 4, 8, 16, 30], "sessions that never streamed double the delay");
+        assert_eq!(t.session_lost(&mut b, "stream closed".into(), Duration::from_secs(59)).as_secs(), 30, "under a minute of data is not a healthy session");
+        assert_eq!(t.session_lost(&mut b, "stream closed".into(), Duration::from_secs(3_600)).as_secs(), 1, "an hour of data: the next reconnect waits 1 s, not 30");
+        assert_eq!(t.session_lost(&mut b, "stream closed".into(), Duration::ZERO).as_secs(), 2);
+        assert_eq!(t.stats.reconnects.load(Ordering::Relaxed), 9);
+    }
+
+    /// Review A3: a record lost to a full channel only bumped `drops`, and the session-end Gap
+    /// was itself dropped when the channel was full — so no window was voided for the hole.  A
+    /// Gap is owed from then on and goes ahead of the next record that fits (`ws.rs` `forward`).
+    #[test]
+    fn review_a3_a_record_lost_to_a_full_channel_owes_a_gap_before_the_next() {
+        let (t, mut rx) = test_task(2);
+        t.on_update(meta_update(100));
+        t.on_update(meta_update(101));
+        t.on_update(meta_update(102)); // the channel is full: lost
+        assert_eq!(t.stats.drops.load(Ordering::Relaxed), 1);
+        assert_eq!(drained(&mut rx), vec!["laser:100", "laser:101"]);
+        t.on_update(meta_update(103));
+        assert_eq!(drained(&mut rx), vec!["gap:-", "laser:103"], "the hole is marked before the next record");
+        // a session that ends on a full channel: its Gap is owed, never lost
+        t.on_update(meta_update(104));
+        t.on_update(meta_update(105));
+        let _ = t.session_lost(&mut Backoff::new(), "stream closed".into(), Duration::ZERO);
+        assert_eq!(drained(&mut rx), vec!["laser:104", "laser:105"], "neither the close nor the gap fitted");
+        t.on_update(meta_update(106));
+        assert_eq!(drained(&mut rx), vec!["gap:-", "laser:106"], "the session's gap goes out first");
+        assert_eq!(t.stats.gaps.load(Ordering::Relaxed), 2);
+    }
+
+    /// Review A5: after a reconnect LaserStream replays from the highest slot delivered, each
+    /// replayed record stamped on arrival — fresh to the 10 ms age gate, and in a LaserStream-only
+    /// run its own slot is the clock's, so the deadline check passed too.  A resubscription that
+    /// replays reads the server's head and puts a Gap through it AHEAD of the first replayed
+    /// record; a failed read voids a conservative span instead, counted.
+    #[test]
+    fn review_a5_a_replaying_resubscription_voids_through_the_servers_head() {
+        let (t, mut rx) = test_task(64);
+        for s in 1_000..=1_002 {
+            t.on_update(meta_update(s));
+        }
+        let _ = t.session_lost(&mut Backoff::new(), "stream closed".into(), Duration::ZERO);
+        // the next session subscribed from 1,002 (the highest slot delivered) and read the head
+        let through = t.replay_head_gap(1_002, Ok(1_075));
+        t.on_update(meta_update(1_002)); // the replay starts AT `from_slot`
+        t.on_update(meta_update(1_003));
+        assert_eq!(drained(&mut rx), vec!["laser:1000", "laser:1001", "laser:1002", "close", "gap:-", "gap:1075", "laser:1002", "laser:1003"]);
+        assert_eq!(through, 1_075);
+        assert_eq!(t.stats.head_reads.load(Ordering::Relaxed), 1);
+        // the head read failed: the replay is voided through a conservative span, and counted
+        let through = t.replay_head_gap(1_003, Err("getSlot: no reply within 2000 ms".into()));
+        assert!(through >= 1_003 + FALLBACK_MARGIN_SLOTS, "a failed read still voids a span: {through}");
+        assert_eq!(t.stats.head_read_failures.load(Ordering::Relaxed), 1);
+        t.on_update(meta_update(1_004));
+        assert_eq!(drained(&mut rx), vec![format!("gap:{through}"), "laser:1004".to_string()]);
+    }
+
+    /// The conservative span: every slot the outage could have held at 300 ms a slot (faster than
+    /// the cluster runs), a started slot counted, plus the margin.
+    #[test]
+    fn review_a5_the_fallback_span_overestimates_the_outage() {
+        // a 30 s outage is ~75 slots at 400 ms; the span covers 100 + the margin
+        assert_eq!(fallback_head(1_000, 30_000_000_000), 1_000 + 100 + FALLBACK_MARGIN_SLOTS);
+        assert_eq!(fallback_head(1_000, 0), 1_000 + FALLBACK_MARGIN_SLOTS);
+        assert_eq!(fallback_head(1_000, 1), 1_000 + 1 + FALLBACK_MARGIN_SLOTS, "a started slot counts");
     }
 
     /// The proto → `TxView` fills the same fields `envelope.rs` fills, v1 config included.

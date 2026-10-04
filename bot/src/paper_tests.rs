@@ -9,6 +9,7 @@ use serde_json::Value;
 use solana_pubkey::Pubkey;
 
 use super::*;
+use crate::engine_json::Deferral;
 use crate::exit_loop::Reason;
 use crate::wire::events::{Trade, TradeTail};
 
@@ -397,6 +398,8 @@ fn broken_slot_voids() {
         complete_k: None,
         censored: false,
         late: None,
+        own: None,
+        age_out: None,
     };
     let line = book.line_of(&p);
     assert!(line.broken, "the broken trade voids the window");
@@ -571,5 +574,469 @@ fn the_late_default_arm_is_written_apart_from_acted_positions() {
     assert_eq!(line.scenarios, vec![("A".to_string(), 0.1225)]);
     // a coin the curve cache never saw cannot be priced and opens nothing
     assert!(!book.open_late_default(&mint, &lead, 1_001, 4, creator, "hot", Some("hot"), 0, (0, 0), 1_000_000_000, &spec, "padre"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+// ================================================================== review batch 9 (2026-10-04): the target's arms
+//
+// `docs/review_2026-10-03/fixes/batch9_arms.md`.  The reversed target's exit schedules and his one
+// conditional hold as paper arms beside the ten of §8.3, each an `ExitSpecPinned` VALUE through
+// the one evaluator; the arm set also on our OWN landed fill (`paper_live_fill`).
+
+/// The study's own arithmetic on eight recorded rows: `tails_replay.py` `replay()` — the function
+/// `his_rule.py` runs every arm through — imported and run UNCHANGED by
+/// `bot/scripts/analysis/target_arms_reference.py` on rows of `00_data_layer/rows_vec.jsonl.gz`
+/// joined to their tails (k = 0..90), at 1 and 3 SOL, fill position 1.
+const REFERENCE: &str = "tests/fixtures/target_arms_reference.json";
+
+fn reference() -> Value {
+    serde_json::from_str(&std::fs::read_to_string(REFERENCE).expect("reference fixture")).expect("reference json")
+}
+
+/// `SlotObs` k = 0..90 from a reference row's two reserve vectors (all the target's arms read).
+fn slots_of_reference(r: &Value) -> Vec<SlotObs> {
+    let vs = u64s(r, "vs_end_k");
+    let vt = u64s(r, "vt_end_k");
+    (0..vs.len())
+        .map(|k| SlotObs {
+            k,
+            price_end: if vt[k] == 0 { 0.0 } else { vs[k] as f64 / vt[k] as f64 },
+            price_live: 0.0,
+            buys_all_lam: 0,
+            sells_all_lam: 0,
+            lead_sold_lam: 0,
+            creator_sold_lam: 0,
+            vs_end: vs[k],
+            vt_end: vt[k],
+            n_trades: 0,
+            broken: false,
+        })
+        .collect()
+}
+
+fn all_arms() -> Vec<ArmSpec> {
+    arms_for(ArmSwitches::default(), 500_000_000, 500_000_000, HORIZON_K)
+}
+
+fn arm_of<'a>(arms: &'a [ArmSpec], id: &str) -> &'a ArmSpec {
+    arms.iter().find(|a| a.id == id && !a.protect).unwrap_or_else(|| panic!("no arm {id}"))
+}
+
+const TARGET_IDS: [&str; 17] = [
+    "his_L40",
+    "his_L40+cond",
+    "his_L40+cond_cap1",
+    "his_L35",
+    "his_L35+cond",
+    "his_L35+cond_cap1",
+    "his_L30",
+    "his_L30+cond",
+    "his_L30+cond_cap1",
+    "hold6+cond",
+    "late60",
+    "40late",
+    "quick35_t1",
+    "twap",
+    "20x5",
+    "17x5_15",
+    "35_30_30",
+];
+
+/// The target's seventeen arms exist, come AFTER the ten in a fixed order, are protect-off
+/// `ExitSpecPinned` values — and their schedules are the study's own, read back from the
+/// reference file the study's script wrote (`his_rule_result.json` `his_schedules`,
+/// `tails_replay.py` `FAMILIES`), not from a second hand-typed copy.
+#[test]
+fn target_arms_are_seventeen_values_added_after_the_ten() {
+    let ten = arm_specs(500_000_000, 400_000_000, 90);
+    let all = arms_for(ArmSwitches::default(), 500_000_000, 400_000_000, 90);
+    assert_eq!(all.len(), 27, "ten of §8.3 and the target's seventeen");
+    assert_eq!(&all[..10], &ten[..], "the ten first, as they were");
+    assert_eq!(all[10..].iter().map(|a| a.id).collect::<Vec<_>>(), TARGET_IDS);
+    for a in &all[10..] {
+        assert!(!a.protect && !a.spec.protect, "{}: his rule has no interrupt", a.id);
+        assert_eq!((a.spec.overlay_flow, a.spec.overlay_green), (None, None), "{}", a.id);
+        assert_eq!(a.spec.timeout_k, HORIZON_K, "{}: the paper horizon", a.id);
+    }
+    // the switches
+    assert_eq!(arms_for(ArmSwitches { study: true, target: false }, 500_000_000, 400_000_000, 90), ten);
+    assert_eq!(arms_for(ArmSwitches { study: false, target: true }, 500_000_000, 400_000_000, 90), all[10..].to_vec());
+    assert!(arms_for(ArmSwitches { study: false, target: false }, 500_000_000, 400_000_000, 90).is_empty());
+    // the schedules against the study's
+    let r = reference();
+    assert_eq!(r["condition"], "P1_price_ge_110_prev_chunk");
+    let study = |v: &Value| -> Vec<(usize, Option<u8>)> { v.as_array().expect("chunks").iter().map(|c| (c[0].as_u64().unwrap() as usize, c[1].as_u64().map(|p| p as u8))).collect() };
+    let check = |id: &str, chunks: &[(usize, u8)], theirs: &Value| {
+        let theirs = study(theirs);
+        assert_eq!(chunks.len(), theirs.len(), "{id}");
+        for (i, ((k, pct), (sk, spct))) in chunks.iter().zip(theirs.iter()).enumerate() {
+            assert_eq!(k, sk, "{id} chunk {i}: the slot");
+            match spct {
+                Some(p) => assert_eq!(pct, p, "{id} chunk {i}: the share"),
+                None => assert_eq!(i + 1, chunks.len(), "{id}: the study's \"rest\" is the last chunk"),
+            }
+        }
+    };
+    let hold = |cap| Deferral { num: 11, den: 10, cap };
+    for (plain, chunks) in [("his_L40", &HIS_L40[..]), ("his_L35", &HIS_L35[..]), ("his_L30", &HIS_L30[..])] {
+        check(plain, chunks, &r["his_schedules"][plain]);
+        assert_eq!(arm_of(&all, plain).spec.base, Base::Ladder(chunks.to_vec()));
+        assert_eq!(arm_of(&all, &format!("{plain}+cond")).spec.base, Base::Chain { chunks: chunks.to_vec(), defer: hold(None) });
+        assert_eq!(arm_of(&all, &format!("{plain}+cond_cap1")).spec.base, Base::Chain { chunks: chunks.to_vec(), defer: hold(Some(1)) });
+    }
+    check("his_D", &[(6, 100)], &r["his_schedules"]["his_D"]);
+    assert_eq!(arm_of(&all, "hold6").spec.base, Base::Ladder(vec![(6, 100)]), "his D is the arm hold6");
+    assert_eq!(arm_of(&all, "hold6+cond").spec.base, Base::Chain { chunks: vec![(6, 100)], defer: hold(None) });
+    for (id, chunks) in LADDER_FAMILIES {
+        check(id, chunks, &r["families"][id]);
+        assert_eq!(arm_of(&all, id).spec.base, Base::Ladder(chunks.to_vec()));
+    }
+}
+
+/// **`target_arms_reproduce_the_studys_replay`** — every one of the seventeen, on eight recorded
+/// rows with their tails and at both paper sizes, sells in the slots and the amounts the study's
+/// own `replay()` sold, for the same P&L, with the same censoring and the same number of
+/// deferrals.  The rows were picked to exercise the rule: deferrals on every conditional arm, two
+/// and more on one chunk, chains censored at slot 90, a last chunk landing ON slot 90, a first
+/// chunk in the fill slot, both lanes.
+#[test]
+fn target_arms_reproduce_the_studys_replay() {
+    let r = reference();
+    let arms = all_arms();
+    let rows = r["rows"].as_array().expect("rows");
+    assert!(rows.len() >= 8, "eight recorded rows");
+    let (mut checked, mut deferrals, mut censored) = (0, 0u64, 0);
+    let (mut lanes, mut on_90, mut in_fill_slot) = (std::collections::BTreeSet::new(), 0, 0);
+    for row in rows {
+        lanes.insert(row["lane"].as_str().unwrap().to_string());
+        let slots = slots_of_reference(row);
+        assert_eq!(slots.len(), 91, "k = 0..90");
+        let (vs, vt) = (row["fill"]["vs"].as_u64().unwrap(), row["fill"]["vt"].as_u64().unwrap());
+        for size_lam in PAPER_SIZES_LAM {
+            let f = fill(vs, vt, size_lam).expect("the fill is possible");
+            let view = live_view(&slots, &f);
+            let want = &row["expected"][format!("{}", size_lam / 1_000_000_000)];
+            for id in TARGET_IDS {
+                let a = arm_of(&arms, id);
+                let got = run(&a.spec, &f, &view, size_lam, None, Timing::Replay);
+                let w = &want[id];
+                let tag = format!("{} {} size {} arm {id}", row["lane"], row["m"], size_lam / 1_000_000_000);
+                let got_sales: Vec<(u64, u64)> = got.sales.iter().map(|s| (s.k_decided as u64, s.tokens)).collect();
+                let want_sales: Vec<(u64, u64)> = w["sales"].as_array().unwrap().iter().map(|s| (s[0].as_u64().unwrap(), s[1].as_u64().unwrap())).collect();
+                assert_eq!(got_sales, want_sales, "{tag}: the slots and the amounts");
+                // the same operations in the same order: the same f64, bit for bit
+                let want_pnl = w["pnl"].as_f64().unwrap();
+                assert_eq!(got.pnl.to_bits(), want_pnl.to_bits(), "{tag}: study {want_pnl}, bot {}", got.pnl);
+                assert_eq!(got.censored, w["censored"].as_u64().unwrap() == 1, "{tag}: censored");
+                assert_eq!(u64::from(got.n_def), w["n_def"].as_u64().unwrap(), "{tag}: deferrals");
+                assert_eq!(got.unpriced, 0, "{tag}");
+                checked += 1;
+                deferrals += u64::from(got.n_def);
+                censored += usize::from(got.censored);
+                on_90 += usize::from(!got.censored && got.sales.last().is_some_and(|s| s.k_decided == HORIZON_K));
+                in_fill_slot += usize::from(got.sales.first().is_some_and(|s| s.k_decided == 0));
+            }
+        }
+    }
+    assert_eq!(checked, rows.len() * 2 * 17, "rows × 2 sizes × 17 arms");
+    assert_eq!(lanes.len(), 2, "both lanes: {lanes:?}");
+    assert!(deferrals > 100 && censored >= 6 && on_90 >= 1 && in_fill_slot >= rows.len() * 2, "the rows exercise the rule: {deferrals} deferrals, {censored} censored, {on_90} landing on slot 90, {in_fill_slot} in the fill slot");
+}
+
+/// What `green1` IS, from the code and against the study: **`hold6+cond_cap1`** (= `his_D+cond_cap1`)
+/// — the same pair of prices, one deferral of one slot — so that arm is not added a second time;
+/// `hold6` is his D; and `flip` / `hold5` are the study's.  The existing arms against the study's
+/// own replay on the recorded rows, sale slot and P&L.
+#[test]
+fn green1_is_the_studys_hold6_cond_cap1_and_hold6_is_his_d() {
+    let r = reference();
+    let arms = all_arms();
+    let mut deferred = 0;
+    for row in r["rows"].as_array().unwrap() {
+        let slots = slots_of_reference(row);
+        let (vs, vt) = (row["fill"]["vs"].as_u64().unwrap(), row["fill"]["vt"].as_u64().unwrap());
+        for size_lam in PAPER_SIZES_LAM {
+            let f = fill(vs, vt, size_lam).unwrap();
+            let view = live_view(&slots, &f);
+            let want = &row["expected"][format!("{}", size_lam / 1_000_000_000)];
+            for (ours, theirs) in [("green1", "hold6+cond_cap1"), ("hold6", "his_D"), ("hold6", "hold6"), ("flip", "flip"), ("hold5", "hold5")] {
+                let got = run(&arm_of(&arms, ours).spec, &f, &view, size_lam, None, Timing::Replay);
+                let w = &want[theirs];
+                let want_sales: Vec<(u64, u64)> = w["sales"].as_array().unwrap().iter().map(|s| (s[0].as_u64().unwrap(), s[1].as_u64().unwrap())).collect();
+                assert_eq!(got.sales.iter().map(|s| (s.k_decided as u64, s.tokens)).collect::<Vec<_>>(), want_sales, "{ours} against the study's {theirs} on {}", row["m"]);
+                assert_eq!(got.pnl.to_bits(), w["pnl"].as_f64().unwrap().to_bits(), "{ours} against the study's {theirs} on {}", row["m"]);
+                if ours == "green1" {
+                    deferred += usize::from(got.sales[0].k_decided == 7);
+                    // and the chain form of the same rule gives the same sale, in both timings
+                    let chain = ArmSpec { id: "hold6+cond_cap1", protect: false, spec: ExitSpecPinned { base: Base::Chain { chunks: vec![(6, 100)], defer: Deferral { num: 11, den: 10, cap: Some(1) } }, ..arm_of(&arms, "hold6+cond").spec.clone() } };
+                    let (g, c) = (run_arm(arm_of(&arms, "green1"), &f, &view, size_lam, None), run_arm(&chain, &f, &view, size_lam, None));
+                    assert_eq!(g.sales.len(), 1);
+                    assert_eq!((g.sales[0].k_decided, g.sales[0].tokens), (c.sales[0].k_decided, c.sales[0].tokens));
+                    assert_eq!((g.sales[0].sol_replay, g.sales[0].sol_live_first, g.sales[0].sol_live), (c.sales[0].sol_replay, c.sales[0].sol_live_first, c.sales[0].sol_live), "the live bracket too: end(k) .. end(k + 1)");
+                    assert_eq!((g.pnl_replay, g.pnl_live), (c.pnl_replay, c.pnl_live));
+                }
+            }
+        }
+    }
+    assert!(deferred >= 2, "the one deferral fires on the fixture's rows: {deferred}");
+}
+
+/// One sale of `tokens` on the end reserves of slot `k`, after `out_gross` lamports of earlier
+/// chunks left the pool.
+fn value_after(view: &[SlotObs], k: usize, f: &Fill, out_gross: u128, tokens: u64) -> (f64, u128) {
+    let (vs, vt) = live_reserves(view[k].vs_end, view[k].vt_end, f.s_net, out_gross).expect("priceable");
+    let gross = sell_sol(vs, vt, u128::from(tokens));
+    (gross as f64 * (1.0 - 0.0125) / 1e9, gross)
+}
+
+/// The live bracket of the target's arms (SPEC §8.3's two rows).  A PLAIN schedule is a time
+/// tick: decided before its slot opens, it lands in it — `end(k − 1) .. end(k)`.  A schedule
+/// with his hold reads the closed price of the slot a chunk is due in, so live every sale lands
+/// one slot after the study's — `end(k) .. end(k + 1)` — and the chain keeps the study's clock:
+/// the lag is one slot for every chunk, it does not add up.  A chain that may never defer is the
+/// ladder.  A first chunk due in the fill slot is priced on the end of the fill slot.
+#[test]
+fn target_arms_live_bracket_and_the_chain_without_a_deferral_is_the_ladder() {
+    // 2 % a slot, so every slot has its own value and 1.10 × the previous chunk is reached
+    // five slots on: his L40's second chunk (due at 7, against slot 1) is held once
+    let slots: Vec<SlotObs> = (0..=30)
+        .map(|k| SlotObs {
+            k,
+            price_end: 0.0,
+            price_live: 0.0,
+            buys_all_lam: 0,
+            sells_all_lam: 0,
+            lead_sold_lam: 0,
+            creator_sold_lam: 0,
+            vs_end: (50_000_000_000f64 * 1.02f64.powi(k.min(8) as i32)) as u64,
+            vt_end: 600_000_000_000_000,
+            n_trades: 1,
+            broken: false,
+        })
+        .collect();
+    let size = 1_000_000_000;
+    let f = fill(slots[0].vs_end, slots[0].vt_end, size).unwrap();
+    let view = live_view(&slots, &f);
+    let arms = all_arms();
+    let unit = f.t_us / 100;
+
+    // plain his L40: 40 % at 1, the rest at 7, each landing in its own slot
+    let plain = run_arm(arm_of(&arms, "his_L40"), &f, &view, size, None);
+    assert_eq!(plain.sales.iter().map(|s| (s.k_decided, s.tokens, s.reason)).collect::<Vec<_>>(), vec![(1, unit * 40, Reason::Scheduled), (7, f.t_us - unit * 40, Reason::Scheduled)]);
+    let (v1, g1) = value_after(&view, 1, &f, 0, unit * 40);
+    assert_eq!(plain.sales[0].sol_live, v1, "a time tick lands in its own slot");
+    assert_eq!(plain.sales[0].sol_live_first, value_after(&view, 0, &f, 0, unit * 40).0, "the bracket's early end is end(k − 1)");
+    assert_eq!(plain.sales[1].sol_live, value_after(&view, 7, &f, g1, f.t_us - unit * 40).0, "the second chunk is priced with the first one's SOL out of the pool");
+    assert_eq!(plain.pnl_replay, plain.pnl_live);
+    assert_eq!(plain.n_def, 0);
+
+    // his L40 with the hold: slot 7 is 1.02^6 = 1.126 × slot 1 → held, due again at 13; by then
+    // the price has stood still since slot 8 (1.02^7 = 1.149 × slot 1) → held for as long as the
+    // path lasts, censored at the last slot.  Capped at one deferral: sold at 13.
+    let cond = run_arm(arm_of(&arms, "his_L40+cond"), &f, &view, size, None);
+    assert_eq!(cond.sales.iter().map(|s| (s.k_decided, s.tokens, s.reason)).collect::<Vec<_>>(), vec![(1, unit * 40, Reason::Scheduled), (30, f.t_us - unit * 40, Reason::Censored)]);
+    assert!(cond.censored);
+    assert_eq!(cond.n_def, 4, "held at 7, 13, 19 and 25");
+    let cap1 = run_arm(arm_of(&arms, "his_L40+cond_cap1"), &f, &view, size, None);
+    assert_eq!(cap1.sales.iter().map(|s| (s.k_decided, s.tokens, s.reason)).collect::<Vec<_>>(), vec![(1, unit * 40, Reason::Scheduled), (13, f.t_us - unit * 40, Reason::Deferred)]);
+    assert_eq!(cap1.n_def, 1);
+    // the study's value at the study's slots ...
+    assert_eq!(cap1.sales[0].sol_replay, v1);
+    assert_eq!(cap1.sales[1].sol_replay, value_after(&view, 13, &f, g1, f.t_us - unit * 40).0);
+    // ... and live one slot after each: end(k) .. end(k + 1), the second chunk NOT two slots late
+    let (v2, g2) = value_after(&view, 2, &f, 0, unit * 40);
+    assert_eq!((cap1.sales[0].sol_live_first, cap1.sales[0].sol_live), (v1, v2));
+    assert_eq!(cap1.sales[1].sol_live_first, value_after(&view, 13, &f, g2, f.t_us - unit * 40).0);
+    assert_eq!(cap1.sales[1].sol_live, value_after(&view, 14, &f, g2, f.t_us - unit * 40).0);
+    assert!(cap1.pnl_live != cap1.pnl_replay && !cap1.censored);
+
+    // a chain that may never defer is the ladder: the same sales for the same money (the study's
+    // timing), on every one of his three schedules
+    for (id, chunks) in [("his_L40", &HIS_L40[..]), ("his_L35", &HIS_L35[..]), ("his_L30", &HIS_L30[..])] {
+        let ladder = run(&arm_of(&arms, id).spec, &f, &view, size, None, Timing::Replay);
+        let never = ExitSpecPinned { base: Base::Chain { chunks: chunks.to_vec(), defer: Deferral { num: 11, den: 10, cap: Some(0) } }, ..arm_of(&arms, id).spec.clone() };
+        let chain = run(&never, &f, &view, size, None, Timing::Replay);
+        assert_eq!(chain.sales, ladder.sales, "{id}");
+        assert_eq!((chain.pnl, chain.censored, chain.n_def), (ladder.pnl, ladder.censored, 0), "{id}");
+    }
+
+    // 35_30_30: its first chunk is due IN the fill slot and is priced on the end of it
+    let q = run_arm(arm_of(&arms, "35_30_30"), &f, &view, size, None);
+    assert_eq!(q.sales.iter().map(|s| (s.k_decided, s.tokens)).collect::<Vec<_>>(), vec![(0, unit * 35), (19, unit * 30), (29, unit * 30), (30, f.t_us - unit * 95)]);
+    let (v0, _) = value_after(&view, 0, &f, 0, unit * 35);
+    assert_eq!((q.sales[0].sol_replay, q.sales[0].sol_live_first, q.sales[0].sol_live), (v0, v0, v0));
+    assert!(q.censored, "the last chunk (due at 39) is past this path's 30 slots");
+    // and a schedule that starts in the fill slot has no slot 0 to look at on an empty view
+    let none = run(&arm_of(&arms, "35_30_30").spec, &f, &[], size, None, Timing::Replay);
+    assert_eq!((none.sales.len(), none.unpriced, none.censored), (1, 1, true), "nothing to price: one censored, unpriced sale, no panic");
+}
+
+fn market_trade(mint: Pubkey, user: Pubkey, is_buy: bool, sol: u64, vs: u64, vt: u64) -> Trade {
+    let mut t = trade(mint, user, is_buy, sol, vs, vt);
+    t.token_amount = 1_000_000;
+    t
+}
+
+/// The same feed into a book with every switch on, one with the target's arms off and one with
+/// both families off: the ten are written as they always were (the same bytes, arm for arm),
+/// the seventeen come after them, a late-default copy keeps its ten whatever the switch says,
+/// and with both families off no acted trigger opens anything.
+#[test]
+fn the_ten_are_written_as_before_and_the_switches_choose_the_rest() {
+    let dir = std::env::temp_dir().join(format!("hft-paper-b9-switch-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let (mint, lead, creator) = (Pubkey::new_from_array([1; 32]), Pubkey::new_from_array([4; 32]), Pubkey::new_from_array([9; 32]));
+    let spec = spec(Base::Tick(1), true);
+    let r1 = (33_000_000_000u64, 1_000_000_000_000_000u64);
+    let feed = |tag: &str, arms: ArmSwitches| -> (Vec<String>, u64) {
+        let mut book = PaperBook::new(&dir, tag, vec![("A".into(), 0.00211)]).unwrap().with_arms(arms);
+        let key = crate::detector::TriggerKey { lane: Lane::W, mint, slot: 1_000, lead, lead_txi: 5 };
+        book.open_trigger_key(&key, creator, "hot", Some("hot"), 0, r1, &spec);
+        assert!(book.open_late_default(&mint, &lead, 1_000, 6, creator, "hot", Some("hot"), 0, r1, 1_000_000_000, &spec, "padre"));
+        for k in 0..=95u64 {
+            // 3 % a slot for ten slots, then flat: his hold fires on the way up
+            let vs = (33_000_000_000f64 * 1.03f64.powi(k.min(10) as i32)) as u64;
+            book.on_trade(&mint, 1_000 + k, 10, &market_trade(mint, Pubkey::new_from_array([7; 32]), true, 100_000_000, vs, 1_000_000_000_000_000 - k * 1_000_000_000));
+            book.on_slot_boundary(1_001 + k);
+        }
+        book.finish();
+        let text = std::fs::read_to_string(dir.join(format!("paper_positions_{tag}.jsonl"))).unwrap();
+        (text.lines().map(String::from).collect(), book.opened)
+    };
+    let (on, _) = feed("on", ArmSwitches::default());
+    let (study, _) = feed("study", ArmSwitches { study: true, target: false });
+    let (off, opened_off) = feed("off", ArmSwitches { study: false, target: false });
+    assert_eq!((on.len(), study.len()), (3, 3), "two paper sizes and the late-default copy");
+    // a line's three parts, as bytes: up to the arms, the arms, and what follows them
+    let parts = |line: &str| -> (String, String, String) {
+        let a = line.find("\"arms\":[").expect("arms") + "\"arms\":[".len();
+        let z = line.rfind("],\"scenarios\"").expect("scenarios");
+        (line[..a].to_string(), line[a..z].to_string(), line[z..].to_string())
+    };
+    let mut held = 0;
+    for (a, b) in on.iter().zip(study.iter()) {
+        let (with, without): (PaperLine, PaperLine) = (serde_json::from_str(a).unwrap(), serde_json::from_str(b).unwrap());
+        assert_eq!(without.arms.len(), 10);
+        assert!(!b.contains("n_def") && !b.contains("position_id") && !b.contains("fill_slot"), "a line without the target's arms carries no new key: {b}");
+        if with.ev == "paper_late_default" {
+            assert_eq!(a, b, "the late-default copy is the line it always was, whatever paper.arms.target says");
+            continue;
+        }
+        assert_eq!(with.arms.len(), 27);
+        assert_eq!(with.arms[10..].iter().map(|x| x.id.as_str()).collect::<Vec<_>>(), TARGET_IDS);
+        let ((head_a, arms_a, tail_a), (head_b, arms_b, tail_b)) = (parts(a), parts(b));
+        assert_eq!(head_a, head_b, "everything before the arms is identical");
+        assert!(arms_a.starts_with(&arms_b) && arms_a[arms_b.len()..].starts_with(",{\"id\":\"his_L40\""), "the ten, byte for byte, then the seventeen");
+        assert_eq!(tail_a, tail_b, "and so is everything after the arms");
+        held += with.arms.iter().filter(|x| x.n_def > 0).count();
+    }
+    assert!(held >= 4, "his hold fired on the conditional arms of this path: {held}");
+    // both families off: no acted trigger opens a window; the late-default copy is its own switch
+    // (the config refuses it without the study arms — `paper.late_default` needs `paper.arms.study`)
+    assert_eq!(off.iter().filter(|l| l.contains("\"ev\":\"paper_position\"")).count(), 0);
+    assert_eq!(opened_off, 1, "only the late-default copy the test opened by hand");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// **The arm set on OUR OWN fill** (live runs): one window at the position's real size and
+/// entry, written as `paper_live_fill` with the live position's id.  The chain's reserves after
+/// our buy already carry the position, so nothing is added back; our own later sale is not
+/// market flow, and the SOL it took out is put back under every later observation — an arm that
+/// holds longer than the live exit did is valued on the pool it would have been selling into.
+#[test]
+fn the_arm_set_opens_on_our_own_fill() {
+    let dir = std::env::temp_dir().join(format!("hft-paper-b9-own-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let pkb = |b: u8| Pubkey::new_from_array([b; 32]);
+    let (mint, lead, creator, launcher, hot) = (pkb(1), pkb(4), pkb(9), pkb(8), pkb(0x5A));
+    let mut book = PaperBook::new(&dir, "own", vec![("A".into(), 0.00211)]).unwrap();
+    let spec = spec(Base::Tick(1), true);
+    // the trigger at slot 1,010 index 5; our buy landed in 1,011 at index 7: 0.01 SOL spent,
+    // 9,876,543 lamports reached the curve for 300,000,000,000 tokens
+    let own = OwnFillIn {
+        position_id: 41,
+        key: crate::detector::TriggerKey { lane: Lane::W, mint, slot: 1_010, lead, lead_txi: 5 },
+        creator,
+        launcher,
+        class: "hot".into(),
+        engine_class: Some("hot".into()),
+        class_ix: 0,
+        hot,
+        fill_slot: 1_011,
+        fill_txi: 7,
+        size_lamports: 10_000_000,
+        sol_amount: 9_876_543,
+        token_amount: 300_000_000_000,
+        vs: 33_000_000_000,
+        vt: 1_000_000_000_000_000,
+        spec: spec.clone(),
+    };
+    assert!(book.open_live_fill(own.clone()));
+    assert_eq!((book.open.len(), book.opened_own), (1, 1), "one window, at the position's own size — not one per paper size");
+    // our own buy's event (the same slot and index) and a trade ahead of it change nothing
+    book.on_trade(&mint, 1_011, 7, &market_trade(mint, hot, true, 9_876_543, 33_000_000_000, 1_000_000_000_000_000));
+    book.on_trade(&mint, 1_011, 3, &market_trade(mint, pkb(7), true, 5_000_000_000, 32_990_000_000, 1_000_300_000_000_000));
+    // k = 0: a stranger buys behind us
+    book.on_trade(&mint, 1_011, 9, &market_trade(mint, pkb(7), true, 100_000_000, 33_100_000_000, 997_000_000_000_000));
+    book.on_slot_boundary(1_012);
+    // k = 1: a stranger buys; then the LIVE exit's sale lands (ours): 9,900,000 lamports out
+    book.on_trade(&mint, 1_012, 3, &market_trade(mint, pkb(7), true, 100_000_000, 33_200_000_000, 994_000_000_000_000));
+    let our_gross = 9_900_000u64;
+    book.on_trade(&mint, 1_012, 5, &market_trade(mint, hot, false, our_gross, 33_190_100_000, 994_296_500_000_000));
+    book.on_slot_boundary(1_013);
+    // k = 2: a stranger sells on the pool WITHOUT our position (the chain's reserves)
+    let (vs_chain, vt_chain) = (33_140_100_000u64, 995_800_000_000_000u64);
+    book.on_trade(&mint, 1_013, 2, &market_trade(mint, pkb(6), false, 50_000_000, vs_chain, vt_chain));
+    for s in 1_014..=1_011 + 90 {
+        book.on_slot_boundary(s);
+    }
+    assert_eq!(book.open.len(), 1, "the horizon counts from OUR fill slot (1,011), not from the trigger's (1,010)");
+    book.on_slot_boundary(1_011 + 91);
+    assert!(book.open.is_empty(), "slot 90 of the window closed: valued and written");
+    book.finish();
+    let text = std::fs::read_to_string(dir.join("paper_positions_own.jsonl")).unwrap();
+    assert_eq!(text.lines().count(), 1);
+    let line: PaperLine = serde_json::from_str(text.lines().next().unwrap()).unwrap();
+    assert_eq!(line.ev, "paper_live_fill");
+    assert_eq!((line.position_id, line.fill_slot, line.fill_txi, line.fill_position), (Some(41), Some(1_011), 7, 3));
+    assert_eq!((line.slot, line.lead_txi), (1_010, 5), "the trigger's key: the decision row's join key");
+    assert_eq!((line.size_lamports, line.s_net, line.t_us), (10_000_000, 9_876_543, 300_000_000_000), "the real size, what reached the curve, the tokens");
+    assert_eq!((line.vs_fill, line.vt_fill), (33_000_000_000, 1_000_000_000_000_000), "the reserves our buy left");
+    assert_eq!(line.base_arm, "flip");
+    assert_eq!(line.last_k, 90);
+    assert!(!line.broken && !line.censored);
+    // the observations: the pool WITH our position, our own trades in no slot's flow
+    assert_eq!((line.vs_end_k[0], line.vt_end_k[0], line.buys_all_k[0], line.n_trades_k[0]), (33_100_000_000, 997_000_000_000_000, 100_000_000, 1));
+    assert_eq!((line.vs_end_k[1], line.vt_end_k[1]), (33_200_000_000, 994_000_000_000_000), "our own sale moved nothing here");
+    assert_eq!((line.buys_all_k[1], line.sells_all_k[1], line.n_trades_k[1]), (100_000_000, 0, 1), "and is not market flow");
+    let vs2 = vs_chain + our_gross;
+    let vt2 = (u128::from(vs_chain) * u128::from(vt_chain) / u128::from(vs2)) as u64;
+    assert_eq!((line.vs_end_k[2], line.vt_end_k[2]), (vs2, vt2), "after the live sale: the chain's reserves with our 9.9 M lamports put back");
+    assert_eq!(line.sells_all_k[2], 50_000_000);
+    assert_eq!((line.vs_end_k[90], line.vt_end_k[90]), (vs2, vt2), "carried forward");
+    // the arms: the whole set, on the real fill
+    assert_eq!(line.arms.len(), 27);
+    let t = 300_000_000_000u128;
+    let net = |vs: u64, vt: u64| sell_sol(u128::from(vs), u128::from(vt), t) as f64 * (1.0 - 0.0125) / 1e9;
+    let costs = 0.01 + 0.0011 + 0.000005 + 0.001005;
+    let flip = line.arm("flip", false).unwrap();
+    assert_eq!((flip.sales.len(), flip.sales[0].k_decided, flip.sales[0].tokens), (1, 1, 300_000_000_000));
+    assert_eq!(flip.sales[0].sol_live, net(33_200_000_000, 994_000_000_000_000), "sold on the observed pool: nothing of ours is added to it a second time");
+    assert_eq!(flip.sales[0].sol_live_first, net(33_100_000_000, 997_000_000_000_000));
+    assert!((flip.pnl_live - (flip.sales[0].sol_live - costs)).abs() < 1e-15, "the P&L is against what the buy spent (0.01 SOL)");
+    let hold5 = line.arm("hold5", false).unwrap();
+    assert_eq!(hold5.sales[0].sol_live, net(vs2, vt2), "an arm that outlives the live exit sells into the pool that still holds the position");
+    assert!(line.arm("his_L30+cond", false).is_some() && line.arm("35_30_30", false).is_some());
+    // off: nothing opens, and a fill without reserves opens nothing
+    let mut none = PaperBook::new(&dir, "none", Vec::new()).unwrap().with_arms(ArmSwitches { study: false, target: false });
+    assert!(!none.open_live_fill(own.clone()));
+    let mut book = PaperBook::new(&dir, "empty", Vec::new()).unwrap();
+    assert!(!book.open_live_fill(OwnFillIn { vs: 0, vt: 0, ..own.clone() }));
+    // the study arms alone
+    let mut ten = PaperBook::new(&dir, "ten", Vec::new()).unwrap().with_arms(ArmSwitches { study: true, target: false });
+    assert!(ten.open_live_fill(own));
+    assert_eq!(ten.open[0].specs.len(), 10);
     let _ = std::fs::remove_dir_all(&dir);
 }

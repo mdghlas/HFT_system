@@ -1,0 +1,76 @@
+Finding A1 — the Padre nonce ring swallows the copy that carries the outcome.
+Hand-written unified diff against the tree of 2026-10-03 (bb6e7cb + uncommitted); apply with care
+(line numbers approximate).  Idea: the ring keeps counting copies for the discard counters, but a
+Padre TRIGGER is a `Duplicate` only when its (payer, nonce) key was already DECIDED; ingest marks a
+key decided at the moment it decides.  A held sighting (shred / decoded / BAM preconf) therefore no
+longer burns the key, and the landed copy — whatever its signature — still decides.  Multicast
+copies on the trigger feeds stay held (`lead_pending` / `observe`) and are never decided twice.
+
+--- a/bot/src/detector/mod.rs
++++ b/bot/src/detector/mod.rs
+@@ -244,6 +244,10 @@
+ pub struct Detector {
+     dedup_set: HashSet<(Pubkey, u16)>,
+     dedup_order: VecDeque<(Pubkey, u16)>,
++    /// Padre keys a DECISION was taken on (`mark_decided`, called by ingest): a later copy of the
++    /// same intent is a `Duplicate`.  A key merely SEEN (a sighting with no outcome) is not here.
++    decided_set: HashSet<(Pubkey, u16)>,
++    decided_order: VecDeque<(Pubkey, u16)>,
+     /// The lookup-table cache (DECISIONS 46).  It sits BELOW both tiers — it runs before the
+@@ -265,7 +269,7 @@
+     pub fn with_alt(alt: crate::alt::AltCache) -> Self {
+-        Self { dedup_set: HashSet::with_capacity(DEDUP_RING), dedup_order: VecDeque::with_capacity(DEDUP_RING), alt }
++        Self { dedup_set: HashSet::with_capacity(DEDUP_RING), dedup_order: VecDeque::with_capacity(DEDUP_RING), decided_set: HashSet::with_capacity(DEDUP_RING), decided_order: VecDeque::with_capacity(DEDUP_RING), alt }
+     }
+@@ -403,9 +407,12 @@
+             if first.terminal == Terminal::Padre {
+                 let Some(key) = dedup else {
+                     return Outcome::Discard { terminal: Terminal::Padre, why: DiscardReason::NoDedupKey };
+                 };
+-                if !self.remember(key) {
++                // counted for the discard path either way; a Duplicate only once a copy of this
++                // intent was DECIDED (review 2026-10-03 A1: the first copy is often a sighting)
++                let _ = self.remember(key);
++                if self.decided_set.contains(&key) {
+                     return Outcome::Duplicate { terminal: Terminal::Padre, dedup: key };
+                 }
+             }
+@@ -496,6 +503,20 @@
+         true
+     }
+
++    /// Ingest decided a trigger carrying this Padre key: every later copy is a `Duplicate`.
++    pub fn mark_decided(&mut self, key: (Pubkey, u16)) {
++        if !self.decided_set.insert(key) {
++            return;
++        }
++        if self.decided_order.len() >= DEDUP_RING {
++            if let Some(old) = self.decided_order.pop_front() {
++                self.decided_set.remove(&old);
++            }
++        }
++        self.decided_order.push_back(key);
++    }
++
+     pub fn dedup_len(&self) -> usize {
+         self.dedup_set.len()
+     }
+--- a/bot/src/ingest/mod.rs
++++ b/bot/src/ingest/mod.rs
+@@ -1100,6 +1100,10 @@
+                 self.emit(&line);
+                 if decides {
++                    // the Padre ring: later copies of this intent are duplicates from now on
++                    if let Some(key) = t.dedup {
++                        self.detector.mark_decided(key);
++                    }
+                     match ctx.first_seen {
+                         StreamId::Preconf => self.counters.triggers_first_preconf += 1,
+
+Existing tests to re-check after the change: tests/detector_guards.rs
+`padre_copies_of_a_rejected_trade_are_deduplicated_too` (discard path, unchanged) and
+tests/detector_route.rs `padre_route_intent_dedup_before_sizing` — that one calls
+`Detector::detect` twice WITHOUT ingest; under the new rule the second copy is a Trigger unless the
+test marks the key decided first (add `d.mark_decided(key)` between the two calls: the test's
+intent — no second SIZED decision — is then enforced where the decision is taken).  The two tests in
+docs/review_2026-10-03/A_streams/tests/padre_cross_feed.rs must pass.

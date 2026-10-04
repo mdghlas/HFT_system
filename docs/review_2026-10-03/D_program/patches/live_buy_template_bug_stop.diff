@@ -1,0 +1,14 @@
+--- a/bot/src/runtime/live.rs
++++ b/bot/src/runtime/live.rs
+@@ -612,6 +612,19 @@
+                 self.mark_intent(sent.intent_id, IntentPhase::Dead { why: format!("copy failed {code}") });
++                // program/SPEC_CORE.md §8 row "213/215/216/203/201/202 at guard: template bug — stop
++                // the lane, alarm" (classify.rs:181-191 StopBuyLane).  Our codes cannot come from the
++                // market: every further buy fails the same way and pays base + priority each time.
++                if matches!(code, "201" | "202" | "203" | "204" | "213" | "215" | "216") {
++                    let cur = self.kill.load(std::sync::atomic::Ordering::Relaxed);
++                    self.kill.store(cur.max(crate::metrics::KILL_KILL), std::sync::atomic::Ordering::Relaxed);
++                    let _ = std::fs::write(self.cfg.out_dir.join("KILL"), format!("guard_template_bug: code {code} on intent {} at slot {slot}\n", sent.intent_id));
++                    let _ = self.metrics.push(MetricsEvent::Alarm { level: 4, code: "guard_template_bug".into(), text: format!("intent {}: our guard returned {code} at slot {slot} — buys stopped, repair the template", sent.intent_id), position: None });
++                }
+                 if code == "0" {

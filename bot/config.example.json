@@ -1,5 +1,5 @@
 {
-  "_comment": "bot/SPEC.md \u00a79.5 \u2014 copy to bot/config.json; fill keys.shadow_seed with `hft-bot --init-shadow-seed` (step 3) or 64 hex chars from /dev/urandom; NEVER a public seed, NEVER fund the shadow key. Paths are relative to the working directory (HFT_system). No value here moves money: sizes, floors, tips and CU limits come from paths.engine_json.",
+  "_comment": "bot/SPEC.md §9.5 — copy to bot/config.json; fill keys.shadow_seed with 64 hex chars generated once per install (`python3 -c \"import secrets; print(secrets.token_hex(32))\"`; the `--init-shadow-seed` flag older docs name was never built); NEVER a public seed, NEVER fund the shadow key. Paths are relative to the working directory (HFT_system). No value here moves money: sizes, floors, tips and CU limits come from paths.engine_json.",
   "mode": {
     "shadow": true
   },
@@ -45,7 +45,7 @@
     "hot_keypair_path": "",
     "nonce_pool": [],
     "shadow_seed": "",
-    "executor_program_id": "GCkWCknJ46pyPNHC9DPjTxedvjLHYJUVioxe7X5o6xa4"
+    "executor_program_id": "3yNH6TcwSZkkEhFyA9vJ4KQokHnNw277B1eDyYECe9ii"
   },
   "relays": {
     "helius_sender_fra": {

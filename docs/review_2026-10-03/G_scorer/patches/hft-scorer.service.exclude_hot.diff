@@ -1,0 +1,14 @@
+--- a/deploy/systemd/hft-scorer.service
++++ b/deploy/systemd/hft-scorer.service
+@@
+ ExecStart=/home/hft/HFT_system/scorer/target/release/pump-scorer \
+   --out-dir out_v1 --log-dir logs_v1 \
+   --venue pump --quote-prices prices/latest.json \
+   --credit-budget 12000000 \
+   --dev-trigger-no-buy --record-custom-quote \
+-  --record-triggers out_v1/rows --record-keep 168
++  --record-triggers out_v1/rows --record-keep 168 \
++  --exclude-wallet-file /home/hft/.config/hft/keys/hot.pubkey
++# hot.pubkey = the hot key's PUBLIC key, one base58 line (written once on the box with
++# `solana-keygen pubkey`): our own live fills must never enter a leader's inflow, followers or
++# motion (scorer curve.rs:1346, README "Excluding our own wallets", MATH_ENGINE_V3 5.3 item 6).

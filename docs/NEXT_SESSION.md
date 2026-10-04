@@ -1,7 +1,79 @@
-# Next session — queued 2026-09-27, to run when the Fable limit resets
+# Next session — the box
 
-Written for the session that picks this up. Read this page, then `docs/PLACEMENT_LEVERS.md` and `docs/DECISIONS.md`
-72, 73 and 73a. Progress is logged in `research/docs/study_final/results/SESSION_LOG.md`.
+Read this page, then `docs/REVIEW_2026-10-03.md` (the whole-system review: what was found and fixed, the box's
+measurements in order, the decisions that wait for the user) and `docs/DECISIONS.md` 94. Older context: `docs/PLACEMENT_LEVERS.md`,
+DECISIONS 72, 73, 73a, 91, 92. Progress is logged in `research/docs/study_final/results/SESSION_LOG.md`.
+
+## After the whole-system review (2026-10-04) — read this first
+
+**State.** The review's fixes are on the laptop, uncommitted, never run on a box (bot tests 613 / 567 / 557 after decision
+97, clippy clean on the three builds; the scorer 384). The box (TeraSwitch Frankfurt) is not set up: `hft-fra` does not resolve. The scorer is
+stopped; the follow list on disk is from 2026-09-21, and a bot started on it now buys nothing (the list's age is counted
+from the scorer's own write time).
+
+**What is new and ready for the box:**
+- `bot/config.live_tiers.json` — the live config (the 35-path send + the three feeds, 0.05 SOL a position, the spend
+  gates proposed in the review §5.7) — and `bot/config.shadow_live_tiers.json`, its shadow twin (same decisions, same 35
+  copies built, nothing sent). The twin carries the live config's `ops.hot_core`: it runs BEFORE the live bot, never
+  beside it (a per-core lock refuses a second bot on the core).
+- `hft-bot probe-lanes` — the stale-nonce probe. **No live run before every lane has passed it.**
+- `deploy/VPS_RUNBOOK.md` rewritten for the new box (A: set-up; B: before every run; C: the probe);
+  `deploy/scripts/guard.sh` rewritten; `deploy/scripts/close_out.sh` for the end of the trial.
+- The bot decodes Padre again (it had decoded none since about 2026-09-21: Padre's 1% fee form).
+
+**On the box, in this order** (`docs/REVIEW_2026-10-03.md` §4; nothing before step 9 spends SOL except the nonce
+accounts' rent in step 3, the user's go):
+1. Set-up (runbook A): the tree, the directories, the isolated cores (`cat /sys/devices/system/cpu/isolated` must show
+   the hot core and its SMT sibling — a live run refuses otherwise), chrony, the units, the builds and the three test
+   suites, the scorer started (the user's go) so the list refills while the rest runs.
+2. Round trips to every endpoint: `python3 docs/review_2026-10-03/HI_ops/rtt_probe.py --n 20 --config bot/config.live_tiers.json`.
+3. The hot key and the nonce accounts (the user's go), then **the stale-nonce probe on every lane, legacy and v1**: fills
+   `accepts_v1`, settles bloXroute's global edge, each lane's cold-connection cost (Jito's after idle), Nozomi's answers.
+4. node1: settled by the user on 2026-10-04 — the minimum tip is 0.001 SOL (DECISIONS 95; our tips clear it) and the
+   5 TPS is per region (DECISIONS 89). The probe cannot see a silent drop: node1's landing share in the first live
+   window is the check.
+5. The feeds (the Professional key): `feed-lead --feeds preproc,laser --with-list` twice at once with `--dump`; BAM's
+   status from `preconf_status_*` in the first minutes of a shadow run.
+6. A shadow window on `bot/config.shadow_live_tiers.json`: the in-box times (`in_box_first_us_hist`,
+   `in_box_last_us_hist`), credits per feed per hour, the per-cell sightings (`sightings_first_by_cell`,
+   `sighting_lead_ms_by_cell`, `sightings_false_by_cell`), mute rates per lead, Padre's decode share, LaserStream
+   reconnects and channel drops, the list's size and age.
+7. The hot-path harness on a box LaserStream recording (`bot/tests/hotpath_replay_timing.rs`, `--ignored`) and
+   `perf trace` on the pinned thread; then decide whether signing moves off the pinned core.
+8. The program's bytes: the first 11,736 bytes of `solana program dump 3yNH6T…` against the ELF's sha256.
+9. Live, only on the user's go, after the review's decisions 1–7 are answered.
+
+**Answered by the user on 2026-10-04 (DECISIONS 95, 96):** 0.05 SOL a position; node1's floor is 0.001 SOL; no class
+is switched off — the scorer selects per lead (its own net per send at our arrival: the list's order, and a gate on
+break-even leads); up to 3 positions at once, 8 SOL an hour of turnover, 0.15 SOL an hour of failed-copy fees, the 0.25
+SOL loss stop; the landing pass line (step 5 below) is read on the middle and most-contested thirds of leads (the
+landing report prints them first); the target's exit arms run as shadow arms in the live test.
+**What the selection needs on the box:** the scorer's new build (copy `scorer/out_v1/state.json` aside before its first
+start: the new checkpoint is not readable by the old build); a wallet is ordered and gated by its arrival score only
+after 10 measured triggers, so the selection takes hold over the first day; `--arrival-gap` (113) is to be replaced by
+the bot's own measured landing gap; side-wallet identities fill in as the scorer runs.
+**Added 2026-10-04 (DECISIONS 97; `…/22_edge_only_selection/RESULT_addenda_F_to_I.md`):** the least size that does not
+lose to fees is 0.08–0.105 SOL at the bar's arrival (0.02–0.045 if every send filled) — the 0.05 SOL test measures
+landing and costs about 0.10–0.16 SOL per 100 sends; the shadow window and the live test also record lane-W triggers
+skipped for age only as paper positions (`paper.age_out`): read them with `arms_report.py` against the archive's +0.09
+at position 1 before any widening of the engine's 1–300 window.
+**Still waiting for the user** (the review §5): the bids; the Helius plan and credit caps; the scorer's restart; commit
+and push; **the first size meant to earn** once the landing test has a fill share (decision 97(c)).
+
+**Corrections to the text below** (kept as written, superseded where they disagree):
+- "Found 2026-10-02" item 1 (no probe tool): built. Item 3 (1 SOL per position): fixed in the configs. Item 4 (the
+  guard): rewritten — and the old one could not KILL `bot/out_burst` at all, it did not "KILL the bot within a minute".
+  Item 9: `deploy/scripts/close_out.sh`. Item 10's unwired error map: wired.
+- "The shred tier" item 4: the scorer's listing requirements were committed on 2026-10-03 (`ed2a103`); the review's
+  creator consistency gate is uncommitted; nothing is restarted.
+- The trial budget (2.1M) has no decoded-shred line: +0.4–0.9M over 48 hours (review §3.10).
+- Step 2 item 1 ("stamp every copy when it leaves the socket"): the wire and reply stamps are in the live `relay_log`; a
+  shadow run has no relay, so its in-box figure is the two histograms above.
+- Step 4 (6) "relay workers pinned off the hot path's isolated core": no config key pins them; set `CPUAffinity=` on
+  `hft-bot.service` (the hot thread's own pin is not limited by it).
+- "Expected effect": the "1.0 ms in-box path" was measured on 2026-09-22 with a 1 ms idle sleep and a 0.5 ms merge hold,
+  both since removed, and before the 35-copy burst; today's figure is the review §3.6 (laptop) until the box measures it.
+- Step 5's "most-contested third": see the user's decision above.
 
 ## The goal, in the user's words
 
@@ -40,7 +112,8 @@ Two findings from running it on the laptop (`bot/facts/feed_lead_2026-10-03/RESU
   differed by a steady 4.5 ms.
 - **A shred carries no outcome.** One listed wallet sent 3,209 buys in 110 s that never landed. So a shred copy is
   measured (`sighting` rows) and the decision waits for the first copy with a known outcome
-  (`streams.act_without_outcome = false`); `true` is shadow-only.
+  (`streams.act_without_outcome = false`); `true` is shadow-only. **[Superseded 2026-10-04, DECISIONS 98: the live
+  config and its twin act on the first sight of every trigger, all four cells on.]**
 
 On the box, in this order (`deploy/VPS_RUNBOOK.md` §13):
 1. `feed-lead --feeds preproc,laser --with-list`, two processes at once with `--dump` — the decoded feed's lead

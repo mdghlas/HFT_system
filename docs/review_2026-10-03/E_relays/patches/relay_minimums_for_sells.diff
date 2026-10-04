@@ -1,0 +1,71 @@
+Review E finding E-03 (2026-10-03): the providers' published minimums are enforced only for the burst's BUY
+paths (bot/src/burst.rs:356-383).  Sells (every live run), RECLAIM/SWEEP and a buy without the burst go
+through landing::relay_targets (bot/src/landing.rs:423) and are never checked against
+relays.<r>.min_tip_lamports / min_priority_fee_lamports.  Proposed: one start-up check beside the burst's,
+called from main.rs (run_ops, live only) and from check-config.  DRAFT, not compiled.
+
+--- a/bot/src/burst.rs
++++ b/bot/src/burst.rs
+@@ (after `fn check_relay`)
++/// The engine relays' own copies (sells always; buys when the burst is off) against the same
++/// published minimums the burst's paths meet (review 2026-10-03, E-03): the tip `Tips::for_copy`
++/// gives the relay ≥ its `min_tip_lamports`, and a Helius Sender relay's priority ≥ its
++/// `min_priority_fee_lamports` — Sender rejects a copy without a priority fee ("Every
++/// transaction must include both a tip and a priority fee", helius.dev, re-read 2026-10-03).
++/// `buy_on_engine_relays` = the burst is off (the engine relays carry the buys too).
++pub fn check_engine_relay_minimums(
++    engine_relays: &[String],
++    tips: &crate::landing::Tips,
++    priority: (u64, u64),
++    relays: &BTreeMap<String, RelayCfg>,
++    buy_on_engine_relays: bool,
++) -> Result<(), String> {
++    use crate::types::Template;
++    let mut templates = vec![(Template::Sell, priority.1)];
++    if buy_on_engine_relays {
++        templates.push((Template::Buy, priority.0));
++    }
++    for name in engine_relays {
++        let r = relays.get(name).ok_or_else(|| format!("relays.{name}: missing"))?;
++        for (template, prio) in &templates {
++            let tip = tips.for_copy(name, *template);
++            let min_tip = r.min_tip_lamports.ok_or_else(|| format!("relays.{name}.min_tip_lamports is not declared; a live run needs the provider's published minimum"))?;
++            if tip < min_tip {
++                return Err(format!("landing.tips_lamports ({template:?} on {name}) = {tip} is under relays.{name}.min_tip_lamports {min_tip}"));
++            }
++            if name.starts_with("helius_sender") {
++                let min_prio = r.min_priority_fee_lamports.ok_or_else(|| format!("relays.{name}.min_priority_fee_lamports is not declared"))?;
++                if *prio < min_prio {
++                    return Err(format!("landing.priority_fee_lamports ({template:?}) = {prio} is under relays.{name}.min_priority_fee_lamports {min_prio}: Sender rejects it"));
++                }
++            }
++        }
++    }
++    Ok(())
++}
+
+--- a/bot/src/main.rs
++++ b/bot/src/main.rs
+@@ fn run_ops … after `cfg.validate_relays_with(...)`
++    if !cfg.mode.shadow {
++        hft_bot::burst::check_engine_relay_minimums(&engine.landing.relays, &engine.landing.tips, engine.landing.priority_fee, &cfg.relays, !cfg.landing.burst_buys)?;
++    }
+
+Test (bot/src/burst.rs tests module):
+
++    #[test]
++    fn engine_relay_copies_meet_the_published_minimums() {
++        let tips = crate::landing::Tips { buy: 1_100_000, sell: 1_000_000, jito_sell: 110_000 };
++        let relays = relays_live();
++        let names = ["helius_sender_fra".to_string(), "jito_fra".to_string(), "node1_fra".to_string()];
++        // L1: sell rung 500,000 — passes
++        assert!(check_engine_relay_minimums(&names, &tips, (1_800_000, 500_000), &relays, false).is_ok());
++        // engine v2: sell rung 0 — Sender would reject every sell copy; refused at start
++        let e = check_engine_relay_minimums(&names, &tips, (0, 0), &relays, false).unwrap_err();
++        assert!(e.contains("min_priority_fee_lamports") && e.contains("helius_sender_fra"), "{e}");
++        // node1 at the page's 0.002 SOL floor: the 1,000,000 sell tip is refused
++        let mut r2 = relays.clone();
++        r2.get_mut("node1_fra").unwrap().min_tip_lamports = Some(2_000_000);
++        let e = check_engine_relay_minimums(&names, &tips, (1_800_000, 500_000), &r2, false).unwrap_err();
++        assert!(e.contains("node1_fra"), "{e}");
++    }

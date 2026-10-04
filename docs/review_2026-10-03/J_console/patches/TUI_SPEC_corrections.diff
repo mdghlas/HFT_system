@@ -1,0 +1,37 @@
+--- a/docs/TUI_SPEC.md
++++ b/docs/TUI_SPEC.md
+@@ -45,13 +45,14 @@
+ | # | check | how |
+ |---|---|---|
+ | 1 | the box: isolated core present, clock synchronised, receive buffer, free disk for frames (≈ 1.85 GB/h) | `/proc/cmdline`, `chronyc tracking`, `sysctl`, `df` |
+-| 2 | the binaries match the repository commit; the program bytes match the deployed program | `hft-bot --version`, `sha256sum` of `pump_copy_executor.so` against the on-chain program data |
++| 2 | the binaries match the repository commit; the program bytes match the deployed program | `hft-bot --version` (**to add**: today it prints `hft-bot 0.1.0` for every build — embed the commit and the features in `build.rs`); `solana program dump`, then `head -c $(stat -c%s pump_copy_executor.so) dump \| sha256sum` against the ELF — the program data is padded to `--max-len` 24,576 and the ELF itself ends in zero bytes, so a whole-file or zero-stripped hash never matches |
+ | 3 | the keys file holds the four keys; the hot key exists with mode 600 (the public key only is shown) | `grep -c = .env`, `stat`, `solana-keygen pubkey` |
+ | 4 | the hot key's balance covers the run; the nonce accounts exist and belong to it | `solana balance`, `solana nonce-account` (creating them is an action with a typed confirmation: ~0.006 SOL) |
+ | 5 | the scorer is running, the list is younger than `list.max_age_s`, its size and verdict counts | `systemctl status hft-scorer`, `follow_list.json` |
+ | 6 | the config passes and prints its plan (paths, tips, minimums, feeds, arms) | `hft-bot check-config <file>` |
+-| 7 | each feed connects and delivers for 60 s; pre-confirmation status mix (BAM "unknown"?); credits per hour | `hft-bot feed-lead --with-list` |
++| 7 | each feed connects and delivers for 60 s; pre-confirmation status mix (BAM "unknown"?); credits per hour | `hft-bot --config <file> feed-lead --with-list --seconds 60 --feeds <the config's trigger feeds>,laser --json <f>` (the defaults are `preproc,ws` for 120 s); pass = every feed's `seen` > 0; the status mix is **to add** |
+ | 8 | every send path accepts a stale-nonce copy that can never land; round trips per path | the stale-nonce probe **(to be built — no live run before it exists)** |
++| 8a | no brake left behind: `<paths.out_dir>/KILL` or `HALT` absent (a drain always leaves `KILL` = "drain: …"), and node1's certificate pins re-probed (`hft-quic-pin`) | `ls`, `cat`, `hft-quic-pin` |
+ | 9 | the leader-region map is fresh | `systemctl status hft-leader-regions.timer`, the map file's age |
+ | 10 | the balance guard is armed: its cron entry exists, `bot/.guard.env` is set, and it watches THIS hot key and THIS run's folder (today `deploy/scripts/guard.sh` is still wired to the swept trial key and the trial's folders — to fix before any live run) | `crontab -l`, `bot/.guard.env`, the script's key and folders |
+ | 11 | credits left on the plan against this run's estimate | the bot's and the scorer's meters |
+@@ -59,7 +60,7 @@
+ 
+ ## 3. During the run — the live monitor
+ 
+-Fed only by the bot's metrics socket (`<out_dir>/hft-bot.sock`): a bounded, lossy queue the bot never waits on.
++Fed only by the bot's metrics socket (`<paths.out_dir>/hft-bot.sock` — the CONFIG's folder, where the KILL / HALT files are polled; not `--out`, which `Hello.out_dir` reports): a bounded, lossy queue the bot never waits on.
+ 
+ | panel | shows |
+ |---|---|
+@@ -69,7 +70,7 @@
+ | Sends | each intent: paths sent, which path landed, slots behind the lead, buyers ahead, milliseconds from trigger to landing |
+ | Positions | open positions: entry, live P&L, exit timer, the exit rule |
+ | Money | fees, tips, reverted copies, the failed-copy meter, P&L today, distance to the loss stop |
+-| Arms | the shadow arms' running results beside the live result |
++| Arms | the shadow arms' running results beside the live result (arm (a) is valued at the study's position-1 fill at 1 and 3 SOL, not on the live fill: show it as such) |
+ | Alarms | drift alarms, errors, the last error line |
+ 
+ Keys: `K` stop buying (KILL) · `H` stop everything (HALT) · `D` drain and stop · `?` help. Each asks for confirmation.

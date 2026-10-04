@@ -1,0 +1,81 @@
+  print('  ', f, datetime.datetime.utcfromtimestamp(a / 1e9).isoformat()[:19], datetime.datetime.utcfromtimestamp(b / 1e9).isoformat()[:19])
+('buy', 36, 'v0')
+    bps=0                                                                  7
+    declared-ceil(declared*bps/1e4)==curve_total True                      7
+    declared-floor(declared*bps/1e4)==curve_total True                     7
+    declared==curve_total True                                             7
+    n_pre=2                                                                7
+    ta[base-1]==WSOL False                                                 7
+    ta[base-2]==ta[6] True                                                 7
+    tail=0000010000                                                        7
+('buy', 36, 'v1')
+    bps=0                                                                  4
+    declared-ceil(declared*bps/1e4)==curve_total True                      4
+    declared-floor(declared*bps/1e4)==curve_total True                     4
+    declared==curve_total True                                             4
+    n_pre=2                                                                4
+    ta[base-1]==WSOL True                                                  4
+    ta[base-2]==ta[6] True                                                 4
+    tail=0000010000                                                        4
+('buy', 39, 'v1')
+    bps=100                                                                1263
+    declared-ceil(declared*bps/1e4)==curve_total False                     50
+    declared-ceil(declared*bps/1e4)==curve_total True                      1176
+    declared-floor(declared*bps/1e4)==curve_total True                     1226
+    declared==curve_total False                                            1226
+    fee wallet +lamports == declared*bps/1e4 (floor) True                  1226
+    fee wallet writable True                                               1263
+    n_pre=2                                                                1263
+    ta[base+1]==ta[6] True                                                 1263
+    ta[base+2]==WSOL True                                                  1263
+    ta[base-1] (new fee wallet)==J5XGHmzr                                  1263
+    ta[base-2]==ta[6] True                                                 1263
+    ta[base]==WSOL True                                                    1263
+    tail=6400010000                                                        1263
+('sell', 33, 'v1')
+    bps=0                                                                  8
+    n_pre=1                                                                8
+    sell tokens exact True                                                 8
+    ta[base-1]==WSOL True                                                  8
+    ta[base-2]==ta[6] True                                                 8
+    tail=0000010000                                                        8
+('sell', 36, 'v1')
+    bps=100                                                                1030
+    fee wallet +lamports == floor(net_sol*bps/1e4) False                   1
+    fee wallet +lamports == floor(net_sol*bps/1e4) True                    995
+    fee wallet +lamports == floor(sol*bps/1e4) False                       996
+    fee wallet writable True                                               1030
+    n_pre=1                                                                1030
+    sell fee delta-floor(net*bps)=-9673                                    1
+    sell tokens exact True                                                 996
+    ta[base+1]==ta[6] True                                                 1030
+    ta[base+2]==WSOL True                                                  1030
+    ta[base-1] (new fee wallet)==J5XGHmzr                                  1030
+    ta[base-2]==ta[6] True                                                 1030
+    ta[base]==WSOL True                                                    1030
+    tail=6400010000                                                        1030
+
+fee wallets: [('J5XGHmzrRmnYWbmw45DbYkdZAU2bwERFZ11qCDXPvFB5', 2293)]
+
+first/last unix per form:
+   ('buy', 36, 'v0') 2026-10-03T12:26:16 2026-10-03T12:27:04
+   ('buy', 36, 'v1') 2026-10-03T13:46:45 2026-10-03T14:08:19
+   ('buy', 39, 'v1') 2026-10-03T12:26:13 2026-10-03T14:09:25
+   ('sell', 33, 'v1') 2026-10-03T12:42:46 2026-10-03T14:08:43
+   ('sell', 36, 'v1') 2026-10-03T12:26:22 2026-10-03T14:09:24
+
+wallets with an old-form (base-count) Route:
+   3mf8icC76coy {('buy', 36, 'v0'): 1}
+   FKPe7jP2xyS6 {('buy', 36, 'v0'): 1}
+   8RHdnFHYkuDt {('buy', 36, 'v0'): 1}
+   8XdNEv6kbZyr {('buy', 36, 'v0'): 1}
+   CWDH51pQu6xt {('buy', 36, 'v0'): 1}
+   2ewoWxyWebSj {('buy', 36, 'v0'): 1}
+   3WV54KhnbbsZ {('buy', 36, 'v0'): 1}
+   6MwSaPyjMLAu {('sell', 33, 'v1'): 1}
+   2FiM9dq3mbux {('sell', 33, 'v1'): 1, ('buy', 36, 'v1'): 1}
+   BsQvBGmz1tKz {('sell', 33, 'v1'): 3, ('buy', 36, 'v1'): 1}
+   2s8RXhmki9no {('buy', 36, 'v1'): 1, ('sell', 33, 'v1'): 2}
+   B3DiSiiLygEU {('buy', 36, 'v1'): 1, ('sell', 33, 'v1'): 1}
+
+wallets total 603

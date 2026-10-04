@@ -68,6 +68,8 @@ Dependency direction (left never depends on right): `wire → envelope → strea
 | `src/book.rs` | positions, intents, curve-state cache per mint, persistence (`book.json`, `nonces.json`) | system of record |
 | `src/exit_loop.rs` | the **one** layered evaluator of design §14 (`ExitSpecPinned` → STAY / SELL) + the sell-loop state machine of `program/SPEC.md:902-962` | one loop per position; every paper arm runs this evaluator |
 | `src/paper.rs` | `PaperPosition`, `SlotObs` builder, arm specs (one `ExitSpecPinned` each), replay/live-timed valuation, paired report — **no exit rule of its own** | directive (5); step 4 |
+| `src/paper_arms.rs`, `src/paper_own.rs` | (2026-10-04, review batch 9; split out of `paper.rs`, which re-exports them) the reversed target's exits as arm VALUES and the arm families' switches; the window the arm set opens on our own landed buy in a live run (`paper_live_fill`) — no exit rule, nothing sent | §8.3's dated note |
+| `src/paper_age_out.rs` | (2026-10-04, review batch 10) the paper copies of lane-W triggers skipped only for the coin's age (`paper_age_out` lines): the acted trigger's position under its own name, with `age_slots` and `skip`. Which triggers: `decide::age_out` (the gates of `decide`, the age passed) — paper only, nothing sent, no decision reads it | §8.3's dated note |
 | `src/metrics.rs` | `Event`, bounded ring, Unix-socket writer, status line, credit meter, kill switch atomic | never blocks the hot thread |
 | `src/bin/hft-replay-join.rs` | the archive decision-replay tool (§10.4) | exit criterion |
 
@@ -349,6 +351,8 @@ Order, first failure wins (each a counted `SkipReason`):
    never listed. `status == dormant|rejected` never appears; `idle` is accepted. `act == false` → `ClassNoAct`.
 3. Coin age: `age = trigger.slot − create_slot`; `create_slot == None` → `AgeUnknown` (the study dropped unknown ages,
    `list_and_engine.md:256-260` [measured]); outside `coin_age_slots` → `AgeOutOfRange`. Lane C: age must be 0.
+   (2026-10-04, review batch 10: a lane-W trigger skipped here for an unknown age or an OLDER coin, and for nothing
+   else of steps 1–5, opens a PAPER copy — `paper.age_out`, §8.3's dated note. The skip and the window are unchanged.)
 4. Population gates — the study's, so the paper arms sample the measured population [measured: `scorer/src/engine.rs:7-9, 1799-1805`]:
    lane W requires the **curve-side amount** `size_lamports·10000/10125` (the event's `sol_amount` excludes fees, `scorer/src/decode.rs:246`)
    `≥ min_trigger_lamports` from the class row, else `SizeBelowFloor`; a bound (`size_exact == false`) → `SizeIsBound`, recorded, not
@@ -620,14 +624,19 @@ earlier than the first backbone frame of the tick slot** (`program/SPEC_CORE.md:
 ### 7.5 Orphan sweep [doc: `program/SPEC.md:886-900`]
 At start-up and every `ops.orphan_sweep_interval_s` (60): `getTokenAccountsByOwner(hot, {programId})` for both token programs; known
 account → amount must equal the book; unknown with amount > 0 → book it retroactively (entry slot = earliest `getSignaturesForAddress(seeded)`),
-exit with FALLBACK; unknown with amount 0 → SWEEP; every book position's seeded account must exist. Shadow: the sweep runs against
+exit with FALLBACK — **only when the account is ours (the seeded account of one of our BUY intents) or its mint has a live pump
+curve; anything else (an airdrop: anyone can create a token account for the hot key) is recorded once (`orphans_ignored`, a
+level-3 alarm) and never booked or counted against `max_open_positions`** (2026-10-03, §15); unknown with amount 0 → SWEEP; every book position's seeded account must exist. Shadow: the sweep runs against
 the shadow key (must find nothing; anything found raises alarm 4 like a funded shadow key, §6.5).
 
 ### 7.6 Persistence
 `book.json` (positions, intents, `next_intent_id`, seeds used), `nonces.json`, `meter.json`, written atomically (temp + rename,
 `scorer/src/report.rs:1514-1546` [measured]) at every `ops.book_checkpoint_interval`, at shutdown and at every live chain verdict;
 re-read at start (§9.6). **An intent is on its way to the disk as `Built` with its nonce `InFlight` before the first copy is sent**,
-so a crash between send and the next checkpoint can never free a nonce still in flight (§7.3 step 2 decides it at restart). A restart
+so a crash between send and the next checkpoint can never free a nonce still in flight (§7.3 step 2 decides it at restart). **What this delivers, stated
+exactly (2026-10-03, §15): the line is QUEUED to the writer thread before the send and reaches the disk (`write_all` + `sync_data`)
+after it, behind any queued snapshot — a process death inside that window loses the line. The loss is bounded: the nonce's value
+on chain decides the intent at restart, the seed carries the run id, and the start-up orphan sweep finds a landed buy's tokens.** A restart
 never assumes continuity. **Since 2026-09-30 (step 3D, `runtime/journal.rs`)** that pre-send record is one line appended to
 `<out_dir>/book_journal.jsonl` (`seq`, `run_id`, `next_intent_id`, the `BookIntent` with its seed, nonce and copy signatures, the
 leased nonce slot) — written by the writer thread with `write_all` + `sync_data`, queued before the send — instead of a whole-book
@@ -690,6 +699,84 @@ A `broken` slot (`vs == 0 || vt == 0` or tokens for no SOL) voids the position (
 = reserves after the last trade, forward-filled; `buys_all/sells_all` = Σ `sol_amount` (fees excluded) of every wallet (ours are not on chain
 in shadow); `lead_sold`, `creator_sold` by `user`; `n_trades`. Shadow's `vs_end_k / vt_end_k` must equal the scorer's row and tail vectors
 integer-for-integer on gap-free windows (§11).
+
+**2026-10-04 — the arms that now exist (review batch 9, `docs/review_2026-10-03/fixes/batch9_arms.md`; the user's
+"keep the shadow arms of the target wallet, all types of exit strategies, for the live test").** A paper position is
+valued by up to **27 arms**: the ten of the table above, unchanged and FIRST on every line (a line's first ten arms are
+the bytes they always were), then the reversed target's seventeen, every one protect OFF (his rule has no stop and no
+interrupt) and every one an `ExitSpecPinned` value into §8.2:
+
+| arm | what it is | value | the study's definition |
+|---|---|---|---|
+| `flip`, `hold5`, `hold6`, `flow_all`, `green1` × protect off / on | the ten above. `hold6` IS his schedule D; **`green1` IS his D with his hold capped at one deferral** (`his_D+cond_cap1` = `hold6+cond_cap1`: the same pair of prices, one deferral of one slot — pinned against the study's own replay by `green1_is_the_studys_hold6_cond_cap1_and_hold6_is_his_d`), so neither is added twice | as above | `10_his_rule_on_our_tails/RESULT.md:7` |
+| `his_L40`, `his_L35`, `his_L30` | his three ladders as derived from his own positions: 40 % at slot 1, the rest at 7; 35 % at 1, the rest at 9; 30 / 18 / 16 / 17 / 18 % at 10 / 18 / 26 / 34 / 42, the rest at 50 | `Ladder` | `his_rule_result.json` `his_schedules`; `RESULT.md:8-10` |
+| `his_L40+cond`, `his_L35+cond`, `his_L30+cond`, `hold6+cond` | the same schedule with HIS ONE CONDITIONAL ELEMENT, a hold: a chunk that comes due is not sold while the market's end-of-slot price is at least 1.10 × the price of the slot his previous chunk landed in (before any chunk: the slot before the first came due); it is looked at again one tick later (the gap to the next chunk; 1 slot for a single chunk), for as long as it holds; the chunks after it are chained from where it lands | `Chain { chunks, defer: 11/10, cap: None }` | `P1_price_ge_110_prev_chunk`, `his_rule.py:99, 115-117`; `tails_replay.py:90-125` |
+| `his_L40+cond_cap1`, `his_L35+cond_cap1`, `his_L30+cond_cap1` | the same, at most one deferral per chunk | `Chain { …, cap: Some(1) }` | `his_rule.py:115` |
+| `late60`, `40late`, `quick35_t1`, `twap`, `20x5`, `17x5_15`, `35_30_30` | the other ladder families the study's script replays (60 % at 11, the rest at 16; 40 / 20 / 20 % at 7 / 13 / 19, the rest at 28; 35 % at 1, the rest at 10; 30 / 17 × 4 at 10 / 19 / 28 / 39 / 49, the rest at 58; 20 % × 4 at 13 / 20 / 29 / 35, the rest at 42; 17 % × 5 at 18 / 27 / 35 / 43 / 51, the rest at 60; 35 % in the fill slot, 30 % at 19 and 29, the rest at 39) | `Ladder` | `tails_replay.py:27-32` |
+
+The arm values are in `paper_arms.rs` (`target_arm_specs`, `arms_for`). `Base::Chain` and its state
+(`exit_loop::ChainState`) are the one extension of the evaluator: the deferral against the
+previous chunk's price and the chaining from the landed chunk could not be written as a `Ladder` (fixed slots) or as
+`overlay_green` (one deferral, against the slot before). No engine row parses to it: it is a paper base. A chunk that
+comes due on the horizon (`timeout_k`, 90) sells everything left; a hold on the horizon is censored there. **Live
+bracket**: a plain ladder is a time tick (`end(k−1) .. end(k)`); a chain reads the closed price of the slot a chunk is
+due in, so every one of its sales lands one slot after the study's (`end(k) .. end(k+1)`) — one slot for every chunk,
+never adding up, the study's clock kept. A chunk due in the fill slot (`35_30_30`) is priced on the end of the fill
+slot in both timings. **Verified** against the study's own function: `scripts/analysis/target_arms_reference.py` imports
+`tails_replay.replay` unchanged and runs it on eight recorded rows with their tails (`tests/fixtures/
+target_arms_reference.json`); `target_arms_reproduce_the_studys_replay` asserts every sale slot, every amount, the
+censoring, the number of deferrals and the P&L bit for bit, 17 arms × 2 sizes × 8 rows. Not built: the study's
+`+protect` / `+cond+protect` forms (our interrupt laid over his schedule), `hold7` and `flip+cond`.
+
+**Three kinds of line** (a fourth since review batch 10 — the dated note below) in `paper_positions_<stamp>.jsonl` (the own-fill window is `paper_own.rs`), told apart by `ev`: `paper_position` — an acted trigger on
+the study's fill (`fill_position` 0), 1 and 3 SOL, the arms the switches allow; `paper_late_default` — the late-default
+copy, always the ten (`fill_position` 2); and, in a LIVE run, **`paper_live_fill`** (`fill_position` 3) — the same arm
+set on OUR OWN landed buy: one window per live position booked from its own frame (`runtime/live.rs` `open_live`, one
+bounded non-blocking push to the paper thread), at the position's real size (`size_lamports`, the P&L reference), with
+`s_net` = the SOL that reached the curve, `t_us` = the tokens, `vs_fill / vt_fill` = the reserves our buy LEFT,
+`position_id` = the live position's id, `fill_slot / fill_txi` = where it landed (`k` counts from there; `slot /
+lead_txi` stay the trigger's, the decision row's key). Its vectors are the pool WITH our position in it: the chain's
+reserves already carry it, so the valuation adds nothing back; our own later trades are no slot's flow, and once the
+live exit has sold, the SOL it took out is put back under every later observation (`vs = vs_chain + out`, `vt =
+vs_chain·vt_chain / vs`) — an arm that outlives the live exit is valued on the pool it would have been selling into.
+A fill booked WITHOUT its frame (fetched, or from the seeded balance) opens none (`paper_live_fills_unframed`).
+`hft-replay-join` leaves `paper_live_fill` lines out; `scripts/analysis/arms_report.py <run_dir>` reads all three
+kinds and sets each arm beside the engine's own exit and, on own fills, beside what the live exit realised.
+
+**Switches** (`config.paper`, each ON when the file does not say): `paper.arms.study` — the ten; `paper.arms.target`
+— the seventeen (needs `study`: the arms are read against the engine's own exit, a study arm); `paper.late_default` —
+the late-default copies (needs `study`). All three off = no paper position at all. `check-config` and the start line
+print the state (`paper arms: …`).
+
+**2026-10-04 — the age-out copies, `paper.age_out` (review batch 10, `docs/review_2026-10-03/fixes/batch10_age_out.md`;
+study 22 addendum I, DECISIONS 97(a)).** *What it is:* a FOURTH kind of line, `ev = "paper_age_out"` — the paper
+position an acted trigger opens (`open_trigger`'s path: `R1`, `fill_position` 0, 1 and 3 SOL, the arms the switches
+allow), opened on a lane-W trigger the bot did NOT act on because of the coin's age alone, with two more fields:
+`age_slots` (the coin's age at the trigger, `null` when unknown) and `skip` (`age_unknown` | `age_out_of_range`, the
+decision row's reason). *Why:* on the archive a listed hot wallet's buys on coins older than the engine's window (age
+301–3000 slots, or age unknown because the coin was created before the recorder saw it) are 15,347 triggers against
+23,541 inside it, and at our arrival a copy there earns what a copy inside earns — exploratory, seen pooled before it
+was declared; these rows are the confirmation, on data not yet seen. *When it opens:* the decision is
+`Skip(AgeUnknown)`, or `Skip(AgeOutOfRange)` with the coin OLDER than the row's maximum age — never age 0, never a
+trigger slot before the creation slot, never lane C, never without a cached curve — and the trigger clears every
+other check of §5 that is not about our own state: steps 1–2, the population gates of step 4 (the trigger floor on
+the curve-side amount, the exact size, the curve's depth, mayhem, the launcher's own buy) and the curve checks of
+step 5 (complete, broken or stale, a mint the cache says we refuse). ONE copy of those gates: `decide` is `admit`
+(steps 1–5) plus its own tail, and `decide::age_out` runs the same `admit` with the age passed. *Not applied* (it is
+paper): the key check, the list-age stop, the nonce pool, the trigger's deadline, `mint_held`, the risk caps, and the
+live-only mint check — the cached refusal is read; no fetch is ever started for a paper row (a coin of unknown age
+has never had its mint checked: its creation was not seen). **It never acts:** the engine's window stays the row's
+`coin_age_slots` (`[1, 300]` on lane W); the second evaluation runs only after `decide` has returned one of the two
+age skips, allocates nothing, and its result goes to the paper thread in one non-blocking push (a full queue drops
+that copy alone and counts it — `paper_age_out_dropped`; accepted: `paper_age_out_opened`; neither is written while
+0); no decision, build, send, cap or meter reads anything it adds; the decision rows, the intents and every other
+paper row are byte-identical with the switch on or off (replayed on the 2026-10-03 recordings). *Reading the rows:*
+`scripts/analysis/arms_report.py` tables them apart, by age bucket (301–3000, over 3,000, unknown) and by the lead's
+third; the figure to set against the archive is the flip (+0.090 ± 0.003 per SOL at age 301–3000 and +0.087 ± 0.003
+at unknown age, against +0.108 inside the window, at position 1); the rows are filled right behind the lead's buy,
+as the acted rows are, so compare them with this run's acted lane-W rows first. `hft-replay-join` leaves them out.
+**The window is widened only by a decision taken after these rows.** Switch: `paper.age_out` (ON when the file does
+not say; needs `paper.arms.study`, as `paper.late_default` does).
 
 ### 8.4 The paired comparison output
 `paper_positions_<stamp>.jsonl`: one line per paper position (join key, class, size, fill, per-arm `pnl_replay`, `pnl_live`, per scenario,
@@ -1001,3 +1088,54 @@ Every finding was checked against its cited source before the edit; the source l
 - **Applied** step 1a (harness compile, own log line) split out; `paper` + §10.8 moved to step 4; tests listed per step (§12).
 - **Minors applied**: preconf status always 1 under the request (`streams.md:120-121`) and no silence reconnect on that feed (§2, §3.2, §11, §13); fallback from send 3 = `sends ≥ 2` (`program/SPEC.md:938-939`); bound sizes cross-checked as `≤` (§4.5, §11); Axiom R1 within ±1 (§11); `SellingAmm` 215 / 6053 rows (§7.4); `CuPrice` µlamports/CU conversion (§6.1); k = 0 interrupt sent at s+1 (§7.4); 212 re-issue only after the lead's buy is confirmed (`program/SPEC.md:831`) (§7.2); reclaim zero-status path and live `tokens_confirmed` source (§7.1, §7.3); non-trade pump ixs `Ignore(NonTrade)` (§4.3); RPC pricing of two methods marked [open], backbone unsubscribed after a live credit stop (§3.2, §3.5); intent checkpointed before send, `id`/`seed` generation defined (§2, §7.6); shadow seed per install, not public, funded key = alarm not fatal (§6.5, §7.5); exact seed set, no bloom (§6.3); v1 record every 50th intent (§6.1); features reduced to `laserstream` + `live` (§12); `BUILD_UNIX` instead of a git hash (§1, §3.3); `Terminal::Router(Pubkey)` (§2, §4.3); `flow_others_lam` / `sol_live_early` removed (§2, §8.3); list reload failure and one meter / two thresholds (§3.5, §9.6); scorer-run precondition and slot-clock freeze declared (§11, §13).
 - **Folded**: "§10.11 writes signed bytes vs §9.7" is the same fix as the default-build finding above (§9.7 now states the shadow-key-only rule).
+
+## 15. Review log (2026-10-03, the whole-system review — `docs/REVIEW_2026-10-03.md`)
+
+Rules this file states that the review changed or made true; the batch logs are `docs/review_2026-10-03/fixes/`, the
+decision is `docs/DECISIONS.md` 94. Where a section above disagrees with a line here, this line is the newer.
+
+- **§3.4 reconnect and gap.** LaserStream's reconnect delay resets after a healthy session (60 s of data); a record or a
+  gap marker lost to a full channel owes a gap before the next record; after a backbone reconnect the gap carries the
+  server's current slot (`through_slot`, one `getSlot`) and every trigger up to it is void — a replayed trigger is never
+  bought; a failed read voids an estimated span. An unchanged address set never re-subscribes a trigger feed; an empty
+  list is never subscribed (the last non-empty set is kept, alarm `follow_list_empty`).
+- **§3.2 / §5 the outcome rule.** `streams.act_without_outcome` is a bool or four cells — `bam_preconf` / `shreds` × lane
+  `C` / `W` (`outcome.rs`); a config that sends refused any cell that was on until 2026-10-04, when the user decided to
+  act on the first sight of every trigger (DECISIONS 98; the live config sets all four); counters per cell (`sightings_first_by_cell`,
+  `sighting_lead_ms_by_cell`, `sightings_false_by_cell`, `sightings_unjudged_by_cell` for windows that overlap a backbone gap).
+- **§4.3 Padre.** `Route` with a platform fee (u16 at `len-5` = 100 bps): three more accounts (39 buy / 36 sell), buy size
+  = `declared − ⌊declared·bps/10⁴⌋`; any other rate is `unknown` (`bot/facts/padre_route.md`, "The fee form"). The Padre ring
+  answers `duplicate` only for another transaction of an intent already DECIDED; the decided transaction on a second feed is
+  a `duplicate_feed` like any terminal's. The drift alarm has an absolute floor (`decode_floor`: ≥ 10 `layout_drift` /
+  `unknown` discards and a decode share under 50%), which does not wait for the hour.
+- **§5 decision.** The list's age counts from the file's `generated_at`; live skips `TriggerStale` at `now ≥ trigger slot +
+  deadline_offset_slots` (the slot the build refuses); `risk.credits_per_day` reads the credit meter; the hourly cap is
+  charged the size plus the costliest single copy (one nonce: one copy can pay); the shadow's would-be veto uses the
+  clamped size; a creator whose list entry says `consistent: false` does not act.
+- **§6.4 the classifier is wired** (`runtime/verdicts.rs`): live verdicts are read at their instruction index. A guard
+  template-bug code on a buy writes KILL and raises a level-4 alarm; a sell's verdict is the most severe across its copies;
+  215 pauses `Frozen215`; 201–204 / 213 / 221 / 222 / 224–226 and the CURVE's 6004 pause `TemplateBug(code)`; 6004 widens
+  only on the AMM sell; `Custom(0)` at `InitializeAccount3` is not `seeded_in_use`.
+- **§6.7 the nonce pool.** Observations are ordered by slot (a stale read never rolls a value back); a read's reply steps
+  only the intent that asked; the lease takes the nonce freed longest ago; a BUY that resolves drops its RECLAIM, and an
+  overdue RECLAIM re-reads its nonce before a re-send.
+- **§7.2–§7.5 the live book.** A landed BUY's fill is fetched again once a slot and, after four failures, booked from the
+  seeded account's balance (`fill_source: seeded_balance`); each own-transaction signature is applied once; `leave_halt`
+  re-opens a `Selling` position that has no sell intent left; the first orphan sweep runs at start; a position booked
+  without a fill takes its reserves from the cache or a curve read; a mint with no pump curve pauses `NoCurve`; one holder
+  keeping `max_open_positions` for more than 150 slots while triggers are refused raises `cap_held` (level 4).
+- **§9 operations.** A LIVE run refuses to start while `<paths.out_dir>/KILL` or `HALT` exists (every drain leaves a KILL),
+  on a hot core that is not isolated, or on a core another bot holds; the stall watchdog's own KILL is lifted after 30 s of
+  backbone frames (not after the third in a run); relay minimums are checked for every send kind; `--version` carries the
+  commit; `hft-bot probe-lanes` is the stale-nonce probe (`relay/probe.rs`).
+- **§5 step 9, §6.7, §7.2 more than one open position (2026-10-04, batch 8b — `docs/review_2026-10-03/fixes/batch8b_multi_position.md`).**
+  A buy is sized and vetoed against the hot key's balance LESS what the BUYs in flight have committed (each one's size plus
+  one buy's cost; the reserve is held once). The loss stop is `(start balance + the principal out when it was read) −
+  (balance + open principal + the sizes of landed BUYs whose fill is still being fetched)`: a BUY that has not landed adds
+  nothing back, and a BUY booked without its own frame (a fetched fill, the seeded balance) takes its delta (its size) off
+  the balance when it is booked and the balance is read again. `risk.max_positions_per_mint` (config, default 1, 1..=`max_open_positions`): a trigger on a coin that already
+  carries that many positions of ours — open, selling, or a BUY in flight — is `Skip(mint_held)`, live and shadow alike,
+  ahead of the caps. `cap_held` (level 4) is raised once per holder that has kept its slot for more than 150 slots, at the
+  boundary, whether or not the cap is full. A live config carries at least `risk.max_open_positions` nonce accounts
+  (`NoncePoolBelowPositions`, at the start, in `check-config` and in `probe-lanes`), and the start refuses an installed
+  pool below two or below the effective cap.

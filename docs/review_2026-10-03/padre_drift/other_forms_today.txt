@@ -1,0 +1,29 @@
+non-SOL-form Routes (len, n accts, events, quote of events, bps):
+   12 (82, 59, 'events=1', ('pumpCmXq',), 'bps=100')
+   7 (82, 56, 'events=1', ('Dz9mQ9Nz',), 'bps=100')
+   6 (64, 51, 'events=1', ('Dz9mQ9Nz',), 'bps=100')
+   5 (82, 66, 'events=1', ('H74CYmXg',), 'bps=100')
+   3 (71, 57, 'events=1', ('SOL',), 'bps=100')
+   2 (63, 58, 'events=1', ('SOL',), 'bps=100')
+   2 (82, 65, 'events=1', ('98kfF7rm',), 'bps=100')
+   1 (95, 86, 'events=1', ('SPCXxcqX',), 'bps=100')
+   1 (77, 79, 'events=1', ('SPCXxcqX',), 'bps=100')
+   1 (64, 59, 'events=1', ('H74CYmXg',), 'bps=100')
+
+lead token account check:
+   11 ('buy', 36, 'lta@8 owner=user,mint=mint', True)
+   1226 ('buy', 39, 'lta@8 owner=user,mint=mint', True)
+   8 ('sell', 33, 'lta@13 owner=user,mint=mint', True)
+   996 ('sell', 36, 'lta@13 owner=user,mint=mint', True)
+
+sell fee mismatch rows: [REMOVED — that ad-hoc check read the fee wallet at ta[35] instead of ta[n-4] = ta[32] on sells; the correct figure is in fee_rule_today.txt: 995/996, the 1 exception a creator-fee-0 coin]
+
+-- SOL-quoted multi-leg Routes today (len 63 / 71):
+run_1 2doDTrZusubtyWY4 len 71 accts 57 legs [('0x3', '0x12', 2, [41325217, 5199992]), ('0x5', '0x18', 0, [])] event is_buy True sol 41207684 tokens 555221363789 names ['ValidateNonce', 'Route', 'GetAccountDataSize', 'InitializeImmutableOwner', 'InitializeAccount3', 'Sell', 'GetFeesWithQuoteMint', 'BuyExactQuoteInV2', 'GetFeesWithQuoteMint']
+run_1 3vExrZGQXJ6GXQHh len 63 accts 58 legs [('0x5', '0x17', 1, [555221363789]), ('0x3', '0x14', 0, [])] event is_buy False sol 43839446 tokens 555221363789 names ['ValidateNonce', 'Route', 'SellV2', 'GetFeesWithQuoteMint', 'TransferChecked', 'BuyExactQuoteIn', 'GetFeesWithQuoteMint']
+run_4 3P6ozjFGch3jgBat len 71 accts 57 legs [('0x3', '0x12', 2, [4129350787, 519975109]), ('0x5', '0x18', 0, [])] event is_buy True sol 4117598606 tokens 39413080280757 names ['ValidateNonce', 'Route', 'GetAccountDataSize', 'InitializeImmutableOwner', 'InitializeAccount3', 'Sell', 'GetFeesWithQuoteMint', 'BuyExactQuoteInV2', 'GetFeesWithQuoteMint']
+run_4 2ceoyR9GCo9rUo3J len 63 accts 58 legs [('0x5', '0x17', 1, [9853270070189]), ('0x3', '0x14', 0, [])] event is_buy False sol 1122523759 tokens 9853270070189 names ['ValidateNonce', 'Route', 'SellV2', 'GetFeesWithQuoteMint', 'TransferChecked', 'BuyExactQuoteIn', 'GetFeesWithQuoteMint']
+run_4 WnT4xGKtGFdbiATi len 71 accts 57 legs [('0x3', '0x12', 2, [123784997, 15599932]), ('0x5', '0x18', 0, [])] event is_buy True sol 123432925 tokens 531572469671 names ['ValidateNonce', 'Route', 'GetAccountDataSize', 'InitializeImmutableOwner', 'InitializeAccount3', 'Sell', 'GetFeesWithQuoteMint', 'BuyExactQuoteInV2', 'GetFeesWithQuoteMint']
+
+-- sell fee exception:
+run_5 37yb2maJLZm39pbT delta 3184239 expected 3193912 sol 322454602 fee 3063319 cfee 0 names ['ValidateNonce', 'Route', 'SellV2', 'GetFeesWithQuoteMint', 'TransferChecked'] J5XG appears at [32] other ixs using it []

@@ -290,3 +290,33 @@ pub mod pk58_opt {
         }
     }
 }
+
+/// `pk58` for `Option<Vec<Pubkey>>` (the side wallets a sent BUY carries, `runtime::SentBuy`):
+/// base58 text per key; pair it with `#[serde(default)]` so a record written without the field
+/// reads back `None`.
+pub mod pk58_vec_opt {
+    use serde::ser::SerializeSeq;
+    use serde::{Deserialize, Deserializer, Serializer};
+    use solana_pubkey::Pubkey;
+
+    pub fn serialize<S: Serializer>(k: &Option<Vec<Pubkey>>, s: S) -> Result<S::Ok, S::Error> {
+        match k {
+            Some(keys) => {
+                let mut seq = s.serialize_seq(Some(keys.len()))?;
+                for key in keys {
+                    seq.serialize_element(&key.to_string())?;
+                }
+                seq.end()
+            }
+            None => s.serialize_none(),
+        }
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Vec<Pubkey>>, D::Error> {
+        let text: Option<Vec<String>> = Option::deserialize(d)?;
+        match text {
+            Some(v) => v.iter().map(|t| t.parse::<Pubkey>().map_err(|e| serde::de::Error::custom(format!("{e:?}")))).collect::<Result<Vec<_>, _>>().map(Some),
+            None => Ok(None),
+        }
+    }
+}

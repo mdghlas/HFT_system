@@ -1,5 +1,5 @@
 {
-  "_comment": "hft-bot Phase 2 shadow config (SPEC \u00a79.5). Created 2026-09-19 for `record`/`replay`, which load and validate it. The shadow seed is this install's throw-away key seed (\u00a76.5): generated once, never a public default, redacted in every output.",
+  "_comment": "hft-bot Phase 2 shadow config (SPEC §9.5). Created 2026-09-19 for `record`/`replay`, which load and validate it. The shadow seed is this install's throw-away key seed (§6.5): generated once, never a public default, redacted in every output.",
   "mode": {
     "shadow": true
   },
@@ -50,7 +50,7 @@
     "hot_keypair_path": "",
     "nonce_pool": [],
     "shadow_seed": "REPLACE_WITH_64_HEX_CHARS_GENERATED_ONCE_PER_INSTALL",
-    "executor_program_id": "GCkWCknJ46pyPNHC9DPjTxedvjLHYJUVioxe7X5o6xa4"
+    "executor_program_id": "3yNH6TcwSZkkEhFyA9vJ4KQokHnNw277B1eDyYECe9ii"
   },
   "relays": {
     "helius_sender_fra": {

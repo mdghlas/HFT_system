@@ -23,6 +23,55 @@ pub enum IxError {
     Other(String),
 }
 
+impl IxError {
+    /// A non-`Custom` `InstructionError` by the name the chain prints.
+    fn from_name(name: &str) -> IxError {
+        match name {
+            "AccountNotRentExempt" => IxError::NotRentExempt,
+            "InvalidAccountData" => IxError::InvalidAccountData,
+            "ComputationalBudgetExceeded" => IxError::ComputationalBudgetExceeded,
+            "ProgramFailedToComplete" => IxError::ProgramFailedToComplete,
+            "IncorrectProgramId" => IxError::IncorrectProgramId,
+            other => IxError::Other(other.to_string()),
+        }
+    }
+}
+
+/// Pump's 6004 `MintDoesNotMatchBondingCurve` (`program/facts/pump_idl_sdk_2.0.0.json`): at our
+/// `sell_keep` it means the account list we built is wrong — a template bug, never the slippage
+/// the AMM's own 6004 (`code::AMM_EXCEEDED_SLIPPAGE`) is (review D1, 2026-10-03).
+const PUMP_MINT_DOES_NOT_MATCH_BONDING_CURVE: u32 = 6004;
+
+/// `meta.err` as the bot receives it — the JSON-RPC shape `getSignatureStatuses` and
+/// `getTransaction` return, and the one `streams/laser.rs` `decode_tx_error` renders LaserStream's
+/// bincode into (`{"InstructionError":[3,{"Custom":6003}]}`, `{"InstructionError":[1,"InvalidAccountData"]}`)
+/// — as the table's `(index, IxError)` key (review D3, 2026-10-03).  `None` for a
+/// transaction-level error (`InsufficientFundsForRent`, …), which names no instruction.
+pub fn instruction_error(err: &str) -> Option<(u8, IxError)> {
+    let v: serde_json::Value = serde_json::from_str(err).ok()?;
+    let pair = v.get("InstructionError")?.as_array()?;
+    let index = u8::try_from(pair.first()?.as_u64()?).ok()?;
+    let inner = pair.get(1)?;
+    let e = match inner.get("Custom").and_then(|c| c.as_u64()) {
+        Some(c) => IxError::Custom(u32::try_from(c).ok()?),
+        // a unit variant is its name; a variant with a payload (`{"BorshIoError": "…"}`) its key
+        None => IxError::from_name(inner.as_str().or_else(|| inner.as_object().and_then(|o| o.keys().next()).map(|k| k.as_str()))?),
+    };
+    Some((index, e))
+}
+
+/// The live path's entry (review D3, 2026-10-03): one landed-failed copy's `meta.err` text against
+/// its intent's build-time map — the row of `(template, role at the index, code)`, never the code
+/// alone (live used to read `Custom(0)` from `InitializeAccount3` as the create's
+/// `AccountAlreadyInUse`).  A transaction-level error names no instruction, so no row: alarm 4,
+/// position unchanged, like an index the map does not name.
+pub fn classify_failed(map: &IndexMap, err: &str) -> BotAction {
+    match instruction_error(err) {
+        Some((index, err)) => classify(map, &Outcome::Failed { index, err }),
+        None => BotAction::Alarm { level: 4, what: "transaction-level error" },
+    }
+}
+
 /// Why a copy was never in a block (pre-execution; costs nothing).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NotIncludedKind {
@@ -78,7 +127,8 @@ pub enum BotAction {
     Reconcile214,
     /// 223: balance ≤ keep — keep 0: the account is empty → SWEEP; alarm if unpredicted
     Sweep223,
-    /// one of OUR codes 201 / 202 / 203 / 204 / 213 / 221 / 222 landed at `sell_keep`: the
+    /// one of OUR codes 201 / 202 / 203 / 204 / 213 / 221 / 222 (and 224 / 225 / 226, or pump's
+    /// 6004 `MintDoesNotMatchBondingCurve` — review D1, 2026-10-03) landed at `sell_keep`: the
     /// transaction we built is wrong, not the market — `Paused{TemplateBug(code)}`, alarm 4, and
     /// **NO further automatic send of any form** (`program/SPEC_CORE.md:308`, binding: "template
     /// bug: stop the lane, alarm, no further send of any kind"; the FALLBACK carries the SAME
@@ -178,6 +228,9 @@ fn classify_buy(map: &IndexMap, outcome: &Outcome) -> BotAction {
     match (role, err) {
         (Role::Guard, IxError::Custom(code::DEADLINE_PASSED)) => BotAction::IntentDead { reissue_once: false },
         (Role::Guard, IxError::Custom(code::TRACKED_NOT_HOLDING)) => BotAction::IntentDead { reissue_once: true },
+        // `program/SPEC_CORE.md` §8: 213 / 215 / 216 / 203 / 201 / 202 at the guard — a template
+        // bug, stop the lane.  204 joins them (review D2, 2026-10-03): the guard forwards nothing
+        // and cannot return it today, so one there is a transaction we did not build
         (
             Role::Guard,
             IxError::Custom(
@@ -185,6 +238,7 @@ fn classify_buy(map: &IndexMap, outcome: &Outcome) -> BotAction {
                 | code::TOKEN_ACCOUNT_FROZEN
                 | code::DEADLINE_TOO_FAR
                 | code::NOT_ENOUGH_ACCOUNTS
+                | code::TOO_MANY_ACCOUNTS
                 | code::BAD_DATA_LENGTH
                 | code::UNKNOWN_OPCODE,
             ),
@@ -221,6 +275,10 @@ fn classify_sell(map: &IndexMap, outcome: &Outcome) -> BotAction {
         (Role::SellKeep, IxError::Custom(code::TOKEN_ACCOUNT_ABSENT)) => BotAction::Reconcile214,
         (Role::SellKeep, IxError::Custom(code::NOTHING_TO_SELL)) => BotAction::Sweep223,
         (Role::SellKeep, IxError::Custom(code::TOKEN_ACCOUNT_FROZEN)) => BotAction::PauseFrozen215,
+        // review D1 (2026-10-03): 224 / 225 / 226 are `sell_keep_amm`'s checks, so one at
+        // `sell_keep` is a transaction we did not build; pump's 6004 here is
+        // `MintDoesNotMatchBondingCurve`, the account list we built is wrong — all template bugs
+        // (`program/SPEC_CORE.md` §8: "stop the lane, alarm, no further send of any kind")
         (
             Role::SellKeep,
             IxError::Custom(
@@ -230,7 +288,11 @@ fn classify_sell(map: &IndexMap, outcome: &Outcome) -> BotAction {
                 | code::WRONG_PUMP_PROGRAM
                 | code::MISSING_SIGNATURE
                 | code::BAD_DATA_LENGTH
-                | code::UNKNOWN_OPCODE,
+                | code::UNKNOWN_OPCODE
+                | code::WRONG_AMM_PROGRAM
+                | code::BASE_MINT_IS_WSOL
+                | code::QUOTE_MINT_NOT_WSOL
+                | PUMP_MINT_DOES_NOT_MATCH_BONDING_CURVE,
             ),
         ) => BotAction::PauseTemplateBug { code: our_code(err), alarm: 4 },
         (Role::SellKeep, IxError::Custom(code::PUMP_BONDING_CURVE_COMPLETE)) => BotAction::SwitchToAmm,
@@ -471,6 +533,41 @@ mod tests {
         assert_eq!(classify(&sell_keep0(), &cu(3)), BotAction::DropClose);
         assert_eq!(classify(&sell_keep0(), &cu(9)), BotAction::Alarm { level: 4, what: "unmapped index" });
         assert_eq!(classify(&buy_legacy(), &cu(6)), BotAction::RaiseCuLimit);
+    }
+
+    /// Review D3 (2026-10-03): the live path reads `meta.err` at its (index, code) — the JSON-RPC
+    /// shape and LaserStream's rendering of it are one form; a transaction-level error names no
+    /// instruction; `Custom(0)` is the create's `AccountAlreadyInUse` only AT the create.
+    #[test]
+    fn meta_err_is_read_at_its_instruction() {
+        assert_eq!(instruction_error(r#"{"InstructionError":[3,{"Custom":6003}]}"#), Some((3, IxError::Custom(6003))));
+        assert_eq!(instruction_error(r#"{"InstructionError": [5, {"Custom": 0}]}"#), Some((5, IxError::Custom(0))));
+        assert_eq!(instruction_error(r#"{"InstructionError":[1,"InvalidAccountData"]}"#), Some((1, IxError::InvalidAccountData)));
+        assert_eq!(instruction_error(r#"{"InstructionError":[6,"ComputationalBudgetExceeded"]}"#), Some((6, IxError::ComputationalBudgetExceeded)));
+        assert_eq!(instruction_error(r#"{"InstructionError":[0,{"BorshIoError":"x"}]}"#), Some((0, IxError::Other("BorshIoError".into()))));
+        assert_eq!(instruction_error(r#"{"InsufficientFundsForRent":{"account_index":2}}"#), None);
+        assert_eq!(instruction_error("BlockhashNotFound"), None);
+        assert_eq!(instruction_error("custom program error: 0x1773"), None, "a log line is not meta.err");
+        // the same code, two rows: the map names the instruction
+        assert_eq!(classify_failed(&buy_legacy(), r#"{"InstructionError":[4,{"Custom":0}]}"#), BotAction::StopBuyLane { alarm: 4, audit_signatures: true });
+        assert_eq!(classify_failed(&buy_legacy(), r#"{"InstructionError":[5,{"Custom":0}]}"#), BotAction::NotOpenedAlarm { why: "init3: stale rent or an unfiltered mint" });
+        assert_eq!(classify_failed(&buy_v1(), r#"{"InstructionError":[1,{"Custom":213}]}"#), BotAction::StopBuyLane { alarm: 4, audit_signatures: false }, "v1: the guard at 1");
+        assert_eq!(classify_failed(&buy_legacy(), r#"{"InstructionError":[1,{"Custom":213}]}"#), BotAction::Alarm { level: 4, what: "buy: system instruction failed" }, "legacy: 1 is the CU limit");
+        assert_eq!(classify_failed(&buy_legacy(), r#"{"InsufficientFundsForRent":{"account_index":2}}"#), BotAction::Alarm { level: 4, what: "transaction-level error" });
+    }
+
+    /// Review D1 / D2 (2026-10-03): the rows the live verdicts act on — every program code the
+    /// guard or `sell_keep` cannot return in a transaction we built is a template bug, and pump's
+    /// 6004 is slippage only at the AMM.
+    #[test]
+    fn our_codes_and_pump_6004_are_template_bugs_at_sell_keep() {
+        for c in [224u32, 225, 226, 6004] {
+            assert_eq!(classify(&sell_keep0(), &failed(2, c)), BotAction::PauseTemplateBug { code: c, alarm: 4 }, "code {c} at sell_keep");
+        }
+        assert_eq!(classify(&amm_extend(), &failed(4, 6004)), BotAction::RePriceWiden, "the AMM's 6004 is its slippage");
+        for c in [201u32, 202, 203, 204, 213, 215, 216] {
+            assert_eq!(classify(&buy_legacy(), &failed(3, c)), BotAction::StopBuyLane { alarm: 4, audit_signatures: false }, "code {c} at the guard");
+        }
     }
 
     #[test]

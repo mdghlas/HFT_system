@@ -1,0 +1,24 @@
+run                            hours | padre                              | axiom                              | gmgn                               | pump-mobile                        | direct                            
+shadow24h_20260920T084331Z      7.94 | trig  1922 xchk 1922 disc {"unknown":204} | trig  2319 xchk 2319 disc {"non_wsol_quote":298,"unknown":400} | trig   378 xchk  378 disc - | trig     0 xchk    0 disc {"alt_unknown_table":462,"percentage_sell":77} | trig   566 xchk  566 disc {"alt_unknown_table":17,"non_wsol_quote":4,"usdc_quote":10,"user_not_listed":28}
+shadow_ext_20260920T164058Z    18.72 | trig  1915 xchk 1915 disc {"unknown":495} | trig  5962 xchk 5962 disc {"non_wsol_quote":739,"unknown":1191} | trig   333 xchk  333 disc - | trig     0 xchk    0 disc {"alt_unknown_table":930,"exact_out":2,"percentage_sell":256} | trig  1168 xchk 1168 disc {"alt_unknown_table":95,"non_wsol_quote":25,"usdc_quote":24,"user_not_listed":9}
+run_1                           0.07 | trig     0 xchk    0 disc {"layout_drift":5} | trig    60 xchk   30 disc - | trig    22 xchk   11 disc - | trig     0 xchk    0 disc {"alt_unknown_table":4,"usdc_settled":2} | trig     8 xchk    4 disc -
+run_2                           0.03 | trig     0 xchk    0 disc {"layout_drift":3} | trig    18 xchk    9 disc - | trig     0 xchk    0 disc - | trig     2 xchk    1 disc {"alt_unknown_table":2} | trig     2 xchk    1 disc -
+run_3                           0.03 | trig     0 xchk    0 disc {"layout_drift":2} | trig    20 xchk   10 disc {"non_wsol_quote":4} | trig     0 xchk    0 disc - | trig     0 xchk    0 disc {"alt_unknown_table":4,"unknown":2} | trig  3213 xchk    2 disc -
+run_4                           0.05 | trig     0 xchk    0 disc - | trig    50 xchk   25 disc {"non_wsol_quote":4} | trig     0 xchk    0 disc - | trig     4 xchk    2 disc {"alt_unknown_table":4,"percentage_sell":2} | trig     4 xchk    2 disc -
+run_5                           0.04 | trig     0 xchk    0 disc {"layout_drift":7} | trig    54 xchk   27 disc - | trig     4 xchk    2 disc - | trig     6 xchk    3 disc {"alt_unknown_table":10,"percentage_sell":12,"usdc_settled":4} | trig     7 xchk    3 disc {"alt_unknown_table":6,"user_not_listed":4}
+run_6                           0.03 | trig     0 xchk    0 disc {"layout_drift":1} | trig    28 xchk   14 disc - | trig     0 xchk    0 disc - | trig     6 xchk    3 disc {"alt_unknown_table":2,"percentage_sell":2} | trig  6869 xchk    7 disc -
+run_7                           0.05 | trig     0 xchk    0 disc {"layout_drift":16} | trig    55 xchk   27 disc - | trig     0 xchk    0 disc - | trig    20 xchk   10 disc {"usdc_settled":4} | trig  8558 xchk    3 disc -
+run_8                           0.05 | trig     0 xchk    0 disc {"layout_drift":14} | trig   111 xchk   55 disc - | trig     0 xchk    0 disc - | trig     2 xchk    1 disc {"alt_unknown_table":2} | trig   281 xchk    7 disc -
+
+== 2026-09-20/21 hours 26.66
+    padre disc unknown 699 (26/h), size_mismatch 6 (0/h), trig 3837 (144/h), xcheck_n 3837 (144/h)
+    axiom disc non_wsol_quote 1037 (39/h), disc unknown 1591 (60/h), size_mismatch 5 (0/h), trig 8281 (311/h), xcheck_n 8281 (311/h)
+    gmgn trig 711 (27/h), xcheck_n 711 (27/h)
+    pump-mobile disc alt_unknown_table 1392 (52/h), disc exact_out 2 (0/h), disc percentage_sell 333 (12/h)
+    direct disc alt_unknown_table 112 (4/h), disc non_wsol_quote 29 (1/h), disc usdc_quote 34 (1/h), disc user_not_listed 37 (1/h), size_mismatch 1 (0/h), trig 1734 (65/h), xcheck_n 1734 (65/h)
+== 2026-10-03 hours 0.36
+    padre disc layout_drift 48 (134/h)
+    axiom disc non_wsol_quote 8 (22/h), trig 396 (1107/h), xcheck_n 197 (551/h)
+    gmgn trig 26 (73/h), xcheck_n 13 (36/h)
+    pump-mobile disc alt_unknown_table 28 (78/h), disc percentage_sell 16 (45/h), disc unknown 2 (6/h), disc usdc_settled 10 (28/h), trig 40 (112/h), xcheck_n 20 (56/h)
+    direct disc alt_unknown_table 6 (17/h), disc user_not_listed 4 (11/h), trig 18942 (52949/h), xcheck_n 29 (81/h)

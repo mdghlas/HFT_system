@@ -236,6 +236,53 @@ fn shadow_sender_records_and_opens_no_socket() {
     assert!(!crate::live_feature());
 }
 
+/// Review B2 (2026-10-03): the shadow sender kept every record in a `Vec` that nothing in a run
+/// drains — 35 records per intent, for as long as the shadow run lasts.  It keeps the newest
+/// `ShadowSender::KEEP` now (what a test or a report reads back), counts every copy it was
+/// handed, and a drain still returns the records in send order.
+#[test]
+fn the_shadow_sender_keeps_a_bounded_tail() {
+    let hot = test_support::hot();
+    let sig = Signing { hot: &hot, executor: test_support::executor(), intent_id: 0, provisional: true, shadow: true };
+    let lease = test_support::nonce_lease(&hot.pubkey());
+    let built = build_reclaim(&sig, &Lifetime::Nonce(lease)).unwrap();
+    let mut l = Landing::new(hot.pubkey(), 1, 0, BTreeSet::new(), NoncePool::synthetic(&hot.pubkey(), 1, 1).unwrap());
+    assert!(l.nonces.set_state(&lease.account, NonceState::InFlight(0)));
+    let alloc = l.allocate_reclaim(lease).unwrap();
+    let intent = l.intent(&alloc, Template::Reclaim, Pubkey::new_from_array([3; 32]), 100, &built);
+    let sender = ShadowSender::new();
+    let copy = |i: u64| CopyRecord {
+        relay: "lane".into(),
+        sig: [7; 64],
+        tip_account: Pubkey::new_from_array([0x7A; 32]),
+        tip_lamports: i,
+        sent_mono_ns: i,
+        trigger_recv_mono_ns: 0,
+        unsigned_hash: built.record.unsigned_hash,
+        bytes_len: built.record.bytes_len,
+        tip_account_placeholder: true,
+        path: "lane".into(),
+        region: String::new(),
+        priority_fee_lamports: 0,
+    };
+    let total = 4 * ShadowSender::KEEP as u64 + 3;
+    for i in 0..total {
+        assert_eq!(sender.send(&intent, &copy(i), &built.wire), SendOutcome::Recorded);
+    }
+    assert_eq!(sender.sent_total(), total, "every copy is counted");
+    assert_eq!(sender.len(), ShadowSender::KEEP, "the memory a shadow run holds is bounded");
+    let recs = sender.drain();
+    assert_eq!(recs.len(), ShadowSender::KEEP);
+    let expect: Vec<u64> = (total - ShadowSender::KEEP as u64..total).collect();
+    assert_eq!(recs.iter().map(|r| r.tip_lamports).collect::<Vec<_>>(), expect, "the newest records, in send order");
+    assert!(sender.is_empty() && sender.sent_total() == total, "a drain empties the tail, not the count");
+    // under the bound nothing is dropped
+    for i in 0..3 {
+        sender.send(&intent, &copy(i), &built.wire);
+    }
+    assert_eq!((sender.len(), sender.sent_total()), (3, total + 3));
+}
+
 /// A BUY intent with its first copy, plus the world it was built in.
 struct BuyWorld {
     hot: solana_keypair::Keypair,
@@ -382,16 +429,23 @@ fn a_live_nonce_pool_reads_and_observes_chain_values() {
     assert_eq!(pool.advance(&n0, None), None, "a live nonce only moves to a value the chain reported");
     assert_eq!(pool.slot_of(&n0).unwrap().state, NonceState::InFlight(11));
     // the chain reports a new value: observe() records it without touching the state
-    assert_eq!(pool.observe(&n0, [0x5C; 32]), Some([0x5A; 32]));
-    assert_eq!(pool.observe(&n0, [0x5C; 32]), None);
+    assert_eq!(pool.observe(&n0, [0x5C; 32], 100, NonceSeen::Stream), Observed::Changed([0x5A; 32]));
+    assert_eq!(pool.observe(&n0, [0x5C; 32], 100, NonceSeen::Read), Observed::Same);
     assert_eq!(pool.slot_of(&n0).unwrap().state, NonceState::InFlight(11));
+    // review F3 (2026-10-03): ordered by slot — an older observation, or a read at the slot of
+    // the value held (a node that has not replayed the write yet), never rolls the value back
+    assert_eq!(pool.observe(&n0, [0x5A; 32], 99, NonceSeen::Stream), Observed::Stale);
+    assert_eq!(pool.observe(&n0, [0x5A; 32], 100, NonceSeen::Read), Observed::Stale);
+    assert_eq!(pool.slot_of(&n0).unwrap().value, [0x5C; 32]);
     // the verdict frees it with that value
     assert_eq!(pool.advance(&n0, Some([0x5C; 32])), Some([0x5C; 32]));
     assert_eq!(pool.slot_of(&n0).unwrap().state, NonceState::Free);
-    // the first free slot is n0 again, carrying its NEW value; then n1; then none
-    let again = pool.lease(12).unwrap();
+    // review F3: the next lease takes the slot that came back LONGEST ago — n1, free since the
+    // start — not n0, just freed (whose late read may still be on its way); then n0 with its NEW
+    // value; then none.  (Until 2026-10-03 this asserted the first free slot, n0, again.)
+    assert_eq!(pool.lease(12).unwrap().account, n1);
+    let again = pool.lease(13).unwrap();
     assert_eq!((again.account, again.value), (n0, [0x5C; 32]));
-    assert_eq!(pool.lease(13).unwrap().account, n1);
     assert!(pool.lease(14).is_none());
 }
 

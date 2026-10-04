@@ -1,0 +1,14 @@
+{
+  "surface": "D. The on-chain program",
+  "findings": [
+    {"id": "D1", "severity": "medium", "title": "Live sell verdict re-sends on our persistent program codes (213/215/221/222/201-204/224-226) and treats curve 6004 as slippage",
+     "files": ["bot/src/runtime/live.rs:401-428", "bot/src/runtime/boundary.rs:166-216", "bot/src/classify.rs:207-222", "program/SPEC_CORE.md:304-306"],
+     "test": "docs/review_2026-10-03/D_program/tests/live_persistent_sell_codes.rs", "patch": "docs/review_2026-10-03/D_program/patches/live_sell_persistent_codes.diff"},
+    {"id": "D2", "severity": "medium", "title": "Live buy path neither stops nor alarms on guard template-bug codes (213/215/216/201-204)",
+     "files": ["bot/src/runtime/live.rs:609-627", "bot/src/decide.rs:282", "program/SPEC_CORE.md:300"], "patch": "docs/review_2026-10-03/D_program/patches/live_buy_template_bug_stop.diff"},
+    {"id": "D3", "severity": "low", "title": "classify.rs (the (template, index, code) map) is unwired; live keys on the code string alone; Custom(0) from InitializeAccount3 (NotRentExempt) is misread as AccountAlreadyInUse"},
+    {"id": "D4", "severity": "low", "title": "Shadow configs (incl. config.tiers.json) name the SVM-harness program GCkWCknJ46...; live_rules only refuses the 0xE1 placeholder; no startup check of the deployed executor"},
+    {"id": "D5", "severity": "low", "title": "Guard hold check (tracked_min = 1, provisional) is vacuous on re-buys: 29 of 377 acted lane-W copies (7.7%) in the 2026-09-20 shadow window"},
+    {"id": "D6", "severity": "low", "title": "SPEC_CORE §8 212 re-issue row is unimplemented and unreachable with deadline_offset_slots = 1"}
+  ]
+}

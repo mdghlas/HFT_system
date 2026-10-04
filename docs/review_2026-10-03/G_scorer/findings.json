@@ -1,0 +1,32 @@
+{
+ "surface": "G scorer and list contract",
+ "findings": [
+  {"id":"G1","severity":"high","title":"list.max_age_s counts from the bot's load time, never from the scorer's generated_at/slot: a 12-day-old list is traded for 2 h after every bot start",
+   "evidence":"bot/src/main.rs:515 ListSnapshot::load(&list_path, unix0); runtime/mod.rs:1015 list_stale = list_age_s > max where ingest/mod.rs:1122 list_age_s = recv_unix_ns - list.loaded_unix_ns; list.rs never reads generated_at/file_slot for age; reloader main.rs:1416-1440 refreshes loaded_unix_ns on any mtime move. deploy/systemd/hft-bot.service: After=hft-scorer only, no Requires/BindsTo. On disk now: scorer/out_v1/follow_list.json generated 2026-09-21T15:28:15Z. Test: tests/bot_list_age_from_file.rs (fails today).",
+   "fix":"patches/bot_list_age_from_file_slot.diff (stale also when (now_slot - file_slot)*0.4 s > max_age_s; same in ingest/status.rs:160); Requires=hft-scorer.service in hft-bot.service; correct CLAUDE.md section 8 A.","fix_class":"routine"},
+  {"id":"G2","severity":"medium","title":"A scorer restarted on the old state writes an EMPTY list; the reloader pushes it to the trigger feeds, and the preprocessed subscription becomes accountRequired [pump] with no include = every pump transaction",
+   "evidence":"registry.rs:2220 all dormant -> report.rs:828 writes on follow_dirty (status transitions bump change_seq, registry.rs:1505-1514) -> main.rs reloader d.set(empty) for preproc/preconf with no check -> ws.rs:120 preprocessed_subscribe_request(include=[], required=[pump]); main.rs:609 refuses this only at startup; merge.rs:71 mute() already refuses to empty the set. config.tiers.json preprocessed.require_programs [pump], credit_budget 600000. Test: tests/bot_preproc_empty_list.rs.",
+   "fix":"patches/bot_reloader_refuses_empty_include.diff; and refuse/flag an empty list in check-config.","fix_class":"routine"},
+  {"id":"G3","severity":"medium","title":"Refill after the 12-day gap: archived entries re-register only on a confirmed score whose t uses a recency-weighted sharpe (half-life 24 h) times sqrt(raw n): the first fresh trigger alone decides it",
+   "evidence":"config.rs:74 RECENCY_HALF_LIFE_SLOTS 216000; score.rs:4142,4157-4158 weighted sharpe, t_stat(sharpe, scored.len()); registry.rs:1065 qualifies = listed && confirmed; registry module doc: dormant entries archived at the first registry write (<= 1 h). 12-day-old outcomes weigh 1/4096: one positive fresh trigger gives t ~30 (confirmed), one negative -> provisional -> stays archived.",
+   "fix":"user decision: effective n (sum w)^2/sum w^2 in t_stat, or re-admit a previously registered key on the unweighted gates alone.","fix_class":"user_decision"},
+  {"id":"G4","severity":"medium","title":"hft-scorer.service has no --exclude-wallet: our live fills will count as other wallets' inflow behind the leaders we copy, and can defeat the no_motion gate",
+   "evidence":"deploy/systemd/hft-scorer.service ExecStart lacks --exclude-wallet(-file); scorer curve.rs:1332-1347 excludes from flow only affiliated, lead, creator and --exclude-wallet keys; score.rs MOTION_MIN_G_OTHERS 0.5 SOL; config.burst.json max_sol_per_position 1.0 (engine size 1 SOL).",
+   "fix":"patches/hft-scorer.service.exclude_hot.diff (public key file only).","fix_class":"routine"},
+  {"id":"G5","severity":"medium","title":"Creators that fail the consistency gate stay listable (scorer) and act (bot lane C ignores consistent)",
+   "evidence":"registry.rs:701 rejected() is wallet-only; follow_list registry.rs:2207-2227 has no creator gate; score.rs:4368 consistency only in creator `listed` (registration). decide.rs:329-333 lane C ignores consistent. scorer/out_v1/registry.json: creator 83wnFWXn class good, active, consistent false (cut by top today; listable in a refill). Test: tests/bot_decide_inconsistent_creator.rs.",
+   "fix":"patches/creator_consistency_both_sides.diff","fix_class":"routine"},
+  {"id":"G6","severity":"medium","title":"Neutral consistent wallets are listed and acted on at +0.067 per SOL, below the +0.081 bar the study's own verdict paragraph applies",
+   "evidence":"FINAL_MATH_ENGINE.md:26-28 (only hot wallets +0.1245 and good creators +0.100 clear the bar; the consistency-gated list +0.067 does not) vs engine row 'neutral|strict, consistent' act true; decide.rs:325 maps it; scorer/out_v1/follow_list.json: 143 of 500 entries are neutral wallets.",
+   "fix":"user decision: act=false on that row, or keep it as a paper arm until landing cost is measured.","fix_class":"user_decision"},
+  {"id":"G7","severity":"low","title":"The scorer never emits bot_hints.contention_tercile / contention_share that fee_rule and guard_rule per_lead key on",
+   "evidence":"grep contention in pump_scorer/src: none; follow_list.json bot_hints keys lack both; list.rs:181-182 read them -> None -> unknown_tercile 'low'; per_lead admit_strangers.high can never fire. Fee rule off and guard_rule tight today: no cost now.",
+   "fix":"emit the share in BotHints (scorer) or mark both rules as blocked on it in the engine.","fix_class":"routine"},
+  {"id":"G8","severity":"low","title":"decodable_share counts a direct pump `buy` (max_sol_cost bound) as decodable, but decide skips it as SizeIsBound",
+   "evidence":"route.rs BOT_DECODED_BUCKETS[0]=direct; tier2.rs:458-462 PUMP_BUY_DISC -> size_exact false; decide.rs:405-407. Shadow counters bot/facts/feed_lead_2026-10-03/*_counters.json: bound_sizes minus Axiom sells ~0-4 per run: rare.",
+   "fix":"use the outcome-known copy's TradeEvent SOL as the exact size, or count only exact-in direct buys as decodable.","fix_class":"routine"},
+  {"id":"G9","severity":"low","title":"Preconf class filter [\"hot\"] in config.burst/live/probe drops 'strict' wallets (202 of 256 hot-or-strict on the 09-21 list)",
+   "evidence":"list.rs:266 classes.contains(&e.class) exact match; scorer WalletClass strict is_hot (score.rs:2574); preconf disabled in burst, so latent.",
+   "fix":"classes [\"hot\",\"strict\"] or map through engine_class_of.","fix_class":"routine"}
+ ]
+}

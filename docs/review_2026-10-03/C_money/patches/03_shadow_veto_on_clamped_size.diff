@@ -1,0 +1,14 @@
+--- a/bot/src/decide.rs
++++ b/bot/src/decide.rs
+@@ -492,7 +492,10 @@
+     // 0.01 SOL); shadow keeps the engine's size so the paper arms stay at the study's 1 / 3 SOL
+     let size_requested = size_lamports;
+     let size_lamports = if ctx.shadow { size_lamports } else { ctx.risk.clamp_size(size_lamports) };
+-    let risk_veto = ctx.risk.veto(size_lamports);
++    // review C: shadow records the veto LIVE would apply — live vetoes the CLAMPED size, so
++    // vetoing the unclamped paper size marked every shadow act `max_sol_per_position` (44 / 44
++    // acts, bot/out_tiers_smoke) and hid every other cap's would-be effect
++    let risk_veto = ctx.risk.veto(if ctx.shadow { ctx.risk.clamp_size(size_lamports) } else { size_lamports });
+     if let Some(k) = risk_veto {
+         if !ctx.shadow {
+             return Decision::Skip(SkipReason::RiskCap(k));

@@ -73,6 +73,15 @@ pub struct DecisionLine {
     pub strangers_admitted: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub guard_tercile: Option<String>,
+    /// review batch 8 (2026-10-04): the lead's contention third (`low` / `mid` / `high`, resolved
+    /// as the fee and guard rules resolve it, `guard_rule::resolve_tercile`) and the scorer's
+    /// `ev_arrival` for it — on EVERY row of a listed lead, act or skip, so the landing and arm
+    /// reports can split by them.  Each is written only when the list carries it: a run on a
+    /// list without the hints writes the same line as before (absent = the list carried none).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub contention_tercile: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ev_arrival: Option<f64>,
 }
 
 /// One line of `intents_<stamp>.jsonl` (SPEC §10.11; `accounts_at_slot` is step 4's sync-test
@@ -149,4 +158,24 @@ pub struct CopyLine {
     pub path: String,
     pub region: String,
     pub priority_fee_lamports: u64,
+}
+
+/// What the rows say about a lead beside its class (review batch 8, 2026-10-04), read off the
+/// list entry ONCE, when the trigger is decided: its contention third, the scorer's
+/// `ev_arrival`, and its side wallets by identity.  Report material — no decision reads it; a
+/// BUY carries it to its landing (`SentBuy`), so the open row is judged on what the list said
+/// at the time of the buy, whatever the scorer has rewritten since.  It borrows the entry:
+/// nothing is copied unless a live BUY is sent.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct LeadTags<'a> {
+    pub tercile: Option<crate::fee_rule::Tercile>,
+    pub ev_arrival: Option<f64>,
+    pub side_wallets: Option<&'a [Pubkey]>,
+}
+
+impl<'a> LeadTags<'a> {
+    pub fn of(entry: Option<&'a crate::list::FollowEntry>, bounds: Option<&crate::guard_rule::TercileBounds>) -> LeadTags<'a> {
+        let Some(e) = entry else { return LeadTags::default() };
+        LeadTags { tercile: crate::guard_rule::resolve_tercile(e.contention_tercile, e.contention_share, bounds), ev_arrival: e.ev_arrival, side_wallets: e.side_wallets.as_deref() }
+    }
 }

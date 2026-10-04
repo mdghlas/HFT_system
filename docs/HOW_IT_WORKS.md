@@ -1,6 +1,7 @@
 # How the system works — the plain version
 
-Written 2026-10-03 for you, the operator. The detailed engineering map is `docs/PROJECT_MAP.md`; this page is the
+Written 2026-10-03 for you, the operator; updated 2026-10-04 after the whole-system review
+(`docs/REVIEW_2026-10-03.md`). The detailed engineering map is `docs/PROJECT_MAP.md`; this page is the
 short version: what each part does, how one trade flows, what the bot and the scorer run with, and which config files
 you still need.
 
@@ -24,12 +25,15 @@ The bot never scores wallets; the scorer never trades. They talk through one fil
    - a **shred** — the pieces of the block as the leader sends them, on every leader (Helius-decoded today; a raw
      Shred Delivery seat is optional);
    - **LaserStream** — the processed copy, a few milliseconds later, with the full result.
-   Today the bot **decides on the first copy that says the buy succeeded**: a pre-confirmation that reports
-   "success", or LaserStream. Earlier copies without a result (shreds, and BAM pre-confirmations if they report
-   "unknown") are timed and logged. Letting them decide — faster, but sometimes copying a buy that failed — is an open
-   decision of yours (`streams.act_without_outcome`, shadow only today).
+   **The live config decides on the first copy of the trigger, whichever feed shows it** (your decision of 2026-10-04,
+   DECISIONS 98): a shred or a BAM pre-confirmation decides at once, even though it cannot say whether the lead's
+   transaction succeeded. Only a launch or a buy instruction signed by a listed address can be a trigger, never a sell.
+   If the lead's transaction then failed, our buy is reverted on chain (a wallet buy: the guard needs the lead to hold
+   the coin; a launch: there is no coin) and costs about 0.0018 SOL, and that lead is held back ten minutes
+   (`streams.act_without_outcome`, set per feed and per lane).
 3. **The bot decides** in about a millisecond: is W listed in an acting class, is the buy big enough, is the coin's
-   age and curve inside the study's rules, are the risk limits fine. Every number here comes from the study's engine
+   age and curve inside the study's rules, are the risk limits fine (up to 3 positions at once, never two in the same
+   coin, and never more buys in flight than the key's balance covers). Every number here comes from the study's engine
    file (`bot/engine/*.json`), never from a hand-typed constant.
 4. **The bot builds one buy** — our on-chain guard ("W still holds the coin, and we are not past the deadline") plus
    pump.fun's own buy — and sends it on **35 paths at once** (Helius Sender in 7 regions, node1, Jito, Nozomi,
@@ -65,13 +69,20 @@ The other `hft-bot` commands, for when you need them:
 | `hft-bot --config <file> replay --out <dir> <frames…>` | plays a recorded run back through the same code — to test a fix on real data |
 | `hft-bot --config <file> feed-lead --feeds preproc,laser` | measures which feed shows transactions first, and by how much |
 | `hft-bot --config <file> shred-probe` | tests the raw shred feed (only once a Shred Delivery seat exists) |
+| `hft-bot --config <file> probe-lanes --mint <mint>` | the stale-nonce probe: sends a copy that can never land through every send path, to prove each relay accepts our format before any live run (prints its plan first; `--yes` sends) |
 | `hft-bot --config <file> record --out <dir>` | records feeds only, no decisions (older tool) |
 
 Tools beside it: `hft-amm-sell` (sell a coin by hand after it moves to PumpSwap), `hft-quic-pin` (pin node1's
-certificate), `hft-replay-join` (join a run's logs into one table).
+certificate), `hft-replay-join` (join a run's logs into one table). After a run: `bot/scripts/analysis/landing_report.py
+<run folder>` (where our copies landed — it reads the pass line on the contested leads first) and
+`bot/scripts/analysis/arms_report.py <run folder>` (the 27 shadow exits — the study's and the target's — valued on every
+trigger and, in a live run, on our own fills; and, apart, the paper copies of wallet buys the bot skipped only because
+the coin was older than its 1–300 slot window or of unknown age — `paper.age_out`, on by default, paper only: the
+bot still does not trade those coins).
 
-**Brakes**, in the config's `paths.out_dir` (for the live burst config, `bot/out_burst/`):
-`touch KILL` = no new buys, sells continue · `touch HALT` = nothing moves at all.
+**Brakes**, in the config's `paths.out_dir` (for the live config, `bot/out_live_tiers/`):
+`touch KILL` = no new buys, sells continue · `touch HALT` = nothing moves at all. Every stop of a run leaves a KILL
+file behind; a live run refuses to start while a KILL or HALT is there and prints what it says — read it, then remove it.
 
 ### The scorer
 
@@ -86,19 +97,28 @@ The scorer service (`deploy/systemd/hft-scorer.service`) runs with these flags:
 | `--dev-trigger-no-buy` | also score a creator's launches that have no dev buy — the target snipes those too |
 | `--record-custom-quote` | keep rows for non-SOL-quoted trades for later study (never scored) |
 | `--record-triggers out_v1/rows` / `--record-keep 168` | save every scored trigger as study data, keep 7 days of it |
+| `--exclude-wallet-file ~/.config/hft/keys/hot.pubkey` | our own trading wallet's public key: our fills must never count as "other people's money" behind a leader |
 
 Since 2026-10-03 (once rebuilt and restarted) it also refuses three kinds of wallet by default — no flag needed
 (DECISIONS 92):
 **undecodable** (most of its trades go through apps the bot cannot read), **no_motion** (no real inflow behind its
-buys), **not_leader** (it only rides a crowd). `--min-decodable-share 0`, `--no-motion-gate` and
+buys), **not_leader** (it only rides a crowd). A creator whose results are not consistent across its launches is not
+listed either (2026-10-04). And since 2026-10-04 the list is **ordered for our own use**: each wallet gets a score —
+what a copy of ours would have earned per send at the position we actually reach (its profit when nobody gets in front
+of us, times how often nobody does, minus the cost of the misses) — the best come first, and a wallet whose score is
+zero or below after ten measured trades is left out (`--no-arrival-gate` switches that off). No class is switched off
+for being under the bar: a wallet earns its place trade by trade. The list also names each wallet's side wallets, so a
+fill right behind them is counted as the position-1 fill the study means. `--min-decodable-share 0`, `--no-motion-gate` and
 `--allow-unseparated` switch each one off again.
 
 ## 4. The config files: which ones you need
 
 | file | what it is | keep? |
 |---|---|---|
-| `config.tiers.json` | **shadow**, the three feeds (pre-confirmations from every region, decoded shreds, LaserStream), the new filters | **yes** — the next shadow run on the server |
-| `config.burst.json` | **live**, the 35-path send, but LaserStream only | **yes, but** it needs the new feeds merged in before the next live run |
+| `config.live_tiers.json` | **live**: the 35-path send and the three feeds; 0.05 SOL a position, up to 3 positions at once, the run stops buying at 0.25 SOL lost (made 2026-10-04) | **yes** — the next live run, on your go |
+| `config.shadow_live_tiers.json` | the live config's **shadow twin**: same decisions, same 35 copies built, nothing sent | **yes** — the shadow run before the live one |
+| `config.tiers.json` | **shadow**, the three feeds on the study's plain engine (no 35-path build) | yes — for measuring the feeds |
+| `config.burst.json` | **live**, the 35-path send with LaserStream only | yes — the fallback if the trigger feeds are off |
 | `config.json` | laptop shadow with the WebSocket feed | yes, for laptop tests |
 | `config.example.json` | the template | yes |
 | `config.replay.json` | replays the 2026-09-20/21 recordings | only for those replays |
@@ -111,8 +131,9 @@ Engine files (`bot/engine/`): `FINAL_MATH_ENGINE_v2.json` (shadow) and `FINAL_MA
 35-path table) are the ones in use; `_L1_guard`, `_L1_probe`, `_L2_probe` belong to the trial; `_L2` is the trial's
 pre-declared higher-priority rung, worth keeping only as that option.
 
-**Missing today:** one live config that has both the 35-path send and the three feeds. It should be made (and checked
-with `check-config`) during the review, not at the last minute before a live run.
+**Made during the review (2026-10-04):** the live config that has both the 35-path send and the three feeds
+(`config.live_tiers.json`), checked with `check-config`. It cannot start by accident: its nonce accounts and seed are
+filled on the server, its hot core must be isolated, and every send path must first pass the stale-nonce probe.
 
 ## 5. The on-chain program in one paragraph
 

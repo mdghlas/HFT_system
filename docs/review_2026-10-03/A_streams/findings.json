@@ -1,0 +1,14 @@
+{
+ "surface": "A streams and their sync",
+ "findings": [
+  {"id":"A1","severity":"high","title":"Padre nonce ring swallows the copy that carries the outcome: a Padre buy sighted first on a trigger feed is never decided","files":["bot/src/detector/mod.rs:403-409","bot/src/ingest/mod.rs:1041-1100,1187-1199"],"evidence_type":"failing_test","artifacts":["tests/padre_cross_feed.rs","patches/A1_padre_ring_vs_outcome_rule.diff"]},
+  {"id":"A2","severity":"high","title":"LaserStream reconnect backoff never resets: 30 s per backbone reconnect from the 6th on","files":["bot/src/streams/laser.rs:268-289"],"evidence_type":"code_path","artifacts":["patches/A2_A3_laser_backoff_and_gap.diff"]},
+  {"id":"A3","severity":"medium","title":"A LaserStream record or Gap marker lost to a full channel leaves no gap: windows never voided","files":["bot/src/streams/laser.rs:259-264,284,377-379"],"evidence_type":"code_path","artifacts":["patches/A2_A3_laser_backoff_and_gap.diff"]},
+  {"id":"A4","severity":"medium","title":"Every scorer rewrite (same addresses) reconnects both trigger feeds; the code comment says the opposite","files":["bot/src/main.rs:1430-1449","bot/src/streams/merge.rs:100-107","bot/src/list.rs:150"],"evidence_type":"failing_test","artifacts":["tests/dynamic_include_same_list.rs","patches/A4_dynamic_include_set_only_on_change.diff"]},
+  {"id":"A5","severity":"medium","title":"Triggers replayed by LaserStream from_slot after a reconnect pass every staleness check in the backbone-only live config","files":["bot/src/streams/laser.rs:304-309","bot/src/runtime/mod.rs:836-839","bot/src/decide.rs:487","bot/src/runtime/build.rs:270-280"],"evidence_type":"code_path"},
+  {"id":"A6","severity":"medium","title":"risk.credits_per_day never acts: credits_24h hard-coded 0.0","files":["bot/src/runtime/mod.rs:1001","bot/src/decide.rs:285"],"evidence_type":"code_path"},
+  {"id":"A7","severity":"medium","title":"An empty (or filtered-to-empty) follow list subscribes the trigger feeds to the whole network","files":["bot/src/main.rs:517-519,612-614,1440-1448","bot/src/streams/merge.rs:100-107","bot/src/streams/ws.rs:99-110"],"evidence_type":"failing_test","artifacts":["tests/dynamic_include_empty_list.rs"]},
+  {"id":"A8","severity":"low","title":"Merge orders by stamp: a backbone backlog sits in front of trigger frames at the decision thread (unmeasured)","files":["bot/src/streams/merge.rs:324-336"],"evidence_type":"code_path"}
+ ],
+ "see": "notes.md for the long form, design_act_without_outcome.md for question 8"
+}

@@ -84,7 +84,7 @@ fn write_fixture(dir: &Path) -> (Vec<std::path::PathBuf>, Pubkey) {
     push_buy(&mut recs, &mut mono, &mut slot, &user, 2_500_000_000, 11);
     push_buy(&mut recs, &mut mono, &mut slot, &stranger, 3_000_000_000, 12);
     push_buy(&mut recs, &mut mono, &mut slot, &user, 500_000_000, 13);
-    recs.push(Record::control(base_unix + mono, mono, &Control::Gap { feeds: vec![StreamId::Ws] }));
+    recs.push(Record::control(base_unix + mono, mono, &Control::Gap { feeds: vec![StreamId::Ws], through_slot: None }));
     mono += 1_000_000;
     let mark = hft_bot::frame::ClockMark { stream: StreamId::Ws, slot, unix_ns: base_unix + mono, mono_ns: mono, health: Default::default() };
     recs.push(Record::new(kind::CLOCK, base_unix + mono, mono, 0, serde_json::to_vec(&mark).unwrap()));

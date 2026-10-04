@@ -78,21 +78,32 @@ pub struct ShadowSendRecord {
 
 /// The shadow sender: records `{intent_id, relay, sig, tip_account, tip_lamports, bytes_len,
 /// unsigned_hash, mono_ns}` and returns `Recorded`.  It holds no socket, no client, no URL.
+///
+/// Review B2 (2026-10-03): the records went into a `Vec` that nothing in a run drains — a shadow
+/// run's memory grew by one record per copy (35 per intent with the burst) for as long as it ran.
+/// The sender keeps the newest `KEEP` records now (a ring: what a test or a report reads back)
+/// and counts every copy it was handed.  The run's own evidence is elsewhere and unchanged: the
+/// copies are on the intent line, the in-box timing in the runtime's counters
+/// (`RuntimeCounters::in_box_first_us_hist` / `in_box_last_us_hist`).
 #[derive(Debug, Default)]
 pub struct ShadowSender {
-    records: Mutex<Vec<ShadowSendRecord>>,
+    records: Mutex<std::collections::VecDeque<ShadowSendRecord>>,
+    sent: std::sync::atomic::AtomicU64,
 }
 
 impl ShadowSender {
+    /// How many records the sender keeps — the newest; ≥ 14 intents of the 35-path burst.
+    pub const KEEP: usize = 512;
+
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// Drains what was "sent" (the recorder task writes it to `intents_*.jsonl`).
+    /// Takes the kept records, oldest first (the send order).
     pub fn drain(&self) -> Vec<ShadowSendRecord> {
         match self.records.lock() {
-            Ok(mut g) => std::mem::take(&mut *g),
-            Err(poisoned) => std::mem::take(&mut *poisoned.into_inner()),
+            Ok(mut g) => std::mem::take(&mut *g).into(),
+            Err(poisoned) => std::mem::take(&mut *poisoned.into_inner()).into(),
         }
     }
 
@@ -102,6 +113,11 @@ impl ShadowSender {
 
     pub fn is_empty(&self) -> bool {
         self.len() == 0
+    }
+
+    /// Every copy this sender was handed since it was made, kept or not.
+    pub fn sent_total(&self) -> u64 {
+        self.sent.load(std::sync::atomic::Ordering::Relaxed)
     }
 }
 
@@ -121,11 +137,16 @@ impl Sender for ShadowSender {
             region: copy.region.clone(),
             priority_fee_lamports: copy.priority_fee_lamports,
         };
-        // a poisoned lock (a panic while pushing) still holds a valid Vec: recover it like `drain`
-        match self.records.lock() {
-            Ok(mut g) => g.push(rec),
-            Err(poisoned) => poisoned.into_inner().push(rec),
+        self.sent.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        // a poisoned lock (a panic while pushing) still holds a valid ring: recover it like `drain`
+        let mut g = match self.records.lock() {
+            Ok(g) => g,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        if g.len() >= Self::KEEP {
+            g.pop_front();
         }
+        g.push_back(rec);
         SendOutcome::Recorded
     }
 }
@@ -265,6 +286,36 @@ pub struct NonceSlot {
     pub index: u32,
     /// how many paper landings advanced it (synthetic)
     pub use_count: u64,
+    /// review F3 (2026-10-03): the slot `value` was last seen at (the stream's update slot, a
+    /// read's context slot) — an older observation is stale and never applied
+    #[serde(default)]
+    pub seen_slot: u64,
+    /// review F3: the order the live slots came back to the pool in (`advance`): a lease takes
+    /// the free slot that came back LONGEST ago (0 = never leased, or synthetic)
+    #[serde(default)]
+    pub freed_seq: u64,
+}
+
+/// Where a nonce value was seen (review F3, 2026-10-03).  The stream's account update IS the
+/// write; a `getAccountInfo` is served by a node that may not have replayed that slot's write
+/// yet, so a read never displaces a value already seen at its own slot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NonceSeen {
+    Stream,
+    Read,
+}
+
+/// What one observation did to the pool (`NoncePool::observe`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Observed {
+    /// the value moved: the slot's previous value
+    Changed([u8; 32]),
+    /// the pool already holds this value
+    Same,
+    /// older than what the pool holds (a node behind the stream): ignored
+    Stale,
+    /// not a live slot of the pool
+    Unknown,
 }
 
 /// The pool.  Shadow: synthetic (`create_with_seed(shadow_pubkey, "nonce{i}", System)`, values
@@ -289,6 +340,8 @@ impl NoncePool {
                 synthetic: true,
                 index: i,
                 use_count: 0,
+                seen_slot: 0,
+                freed_seq: 0,
             });
         }
         Ok(Self { run_id, slots })
@@ -301,23 +354,37 @@ impl NoncePool {
     pub fn live(accounts: Vec<(Pubkey, [u8; 32])>, run_id: u64) -> Self {
         let slots = accounts
             .into_iter()
-            .map(|(pubkey, value)| NonceSlot { pubkey, value, state: NonceState::Free, synthetic: false, index: 0, use_count: 0 })
+            .map(|(pubkey, value)| NonceSlot { pubkey, value, state: NonceState::Free, synthetic: false, index: 0, use_count: 0, seen_slot: 0, freed_seq: 0 })
             .collect();
         Self { run_id, slots }
     }
 
-    /// A stored value the chain reports (stream or read) that differs from the pool's: the nonce
-    /// was advanced by SOMETHING — a copy, a RECLAIM — and the pool learns the new value without
-    /// changing the slot's state (the verdict logic owns the state).  Returns the old value when
-    /// it changed, `None` when it was equal or unknown.
-    pub fn observe(&mut self, account: &Pubkey, value: [u8; 32]) -> Option<[u8; 32]> {
-        let slot = self.slots.iter_mut().find(|s| s.pubkey == *account && !s.synthetic)?;
-        if slot.value == value {
-            return None;
+    /// A stored value the chain reports at `slot` (stream or read) that differs from the pool's:
+    /// the nonce was advanced by SOMETHING — a copy, a RECLAIM — and the pool learns the new value
+    /// without changing the slot's state (the verdict logic owns the state).
+    ///
+    /// Review F3 (2026-10-03): ordered by slot.  A read answered by a node behind the stream used
+    /// to roll the value BACK to the spent `N` (the next BUY leased there signed against it and
+    /// every copy was dropped) and raise a false `nonce_foreign_advance`; an observation older
+    /// than the one the pool holds is now `Stale`, and a read at the slot of the value held is
+    /// stale too (`NonceSeen`).
+    pub fn observe(&mut self, account: &Pubkey, value: [u8; 32], slot: u64, seen: NonceSeen) -> Observed {
+        let Some(s) = self.slots.iter_mut().find(|s| s.pubkey == *account && !s.synthetic) else { return Observed::Unknown };
+        if s.value == value {
+            s.seen_slot = s.seen_slot.max(slot);
+            return Observed::Same;
         }
-        let old = slot.value;
-        slot.value = value;
-        Some(old)
+        let stale = match seen {
+            NonceSeen::Stream => slot < s.seen_slot,
+            NonceSeen::Read => slot <= s.seen_slot,
+        };
+        if stale {
+            return Observed::Stale;
+        }
+        let old = s.value;
+        s.value = value;
+        s.seen_slot = slot;
+        Observed::Changed(old)
     }
 
     /// The slot holding `account`, if any.
@@ -325,17 +392,22 @@ impl NoncePool {
         self.slots.iter().find(|s| s.pubkey == *account)
     }
 
-    /// Leases the first `Free` nonce to `intent_id`; `None` = `Skip(NoNonce)` (counted, §13).
+    /// Leases a `Free` nonce to `intent_id`; `None` = `Skip(NoNonce)` (counted, §13).  Review F3
+    /// (2026-10-03): the one that came back to the pool LONGEST ago — never the nonce just freed,
+    /// whose late read may still be on its way (ties, and every synthetic slot, take the first
+    /// free one, as before).
     pub fn lease(&mut self, intent_id: u64) -> Option<NonceLease> {
-        let slot = self.slots.iter_mut().find(|s| s.state == NonceState::Free)?;
+        let slot = self.slots.iter_mut().filter(|s| s.state == NonceState::Free).min_by_key(|s| s.freed_seq)?;
         slot.state = NonceState::InFlight(intent_id);
         Some(NonceLease { account: slot.pubkey, value: slot.value, synthetic: slot.synthetic })
     }
 
     /// The nonce moved on chain (a copy or the RECLAIM landed): a synthetic pool derives the
-    /// next value, a live pool takes it from `new_value`; the slot returns to `Free`.
+    /// next value, a live pool takes it from `new_value`; the slot returns to `Free` (a live slot
+    /// at the back of the lease order).
     pub fn advance(&mut self, account: &Pubkey, new_value: Option<[u8; 32]>) -> Option<[u8; 32]> {
         let run_id = self.run_id;
+        let next_seq = self.slots.iter().map(|s| s.freed_seq).max().unwrap_or(0) + 1;
         let slot = self.slots.iter_mut().find(|s| s.pubkey == *account)?;
         let next = match (slot.synthetic, new_value) {
             (true, _) => synthetic_value(slot.index, run_id, slot.use_count + 1),
@@ -345,6 +417,9 @@ impl NoncePool {
         slot.use_count += 1;
         slot.value = next;
         slot.state = NonceState::Free;
+        if !slot.synthetic {
+            slot.freed_seq = next_seq;
+        }
         Some(slot.value)
     }
 

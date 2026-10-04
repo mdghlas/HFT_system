@@ -17,6 +17,10 @@
 //!
 //! What stays outside: sells (one copy per `landing.relays` entry, `landing::relay_targets`),
 //! the contention ladder and per-SOL scaling (step 3B's fee rule from the scorer's hints).
+//!
+//! The published minimums are checked here for EVERY send kind since the 2026-10-03 review
+//! (E-03, `check_send_minimums`): the burst's paths as before, and the sells, a buy without the
+//! burst and the tipless service sends, which used to reach the relays unchecked.
 
 use std::collections::BTreeMap;
 
@@ -355,28 +359,7 @@ impl BurstPlan {
             check_relay(&p.path, &p.relay, p.variant, r, live)?;
             let priority = p.priority_fee_lamports(rung);
             if live {
-                let need = |key: &str, v: Option<u64>| v.ok_or_else(|| format!("landing.burst.buy[{}]: relays.{}.{key} is not declared; a live run needs the provider's published minimum (CLAUDE.md §3.5)", p.path, p.relay));
-                match p.variant {
-                    Variant::SenderMax | Variant::Quic | Variant::JitoBundle | Variant::Nozomi | Variant::Bloxroute => {
-                        let min = need("min_tip_lamports", r.min_tip_lamports)?;
-                        if p.tip_lamports < min {
-                            return Err(format!("landing.burst.buy[{}]: tip {} is under relays.{}.min_tip_lamports {min}", p.path, p.tip_lamports, p.relay));
-                        }
-                    }
-                    Variant::SenderSwqos => {
-                        let min = need("min_tip_swqos_lamports", r.min_tip_swqos_lamports)?;
-                        if p.tip_lamports < min {
-                            return Err(format!("landing.burst.buy[{}]: tip {} is under relays.{}.min_tip_swqos_lamports {min}", p.path, p.tip_lamports, p.relay));
-                        }
-                    }
-                    Variant::Plain => {}
-                }
-                if p.variant.is_sender() {
-                    let min = need("min_priority_fee_lamports", r.min_priority_fee_lamports)?;
-                    if priority < min {
-                        return Err(format!("landing.burst.buy[{}]: priority {priority} is under relays.{}.min_priority_fee_lamports {min}", p.path, p.relay));
-                    }
-                }
+                path_floor(p.variant, p.tip_lamports, priority, &p.relay, r, true).map_err(|e| format!("landing.burst.buy[{}]: {e}", p.path))?;
                 if !p.variant.tipless() && r.tip_accounts.is_empty() {
                     return Err(format!("landing.burst.buy[{}]: relays.{}.tip_accounts is empty (the shadow placeholder is nobody's key)", p.path, p.relay));
                 }
@@ -478,6 +461,196 @@ fn check_relay(path: &str, relay: &str, variant: Variant, r: &RelayCfg, live: bo
         return Err(format!("landing.burst.buy[{path}]: relays.{relay}.bundle_endpoint is required for a jito_bundle path"));
     }
     Ok(())
+}
+
+/// What a run sends, by kind (review E-03, 2026-10-03): each is checked against the published
+/// minimums of the relay its copies go through (`check_send_minimums`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SendKind {
+    /// a BUY copy on one path of the burst table
+    BurstBuy,
+    /// a BUY copy on an engine relay (the burst is off)
+    Buy,
+    /// a SELL copy on an engine relay
+    Sell,
+    /// the tipless RECLAIM on the service relay
+    Reclaim,
+    /// the tipless SWEEP on the service relay
+    Sweep,
+}
+
+impl SendKind {
+    pub const fn name(self) -> &'static str {
+        match self {
+            SendKind::BurstBuy | SendKind::Buy => "BUY",
+            SendKind::Sell => "SELL",
+            SendKind::Reclaim => "RECLAIM",
+            SendKind::Sweep => "SWEEP",
+        }
+    }
+}
+
+/// The fees every send kind of a run carries, as the engine and the config give them.
+#[derive(Debug, Clone, Copy)]
+pub struct SendFees<'a> {
+    /// the engine's `landing.relays`: one SELL copy each, and one BUY copy each without the burst
+    pub engine_relays: &'a [String],
+    /// the engine's `landing.tips_lamports`
+    pub tips: &'a crate::landing::Tips,
+    /// the engine's `landing.priority_fee_lamports` `(buy, sell)`
+    pub priority: (u64, u64),
+    /// the burst table when `landing.burst_buys` is set (the buys go out as its paths)
+    pub burst: Option<&'a BurstTable>,
+    /// `landing.service_relay`: the lane of the tipless RECLAIM and SWEEP
+    pub service_relay: &'a str,
+}
+
+/// One burst path's tip and priority against the published minimums of the relay its copy goes
+/// through (`relays.<relay>`): the tip floor of its variant (Sender Max, node1, a Jito bundle,
+/// Nozomi, bloXroute: `min_tip_lamports`; Sender SWQoS-only: `min_tip_swqos_lamports`; the plain
+/// path: none) and, on a Sender lane, `min_priority_fee_lamports`.  `live`: a minimum the config
+/// does not declare is itself an error — a run that sends needs the provider's published figure;
+/// otherwise only what is declared is compared.
+fn path_floor(variant: Variant, tip: u64, priority: u64, relay: &str, r: &RelayCfg, live: bool) -> Result<(), String> {
+    let need = |key: &str, v: Option<u64>| -> Result<Option<u64>, String> {
+        match v {
+            None if live => Err(format!("relays.{relay}.{key} is not declared; a live run needs the provider's published minimum (CLAUDE.md §3.5)")),
+            v => Ok(v),
+        }
+    };
+    match variant {
+        Variant::SenderMax | Variant::Quic | Variant::JitoBundle | Variant::Nozomi | Variant::Bloxroute => {
+            if let Some(min) = need("min_tip_lamports", r.min_tip_lamports)? {
+                if tip < min {
+                    return Err(format!("tip {tip} is under relays.{relay}.min_tip_lamports {min}"));
+                }
+            }
+        }
+        Variant::SenderSwqos => {
+            if let Some(min) = need("min_tip_swqos_lamports", r.min_tip_swqos_lamports)? {
+                if tip < min {
+                    return Err(format!("tip {tip} is under relays.{relay}.min_tip_swqos_lamports {min}"));
+                }
+            }
+        }
+        Variant::Plain => {}
+    }
+    if variant.is_sender() {
+        if let Some(min) = need("min_priority_fee_lamports", r.min_priority_fee_lamports)? {
+            if priority < min {
+                return Err(format!("priority {priority} is under relays.{relay}.min_priority_fee_lamports {min}"));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// A relay that takes a tip for its service — by protocol and by the name's family, the rule
+/// `relay::wire` builds the relay's own lane by: node1 (QUIC), Helius Sender, Jito, Nozomi,
+/// bloXroute.  Anything else is a plain RPC lane.
+fn is_tip_relay(name: &str, r: &RelayCfg) -> bool {
+    r.protocol.as_deref() == Some("quic") || ["helius_sender", "jito", "nozomi", "bloxroute"].iter().any(|family| name.starts_with(family))
+}
+
+/// Review E-03 (2026-10-03): every send kind's tip and priority against the published minimums
+/// of the relay its copy goes through — until now only the burst's BUY paths were compared
+/// (`BurstPlan::resolve`), and a sell, a buy without the burst and the service sends never were.
+/// One line per kind and relay under a minimum, each naming both; empty = nothing is.
+///
+/// * BUY, with the burst: every path as `resolve` checks it, and a leader path also against
+///   every regional Sender relay the config declares (its copy goes to the leader's region with
+///   the path's own tip and priority).  Without the burst: one copy per engine relay at
+///   `tips.buy` and the buy rung.
+/// * SELL: one copy per engine relay at `Tips::for_copy` (a Jito relay: `jito_sell`) and the
+///   sell rung.  An engine relay needs `min_tip_lamports`; a Helius Sender relay also
+///   `min_priority_fee_lamports` — Sender refuses a copy without both a tip and a priority fee
+///   (helius.dev, re-read 2026-10-03), which is every sell of an engine whose sell rung is 0.
+/// * RECLAIM and SWEEP: tipless and without a priority fee ON PURPOSE, through
+///   `landing.service_relay` (SPEC §6.1, DECISIONS 67(c)).  Legal on a plain RPC lane; a tip
+///   relay, or a relay that declares a minimum above 0, refuses them.
+///
+/// `live` = the config sends: a minimum it does not declare, or a relay it lacks, is a line too.
+/// A shadow config is judged on the minimums it carries (its lines are warnings: nothing of it is
+/// sent).  With the fee rule on a buy bids at least the rung, so the rung is the case to check.
+pub fn check_send_minimums(fees: &SendFees<'_>, relays: &BTreeMap<String, RelayCfg>, live: bool) -> Vec<String> {
+    use crate::templates::Template;
+    let mut out: Vec<String> = Vec::new();
+    // ---- BUY, as the burst's paths
+    if let Some(table) = fees.burst {
+        for p in &table.buy {
+            let priority = p.priority_fee_lamports(fees.priority.0);
+            let mut lanes: Vec<String> = vec![p.relay.clone()];
+            if p.region == PathRegion::Leader {
+                lanes.extend(Region::ALL.iter().map(|r| r.sender_relay()).filter(|n| *n != p.relay && relays.contains_key(n)));
+            }
+            for relay in lanes {
+                let said = match relays.get(&relay) {
+                    Some(r) => path_floor(p.variant, p.tip_lamports, priority, &relay, r, live).err(),
+                    None => Some(format!("relays.{relay} is not in the config")),
+                };
+                if let Some(why) = said {
+                    out.push(format!("{} path {} on {relay}: {why}", SendKind::BurstBuy.name(), p.path));
+                }
+            }
+        }
+    }
+    // ---- the engine relays' own copies: the sells always, the buys when the burst is off
+    let mut kinds: Vec<(SendKind, Template, u64, &str)> = Vec::new();
+    if fees.burst.is_none() {
+        kinds.push((SendKind::Buy, Template::Buy, fees.priority.0, "buy"));
+    }
+    kinds.push((SendKind::Sell, Template::Sell, fees.priority.1, "sell"));
+    for (kind, template, priority, side) in kinds {
+        for relay in fees.engine_relays {
+            let Some(r) = relays.get(relay) else {
+                if live {
+                    out.push(format!("{} on {relay}: relays.{relay} is not in the config", kind.name()));
+                }
+                continue;
+            };
+            let tip = fees.tips.for_copy(relay, template);
+            let tip_key = if kind == SendKind::Sell && relay.starts_with("jito") { "jito_sell" } else { side };
+            match r.min_tip_lamports {
+                Some(min) if tip < min => out.push(format!("{} on {relay}: tip {tip} lamports (landing.tips_lamports.{tip_key}) is under relays.{relay}.min_tip_lamports {min}", kind.name())),
+                None if live => out.push(format!("{} on {relay}: relays.{relay}.min_tip_lamports is not declared; a run that sends needs the provider's published minimum (CLAUDE.md §3.5)", kind.name())),
+                _ => {}
+            }
+            // `min_priority_fee_lamports` is Helius Sender's key (as for the burst's paths: the
+            // priority floor is read on a Sender lane only)
+            if !relay.starts_with("helius_sender") {
+                continue;
+            }
+            match r.min_priority_fee_lamports {
+                Some(min) if priority < min => out.push(format!(
+                    "{} on {relay}: priority {priority} lamports (landing.priority_fee_lamports.{side}) is under relays.{relay}.min_priority_fee_lamports {min} — Helius Sender refuses a copy without both a tip and a priority fee",
+                    kind.name()
+                )),
+                None if live => out.push(format!("{} on {relay}: relays.{relay}.min_priority_fee_lamports is not declared; a run that sends needs the provider's published minimum (CLAUDE.md §3.5)", kind.name())),
+                _ => {}
+            }
+        }
+    }
+    // ---- the service sends: tipless by design, legal on a plain lane only
+    let service = fees.service_relay;
+    for kind in [SendKind::Reclaim, SendKind::Sweep] {
+        let head = format!("{} on {service} (landing.service_relay)", kind.name());
+        let Some(r) = relays.get(service) else {
+            if live {
+                out.push(format!("{head}: relays.{service} is not in the config"));
+            }
+            continue;
+        };
+        let why = match (r.min_tip_lamports.unwrap_or(0), r.min_priority_fee_lamports.unwrap_or(0)) {
+            (tip, _) if tip > 0 => Some(format!("relays.{service}.min_tip_lamports is {tip}")),
+            (_, prio) if prio > 0 => Some(format!("relays.{service}.min_priority_fee_lamports is {prio}")),
+            _ if is_tip_relay(service, r) => Some(format!("{service} is a tip relay, and no tip relay forwards a tipless transaction")),
+            _ => None,
+        };
+        if let Some(why) = why {
+            out.push(format!("{head}: a {} carries no tip and no priority fee on purpose (SPEC §6.1, DECISIONS 67(c)) and {why} — the service relay must be a plain RPC lane", kind.name()));
+        }
+    }
+    out
 }
 
 /// What `burst_targets` reports beside the targets (the runtime's counters).
@@ -588,252 +761,5 @@ pub fn burst_targets(plan: &BurstPlan, tip_accounts: &BTreeMap<String, Vec<Pubke
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The shipped table's shape (`bot/engine/FINAL_MATH_ENGINE_*.json`, `landing.burst`).
-    pub(crate) fn table_json(max_bid: u64) -> Value {
-        serde_json::json!({
-            "buy": [
-                {"path": "node1_quic", "relay": "node1_fra", "variant": "quic", "region": "fra", "tip_lamports": 1100000, "priority_multiplier": 1.0, "priority_floor_lamports": 0},
-                {"path": "sender_max_leader", "relay": "helius_sender_fra", "variant": "sender_max", "region": "leader", "tip_lamports": 1100000, "priority_multiplier": 1.0, "priority_floor_lamports": 10000},
-                {"path": "sender_swqos", "relay": "helius_sender_fra", "variant": "sender_swqos", "region": "fra", "tip_lamports": 5000, "priority_multiplier": 1.0, "priority_floor_lamports": 10000},
-                {"path": "jito_bundle", "relay": "jito_fra", "variant": "jito_bundle", "region": "fra", "tip_lamports": 1100000, "priority_multiplier": 0.0, "priority_floor_lamports": 0},
-                {"path": "sender_max_fra", "relay": "helius_sender_fra", "variant": "sender_max", "region": "fra", "tip_lamports": 1100000, "priority_multiplier": 1.0, "priority_floor_lamports": 10000},
-                {"path": "plain_tipless", "relay": "helius_rpc", "variant": "plain", "region": "fra", "tip_lamports": 0, "priority_multiplier": 1.0, "priority_floor_lamports": 0}
-            ],
-            "max_bid_lamports": max_bid,
-            "derivation": "test"
-        })
-    }
-
-    fn http(min_tip: u64) -> RelayCfg {
-        RelayCfg { endpoint: Some("http://x/fast".into()), protocol: Some("http_jsonrpc".into()), min_tip_lamports: Some(min_tip), min_tip_swqos_lamports: Some(5_000), min_priority_fee_lamports: Some(5_000), tip_accounts: vec![Pubkey::new_from_array([7; 32]).to_string()], ..RelayCfg::default() }
-    }
-
-    pub(crate) fn relays_live() -> BTreeMap<String, RelayCfg> {
-        let mut m = BTreeMap::new();
-        m.insert("helius_sender_fra".into(), http(1_000_000));
-        m.insert("helius_sender_tyo".into(), http(1_000_000));
-        m.insert("jito_fra".into(), RelayCfg { bundle_endpoint: Some("https://j/api/v1/bundles".into()), ..http(1_000) });
-        m.insert("node1_fra".into(), RelayCfg { endpoint: Some("fra.node1.me:16666".into()), protocol: Some("quic".into()), min_tip_lamports: Some(1_000_000), tip_accounts: vec![Pubkey::new_from_array([8; 32]).to_string()], ..RelayCfg::default() });
-        m.insert("helius_rpc".into(), RelayCfg { endpoint: Some("https://rpc".into()), protocol: Some("http_jsonrpc".into()), min_tip_lamports: Some(0), ..RelayCfg::default() });
-        m
-    }
-
-    #[test]
-    fn table_parses_and_prices_every_path_against_the_rung() {
-        let t = BurstTable::parse(&table_json(10_000_000)).unwrap();
-        assert_eq!(t.buy.len(), 6);
-        assert!(t.has_leader_path());
-        assert_eq!(t.buy[1].region, PathRegion::Leader);
-        assert_eq!(t.buy[3].region, PathRegion::Fixed(Region::Fra));
-        // L1's rung: 1.8M lamports — node1, both Sender Max copies and the plain copy carry it,
-        // the bundle carries 0 (his Jito winners bid no priority), the floors are under it
-        let at = |i: usize, rung: u64| t.buy[i].priority_fee_lamports(rung);
-        assert_eq!((at(0, 1_800_000), at(1, 1_800_000), at(2, 1_800_000), at(3, 1_800_000), at(5, 1_800_000)), (1_800_000, 1_800_000, 1_800_000, 0, 1_800_000));
-        // v2's rung is 0: the Sender floors (Helius's recommended 10,000) hold the copies valid
-        assert_eq!((at(0, 0), at(1, 0), at(2, 0), at(3, 0), at(5, 0)), (0, 10_000, 10_000, 0, 0));
-        assert_eq!(t.max_bid(7_900_000), (9_000_000, "node1_quic".into()), "L2: 1.1M tip + 7.9M priority; the Sender Max rows tie and the first in table order is named");
-        assert_eq!(t.max_bid(0), (1_110_000, "sender_max_leader".into()), "at a rung of 0 the Sender floor makes the leader copy the costliest");
-        assert!(t.check_bar(7_900_000).is_ok());
-        let names = t.relay_names();
-        assert!(names.contains(&"helius_sender_tyo".to_string()) && names.contains(&"node1_fra".to_string()) && names.contains(&"helius_rpc".to_string()));
-        assert_eq!(names.len(), 4 + 6, "four relays of the paths plus the six other regional Sender names");
-    }
-
-    #[test]
-    fn burst_bid_over_bar_is_refused() {
-        let t = BurstTable::parse(&table_json(8_999_999)).unwrap();
-        let e = t.check_bar(7_900_000).unwrap_err();
-        assert!(e.contains("9000000") && e.contains("8999999"), "{e}");
-        assert!(BurstPlan::resolve(&t, 7_900_000, &relays_live(), true).is_err());
-        assert!(t.check_bar(1_800_000).is_ok(), "the same table is inside the bar at L1");
-    }
-
-    #[test]
-    fn table_shape_rules_refuse_what_cannot_be_sent() {
-        let ok = table_json(10_000_000);
-        let mutate = |f: &dyn Fn(&mut Value)| {
-            let mut v = ok.clone();
-            f(&mut v);
-            BurstTable::parse(&v).unwrap_err()
-        };
-        assert!(mutate(&|v| v["buy"][2]["path"] = "node1_quic".into()).contains("twice"));
-        assert!(mutate(&|v| v["buy"][0]["variant"] = "udp".into()).contains("variant"));
-        assert!(mutate(&|v| v["buy"][0]["region"] = "leader".into()).contains("sender_max"), "leader only on Sender Max");
-        assert!(mutate(&|v| v["buy"][0]["region"] = "nyc".into()).contains("region"));
-        assert!(mutate(&|v| v["buy"][5]["tip_lamports"] = 1.into()).contains("plain"));
-        assert!(mutate(&|v| v["buy"][0]["tip_lamports"] = 0.into()).contains("needs a tip"));
-        assert!(mutate(&|v| { let first = v["buy"][5].clone(); v["buy"].as_array_mut().unwrap().insert(0, first); v["buy"][0]["path"] = "p0".into(); }).contains("first path"));
-        assert!(mutate(&|v| v["buy"][0]["priority_multiplier"] = (-1.0).into()).contains("≥ 0"));
-        assert!(mutate(&|v| v["derivation"] = "".into()).contains("derivation"));
-        assert!(mutate(&|v| v["max_bid_lamports"] = 0.into()).contains("max_bid"));
-        assert!(mutate(&|v| v["buy"] = serde_json::json!([])).contains("empty"));
-        assert!(BurstTable::parse(&serde_json::json!({})).is_err());
-    }
-
-    #[test]
-    fn plan_resolves_lanes_and_enforces_the_floors_live() {
-        let t = BurstTable::parse(&table_json(10_000_000)).unwrap();
-        let plan = BurstPlan::resolve(&t, 1_800_000, &relays_live(), true).unwrap();
-        let lanes: Vec<String> = plan.paths.iter().map(|p| p.lane.clone()).collect();
-        assert_eq!(lanes, vec!["node1_fra", "helius_sender_fra", "helius_sender_fra/swqos", "jito_fra/bundle", "helius_sender_fra", "helius_rpc"]);
-        assert_eq!(plan.region_lanes[Region::Tyo.index()].as_deref(), Some("helius_sender_tyo"));
-        assert_eq!(plan.region_lanes[Region::Fra.index()].as_deref(), Some("helius_sender_fra"));
-        assert!(plan.region_lanes[Region::Sg.index()].is_none(), "no relays.helius_sender_sg in this config");
-        assert_eq!(plan.max_bid(), 2_900_000);
-        assert!(plan.paths[5].tipless && plan.paths[5].tip_lamports == 0);
-        let all: Vec<String> = plan.lanes().iter().map(|(l, _, _)| l.clone()).collect();
-        assert_eq!(all, vec!["node1_fra", "helius_sender_fra", "helius_sender_fra/swqos", "jito_fra/bundle", "helius_rpc", "helius_sender_tyo"]);
-        assert!(plan.summary().contains("6 paths at rung 1800000"));
-        // live floors: a Sender tip under the provider's minimum, a SWQoS tip under its own, a
-        // Sender priority under Helius's minimum, a relay without tip accounts, a bundle path
-        // without its endpoint, a variant on the wrong protocol
-        let mut low_tip = t.clone();
-        low_tip.buy[1].tip_lamports = 999_999;
-        assert!(BurstPlan::resolve(&low_tip, 1_800_000, &relays_live(), true).unwrap_err().contains("min_tip_lamports"));
-        let mut low_swqos = t.clone();
-        low_swqos.buy[2].tip_lamports = 4_999;
-        assert!(BurstPlan::resolve(&low_swqos, 1_800_000, &relays_live(), true).unwrap_err().contains("min_tip_swqos_lamports"));
-        let mut low_prio = t.clone();
-        low_prio.buy[1].priority_floor_lamports = 0;
-        assert!(BurstPlan::resolve(&low_prio, 0, &relays_live(), true).unwrap_err().contains("min_priority_fee_lamports"));
-        let mut no_accounts = relays_live();
-        no_accounts.get_mut("node1_fra").unwrap().tip_accounts.clear();
-        assert!(BurstPlan::resolve(&t, 1_800_000, &no_accounts, true).unwrap_err().contains("tip_accounts"));
-        let mut no_bundle = relays_live();
-        no_bundle.get_mut("jito_fra").unwrap().bundle_endpoint = None;
-        assert!(BurstPlan::resolve(&t, 1_800_000, &no_bundle, true).unwrap_err().contains("bundle_endpoint"));
-        let mut wrong_proto = relays_live();
-        wrong_proto.get_mut("node1_fra").unwrap().protocol = Some("http_jsonrpc".into());
-        assert!(BurstPlan::resolve(&t, 1_800_000, &wrong_proto, true).unwrap_err().contains("protocol"));
-        let mut missing = relays_live();
-        missing.remove("helius_rpc");
-        assert!(BurstPlan::resolve(&t, 1_800_000, &missing, false).unwrap_err().contains("relays.helius_rpc"));
-        // shadow: bare relay blocks (tips only, no protocol, no minimums) resolve — nothing is sent
-        let mut bare = BTreeMap::new();
-        for n in ["helius_sender_fra", "jito_fra", "node1_fra", "helius_rpc"] {
-            bare.insert(n.to_string(), RelayCfg::default());
-        }
-        let shadow = BurstPlan::resolve(&t, 0, &bare, false).unwrap();
-        // `helius_sender_fra` is itself the fra regional lane; no other region is declared
-        assert!(shadow.region_lanes.iter().enumerate().all(|(i, l)| (i == Region::Fra.index()) == l.is_some()), "{:?}", shadow.region_lanes);
-        assert_eq!(shadow.paths[1].priority_fee_lamports, 10_000);
-    }
-
-    #[test]
-    fn burst_targets_one_per_path_with_its_own_fee_and_the_leader_region() {
-        let t = BurstTable::parse(&table_json(10_000_000)).unwrap();
-        let plan = BurstPlan::resolve(&t, 1_800_000, &relays_live(), true).unwrap();
-        let mut accounts: BTreeMap<String, Vec<Pubkey>> = BTreeMap::new();
-        // as the shipped `config.burst.json`: every regional Sender relay carries the SAME list
-        let sender_list = vec![Pubkey::new_from_array([1; 32]), Pubkey::new_from_array([2; 32])];
-        accounts.insert("helius_sender_fra".into(), sender_list.clone());
-        accounts.insert("helius_sender_tyo".into(), sender_list.clone());
-        accounts.insert("jito_fra".into(), vec![Pubkey::new_from_array([4; 32])]);
-        accounts.insert("node1_fra".into(), vec![Pubkey::new_from_array([5; 32])]);
-        let placeholder = Pubkey::new_from_array([0x7A; 32]);
-        // the leader is in Tokyo: six targets, the leader copy on the tyo lane — and since the
-        // fixed fra copy draws list[11 % 2] = [2] at the same tip and priority, the leader copy
-        // takes the next account, [1]: two copies, two signatures (2026-09-30 review)
-        let b = burst_targets(&plan, &accounts, placeholder, 11, Some(Region::Tyo), None);
-        assert!(b.leader_used && !b.leader_fallback && !b.leader_dropped);
-        assert_eq!(b.targets.len(), 6);
-        let lanes: Vec<&str> = b.targets.iter().map(|t| t.relay.as_str()).collect();
-        assert_eq!(lanes, vec!["node1_fra", "helius_sender_tyo", "helius_sender_fra/swqos", "jito_fra/bundle", "helius_sender_fra", "helius_rpc"]);
-        assert_eq!(b.targets[1].region, "tyo");
-        assert_eq!(b.targets[1].tip_account, Pubkey::new_from_array([1; 32]), "the leader copy steps past the fixed fra copy's account");
-        assert_eq!(b.targets[2].tip_account, Pubkey::new_from_array([2; 32]), "the swqos lane rotates its relay's list by intent id (11 % 2)");
-        assert_eq!(b.targets[4].tip_account, Pubkey::new_from_array([2; 32]));
-        let bytes: std::collections::BTreeSet<(Pubkey, u64, u64)> = b.targets.iter().map(|t| (t.tip_account, t.tip_lamports, t.priority_fee_lamports)).collect();
-        assert_eq!(bytes.len(), 6, "no two copies sign the same (tip account, tip, priority)");
-        // a different tyo list: the leader copy draws from it as before (no collision)
-        let mut own = accounts.clone();
-        own.insert("helius_sender_tyo".into(), vec![Pubkey::new_from_array([3; 32])]);
-        let b = burst_targets(&plan, &own, placeholder, 11, Some(Region::Tyo), None);
-        assert!(b.leader_used && !b.leader_dropped && b.targets[1].tip_account == Pubkey::new_from_array([3; 32]));
-        // one shared account only: the leader copy would be the fra copy's bytes — dropped
-        let mut one = accounts.clone();
-        one.insert("helius_sender_fra".into(), vec![Pubkey::new_from_array([1; 32])]);
-        one.insert("helius_sender_tyo".into(), vec![Pubkey::new_from_array([1; 32])]);
-        let b = burst_targets(&plan, &one, placeholder, 11, Some(Region::Tyo), None);
-        assert!(b.leader_used && b.leader_dropped, "{b:?}");
-        assert_eq!(b.targets.len(), 5);
-        assert!(b.targets.iter().all(|t| t.path != "sender_max_leader"));
-        let b = burst_targets(&plan, &accounts, placeholder, 11, Some(Region::Tyo), None);
-        let fees: Vec<(u64, u64)> = b.targets.iter().map(|t| (t.tip_lamports, t.priority_fee_lamports)).collect();
-        assert_eq!(fees, vec![(1_100_000, 1_800_000), (1_100_000, 1_800_000), (5_000, 1_800_000), (1_100_000, 0), (1_100_000, 1_800_000), (0, 1_800_000)]);
-        assert!(b.targets[5].tipless && !b.targets[5].placeholder && b.targets[5].tip_account == Pubkey::default());
-        assert!(b.targets.iter().all(|t| !t.placeholder));
-        let paths: Vec<&str> = b.targets.iter().map(|t| t.path.as_str()).collect();
-        assert_eq!(paths, vec!["node1_quic", "sender_max_leader", "sender_swqos", "jito_bundle", "sender_max_fra", "plain_tipless"]);
-        // no leader known: the leader copy falls back to fra, where the fixed fra copy already
-        // goes — it is dropped, five targets, and both facts are reported
-        let b = burst_targets(&plan, &accounts, placeholder, 11, None, None);
-        assert!(!b.leader_used && b.leader_fallback && b.leader_dropped);
-        assert_eq!(b.targets.len(), 5);
-        assert!(b.targets.iter().all(|t| t.path != "sender_max_leader"));
-        // a leader in a region without a lane (sg): the same fallback
-        let b = burst_targets(&plan, &accounts, placeholder, 11, Some(Region::Sg), None);
-        assert!(b.leader_fallback && b.leader_dropped && b.targets.len() == 5);
-        // no accounts at all: placeholders on the tipped paths (shadow), never on the tipless
-        // one; the leader copy keeps its lane (the placeholder makes it the fra copy's bytes,
-        // which `send_copies` tolerates for placeholder copies only — they are never sent)
-        let b = burst_targets(&plan, &BTreeMap::new(), placeholder, 3, Some(Region::Tyo), None);
-        assert!(b.leader_used && !b.leader_dropped);
-        assert_eq!(b.targets.iter().filter(|t| t.placeholder).count(), 5);
-        assert!(!b.targets[5].placeholder && b.targets[5].tipless);
-        // step 3B: the fee rule's rung re-prices every path by the table's own multiplier and
-        // floor — the bundle stays at 0 (×0.0), the tips never move
-        let b = burst_targets(&plan, &accounts, placeholder, 11, Some(Region::Tyo), Some(3_600_000));
-        let fees: Vec<(u64, u64)> = b.targets.iter().map(|t| (t.tip_lamports, t.priority_fee_lamports)).collect();
-        assert_eq!(fees, vec![(1_100_000, 3_600_000), (1_100_000, 3_600_000), (5_000, 3_600_000), (1_100_000, 0), (1_100_000, 3_600_000), (0, 3_600_000)]);
-        assert_eq!(plan.max_bid_at(3_600_000), 4_700_000, "the costliest path at that rung: node1's tip + priority");
-        assert_eq!(plan.max_bid_at(0), 1_110_000, "at a rung of 0 the costliest path is Sender Max: its 1.1M tip + the 10,000 floor");
-    }
-
-    /// 2026-10-01 (DECISIONS 84): a leader path with `on_shared_lane: second_copy` is sent as a
-    /// second copy through a lane a fixed path already uses — on the next tip account no fixed
-    /// copy signs with — instead of being dropped; with one shared account it is still dropped.
-    #[test]
-    fn a_second_copy_leader_path_doubles_the_leaders_region() {
-        let mut v = table_json(10_000_000);
-        v["buy"][1]["on_shared_lane"] = "second_copy".into();
-        let t = BurstTable::parse(&v).unwrap();
-        assert!(t.buy[1].second_copy && !t.buy[0].second_copy);
-        let plan = BurstPlan::resolve(&t, 1_800_000, &relays_live(), true).unwrap();
-        let mut accounts: BTreeMap<String, Vec<Pubkey>> = BTreeMap::new();
-        let sender_list = vec![Pubkey::new_from_array([1; 32]), Pubkey::new_from_array([2; 32])];
-        accounts.insert("helius_sender_fra".into(), sender_list.clone());
-        accounts.insert("helius_sender_tyo".into(), sender_list.clone());
-        accounts.insert("jito_fra".into(), vec![Pubkey::new_from_array([4; 32])]);
-        accounts.insert("node1_fra".into(), vec![Pubkey::new_from_array([5; 32])]);
-        let placeholder = Pubkey::new_from_array([0x7A; 32]);
-        // the leader is in fra, where the fixed fra copy goes: six copies, two of them on the fra
-        // lane with different tip accounts
-        let b = burst_targets(&plan, &accounts, placeholder, 11, Some(Region::Fra), None);
-        assert!(b.leader_used && !b.leader_fallback && !b.leader_dropped, "{b:?}");
-        assert_eq!(b.targets.len(), 6);
-        let fra: Vec<&RelayTarget> = b.targets.iter().filter(|t| t.relay == "helius_sender_fra").collect();
-        assert_eq!(fra.len(), 2);
-        assert_ne!(fra[0].tip_account, fra[1].tip_account, "two copies, two signatures");
-        assert_eq!((fra[0].tip_lamports, fra[0].priority_fee_lamports), (fra[1].tip_lamports, fra[1].priority_fee_lamports));
-        // no leader known: the fallback is fra too — still a second copy, both facts counted
-        let b = burst_targets(&plan, &accounts, placeholder, 11, None, None);
-        assert!(!b.leader_used && b.leader_fallback && !b.leader_dropped);
-        assert_eq!(b.targets.len(), 6);
-        // one shared account: the second copy would repeat the fixed copy's bytes — dropped
-        let mut one = accounts.clone();
-        one.insert("helius_sender_fra".into(), vec![Pubkey::new_from_array([1; 32])]);
-        let b = burst_targets(&plan, &one, placeholder, 11, Some(Region::Fra), None);
-        assert!(b.leader_dropped && b.targets.len() == 5);
-        // the key is refused on a fixed path and with an unknown value
-        let mut bad = table_json(10_000_000);
-        bad["buy"][0]["on_shared_lane"] = "second_copy".into();
-        assert!(BurstTable::parse(&bad).unwrap_err().contains("leader"));
-        let mut bad2 = table_json(10_000_000);
-        bad2["buy"][1]["on_shared_lane"] = "twice".into();
-        assert!(BurstTable::parse(&bad2).unwrap_err().contains("on_shared_lane"));
-    }
-}
+#[path = "burst_tests.rs"]
+mod tests;

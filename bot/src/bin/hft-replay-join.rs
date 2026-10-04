@@ -144,6 +144,12 @@ fn read_paper(p: &Path) -> Vec<PaperLine> {
                 None
             }
         })
+        // review batch 9 (2026-10-04): the arm set on our OWN landed buys (`paper_live_fill`,
+        // live runs) is another population on another fill — never part of §8.4's table or of
+        // the join against the scorer's rows; `scripts/analysis/arms_report.py` reads it
+        // review batch 10: nor are the copies of triggers skipped only for the coin's age
+        // (`paper_age_out`) — a population the engine does not act on, read apart by the report
+        .filter(|l| l.ev != "paper_live_fill" && l.ev != "paper_age_out")
         .collect()
 }
 
@@ -690,7 +696,9 @@ fn arm_specs_like(arms: &[Arm], l: &PaperLine, engine: Option<&EngineConfig>) ->
         Some(s) => (s.lead_sell_lam, s.creator_sell_lam, s.timeout_k),
         None => (500_000_000, 500_000_000, HORIZON_K),
     };
-    paper::arm_specs(lead, creator, timeout)
+    // every arm the bot can write — the study's ten and the target's (review batch 9) — kept
+    // when the line carries it
+    paper::arms_for(paper::ArmSwitches { study: true, target: true }, lead, creator, timeout)
         .into_iter()
         .filter(|s| want.is_empty() || want.contains(&(s.id.to_string(), s.protect)))
         .collect()

@@ -412,6 +412,56 @@ impl KillSwitch {
         self.state.load(Ordering::Relaxed)
     }
 
+    /// The brake files present in `out_dir`, HALT first (the stronger brake), each with the
+    /// reason its writer put in it — what the start-up rule and `check-config` read (review J5,
+    /// 2026-10-03).  A file that cannot be read as text is still a brake: its reason reads empty.
+    pub fn brake_files(out_dir: &Path) -> Vec<BrakeFile> {
+        ["HALT", "KILL"]
+            .into_iter()
+            .filter_map(|name| {
+                let path = out_dir.join(name);
+                path.exists().then(|| BrakeFile { name, reason: std::fs::read_to_string(&path).map(|s| s.trim().to_string()).unwrap_or_default(), path })
+            })
+            .collect()
+    }
+
+    /// Writes `<out_dir>/KILL` with `text` only where no KILL is (created exclusively): an
+    /// operator's, the guard's or a drain's KILL is never overwritten.  `Ok(true)` = this call
+    /// wrote it.  The stall watchdog's way in (review 2026-10-03); the poller sees the file at once.
+    pub fn place_kill_if_absent(out_dir: &Path, text: &str) -> std::io::Result<bool> {
+        match std::fs::OpenOptions::new().write(true).create_new(true).open(out_dir.join("KILL")) {
+            Ok(mut f) => {
+                f.write_all(text.as_bytes())?;
+                let _ = f.sync_all();
+                Ok(true)
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(false),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Removes `<out_dir>/KILL` only while its first line starts with `marker` — the KILL its
+    /// writer placed.  Any other KILL stays: the operator's, the guard's, a drain's, one written
+    /// over the writer's own, one that is not text.  (A KILL written between the read and the
+    /// removal is the one case this cannot see: a window of microseconds.)
+    pub fn lift_kill_if_marked(out_dir: &Path, marker: &str) -> std::io::Result<KillLift> {
+        let path = out_dir.join("KILL");
+        let text = match std::fs::read_to_string(&path) {
+            Ok(t) => t,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(KillLift::Absent),
+            Err(e) if e.kind() == std::io::ErrorKind::InvalidData => return Ok(KillLift::NotOurs),
+            Err(e) => return Err(e),
+        };
+        if !text.lines().next().is_some_and(|l| l.starts_with(marker)) {
+            return Ok(KillLift::NotOurs);
+        }
+        match std::fs::remove_file(&path) {
+            Ok(()) => Ok(KillLift::Lifted),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(KillLift::Absent),
+            Err(e) => Err(e),
+        }
+    }
+
     /// The poller thread (100 ms, `runtime_and_safety.md:41`).
     pub fn spawn(&self, stop: Arc<AtomicBool>) -> std::thread::JoinHandle<()> {
         let state = self.state.clone();
@@ -430,6 +480,43 @@ impl KillSwitch {
             }
         })
     }
+}
+
+/// What `KillSwitch::lift_kill_if_marked` found.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KillLift {
+    /// the writer's own KILL, removed
+    Lifted,
+    /// a KILL somebody else wrote (or wrote over the writer's own): left in place
+    NotOurs,
+    /// no KILL (removed by hand)
+    Absent,
+}
+
+/// One brake file found in the kill-switch folder (review J5, 2026-10-03).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BrakeFile {
+    /// `"HALT"` or `"KILL"`
+    pub name: &'static str,
+    pub path: PathBuf,
+    /// the file's content, trimmed: the reason its writer gave (empty for a bare `touch`)
+    pub reason: String,
+}
+
+/// The start-up rule for the brake files (review J5, 2026-10-03).  Every drain writes
+/// `<paths.out_dir>/KILL` ("drain: …") and nothing removed it, so the next LIVE run passed every
+/// check and then bought nothing; the bot's own stops (`seeded_in_use`, `guard_template_bug`, the
+/// stall watchdog) leave one too.  LIVE (`shadow == false`): refused while KILL or HALT is there,
+/// the error naming each file and its reason — the operator reads why, settles it, removes the
+/// file.  Shadow: the files are returned for the caller's loud warning and the run starts KILLed
+/// or HALTed.
+pub fn brakes_at_start(out_dir: &Path, shadow: bool) -> Result<Vec<BrakeFile>, String> {
+    let found = KillSwitch::brake_files(out_dir);
+    if shadow || found.is_empty() {
+        return Ok(found);
+    }
+    let named: Vec<String> = found.iter().map(|b| format!("{} ({})", b.path.display(), if b.reason.is_empty() { "no reason written" } else { b.reason.as_str() })).collect();
+    Err(format!("a live run refuses to start over a brake file: {} — read why it was written, settle it, then remove the file", named.join("; ")))
 }
 
 // ------------------------------------------------------------------ the status line (§9.2)
@@ -680,6 +767,52 @@ mod tests {
         assert_eq!(ks.poll_once(), KILL_NONE);
         stop.store(true, Ordering::Relaxed);
         let _ = h.join();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Review J5 (2026-10-03): every drain writes `<paths.out_dir>/KILL` ("drain: …"), and so do
+    /// the bot's own stops; nothing removed it, so the next LIVE run passed every check and then
+    /// bought nothing.  A live start refuses while KILL or HALT is there, naming the file and its
+    /// reason; a shadow start goes on, the files listed for its warning; check-config lists them.
+    #[test]
+    fn a_live_start_refuses_over_a_brake_file() {
+        let dir = tmp_dir("brakes");
+        assert_eq!(brakes_at_start(&dir, false), Ok(Vec::new()), "no brake file: a live run starts");
+        std::fs::write(dir.join("KILL"), "drain: credit budget reached\n").expect("write");
+        let e = brakes_at_start(&dir, false).expect_err("a live run refuses over a KILL file");
+        assert!(e.contains(&dir.join("KILL").display().to_string()) && e.contains("drain: credit budget reached"), "the path and the reason: {e}");
+        let found = brakes_at_start(&dir, true).expect("a shadow run starts");
+        assert_eq!(found, vec![BrakeFile { name: "KILL", path: dir.join("KILL"), reason: "drain: credit budget reached".into() }], "listed for the warning");
+        // a bare `touch HALT` refuses too, and is listed first
+        std::fs::write(dir.join("HALT"), b"").expect("touch");
+        let e = brakes_at_start(&dir, false).expect_err("HALT refuses");
+        assert!(e.contains(&dir.join("HALT").display().to_string()), "{e}");
+        let names: Vec<&str> = KillSwitch::brake_files(&dir).iter().map(|b| b.name).collect();
+        assert_eq!(names, vec!["HALT", "KILL"]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The stall watchdog's KILL protocol (review 2026-10-03): placed only where no KILL is,
+    /// lifted only while its first line is still the writer's own.
+    #[test]
+    fn a_kill_is_placed_only_where_none_is_and_lifted_only_by_its_writer() {
+        let dir = tmp_dir("owned-kill");
+        assert_eq!(KillSwitch::lift_kill_if_marked(&dir, "w:").expect("lift"), KillLift::Absent);
+        assert!(KillSwitch::place_kill_if_absent(&dir, "w: stalled\nmore\n").expect("place"));
+        assert_eq!(KillSwitch::new(&dir).poll_once(), KILL_KILL, "the poller sees it");
+        assert!(!KillSwitch::place_kill_if_absent(&dir, "w: again\n").expect("place"), "one KILL at a time");
+        assert_eq!(std::fs::read_to_string(dir.join("KILL")).expect("read"), "w: stalled\nmore\n");
+        assert_eq!(KillSwitch::lift_kill_if_marked(&dir, "w:").expect("lift"), KillLift::Lifted);
+        assert!(!dir.join("KILL").exists());
+        // somebody else's: never overwritten, never lifted (the marker on a later line is not the writer's)
+        std::fs::write(dir.join("KILL"), "operator: stop\nw: quoted\n").expect("write");
+        assert!(!KillSwitch::place_kill_if_absent(&dir, "w: stalled\n").expect("place"));
+        assert_eq!(KillSwitch::lift_kill_if_marked(&dir, "w:").expect("lift"), KillLift::NotOurs);
+        assert_eq!(std::fs::read_to_string(dir.join("KILL")).expect("read"), "operator: stop\nw: quoted\n");
+        // an empty KILL (a bare `touch`) is the operator's too
+        std::fs::write(dir.join("KILL"), b"").expect("touch");
+        assert_eq!(KillSwitch::lift_kill_if_marked(&dir, "w:").expect("lift"), KillLift::NotOurs);
+        assert!(dir.join("KILL").exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

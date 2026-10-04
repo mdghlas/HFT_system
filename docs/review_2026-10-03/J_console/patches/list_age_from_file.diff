@@ -1,0 +1,28 @@
+--- a/bot/src/list.rs
++++ b/bot/src/list.rs
+@@ -200,9 +200,22 @@
+     }
+
+     /// Reads and parses `path`, plus the scorer's `registry.csv` beside it when present.
++    ///
++    /// The snapshot's age is the FILE's age (review J, 2026-10-03; CLAUDE.md §8 A): a list the
++    /// scorer wrote hours ago is not fresh because this process has just read it.  The stamp is
++    /// the earlier of the caller's clock and the file's modification time, so a run started on a
++    /// stale file refuses new buys at once (`list_stale`), and a reload of a file the scorer has
++    /// just rewritten is unchanged.  A caller passing 0 (replay) keeps 0.
+     pub fn load(path: &Path, loaded_unix_ns: u64) -> Result<Arc<ListSnapshot>, ListError> {
+         let text = std::fs::read_to_string(path).map_err(|e| ListError::Io(e.to_string()))?;
+-        let mut snap = Self::parse(text, path, loaded_unix_ns)?;
++        let written_ns = std::fs::metadata(path)
++            .and_then(|m| m.modified())
++            .ok()
++            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
++            .map(|d| d.as_nanos().min(u64::MAX as u128) as u64);
++        let stamp = match written_ns {
++            Some(w) if loaded_unix_ns > 0 => loaded_unix_ns.min(w),
++            _ => loaded_unix_ns,
++        };
++        let mut snap = Self::parse(text, path, stamp)?;
+         let registry = path.parent().unwrap_or(Path::new(".")).join("registry.csv");
+         if let Ok(csv) = std::fs::read_to_string(&registry) {
+             let side = side_volumes_from_registry(&csv);

@@ -46,7 +46,7 @@ fn a_runtime(dir: &std::path::Path) -> Runtime {
             max_sol_per_position: 3.0,
             max_sol_per_hour: 100.0,
             failed_copy_fees_sol_per_hour: 1.0,
-            credits_per_day: 1_000_000, max_loss_sol: 0.0, min_balance_reserve_sol: 0.0 },
+            credits_per_day: 1_000_000, max_loss_sol: 0.0, min_balance_reserve_sol: 0.0, max_positions_per_mint: 1 },
         nonce_pool_size: 4,
         nonce_accounts: Vec::new(),
         service_relay: "helius_rpc".into(),
@@ -64,6 +64,7 @@ fn a_runtime(dir: &std::path::Path) -> Runtime {
         fee_estimate_poll_ms: 2_000,
         run_id: 7,
         live_clock: crate::streams::LiveClock::new(),
+        paper: crate::config::PaperCfg::default(),
     };
     let hot = crate::landing::shadow_keypair(&[0x5A; 32]);
     let mut rt = Runtime::new(dir, "t", Arc::new(engine()), cfg, hot, MetricsTx::disabled(), Arc::new(AtomicU8::new(0))).expect("runtime");
@@ -544,7 +545,7 @@ fn halt_pauses_positions_and_builds_no_sell() {
 fn gap_over_open_position_censors_the_window() {
     let dir = std::env::temp_dir().join(format!("hft-rt-gap-{}", std::process::id()));
     let (mut rt, mint, _lead) = a_runtime_with_one_position(&dir);
-    rt.on_gap(1_002);
+    rt.on_gap(1_002, None);
     assert!(rt.book.positions[0].censored, "the window is voided");
     assert_eq!(rt.counters.positions_censored, 1);
     // the position still runs to its exit, but its number never reaches `pnl_paper_sol`
@@ -778,7 +779,7 @@ fn the_millisecond_gate_measures_in_shadow_and_refuses_live() {
             executor: pk(0xE1),
             v1_record_every: 50,
             list_max_age_s: 7_200,
-            config_risk: crate::config::Risk { max_open_positions: 10, max_sol_per_position: 3.0, max_sol_per_hour: 100.0, failed_copy_fees_sol_per_hour: 1.0, credits_per_day: 1_000_000, max_loss_sol: 0.0, min_balance_reserve_sol: 0.0 },
+            config_risk: crate::config::Risk { max_open_positions: 10, max_sol_per_position: 3.0, max_sol_per_hour: 100.0, failed_copy_fees_sol_per_hour: 1.0, credits_per_day: 1_000_000, max_loss_sol: 0.0, min_balance_reserve_sol: 0.0, max_positions_per_mint: 1 },
             nonce_pool_size: 4,
             nonce_accounts: Vec::new(),
             service_relay: "helius_rpc".into(),
@@ -796,6 +797,7 @@ fn the_millisecond_gate_measures_in_shadow_and_refuses_live() {
         fee_estimate_poll_ms: 2_000,
             run_id: 7,
             live_clock: crate::streams::LiveClock::new(),
+            paper: crate::config::PaperCfg::default(),
         };
         let hot = crate::landing::shadow_keypair(&[0x5A; 32]);
         let mut rt = Runtime::new(dir, "t", Arc::new(engine), cfg, hot, MetricsTx::disabled(), Arc::new(AtomicU8::new(0))).expect("runtime");
@@ -871,7 +873,7 @@ fn live_mode_books_from_the_chain_not_from_the_send() {
             executor: pk(0xE1),
             v1_record_every: 0,
             list_max_age_s: 7_200,
-            config_risk: crate::config::Risk { max_open_positions: 10, max_sol_per_position: 3.0, max_sol_per_hour: 100.0, failed_copy_fees_sol_per_hour: 1.0, credits_per_day: 1_000_000, max_loss_sol: 0.0, min_balance_reserve_sol: 0.0 },
+            config_risk: crate::config::Risk { max_open_positions: 10, max_sol_per_position: 3.0, max_sol_per_hour: 100.0, failed_copy_fees_sol_per_hour: 1.0, credits_per_day: 1_000_000, max_loss_sol: 0.0, min_balance_reserve_sol: 0.0, max_positions_per_mint: 1 },
             nonce_pool_size: 4,
             nonce_accounts: vec![n0, n1],
             service_relay: "helius_rpc".into(),
@@ -889,6 +891,7 @@ fn live_mode_books_from_the_chain_not_from_the_send() {
         fee_estimate_poll_ms: 2_000,
             run_id: 7,
             live_clock: crate::streams::LiveClock::new(),
+            paper: crate::config::PaperCfg::default(),
         };
         let hot = crate::landing::shadow_keypair(&[0x5A; 32]);
         let mut rt = Runtime::new(dir, "t", Arc::new(engine), cfg, hot, MetricsTx::disabled(), Arc::new(AtomicU8::new(0))).expect("runtime");
@@ -1085,7 +1088,7 @@ fn live_late_sell_verdicts_close_once() {
         executor: pk(0xE1),
         v1_record_every: 0,
         list_max_age_s: 7_200,
-        config_risk: crate::config::Risk { max_open_positions: 10, max_sol_per_position: 3.0, max_sol_per_hour: 100.0, failed_copy_fees_sol_per_hour: 1.0, credits_per_day: 1_000_000, max_loss_sol: 0.0, min_balance_reserve_sol: 0.0 },
+        config_risk: crate::config::Risk { max_open_positions: 10, max_sol_per_position: 3.0, max_sol_per_hour: 100.0, failed_copy_fees_sol_per_hour: 1.0, credits_per_day: 1_000_000, max_loss_sol: 0.0, min_balance_reserve_sol: 0.0, max_positions_per_mint: 1 },
         nonce_pool_size: 4,
         nonce_accounts: vec![pk(0xA0), pk(0xA1)],
         service_relay: "helius_rpc".into(),
@@ -1103,6 +1106,7 @@ fn live_late_sell_verdicts_close_once() {
         fee_estimate_poll_ms: 2_000,
         run_id: 7,
         live_clock: crate::streams::LiveClock::new(),
+        paper: crate::config::PaperCfg::default(),
     };
     let hot = crate::landing::shadow_keypair(&[0x5A; 32]);
     let mut rt = Runtime::new(&dir, "t", Arc::new(engine), cfg, hot, MetricsTx::disabled(), Arc::new(AtomicU8::new(0))).expect("runtime");
@@ -1163,9 +1167,21 @@ fn live_late_sell_verdicts_close_once() {
     rt.on_own_tx(&second.sigs[0], slot2 + 1, 4, Some(r#"{"InstructionError":[3,{"Custom":6023}]}"#), &[], -5_000);
     assert!(matches!(rt.book.positions[0].state, PosState::Closed { .. }), "a failed late sell never reopens a closed position");
     assert_eq!(rt.counters.positions_closed, 1);
-    // and a late LANDED verdict for it (impossible on chain, but the code must not double-book)
+    // and a late LANDED verdict for it (impossible on chain, but the code must not double-book).
+    // Review F5 (2026-10-03): this fixture's two sells are the SAME bytes (one blockhash, one
+    // price, the test `Global`'s recipients equal at both intent ids), so `second.sigs[1]` is the
+    // signature that already landed as `first.sigs[1]` — delivered again, it is ignored before
+    // anything books (until F5 it reached the late-verdict path below as a second landing)
+    assert_eq!(second.sigs, first.sigs, "the fixture's two sells sign the same bytes");
     rt.live.sent.push(second.clone());
-    rt.on_own_tx(&second.sigs[1], slot2 + 2, 5, None, &[(2, PumpEvent::Trade(out))], 1);
+    rt.on_own_tx(&second.sigs[1], slot2 + 2, 5, None, &[(2, PumpEvent::Trade(out.clone()))], 1);
+    assert_eq!(rt.counters.positions_closed, 1);
+    assert_eq!((rt.counters.live.own_tx_duplicate, rt.counters.live.sells_late_verdict), (1, 0));
+    // a landed copy with a signature of its own takes the late-verdict path: noted, not booked
+    let mut late = second.clone();
+    late.sigs = vec!["a-late-copy".into()];
+    rt.live.sent.push(late);
+    rt.on_own_tx("a-late-copy", slot2 + 2, 6, None, &[(2, PumpEvent::Trade(out))], 1);
     assert_eq!(rt.counters.positions_closed, 1);
     assert_eq!(rt.counters.live.sells_late_verdict, 1);
     let _ = pid;
@@ -1207,7 +1223,7 @@ fn live_runtime_with_a_position(tag: &str) -> (Runtime, std::sync::mpsc::Receive
         executor: pk(0xE1),
         v1_record_every: 0,
         list_max_age_s: 7_200,
-        config_risk: crate::config::Risk { max_open_positions: 10, max_sol_per_position: 3.0, max_sol_per_hour: 100.0, failed_copy_fees_sol_per_hour: 1.0, credits_per_day: 1_000_000, max_loss_sol: 0.0, min_balance_reserve_sol: 0.0 },
+        config_risk: crate::config::Risk { max_open_positions: 10, max_sol_per_position: 3.0, max_sol_per_hour: 100.0, failed_copy_fees_sol_per_hour: 1.0, credits_per_day: 1_000_000, max_loss_sol: 0.0, min_balance_reserve_sol: 0.0, max_positions_per_mint: 1 },
         nonce_pool_size: 4,
         nonce_accounts: vec![pk(0xA0), pk(0xA1)],
         service_relay: "helius_rpc".into(),
@@ -1225,6 +1241,7 @@ fn live_runtime_with_a_position(tag: &str) -> (Runtime, std::sync::mpsc::Receive
         fee_estimate_poll_ms: 2_000,
         run_id: 7,
         live_clock: crate::streams::LiveClock::new(),
+        paper: crate::config::PaperCfg::default(),
     };
     let hot = crate::landing::shadow_keypair(&[0x5A; 32]);
     let mut rt = Runtime::new(&dir, "t", Arc::new(engine), cfg, hot, MetricsTx::disabled(), Arc::new(AtomicU8::new(0))).expect("runtime");
@@ -1908,5 +1925,2416 @@ fn a_refused_batch_returns_the_nonce_and_closes_the_intent() {
     let text = std::fs::read_to_string(dir.join(crate::runtime::journal::JOURNAL_FILE)).expect("journal");
     let last: crate::runtime::journal::JournalLine = serde_json::from_str(text.lines().last().unwrap()).expect("the last line parses");
     assert!(matches!(last.intent.phase, crate::exit_loop::IntentPhase::Dead { .. }), "{:?}", last.intent.phase);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+// ================================================================== review F (2026-10-03): the book, exits, recovery
+//
+// Fix batch 1 of the whole-system review (`docs/review_2026-10-03/fixes/batch1_book.md`).  The
+// reviewer's tests (`docs/review_2026-10-03/F_book/tests/review_f_tests.rs`), adapted where a fix
+// changed what the setup may assume, and the batch's own.  Each names the finding of
+// `docs/review_2026-10-03/F_book/findings.json` (or `refute/C_money__C2.md`) it pins.
+
+fn review_f_nonce_data(authority: Pubkey, value: [u8; 32]) -> Vec<u8> {
+    // NonceVersions::Current(State::Initialized(Data { authority, durable_nonce, fee_calculator }))
+    let mut d = vec![0u8; 80];
+    d[0..4].copy_from_slice(&1u32.to_le_bytes());
+    d[4..8].copy_from_slice(&1u32.to_le_bytes());
+    d[8..40].copy_from_slice(authority.as_ref());
+    d[40..72].copy_from_slice(&value);
+    d
+}
+
+fn review_f_account_reply(data: &[u8], slot: u64) -> serde_json::Value {
+    serde_json::json!({"result": {"context": {"slot": slot}, "value": {"data": [base64_of(data), "base64"], "owner": "11111111111111111111111111111111", "lamports": 1_447_680}}})
+}
+
+/// An SPL token account (the 165-byte layout) holding `amount` of `mint` for `owner`.
+fn review_f_token_account(mint: Pubkey, owner: Pubkey, amount: u64) -> Vec<u8> {
+    let mut d = vec![0u8; 165];
+    d[0..32].copy_from_slice(mint.as_ref());
+    d[32..64].copy_from_slice(owner.as_ref());
+    d[64..72].copy_from_slice(&amount.to_le_bytes());
+    d[108] = 1;
+    d
+}
+
+/// The alarms a test runtime pushed since the last call: `(level, code, text)`.
+fn review_f_alarms(rx: &crate::metrics::MetricsRx) -> Vec<(u8, String, String)> {
+    let mut out = Vec::new();
+    while let Some(ev) = rx.recv_timeout(std::time::Duration::ZERO) {
+        if let crate::metrics::Event::Alarm { level, code, text, .. } = ev {
+            out.push((level, code, text));
+        }
+    }
+    out
+}
+
+/// The orphan sweep's reply (legacy Token program) listing one token account of the hot key.
+fn review_f_sweep_reply(rt: &mut Runtime, account: Pubkey, mint: Pubkey, amount: u64, slot: u64) {
+    use solana_signer::Signer;
+    let hot = rt.hot.pubkey();
+    let params = serde_json::json!([hot.to_string(), {"programId": wire::TOKEN.to_string()}, {"encoding": "jsonParsed", "commitment": "processed"}]);
+    let reply = serde_json::json!({"result": {"context": {"slot": slot}, "value": [{"pubkey": account.to_string(), "account": {"data": {"parsed": {"info": {"mint": mint.to_string(), "owner": hot.to_string(), "tokenAmount": {"amount": amount.to_string(), "decimals": 6}}, "type": "account"}, "program": "spl-token"}, "owner": wire::TOKEN.to_string(), "lamports": 2_039_280}}]}});
+    rt.on_live_rpc_reply("getTokenAccountsByOwner", &params, &reply);
+}
+
+/// A second acting trigger on a fresh coin (mint pk(2)), after the fixture's position A.
+fn review_f_second_buy(rt: &mut Runtime, reads: &std::sync::mpsc::Receiver<crate::streams::rpc::RpcMethod>, slot: u64) -> crate::runtime::SentIntent {
+    let mint2 = pk(2);
+    seed_coin(rt, mint2, slot - 2);
+    let lead = pk(4);
+    let list = a_list(lead, "hot");
+    let mut t = a_trigger(mint2, lead, slot, 2_000_000_000);
+    t.sig = [8u8; 64];
+    assert!(rt.on_trigger(&t, &list, slot, 0, "sig2").is_act(), "setup: the second trigger acts");
+    while reads.try_recv().is_ok() {}
+    rt.live.sent.iter().find(|s| matches!(&s.kind, crate::runtime::SentKind::Buy(b) if b.mint == mint2)).cloned().expect("buy B")
+}
+
+/// The fixture's second BUY taken to its close-out: the deadline passed with nothing seen, the
+/// nonce read says the account MOVED (a copy landed, its own-tx frame was lost) — the state F1
+/// starts from.  Returns B, its seeded account and its mint; the statuses poll is drained.
+fn review_f_buy_in_close_out(rt: &mut Runtime, reads: &std::sync::mpsc::Receiver<crate::streams::rpc::RpcMethod>) -> (crate::runtime::SentIntent, Pubkey, Pubkey, u64) {
+    use solana_signer::Signer;
+    let b = review_f_second_buy(rt, reads, 1_006);
+    let n = b.nonce.expect("B holds a nonce");
+    let (seeded, mint2) = match &b.kind {
+        crate::runtime::SentKind::Buy(bb) => (bb.seeded, bb.mint),
+        _ => unreachable!(),
+    };
+    let d = b.deadline_slot + rt.cfg.reclaim_grace_slots + 1;
+    rt.on_slot_boundary(d, 10_000);
+    while reads.try_recv().is_ok() {}
+    let hot = rt.hot.pubkey();
+    rt.on_live_rpc_reply("getAccountInfo", &serde_json::json!([n.account.to_string()]), &review_f_account_reply(&review_f_nonce_data(hot, [0x44; 32]), d));
+    while reads.try_recv().is_ok() {}
+    (b, seeded, mint2, d)
+}
+
+/// F1: a BUY the close-out found LANDED (nonce moved, a status names the copy) whose fill fetch
+/// fails once (a transport error / 429 the reader records, or a `null` from the `confirmed`
+/// getTransaction) is never fetched again: the intent sits in `live.sent` for ever, its tokens are
+/// never sold, its nonce stays in flight, the orphan sweep skips its seeded account (in flight),
+/// and it keeps one of the `max_open_positions` slots for the run — the only one, so no other buy
+/// was ever taken, while the live cap was 1 (when this was written; 3 since 2026-10-04).
+#[test]
+fn review_f_a_failed_fill_fetch_after_a_landed_status_is_asked_again() {
+    use solana_signer::Signer;
+    use crate::streams::rpc::RpcMethod;
+    let (mut rt, reads, dir, _mint, _refused) = live_runtime_with_a_position("f1-fetch");
+    let b = review_f_second_buy(&mut rt, &reads, 1_006);
+    let n = b.nonce.expect("B holds a nonce");
+    // the own-tx frame of B's landed copy never arrives (a dropped LaserStream frame); the deadline passes
+    let d = b.deadline_slot + rt.cfg.reclaim_grace_slots + 1;
+    rt.on_slot_boundary(d, 10_000);
+    let mut asked_nonce = false;
+    while let Ok(m) = reads.try_recv() {
+        if matches!(&m, RpcMethod::GetAccountInfo { pubkey } if *pubkey == n.account) {
+            asked_nonce = true;
+        }
+    }
+    assert!(asked_nonce, "setup: the close-out reads the nonce");
+    let hot = rt.hot.pubkey();
+    rt.on_live_rpc_reply("getAccountInfo", &serde_json::json!([n.account.to_string()]), &review_f_account_reply(&review_f_nonce_data(hot, [0x44; 32]), d));
+    while reads.try_recv().is_ok() {}
+    let mut vals = vec![serde_json::Value::Null; b.sigs.len()];
+    vals[0] = serde_json::json!({"slot": d - 3, "err": null, "confirmationStatus": "processed"});
+    rt.on_live_rpc_reply("getSignatureStatuses", &serde_json::json!([b.sigs.clone()]), &serde_json::json!({"result": {"context": {"slot": d}, "value": vals}}));
+    let fetch = reads.try_recv().expect("setup: a getTransaction");
+    assert!(matches!(&fetch, RpcMethod::GetTransaction { signature } if *signature == b.sigs[0]));
+    while reads.try_recv().is_ok() {}
+    // the fetch fails once
+    rt.on_live_rpc_reply("getTransaction", &serde_json::json!([b.sigs[0].clone()]), &serde_json::json!({"error": {"code": 429, "message": "rate limited"}}));
+    let mut refetched = false;
+    for s in d + 1..d + 60 {
+        rt.on_slot_boundary(s, 11_000 + s);
+        while let Ok(m) = reads.try_recv() {
+            if matches!(&m, RpcMethod::GetTransaction { signature } if *signature == b.sigs[0]) {
+                refetched = true;
+            }
+        }
+    }
+    assert!(refetched, "the landed BUY's fill is never fetched again: never booked, never sold, nonce in flight, sweep blind");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// F1 (the fallback): a landed BUY whose fill never reads back — `confirmed` lagging the
+/// `processed` status, or an RPC that keeps failing — is booked from the seeded account's
+/// balance (the chain's own number) after a bounded number of fetches, and its row says so.
+#[test]
+fn review_f_a_fill_that_never_reads_books_from_the_seeded_balance() {
+    use solana_signer::Signer;
+    use crate::streams::rpc::RpcMethod;
+    let (mut rt, reads, dir, _mint, _refused) = live_runtime_with_a_position("f1-seeded");
+    let (b, seeded, mint2, d) = review_f_buy_in_close_out(&mut rt, &reads);
+    let size = match &b.kind {
+        crate::runtime::SentKind::Buy(bb) => bb.size_lamports,
+        _ => unreachable!(),
+    };
+    let hot = rt.hot.pubkey();
+    let mut vals = vec![serde_json::Value::Null; b.sigs.len()];
+    vals[0] = serde_json::json!({"slot": d - 3, "err": null, "confirmationStatus": "processed"});
+    rt.on_live_rpc_reply("getSignatureStatuses", &serde_json::json!([b.sigs.clone()]), &serde_json::json!({"result": {"context": {"slot": d}, "value": vals}}));
+    // the chain: `getTransaction` (confirmed) answers null every time; the seeded account holds the tokens
+    let mut fetches = 0;
+    for s in d..d + 40 {
+        if s > d {
+            rt.on_slot_boundary(s, 11_000 + s);
+        }
+        while let Ok(m) = reads.try_recv() {
+            match m {
+                RpcMethod::GetTransaction { signature } => {
+                    fetches += 1;
+                    rt.on_live_rpc_reply("getTransaction", &serde_json::json!([signature]), &serde_json::json!({"result": null}));
+                }
+                RpcMethod::GetAccountInfo { pubkey } if pubkey == seeded => {
+                    rt.on_live_rpc_reply("getAccountInfo", &serde_json::json!([pubkey.to_string()]), &review_f_account_reply(&review_f_token_account(mint2, hot, 777_000), s));
+                }
+                _ => {}
+            }
+        }
+        if rt.book.positions.iter().any(|p| p.mint == mint2) {
+            break;
+        }
+    }
+    let p = rt.book.positions.iter().find(|p| p.mint == mint2).expect("the landed BUY is booked from the seeded account's balance");
+    assert_eq!((p.tokens, p.sol_in, p.paper), (777_000, size, false));
+    assert!(matches!(p.state, PosState::Open | PosState::Selling));
+    assert!((2..=8).contains(&fetches), "{fetches} fetches: asked again, and bounded");
+    assert!(!rt.live.sent.iter().any(|s| s.intent_id == b.intent_id), "the intent is ruled");
+    rt.writer.sync();
+    let lines = std::fs::read_to_string(&rt.live_path).expect("live lines");
+    let row = lines.lines().find(|l| l.contains("\"buy_landed\"") && l.contains(&format!("\"intent_id\":{}", b.intent_id))).expect("the buy row");
+    assert!(row.contains("seeded_balance"), "the row says where the fill came from: {row}");
+    assert_eq!((rt.counters.live.fills_from_seeded, rt.counters.live.buys_landed), (1, 2));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// F1 (the loops): with the nonce moved and no status naming a copy, the close-out polls the
+/// statuses once a slot — never again inside the reply — and a seeded account that holds tokens
+/// books the position from its balance at once instead of bouncing between the statuses and the
+/// seeded read at the RPC's pace.
+#[test]
+fn review_f_the_close_out_polls_once_a_slot_and_the_seeded_read_ends_it() {
+    use solana_signer::Signer;
+    use crate::streams::rpc::RpcMethod;
+    let (mut rt, reads, dir, _mint, _refused) = live_runtime_with_a_position("f1-loop");
+    let (b, seeded, mint2, d) = review_f_buy_in_close_out(&mut rt, &reads);
+    let hot = rt.hot.pubkey();
+    let empty = serde_json::json!({"result": {"context": {"slot": d}, "value": vec![serde_json::Value::Null; b.sigs.len()]}});
+    rt.on_live_rpc_reply("getSignatureStatuses", &serde_json::json!([b.sigs.clone()]), &empty);
+    assert!(reads.try_recv().is_err(), "an empty poll is asked again at the next boundary, never inside its own reply");
+    let mut polls_per_slot = Vec::new();
+    let mut seeded_asked = false;
+    for s in d + 1..d + 30 {
+        rt.on_slot_boundary(s, 11_000 + s);
+        let mut polls = 0;
+        while let Ok(m) = reads.try_recv() {
+            match m {
+                RpcMethod::GetSignatureStatuses { signatures } if signatures == b.sigs => {
+                    polls += 1;
+                    rt.on_live_rpc_reply("getSignatureStatuses", &serde_json::json!([b.sigs.clone()]), &empty);
+                }
+                RpcMethod::GetAccountInfo { pubkey } if pubkey == seeded => {
+                    seeded_asked = true;
+                    rt.on_live_rpc_reply("getAccountInfo", &serde_json::json!([pubkey.to_string()]), &review_f_account_reply(&review_f_token_account(mint2, hot, 555_000), s));
+                }
+                _ => {}
+            }
+        }
+        polls_per_slot.push(polls);
+        if rt.book.positions.iter().any(|p| p.mint == mint2) {
+            break;
+        }
+    }
+    assert!(polls_per_slot.iter().all(|&p| p <= 1), "one poll a slot at most: {polls_per_slot:?}");
+    assert!(seeded_asked, "the seeded account decides after the empty polls");
+    let p = rt.book.positions.iter().find(|p| p.mint == mint2).expect("booked from the seeded balance");
+    assert_eq!(p.tokens, 555_000);
+    assert!(!rt.live.sent.iter().any(|s| s.intent_id == b.intent_id), "the intent is ruled");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// F1 (the dead end): a seeded account that exists with 0 tokens ends the close-out — alarm 4,
+/// the intent dead, its nonce on its way back — instead of holding an open-position slot.
+#[test]
+fn review_f_an_empty_seeded_account_ends_the_close_out() {
+    use solana_signer::Signer;
+    use crate::streams::rpc::RpcMethod;
+    let (mut rt, reads, dir, _mint, _refused) = live_runtime_with_a_position("f1-empty");
+    let (mtx, mrx) = crate::metrics::ring(1_024);
+    rt.metrics = mtx;
+    let (b, seeded, mint2, d) = review_f_buy_in_close_out(&mut rt, &reads);
+    let hot = rt.hot.pubkey();
+    let empty = serde_json::json!({"result": {"context": {"slot": d}, "value": vec![serde_json::Value::Null; b.sigs.len()]}});
+    rt.on_live_rpc_reply("getSignatureStatuses", &serde_json::json!([b.sigs.clone()]), &empty);
+    for s in d + 1..d + 40 {
+        rt.on_slot_boundary(s, 11_000 + s);
+        while let Ok(m) = reads.try_recv() {
+            match m {
+                RpcMethod::GetSignatureStatuses { signatures } if signatures == b.sigs => {
+                    rt.on_live_rpc_reply("getSignatureStatuses", &serde_json::json!([b.sigs.clone()]), &empty);
+                }
+                RpcMethod::GetAccountInfo { pubkey } if pubkey == seeded => {
+                    rt.on_live_rpc_reply("getAccountInfo", &serde_json::json!([pubkey.to_string()]), &review_f_account_reply(&review_f_token_account(mint2, hot, 0), s));
+                }
+                _ => {}
+            }
+        }
+        if !rt.live.sent.iter().any(|x| x.intent_id == b.intent_id) {
+            break;
+        }
+    }
+    assert!(!rt.live.sent.iter().any(|x| x.intent_id == b.intent_id), "an empty seeded account must end the close-out, not hold the slot for the run");
+    assert!(review_f_alarms(&mrx).iter().any(|(l, _, t)| *l == 4 && t.contains("0 tokens")), "the operator is told");
+    assert!(!rt.book.positions.iter().any(|p| p.mint == mint2), "nothing to book");
+    assert_eq!(rt.counters.live.seeded_empty, 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// F2: HALT while a SELL is in flight.  Its copies fail (6003) during the HALT: the verdict is
+/// consumed against a Paused position (no change), the intent is removed, and `leave_halt`
+/// restores `Selling` with no intent behind it.  `on_slot_boundary` skips a `Selling` position and
+/// nothing else re-arms it: the tokens are never sold again this run.
+#[test]
+fn review_f_a_sell_verdict_during_halt_does_not_strand_the_position() {
+    use std::sync::atomic::Ordering;
+    let (mut rt, _reads, dir, _mint, _refused) = live_runtime_with_a_position("f2-halt");
+    rt.on_slot_boundary(1_005, 5_000);
+    let sell = rt.live.sent.iter().find(|s| matches!(s.kind, crate::runtime::SentKind::Sell { .. })).cloned().expect("the flip sell");
+    assert_eq!(sell.sigs.len(), 2);
+    rt.kill.store(crate::metrics::KILL_HALT, Ordering::Relaxed);
+    rt.on_slot_boundary(1_006, 6_000);
+    assert!(matches!(rt.book.positions[0].state, PosState::Paused { .. }));
+    let err = Some(r#"{"InstructionError":[2,{"Custom":6003}]}"#);
+    rt.on_own_tx(&sell.sigs[0], 1_006, 3, err, &[], -5_000);
+    rt.on_own_tx(&sell.sigs[1], 1_006, 4, err, &[], -5_000);
+    assert!(!rt.live.sent.iter().any(|s| s.intent_id == sell.intent_id), "setup: the verdict consumed the intent");
+    rt.kill.store(0, Ordering::Relaxed);
+    for s in 1_007..1_040 {
+        rt.on_slot_boundary(s, 7_000 + s);
+    }
+    assert!(rt.book.positions[0].sell.sends >= 2, "after HALT the position never sells again: state {:?}, sends {}", rt.book.positions[0].state, rt.book.positions[0].sell.sends);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// F3a: `NoncePool::observe` keeps no slot: a getAccountInfo reply older than the stream's
+/// update rolls the pool's value BACK to the spent N (and raises a false level-4
+/// `nonce_foreign_advance`).  The next BUY leased there signs against a spent nonce.
+#[test]
+fn review_f_a_stale_nonce_read_never_rolls_the_pool_back() {
+    use solana_signer::Signer;
+    let (mut rt, _reads, dir, _mint, _refused) = live_runtime_with_a_position("f3-rollback");
+    let a0 = pk(0xA0);
+    let hot = rt.hot.pubkey();
+    // fixture: A's own-tx frame came before the account update, so `nonce_back` asked a read
+    assert!(matches!(rt.landing.nonces.slot_of(&a0).map(|s| s.state), Some(crate::landing::NonceState::InFlight(_))));
+    rt.on_nonce_account(a0, &review_f_nonce_data(hot, [0x33; 32]), 1_003, None);
+    let s = *rt.landing.nonces.slot_of(&a0).unwrap();
+    assert_eq!((s.state, s.value), (crate::landing::NonceState::Free, [0x33; 32]), "setup: the stream freed a0 at its new value");
+    // the read comes back from an RPC node a slot behind the stream: the OLD, spent value
+    rt.on_live_rpc_reply("getAccountInfo", &serde_json::json!([a0.to_string()]), &review_f_account_reply(&review_f_nonce_data(hot, [0x11; 32]), 1_002));
+    let s = *rt.landing.nonces.slot_of(&a0).unwrap();
+    assert_eq!(s.value, [0x33; 32], "the pool took the spent value back");
+    assert_eq!(rt.counters.live.nonce_foreign_change, 0, "a stale read is not a foreign advance");
+    // a read from a node at the stream's own slot that has not replayed the advance yet is just as stale
+    rt.on_live_rpc_reply("getAccountInfo", &serde_json::json!([a0.to_string()]), &review_f_account_reply(&review_f_nonce_data(hot, [0x11; 32]), 1_003));
+    assert_eq!(rt.landing.nonces.slot_of(&a0).unwrap().value, [0x33; 32], "a read never displaces the stream's value at the same slot");
+    assert_eq!(rt.counters.live.nonce_stale_seen, 2);
+    // a NEWER read moves it: the account advanced again
+    rt.on_live_rpc_reply("getAccountInfo", &serde_json::json!([a0.to_string()]), &review_f_account_reply(&review_f_nonce_data(hot, [0x77; 32]), 1_010));
+    assert_eq!(rt.landing.nonces.slot_of(&a0).unwrap().value, [0x77; 32]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// F3b: the reply to a nonce read asked by `nonce_back` for intent A is applied to whichever BUY
+/// holds that nonce NOW: a fresh BUY B, nowhere near its deadline, gets a RECLAIM sent against
+/// its own N — the bot cancels its own buy.  (Adapted: the least-recently-freed lease, F3c, would
+/// give B the other nonce, so a1 is made busy and B can only take a0, the one with a read out.)
+#[test]
+fn review_f_a_stray_nonce_reply_never_reclaims_a_fresh_buy() {
+    use solana_signer::Signer;
+    let (mut rt, reads, dir, _mint, _refused) = live_runtime_with_a_position("f3-stray");
+    let (a0, a1) = (pk(0xA0), pk(0xA1));
+    let hot = rt.hot.pubkey();
+    rt.on_nonce_account(a0, &review_f_nonce_data(hot, [0x33; 32]), 1_003, None);
+    rt.landing.nonces.set_state(&a1, crate::landing::NonceState::InFlight(999));
+    let b = review_f_second_buy(&mut rt, &reads, 1_006);
+    assert_eq!(b.nonce.map(|n| (n.account, n.value)), Some((a0, [0x33; 32])), "setup: B leased a0, whose read is still out");
+    // A's read comes back now, correct and current
+    rt.on_live_rpc_reply("getAccountInfo", &serde_json::json!([a0.to_string()]), &review_f_account_reply(&review_f_nonce_data(hot, [0x33; 32]), 1_006));
+    assert!(!rt.live.sent.iter().any(|s| matches!(s.kind, crate::runtime::SentKind::Reclaim(_))), "a RECLAIM went out against a BUY that is still inside its deadline");
+    assert!(rt.live.sent.iter().any(|s| s.intent_id == b.intent_id), "B is untouched");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// F3c: a fresh BUY leases the nonce freed LONGEST ago, not the first free one — the nonce just
+/// returned to the pool is the one a late read may still be on its way for.
+#[test]
+fn review_f_a_fresh_buy_leases_the_nonce_freed_longest_ago() {
+    use solana_signer::Signer;
+    let (mut rt, reads, dir, _mint, _refused) = live_runtime_with_a_position("f3-lru");
+    let (a0, a1) = (pk(0xA0), pk(0xA1));
+    let hot = rt.hot.pubkey();
+    // a0 (A's) is freed just now; a1 has been free since the start
+    rt.on_nonce_account(a0, &review_f_nonce_data(hot, [0x33; 32]), 1_003, None);
+    assert_eq!(rt.landing.nonces.free_count(), 2);
+    let b = review_f_second_buy(&mut rt, &reads, 1_006);
+    assert_eq!(b.nonce.map(|n| n.account), Some(a1), "B took the nonce freed most recently");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// F4: a RECLAIM is in flight when a late copy of its BUY lands (failed at the guard's deadline)
+/// and advances the nonce.  The BUY resolves dead; the RECLAIM's SentIntent is never removed, and
+/// when the advance is learnt by the read `nonce_back` asked, the RECLAIM (same account, same N)
+/// is taken as the holder, so the slot is never freed: one nonce lost for the run, the RECLAIM
+/// re-sent for ever (a false `reclaim_stuck` level-4 alarm after 40).
+#[test]
+fn review_f_a_late_buy_copy_frees_the_nonce_and_ends_its_reclaim() {
+    use solana_signer::Signer;
+    use crate::streams::rpc::RpcMethod;
+    let (mut rt, reads, dir, _mint, _refused) = live_runtime_with_a_position("f4-reclaim");
+    let a1 = pk(0xA1);
+    let hot = rt.hot.pubkey();
+    let b = review_f_second_buy(&mut rt, &reads, 1_006);
+    assert_eq!(b.nonce.map(|n| n.account), Some(a1), "setup: a0 is still in flight for A's read, B takes a1");
+    let d = b.deadline_slot + rt.cfg.reclaim_grace_slots + 1;
+    rt.on_slot_boundary(d, 10_000);
+    while reads.try_recv().is_ok() {}
+    rt.on_live_rpc_reply("getAccountInfo", &serde_json::json!([a1.to_string()]), &review_f_account_reply(&review_f_nonce_data(hot, [0x22; 32]), d));
+    assert!(rt.live.sent.iter().any(|s| matches!(s.kind, crate::runtime::SentKind::Reclaim(_))), "setup: the RECLAIM went out");
+    while reads.try_recv().is_ok() {}
+    // a late copy of B lands and fails at the guard; the own-tx frame arrives before the account update
+    rt.on_own_tx(&b.sigs[0], d + 1, 4, Some(r#"{"InstructionError":[1,{"Custom":6000}]}"#), &[], -10_000);
+    let asked = std::iter::from_fn(|| reads.try_recv().ok()).any(|m| matches!(m, RpcMethod::GetAccountInfo { pubkey } if pubkey == a1));
+    assert!(asked, "setup: nonce_back asked a read");
+    rt.on_live_rpc_reply("getAccountInfo", &serde_json::json!([a1.to_string()]), &review_f_account_reply(&review_f_nonce_data(hot, [0x55; 32]), d + 2));
+    let s = *rt.landing.nonces.slot_of(&a1).unwrap();
+    assert_eq!(s.state, crate::landing::NonceState::Free, "the nonce is never returned to the pool");
+    assert!(!rt.live.sent.iter().any(|s| matches!(s.kind, crate::runtime::SentKind::Reclaim(_))), "the RECLAIM of a dead BUY is re-sent for ever");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// F4 (the re-send): a RECLAIM whose wait passed is not re-sent blind — the nonce is read
+/// first.  Still `N`: the same bytes go out again.  Moved (the RECLAIM or a late copy of the BUY
+/// consumed `N`, and the stream did not say which): nothing is re-sent, the RECLAIM is over, and
+/// the BUY's own statuses decide.
+#[test]
+fn review_f_a_reclaim_reads_the_nonce_before_each_resend() {
+    use solana_signer::Signer;
+    use crate::streams::rpc::RpcMethod;
+    let (mut rt, reads, dir, _mint, _refused) = live_runtime_with_a_position("f4-resend");
+    let a1 = pk(0xA1);
+    let hot = rt.hot.pubkey();
+    let b = review_f_second_buy(&mut rt, &reads, 1_006);
+    assert_eq!(b.nonce.map(|n| n.account), Some(a1));
+    let grace = rt.cfg.reclaim_grace_slots;
+    let d = b.deadline_slot + grace + 1;
+    rt.on_slot_boundary(d, 10_000);
+    while reads.try_recv().is_ok() {}
+    rt.on_live_rpc_reply("getAccountInfo", &serde_json::json!([a1.to_string()]), &review_f_account_reply(&review_f_nonce_data(hot, [0x22; 32]), d));
+    let r = rt.live.sent.iter().find(|s| matches!(s.kind, crate::runtime::SentKind::Reclaim(_))).cloned().expect("setup: the RECLAIM");
+    while reads.try_recv().is_ok() {}
+    // the RECLAIM's wait passes with nothing seen
+    let due = r.deadline_slot + grace + 1;
+    for s in d + 1..=due {
+        rt.on_slot_boundary(s, 10_000 + s);
+    }
+    let asked: Vec<RpcMethod> = std::iter::from_fn(|| reads.try_recv().ok()).collect();
+    assert_eq!(rt.counters.live.reclaims_resent, 0, "the same bytes went out again without a look at the account");
+    assert!(asked.iter().any(|m| matches!(m, RpcMethod::GetAccountInfo { pubkey } if *pubkey == a1)), "the nonce is read before a re-send: {asked:?}");
+    // still N: the re-send goes out
+    rt.on_live_rpc_reply("getAccountInfo", &serde_json::json!([a1.to_string()]), &review_f_account_reply(&review_f_nonce_data(hot, [0x22; 32]), due));
+    assert_eq!(rt.counters.live.reclaims_resent, 1);
+    let r2 = rt.live.sent.iter().find(|s| matches!(s.kind, crate::runtime::SentKind::Reclaim(_))).cloned().expect("still listed");
+    while reads.try_recv().is_ok() {}
+    // the next wait: the account MOVED — no re-send; the BUY's statuses decide
+    let due2 = r2.deadline_slot + grace + 1;
+    for s in due + 1..=due2 {
+        rt.on_slot_boundary(s, 10_000 + s);
+    }
+    let asked: Vec<RpcMethod> = std::iter::from_fn(|| reads.try_recv().ok()).collect();
+    assert!(asked.iter().any(|m| matches!(m, RpcMethod::GetAccountInfo { pubkey } if *pubkey == a1)), "{asked:?}");
+    rt.on_live_rpc_reply("getAccountInfo", &serde_json::json!([a1.to_string()]), &review_f_account_reply(&review_f_nonce_data(hot, [0x66; 32]), due2));
+    assert_eq!(rt.counters.live.reclaims_resent, 1, "a RECLAIM against a spent N can never land: not re-sent");
+    assert!(!rt.live.sent.iter().any(|s| matches!(s.kind, crate::runtime::SentKind::Reclaim(_))), "the RECLAIM is over");
+    let polled = std::iter::from_fn(|| reads.try_recv().ok()).any(|m| matches!(&m, RpcMethod::GetSignatureStatuses { signatures } if *signatures == b.sigs));
+    assert!(polled, "the BUY's statuses decide what consumed N");
+    assert_eq!(rt.counters.live.reclaims_overtaken, 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// F5: one failed copy delivered twice (LaserStream's `from_slot` replay re-sends the highest
+/// slot on a reconnect) counts as two failed copies: "every copy failed" fires while the other
+/// lane's copy can still land, the position is re-armed, and the failed-fee meter and the running
+/// balance take the fee twice.
+#[test]
+fn review_f_a_replayed_failed_sell_copy_is_counted_once() {
+    let (mut rt, _reads, dir, _mint, _refused) = live_runtime_with_a_position("f5-dup");
+    rt.hot_lamports = Some(1_000_000_000);
+    rt.on_slot_boundary(1_005, 5_000);
+    let sell = rt.live.sent.iter().find(|s| matches!(s.kind, crate::runtime::SentKind::Sell { .. })).cloned().expect("the flip sell");
+    assert_eq!(sell.sigs.len(), 2);
+    let err = Some(r#"{"InstructionError":[2,{"Custom":6003}]}"#);
+    rt.on_own_tx(&sell.sigs[0], 1_006, 3, err, &[], -5_000);
+    rt.on_own_tx(&sell.sigs[0], 1_006, 3, err, &[], -5_000);
+    assert!(rt.live.sent.iter().any(|s| s.intent_id == sell.intent_id), "one copy seen twice was read as 'every copy failed'");
+    assert_eq!(rt.counters.live.failed_cost_lamports, 5_000, "the failed fee is metered once");
+    assert_eq!(rt.counters.live.by_error.get("6003"), Some(&1));
+    assert_eq!(rt.hot_lamports, Some(999_995_000), "the running balance takes the fee once");
+    assert_eq!(rt.counters.live.realised_delta_lamports, -12_200_000 - 5_000);
+    assert_eq!(rt.counters.live.own_tx_duplicate, 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// F6: the orphan sweep books ANY token account the hot key owns.  An airdropped (spam) token —
+/// anyone can create an account for the hot key and send it tokens — is booked as a position whose
+/// curve does not exist: `build_sell` returns `None` at `cache.get(mint)?` every slot, the curve is
+/// asked once only, and the position stays Open for ever, holding one of the live config's
+/// `max_open_positions` slots (the only one when this was written — no buy for the rest of the run;
+/// one of three since 2026-10-04), also after a restart (it is re-armed and carried).
+#[test]
+fn review_f_an_airdropped_token_never_blocks_the_book() {
+    let (mut rt, _reads, dir, _mint, _refused) = live_runtime_with_a_position("f6-spam");
+    let (spam, ata) = (pk(0x5D), pk(0x5E));
+    review_f_sweep_reply(&mut rt, ata, spam, 1_000_000, 1_004);
+    rt.on_slot_boundary(1_005, 5_000);
+    rt.on_live_rpc_reply("getAccountInfo", &serde_json::json!([wire::bonding_curve(&spam).to_string()]), &serde_json::json!({"result": {"context": {"slot": 1_005}, "value": null}}));
+    for s in 1_006..1_040 {
+        rt.on_slot_boundary(s, 6_000 + s);
+    }
+    let stuck = rt.book.positions.iter().filter(|p| p.mint == spam && matches!(p.state, PosState::Open | PosState::Selling | PosState::SellingAmm)).count();
+    assert_eq!(stuck, 0, "an unsellable airdrop holds an open-position slot for ever");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// F6: an account that is neither ours nor on a live pump curve is never booked: its mint's curve
+/// is read (re-asked while it answers nothing), and when the chain says there is no curve it is
+/// recorded ONCE — one alarm — and a later sweep that lists it again books nothing and asks
+/// nothing.
+#[test]
+fn review_f_an_untradable_orphan_is_recorded_once_and_never_rebooked() {
+    use crate::streams::rpc::RpcMethod;
+    let (mut rt, reads, dir, _mint, _refused) = live_runtime_with_a_position("f6-once");
+    let (mtx, mrx) = crate::metrics::ring(1_024);
+    rt.metrics = mtx;
+    let (spam, ata) = (pk(0x5D), pk(0x5E));
+    let curve = wire::bonding_curve(&spam);
+    review_f_sweep_reply(&mut rt, ata, spam, 1_000_000, 1_004);
+    assert!(!rt.book.positions.iter().any(|p| p.mint == spam), "not booked before its curve is seen");
+    let mut curve_reads = 0;
+    for s in 1_005..1_040 {
+        rt.on_slot_boundary(s, 6_000 + s);
+        while let Ok(m) = reads.try_recv() {
+            if matches!(m, RpcMethod::GetAccountInfo { pubkey } if pubkey == curve) {
+                curve_reads += 1;
+                rt.on_live_rpc_reply("getAccountInfo", &serde_json::json!([curve.to_string()]), &serde_json::json!({"result": {"context": {"slot": s}, "value": null}}));
+            }
+        }
+    }
+    assert!((2..=5).contains(&curve_reads), "re-asked, and bounded: {curve_reads}");
+    let alarms: Vec<(u8, String, String)> = review_f_alarms(&mrx).into_iter().filter(|(_, _, t)| t.contains(&ata.to_string())).collect();
+    assert_eq!(alarms.len(), 1, "recorded once: {alarms:?}");
+    // the next sweep lists it again: nothing booked, nothing asked
+    review_f_sweep_reply(&mut rt, ata, spam, 1_000_000, 1_040);
+    rt.on_slot_boundary(1_041, 9_000);
+    let asked: Vec<RpcMethod> = std::iter::from_fn(|| reads.try_recv().ok()).collect();
+    assert!(!asked.iter().any(|m| matches!(m, RpcMethod::GetAccountInfo { pubkey } if *pubkey == curve)), "{asked:?}");
+    assert!(!rt.book.positions.iter().any(|p| p.mint == spam));
+    assert!(review_f_alarms(&mrx).iter().all(|(_, _, t)| !t.contains(&ata.to_string())), "no second alarm");
+    assert_eq!(rt.counters.live.orphans_ignored, 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// F6: a token account that IS ours — the seeded account of one of our BUY intents (here one a
+/// crash left unbooked, folded from the journal) — is booked at once and sold, even on a coin no
+/// market trade ever moves again: the curve read prices the sale (the observation's reserves were
+/// zero, so the sell was refused every slot until a trade arrived — for a dead coin, never).
+#[test]
+fn review_f_our_own_orphan_is_booked_and_sold_without_a_market_trade() {
+    use solana_signer::Signer;
+    use crate::streams::rpc::RpcMethod;
+    let (mut rt, reads, dir, mint, _refused) = live_runtime_with_a_position("f6-ours");
+    let hot = rt.hot.pubkey();
+    let mint3 = pk(0x63);
+    rt.book.intents.push(crate::book::BookIntent {
+        id: 500,
+        template: crate::templates::Template::Buy,
+        mint: mint3,
+        built_slot: 990,
+        deadline_slot: 991,
+        seed: "0123456789ab".into(),
+        nonce: None,
+        copy_sigs: Vec::new(),
+        phase: crate::exit_loop::IntentPhase::Built,
+        paper: false,
+    });
+    let seeded = wire::seeded(&hot, "0123456789ab", &wire::TOKEN).expect("seeded");
+    rt.book.last_slot = 1_004;
+    review_f_sweep_reply(&mut rt, seeded, mint3, 5_000_000, 1_004);
+    let id = rt.book.positions.iter().find(|p| p.mint == mint3).map(|p| p.id).expect("ours: booked at once");
+    rt.on_slot_boundary(1_005, 5_000);
+    let curve = wire::bonding_curve(&mint3);
+    let asked: Vec<RpcMethod> = std::iter::from_fn(|| reads.try_recv().ok()).collect();
+    assert!(asked.iter().any(|m| matches!(m, RpcMethod::GetAccountInfo { pubkey } if *pubkey == curve)), "its curve is read: {asked:?}");
+    let st = rt.cache.get(&mint).cloned().expect("a curve to copy");
+    let bytes = crate::runtime::build::encode_bonding_curve(&st, 1_000_000_000_000_000);
+    rt.on_live_rpc_reply("getAccountInfo", &serde_json::json!([curve.to_string()]), &serde_json::json!({"result": {"context": {"slot": 1_005}, "value": {"data": [base64_of(&bytes), "base64"], "owner": wire::PUMP.to_string(), "lamports": 1}}}));
+    assert!(rt.cache.get(&mint3).is_some(), "the curve read seeds the cache");
+    rt.on_slot_boundary(1_006, 6_000);
+    let p = rt.book.positions.iter().find(|p| p.id == id).expect("the position");
+    assert_eq!(p.sell.sends, 1, "sold at the next boundary on the curve read's reserves: {:?} / refusals {:?}", p.state, rt.counters.build_refusals);
+    assert!(rt.live.sent.iter().any(|s| matches!(&s.kind, crate::runtime::SentKind::Sell { position_id, .. } if *position_id == id)));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// F6 (every later run): a position an earlier run's sweep booked on an airdrop is carried and
+/// re-armed at start; its curve read says there is no curve, so it is paused (no template can sell
+/// it) and stops counting against the open-position cap — and while it waited, the sell the
+/// boundary could not build was counted, not silent.
+#[test]
+fn review_f_a_carried_position_without_a_curve_is_paused_not_counted() {
+    use crate::streams::rpc::RpcMethod;
+    let (mut rt, reads, dir, _mint, _refused) = live_runtime_with_a_position("f6-carried");
+    let spam = pk(0x5D);
+    let engine = rt.engine.clone();
+    let id = rt.book.book_orphan(pk(0x5E), spam, wire::TOKEN, 1_000_000, 1_000, &engine).expect("booked by the old rule");
+    rt.rearm_reads.push((spam, wire::TOKEN));
+    let curve = wire::bonding_curve(&spam);
+    for s in 1_005..1_040 {
+        rt.on_slot_boundary(s, 6_000 + s);
+        while let Ok(m) = reads.try_recv() {
+            if matches!(m, RpcMethod::GetAccountInfo { pubkey } if pubkey == curve) {
+                rt.on_live_rpc_reply("getAccountInfo", &serde_json::json!([curve.to_string()]), &serde_json::json!({"result": {"context": {"slot": s}, "value": null}}));
+            }
+        }
+    }
+    let p = rt.book.positions.iter().find(|p| p.id == id).expect("kept in the book");
+    assert!(matches!(p.state, PosState::Paused { why: crate::exit_loop::PauseReason::NoCurve }), "no curve: paused for the operator, {:?}", p.state);
+    assert_eq!(rt.counters.live.curves_absent, 1);
+    assert!(!rt.book.positions.iter().any(|p| p.mint == spam && matches!(p.state, PosState::Open | PosState::Selling | PosState::SellingAmm)), "never counted against max_open_positions");
+    assert!(rt.counters.build_refusals.get("sell_no_curve").copied().unwrap_or(0) >= 1, "the refused sell is counted: {:?}", rt.counters.build_refusals);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// F7: SPEC §7.5 — the live orphan sweep runs AT START-UP (as soon as the chain reader exists),
+/// not one full interval later; then every interval.
+#[test]
+fn review_f_the_first_live_sweep_runs_at_start_up() {
+    use crate::streams::rpc::RpcMethod;
+    let (mut rt, reads, dir, _mint, _refused) = live_runtime_with_a_position("f7-sweep");
+    let tx = rt.chain_reads.take().expect("the fixture's reader");
+    let list = a_list(pk(4), "hot");
+    let mut p = crate::ingest::Pipeline::new(&dir.join("pipe"), "t", crate::list::ListHandle::new(list)).expect("pipeline");
+    p.set_runtime(rt);
+    let rec = |u: u64| crate::frame::Record::new(crate::frame::kind::RPC, u, u, 0, b"{}".to_vec());
+    // `main` feeds the start-up records before it installs the chain reader: nothing can go out yet
+    p.feed(rec(1_000_000_000), crate::types::StreamId::Rpc);
+    assert!(reads.try_recv().is_err());
+    p.runtime.as_mut().expect("runtime").chain_reads = Some(tx);
+    p.feed(rec(2_000_000_000), crate::types::StreamId::Rpc);
+    let asked: Vec<RpcMethod> = std::iter::from_fn(|| reads.try_recv().ok()).collect();
+    assert_eq!(asked.iter().filter(|m| matches!(m, RpcMethod::GetTokenAccountsByOwner { .. })).count(), 2, "the sweep runs at start-up: {asked:?}");
+    // then once an interval, not once a record
+    p.feed(rec(3_000_000_000), crate::types::StreamId::Rpc);
+    assert!(!std::iter::from_fn(|| reads.try_recv().ok()).any(|m| matches!(m, RpcMethod::GetTokenAccountsByOwner { .. })));
+    p.feed(rec(62_500_000_000), crate::types::StreamId::Rpc);
+    assert!(std::iter::from_fn(|| reads.try_recv().ok()).any(|m| matches!(m, RpcMethod::GetTokenAccountsByOwner { .. })), "the interval's sweep");
+    drop(p);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// F8: one nonce read that finds the account moved steps the close-out TWICE
+/// (`on_nonce_account` → ChangedUnknown, then the reply handler → ChangedUnknown again), so two
+/// getSignatureStatuses go out, the second clearing the first's `read_in_flight`.
+#[test]
+fn review_f_one_nonce_read_polls_the_statuses_once() {
+    use solana_signer::Signer;
+    use crate::streams::rpc::RpcMethod;
+    let (mut rt, reads, dir, _mint, _refused) = live_runtime_with_a_position("f8-double");
+    let b = review_f_second_buy(&mut rt, &reads, 1_006);
+    let n = b.nonce.expect("nonce");
+    let d = b.deadline_slot + rt.cfg.reclaim_grace_slots + 1;
+    rt.on_slot_boundary(d, 10_000);
+    while reads.try_recv().is_ok() {}
+    let hot = rt.hot.pubkey();
+    rt.on_live_rpc_reply("getAccountInfo", &serde_json::json!([n.account.to_string()]), &review_f_account_reply(&review_f_nonce_data(hot, [0x44; 32]), d));
+    let polls = std::iter::from_fn(|| reads.try_recv().ok()).filter(|m| matches!(m, RpcMethod::GetSignatureStatuses { .. })).count();
+    assert_eq!(polls, 1, "one nonce read, {polls} status polls");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// C2 (`refute/C_money__C2.md`): a `getBalance` reply without `result.value` (a transport error
+/// the reader recorded) was booked as 0 lamports — the floor and the loss stop then refused every
+/// buy until the next good read.  A failed read keeps the last good balance.
+#[test]
+fn review_f_a_failed_balance_read_keeps_the_last_good_balance() {
+    use solana_signer::Signer;
+    let (mut rt, _reads, dir, _mint, _refused) = live_runtime_with_a_position("c2-balance");
+    let hot = rt.hot.pubkey().to_string();
+    let good = serde_json::json!({"method": "getBalance", "params": [hot, {"commitment": "processed"}], "response": {"jsonrpc": "2.0", "id": 1, "result": {"context": {"slot": 1_004}, "value": 2_000_000_000u64}}, "latency_ms": 3});
+    rt.on_rpc_record(good.to_string().as_bytes(), 1);
+    assert_eq!((rt.hot_lamports, rt.hot_lamports_start), (Some(2_000_000_000), Some(2_000_000_000)));
+    let failed = serde_json::json!({"method": "getBalance", "params": [hot, {"commitment": "processed"}], "response": {"error": "transport: operation timed out"}, "latency_ms": 3});
+    rt.on_rpc_record(failed.to_string().as_bytes(), 2);
+    assert_eq!(rt.hot_lamports, Some(2_000_000_000), "a failed read is not a zero balance");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The reviewers' cross note: decide counts open positions AND buys in flight against
+/// `max_open_positions`, so with a cap of 1 (set here; the live configs carried 1 when this was
+/// written, 3 since 2026-10-04) any stuck book state ends trading for the run without a word.  A
+/// holder keeping its slot past `CAP_HOLD_ALARM_SLOTS` raises one level-4 alarm naming it and
+/// its state — here on the refusals alone (no boundary runs); with slots still free,
+/// `review_b8b_a_stuck_holder_alarms_while_other_slots_are_free`.
+#[test]
+fn review_f_a_stuck_cap_holder_raises_one_alarm() {
+    let (mut rt, _reads, dir, _mint, _refused) = live_runtime_with_a_position("cap-stuck");
+    let (mtx, mrx) = crate::metrics::ring(1_024);
+    rt.metrics = mtx;
+    rt.cfg.config_risk.max_open_positions = 1;
+    let pid = rt.book.positions[0].id;
+    let lead = pk(4);
+    let list = a_list(lead, "hot");
+    let mut refused = 0;
+    for (i, slot) in [1_010u64, 1_100, 1_200, 1_300].into_iter().enumerate() {
+        let mint = pk(0x40 + i as u8);
+        seed_coin(&mut rt, mint, slot - 2);
+        let d = rt.on_trigger(&a_trigger(mint, lead, slot, 2_000_000_000), &list, slot, 0, "sig");
+        if matches!(d, crate::decide::Decision::Skip(crate::decide::SkipReason::RiskCap(crate::engine_json::RiskKey::MaxOpenPositions))) {
+            refused += 1;
+        }
+    }
+    assert_eq!(refused, 4, "setup: the open position holds the only slot");
+    let alarms: Vec<(u8, String, String)> = review_f_alarms(&mrx).into_iter().filter(|(l, _, _)| *l == 4).collect();
+    assert_eq!(alarms.len(), 1, "one alarm for one stuck holder: {alarms:?}");
+    assert!(alarms[0].2.contains(&format!("position {pid}")) && alarms[0].2.contains("Open"), "{alarms:?}");
+    assert_eq!(rt.counters.live.cap_held_alarms, 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+// ================================================================== review batch 2 (2026-10-03): money and safety rules
+//
+// Fix batch 2 of the whole-system review (`docs/review_2026-10-03/fixes/batch2_money.md`): the
+// hourly cap's charge (L2), the daily credit cap (C5 / A6 / HI-5), decide against the build's
+// deadline (L3), the live verdicts on our program's codes (D1 / D2 / D3), the list's age on the
+// status line (G1 / J1).  The reviewers' tests where they exist (`D_program/tests/`), adapted to
+// the batch-1 fixtures; each names the finding it pins.
+
+/// A burst of `n` fixed Sender Max paths through one lane, the tips a lamport apart so every copy
+/// signs distinct bytes: the shape of the shipped 35-path table, for the hourly meter.
+fn review_b2_burst(n: usize, rung: u64) -> crate::burst::BurstPlan {
+    let paths: Vec<serde_json::Value> = (0..n)
+        .map(|i| serde_json::json!({"path": format!("sender_max_{i:02}"), "relay": "helius_sender_fra", "variant": "sender_max", "region": "fra", "tip_lamports": 1_100_000 + i as u64, "priority_multiplier": 1.0, "priority_floor_lamports": 10_000}))
+        .collect();
+    let table = crate::burst::BurstTable::parse(&serde_json::json!({"buy": paths, "max_bid_lamports": 100_000_000u64, "derivation": "test: n fixed paths on one lane"})).expect("table");
+    let mut relays: BTreeMap<String, crate::config::RelayCfg> = BTreeMap::new();
+    relays.insert("helius_sender_fra".into(), crate::config::RelayCfg::default());
+    crate::burst::BurstPlan::resolve(&table, rung, &relays, false).expect("a shadow plan")
+}
+
+/// L2: one durable nonce per BUY intent means at most ONE of its copies can land (the rest fail
+/// nonce validation before execution and cost nothing), yet the hourly meter was charged the size
+/// plus the tips of EVERY copy — 35 copies at 1.1 M ≈ 0.0385 SOL that can never be spent, so a
+/// 0.5 SOL/h cap stopped the live test after about five sends an hour.  The charge is the size
+/// plus the costliest single copy (its tip + its priority + the base fee per signature), live and
+/// on the paper path.
+#[test]
+fn review_l2_a_35_copy_buy_charges_its_size_and_one_copy() {
+    // live
+    let (mut rt, reads, dir, _mint, _refused) = live_runtime_with_a_position("l2-hour");
+    let plan = review_b2_burst(35, rt.engine.landing.priority_fee.0);
+    let one_copy = plan.max_bid() + 5_000;
+    let all_tips: u64 = plan.paths.iter().map(|p| p.tip_lamports).sum();
+    rt.cfg.burst = Some(Arc::new(plan));
+    let before = rt.sol_hour.len();
+    let b = review_f_second_buy(&mut rt, &reads, 1_006);
+    assert_eq!(b.sigs.len(), 35, "setup: one copy per path");
+    assert_eq!(rt.sol_hour.len(), before + 1, "one charge per intent");
+    let size = match &b.kind {
+        SentKind::Buy(bb) => bb.size_lamports,
+        _ => unreachable!(),
+    };
+    let charged = rt.sol_hour.back().map(|(_, s)| *s).expect("charged");
+    assert!(
+        (charged - (size + one_copy) as f64 / 1e9).abs() < 1e-12,
+        "charged {charged} SOL; size + one copy = {}, size + all 35 tips = {}",
+        (size + one_copy) as f64 / 1e9,
+        (size + all_tips) as f64 / 1e9
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+    // the paper path: the same rule, on the size LIVE would have sent (review C4: shadow records
+    // what live would do — the paper position keeps the engine's 1 SOL)
+    let dir = std::env::temp_dir().join(format!("hft-rt-l2-paper-{}", std::process::id()));
+    let v2 = EngineConfig::parse(&engine_v2_text(), std::path::Path::new("<v2>")).expect("v2");
+    let mut rt = a_runtime_on(&dir, v2, crate::types::EnvelopeKind::Legacy);
+    let plan = review_b2_burst(35, rt.engine.landing.priority_fee.0);
+    let one_copy = plan.max_bid() + 5_000;
+    rt.cfg.burst = Some(Arc::new(plan));
+    let (mint, lead) = (pk(1), pk(4));
+    seed_coin(&mut rt, mint, 1_000);
+    assert!(rt.on_trigger(&a_trigger(mint, lead, 1_002, 2_000_000_000), &a_list(lead, "hot"), 1_002, 0, "sig").is_act(), "{:?}", rt.counters.build_refusals);
+    assert_eq!(rt.sender.drain().len(), 35, "setup: 35 recorded copies");
+    assert_eq!(rt.book.positions[0].sol_in, 1_000_000_000, "the paper position keeps the engine's size");
+    let live_size = (rt.engine.risk.min_with(&rt.cfg.config_risk).max_sol_per_position * 1e9) as u64;
+    let charged = rt.sol_hour.back().map(|(_, s)| *s).expect("charged");
+    assert!((charged - (live_size + one_copy) as f64 / 1e9).abs() < 1e-12, "paper charged {charged} SOL; live would charge {}", (live_size + one_copy) as f64 / 1e9);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A6 / C5 / HI-5: `risk.credits_per_day` never acted — the snapshot's `credits_24h` was the
+/// constant 0.  The run's own credit meter (the one the status line and the lifetime budget read)
+/// feeds it: a meter holding more than the cap skips a live buy with the credits cap, shadow
+/// records the same would-be veto, and the meter is read again at the checkpoint.
+#[test]
+fn review_c5_the_credit_meter_feeds_the_daily_credit_cap() {
+    use solana_signer::Signer;
+    let now = crate::streams::unix_ns_now();
+    let list = a_list(pk(4), "hot");
+    // live: 1,200 credits in the last 24 h against a cap of 1,000
+    let (mut rt, _reads, dir, _mint, _refused) = live_runtime_with_a_position("c5-credits");
+    rt.cfg.config_risk.credits_per_day = 1_000;
+    let hot = rt.hot.pubkey();
+    // A's nonce comes back, so the decision reaches the caps
+    rt.on_nonce_account(pk(0xA0), &review_f_nonce_data(hot, [0x33; 32]), 1_003, None);
+    let meter = Arc::new(crate::streams::rpc::CreditMeter::new());
+    meter.laser_bytes(60_000_000, now); // 60 MB × 20 µcredits = 1,200 credits
+    rt.set_credit_meter(meter, now);
+    seed_coin(&mut rt, pk(2), 1_004);
+    let d = rt.on_trigger(&a_trigger(pk(2), pk(4), 1_006, 2_000_000_000), &list, 1_006, 0, "sig2");
+    assert_eq!(d, Decision::Skip(SkipReason::RiskCap(crate::engine_json::RiskKey::CreditsPerDay)), "{:?}", rt.counters.by_reason);
+    let _ = std::fs::remove_dir_all(&dir);
+    // shadow: an empty meter vetoes nothing; credits spent later reach the snapshot at the next
+    // checkpoint, and the would-be veto is recorded while the paper position opens
+    let dir = std::env::temp_dir().join(format!("hft-rt-c5-paper-{}", std::process::id()));
+    let v2 = EngineConfig::parse(&engine_v2_text(), std::path::Path::new("<v2>")).expect("v2");
+    let mut rt = a_runtime_on(&dir, v2, crate::types::EnvelopeKind::Legacy);
+    rt.cfg.config_risk.credits_per_day = 1_000;
+    let meter = Arc::new(crate::streams::rpc::CreditMeter::new());
+    rt.set_credit_meter(meter.clone(), now);
+    seed_coin(&mut rt, pk(1), 1_000);
+    let Decision::Act(p) = rt.on_trigger(&a_trigger(pk(1), pk(4), 1_002, 2_000_000_000), &list, 1_002, 0, "sig") else { panic!("shadow opens") };
+    assert_eq!(p.risk_veto, None, "an empty meter vetoes nothing");
+    meter.laser_bytes(60_000_000, now);
+    rt.checkpoint();
+    seed_coin(&mut rt, pk(2), 1_000);
+    let Decision::Act(p) = rt.on_trigger(&a_trigger(pk(2), pk(4), 1_002, 2_000_000_000), &list, 1_002, 0, "sig2") else { panic!("shadow opens") };
+    assert_eq!(p.risk_veto, Some(crate::engine_json::RiskKey::CreditsPerDay), "the would-be veto once the meter holds more than the cap");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// L3 at the runtime: a live trigger decided when the bot's clock already reads its deadline slot
+/// (trigger + `deadline_offset_slots`) acted, leased a nonce and was refused by the builder
+/// (`DeadlineNotAhead`), counted as a build refusal; it is a named `TriggerStale` skip now, and
+/// nothing is leased or built.
+#[test]
+fn review_l3_a_trigger_decided_at_its_deadline_is_a_named_skip() {
+    let (mut rt, _reads, dir, _mint, _refused) = live_runtime_with_a_position("l3-deadline");
+    let offset = rt.engine.keys_pinned().deadline_offset_slots;
+    seed_coin(&mut rt, pk(2), 1_004);
+    let free = rt.landing.nonces.free_count();
+    assert!(free > 0, "setup: a free nonce");
+    let built = rt.counters.intents_built;
+    let d = rt.on_trigger(&a_trigger(pk(2), pk(4), 1_006, 2_000_000_000), &a_list(pk(4), "hot"), 1_006 + offset, 0, "sig2");
+    assert_eq!(d, Decision::Skip(SkipReason::TriggerStale), "refusals {:?}", rt.counters.build_refusals);
+    assert!(rt.counters.build_refusals.keys().all(|k| !k.contains("DeadlineNotAhead")), "the builder refused it instead: {:?}", rt.counters.build_refusals);
+    assert_eq!((rt.counters.intents_built, rt.landing.nonces.free_count()), (built, free), "nothing built, nothing leased");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// D1 (the reviewer's test): `215 TokenAccountFrozen` at our `sell_keep` re-armed the sell loop
+/// (`_ => Open`), which then sent again up to 2 + 100 times; nothing can sell a frozen account
+/// (`program/SPEC_CORE.md` §8): paused at once, no further send.
+#[test]
+fn live_sell_frozen_215_pauses_and_never_resends() {
+    let (mut rt, _reads, dir, _mint, _refused) = live_runtime_with_a_position("frozen215");
+    rt.on_slot_boundary(1_005, 5_000);
+    let sell = rt.live.sent.iter().find(|s| matches!(s.kind, crate::runtime::SentKind::Sell { .. })).cloned().expect("the flip sell");
+    assert_eq!(sell.sigs.len(), 2, "two lanes");
+    // both copies land and revert at our sell_keep (index 2) with 215 TokenAccountFrozen
+    rt.on_own_tx(&sell.sigs[0], 1_006, 3, Some(r#"{"InstructionError":[2,{"Custom":215}]}"#), &[], -505_001);
+    rt.on_own_tx(&sell.sigs[1], 1_006, 4, Some(r#"{"InstructionError":[2,{"Custom":215}]}"#), &[], -505_001);
+    assert!(matches!(rt.book.positions[0].state, PosState::Paused { why: crate::exit_loop::PauseReason::Frozen215 }), "215 must pause, got {:?}", rt.book.positions[0].state);
+    rt.on_slot_boundary(1_007, 6_000);
+    rt.on_slot_boundary(1_020, 7_000);
+    assert_eq!(rt.book.positions[0].sell.sends, 1, "no further send after a persistent code");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// D1 (the reviewer's test): OUR template-bug codes at `sell_keep` (here 213) pause the position
+/// with `TemplateBug(code)` — the transaction we built is wrong, not the market — and never send
+/// again (`classify.rs` `PauseTemplateBug`, DECISIONS 43).
+#[test]
+fn live_sell_template_bug_213_pauses_and_never_resends() {
+    let (mut rt, _reads, dir, _mint, _refused) = live_runtime_with_a_position("bug213");
+    rt.on_slot_boundary(1_005, 5_000);
+    let sell = rt.live.sent.iter().find(|s| matches!(s.kind, crate::runtime::SentKind::Sell { .. })).cloned().expect("the flip sell");
+    rt.on_own_tx(&sell.sigs[0], 1_006, 3, Some(r#"{"InstructionError":[2,{"Custom":213}]}"#), &[], -505_001);
+    rt.on_own_tx(&sell.sigs[1], 1_006, 4, Some(r#"{"InstructionError":[2,{"Custom":213}]}"#), &[], -505_001);
+    assert!(matches!(rt.book.positions[0].state, PosState::Paused { why: crate::exit_loop::PauseReason::TemplateBug(213) }), "213 must pause, got {:?}", rt.book.positions[0].state);
+    rt.on_slot_boundary(1_007, 6_000);
+    assert_eq!(rt.book.positions[0].sell.sends, 1, "no further send after a template bug");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// D1 (the reviewer's test): pump curve `6004` is `MintDoesNotMatchBondingCurve`
+/// (`program/facts/pump_idl_sdk_2.0.0.json`), a persistent account-list error — NOT slippage (that
+/// is the AMM's 6004 `ExceededSlippage`).  It was widened and re-sent like 6003; it is a template
+/// bug of the curve sell now.
+#[test]
+fn live_curve_sell_6004_is_not_slippage() {
+    let (mut rt, _reads, dir, _mint, _refused) = live_runtime_with_a_position("curve6004");
+    rt.on_slot_boundary(1_005, 5_000);
+    let sell = rt.live.sent.iter().find(|s| matches!(s.kind, crate::runtime::SentKind::Sell { .. })).cloned().expect("the flip sell");
+    rt.on_own_tx(&sell.sigs[0], 1_006, 3, Some(r#"{"InstructionError":[2,{"Custom":6004}]}"#), &[], -505_001);
+    rt.on_own_tx(&sell.sigs[1], 1_006, 4, Some(r#"{"InstructionError":[2,{"Custom":6004}]}"#), &[], -505_001);
+    assert_eq!(rt.book.positions[0].sell.n6003, 0, "a curve 6004 is a mint/curve mismatch, never a reason to widen");
+    assert!(matches!(rt.book.positions[0].state, PosState::Paused { why: crate::exit_loop::PauseReason::TemplateBug(6004) }), "{:?}", rt.book.positions[0].state);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// D1: the verdict is the most severe across the copies, not the last one to arrive — a template
+/// bug on one lane's copy is not undone by a slippage on the other's.  And the same code at
+/// another instruction is not our program's (D3): 213 at the close (index 3) re-sends.
+#[test]
+fn review_d1_the_most_severe_copy_decides_the_sell_verdict() {
+    let (mut rt, _reads, dir, _mint, _refused) = live_runtime_with_a_position("d1-severe");
+    rt.on_slot_boundary(1_005, 5_000);
+    let sell = rt.live.sent.iter().find(|s| matches!(s.kind, crate::runtime::SentKind::Sell { .. })).cloned().expect("the flip sell");
+    rt.on_own_tx(&sell.sigs[0], 1_006, 3, Some(r#"{"InstructionError":[2,{"Custom":213}]}"#), &[], -505_001);
+    rt.on_own_tx(&sell.sigs[1], 1_006, 4, Some(r#"{"InstructionError":[2,{"Custom":6003}]}"#), &[], -505_001);
+    assert!(matches!(rt.book.positions[0].state, PosState::Paused { why: crate::exit_loop::PauseReason::TemplateBug(213) }), "the last copy's 6003 decided: {:?}", rt.book.positions[0].state);
+    assert_eq!(rt.book.positions[0].sell.n6003, 0, "nothing widened");
+    rt.on_slot_boundary(1_007, 6_000);
+    assert_eq!(rt.book.positions[0].sell.sends, 1, "no further send");
+    let _ = std::fs::remove_dir_all(&dir);
+    // 213 at the CloseAccount (index 3): the close's row — the sell reverted with it, sent again
+    let (mut rt, _reads, dir, _mint, _refused) = live_runtime_with_a_position("d1-close");
+    rt.on_slot_boundary(1_005, 5_000);
+    let sell = rt.live.sent.iter().find(|s| matches!(s.kind, crate::runtime::SentKind::Sell { .. })).cloned().expect("the flip sell");
+    rt.on_own_tx(&sell.sigs[0], 1_006, 3, Some(r#"{"InstructionError":[3,{"Custom":213}]}"#), &[], -505_001);
+    rt.on_own_tx(&sell.sigs[1], 1_006, 4, Some(r#"{"InstructionError":[3,{"Custom":213}]}"#), &[], -505_001);
+    assert_eq!(rt.book.positions[0].state, PosState::Open, "not our program's code: re-armed, not paused");
+    rt.on_slot_boundary(1_007, 6_000);
+    assert_eq!(rt.book.positions[0].sell.sends, 2, "sent again");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// D2: a live BUY copy that lands and fails at OUR guard with a template-bug code (213 / 215 /
+/// 216 / 201–204, `program/SPEC_CORE.md` §8: "template bug: stop the lane, alarm") only marked the
+/// intent dead; every further buy failed the same way, bounded only by the failed-fee meter.  The
+/// buy lane stops now: the KILL file with the reason, the kill flag, one level-4 alarm — from the
+/// copy's own frame and from a status poll alike.  The same code at another instruction is not the
+/// guard's and stops nothing (D3: keyed on the index).
+#[test]
+fn review_d2_a_guard_template_bug_stops_the_buy_lane() {
+    use std::sync::atomic::Ordering;
+    // the copy's own frame: 213 at index 3, the guard of the legacy BUY
+    let (mut rt, reads, dir, _mint, _refused) = live_runtime_with_a_position("d2-guard");
+    let (mtx, mrx) = crate::metrics::ring(1_024);
+    rt.metrics = mtx;
+    let b = review_f_second_buy(&mut rt, &reads, 1_006);
+    rt.on_own_tx(&b.sigs[0], 1_007, 4, Some(r#"{"InstructionError":[3,{"Custom":213}]}"#), &[], -1_805_000);
+    assert_eq!(rt.kill.load(Ordering::Relaxed), crate::metrics::KILL_KILL, "the buy lane is stopped");
+    let kill = std::fs::read_to_string(dir.join("KILL")).expect("the KILL file names the reason");
+    assert!(kill.contains("guard_template_bug") && kill.contains("213"), "{kill}");
+    let alarms: Vec<(u8, String, String)> = review_f_alarms(&mrx).into_iter().filter(|(l, _, _)| *l == 4).collect();
+    assert_eq!(alarms.len(), 1, "{alarms:?}");
+    assert_eq!(alarms[0].1, "guard_template_bug");
+    let _ = std::fs::remove_dir_all(&dir);
+    // a status poll that finds the copy failed (its frame was lost): the same stop
+    let (mut rt, reads, dir, _mint, _refused) = live_runtime_with_a_position("d2-poll");
+    let (b, _seeded, _mint2, d) = review_f_buy_in_close_out(&mut rt, &reads);
+    let mut vals = vec![serde_json::Value::Null; b.sigs.len()];
+    vals[0] = serde_json::json!({"slot": d - 3, "err": {"InstructionError": [3, {"Custom": 216}]}, "confirmationStatus": "processed"});
+    rt.on_live_rpc_reply("getSignatureStatuses", &serde_json::json!([b.sigs.clone()]), &serde_json::json!({"result": {"context": {"slot": d}, "value": vals}}));
+    assert!(!rt.live.sent.iter().any(|s| s.intent_id == b.intent_id), "setup: the BUY is dead");
+    assert_eq!(rt.kill.load(Ordering::Relaxed), crate::metrics::KILL_KILL, "a guard template bug found by the poll stops the lane too");
+    assert!(std::fs::read_to_string(dir.join("KILL")).map(|k| k.contains("216")).unwrap_or(false));
+    let _ = std::fs::remove_dir_all(&dir);
+    // 213 at the BUY's own index (6): not the guard — dead, no stop
+    let (mut rt, reads, dir, _mint, _refused) = live_runtime_with_a_position("d2-other");
+    let b = review_f_second_buy(&mut rt, &reads, 1_006);
+    rt.on_own_tx(&b.sigs[0], 1_007, 4, Some(r#"{"InstructionError":[6,{"Custom":213}]}"#), &[], -1_805_000);
+    assert!(!rt.live.sent.iter().any(|s| s.intent_id == b.intent_id), "dead");
+    assert_eq!(rt.kill.load(Ordering::Relaxed), 0, "not the guard's code");
+    assert!(!dir.join("KILL").exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// D3: live read the code alone, so `Custom(0)` from `InitializeAccount3` (the Token program's
+/// `NotRentExempt`) was taken for the System program's `AccountAlreadyInUse` at the seeded
+/// account's creation and stopped every buy with a false `seeded_in_use`.  Keyed on (index, code)
+/// through the intent's IndexMap: 0 at the create (index 4) still stops the lane for the
+/// signature audit; 0 at InitializeAccount3 (index 5) is a not-opened alarm and stops nothing.
+#[test]
+fn review_d3_custom_0_is_read_at_its_instruction() {
+    use std::sync::atomic::Ordering;
+    let (mut rt, reads, dir, _mint, _refused) = live_runtime_with_a_position("d3-init3");
+    let (mtx, mrx) = crate::metrics::ring(1_024);
+    rt.metrics = mtx;
+    let b = review_f_second_buy(&mut rt, &reads, 1_006);
+    rt.on_own_tx(&b.sigs[0], 1_007, 4, Some(r#"{"InstructionError":[5,{"Custom":0}]}"#), &[], -1_805_000);
+    assert!(!rt.live.sent.iter().any(|s| s.intent_id == b.intent_id), "dead");
+    assert_eq!(rt.kill.load(Ordering::Relaxed), 0, "InitializeAccount3's 0 is not AccountAlreadyInUse");
+    assert!(!dir.join("KILL").exists());
+    let alarms = review_f_alarms(&mrx);
+    assert!(alarms.iter().all(|(_, c, _)| c != "seeded_in_use"), "{alarms:?}");
+    assert!(alarms.iter().any(|(_, _, t)| t.contains("init3")), "the not-opened alarm names the instruction: {alarms:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+    let (mut rt, reads, dir, _mint, _refused) = live_runtime_with_a_position("d3-create");
+    let b = review_f_second_buy(&mut rt, &reads, 1_006);
+    rt.on_own_tx(&b.sigs[0], 1_007, 4, Some(r#"{"InstructionError":[4,{"Custom":0}]}"#), &[], -1_805_000);
+    assert_eq!(rt.kill.load(Ordering::Relaxed), crate::metrics::KILL_KILL, "AccountAlreadyInUse at the create: stop and audit");
+    assert!(std::fs::read_to_string(dir.join("KILL")).map(|k| k.contains("seeded_in_use")).unwrap_or(false));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// G1 / J1: the status line's list age and stale flag are the decision's — counted from the
+/// file's `generated_at`, so a list the scorer wrote 11 days before the run shows STALE the moment
+/// it is loaded (it read fresh, "reloaded 60s ago", for two hours).
+#[test]
+fn review_g1_the_status_line_reports_the_files_age() {
+    let dir = std::env::temp_dir().join(format!("hft-rt-g1-status-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let rt = a_runtime(&dir.join("rt"));
+    // the laptop's list: generated 2026-09-21T15:28:15Z; the run loads it on 2026-10-03T00:00:00Z
+    let now: u64 = 1_790_985_600 * 1_000_000_000;
+    let text = r#"{"generated_at":"2026-09-21T15:28:15Z","slot":449095528,"entries":[]}"#;
+    let snap = ListSnapshot::parse(text.to_string(), std::path::Path::new("follow_list.json"), now).expect("list");
+    let mut p = crate::ingest::Pipeline::new(&dir.join("pipe"), "t", crate::list::ListHandle::new(snap)).expect("pipeline");
+    p.set_runtime(rt);
+    let l = p.status(now + 60_000_000_000).list.expect("the list stat");
+    assert!(l.stale, "a 11-day-old list is stale at load: {l:?}");
+    assert_eq!(l.reloaded_s_ago, (now + 60_000_000_000) / 1_000_000_000 - 1_790_004_495, "the list's age as the stop counts it");
+    drop(p);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+// ================================================================== review batch 3a (2026-10-03): the streams
+//
+// Fix batch 3a (`docs/review_2026-10-03/fixes/batch3a_streams.md`), finding A5: after a backbone
+// reconnect LaserStream replays from the highest slot delivered, every replayed record stamped on
+// arrival.  In a LaserStream-only live run the replayed slot IS the clock's, so a trigger from the
+// outage passed the gap rule (`now_slot + 1`), the deadline check and the 10 ms age gate, and its
+// copies failed the guard's deadline on chain, paying the fee.  The reconnect is scripted here as
+// the records the run sees: the session's `close` and gap, the resubscription's gap through the
+// server's head, the replayed updates, then the live ones.
+
+fn review_a5_trade_bytes(t: &crate::wire::events::Trade) -> Vec<u8> {
+    let mut b = Vec::with_capacity(266);
+    b.extend_from_slice(&wire::EVENT_CPI_TAG);
+    b.extend_from_slice(&wire::TRADE_EVENT_DISC);
+    b.extend_from_slice(t.mint.as_ref());
+    b.extend_from_slice(&t.sol_amount.to_le_bytes());
+    b.extend_from_slice(&t.token_amount.to_le_bytes());
+    b.push(u8::from(t.is_buy));
+    b.extend_from_slice(t.user.as_ref());
+    b.extend_from_slice(&t.timestamp.to_le_bytes());
+    for v in [t.virtual_sol_reserves, t.virtual_token_reserves, t.real_sol_reserves, t.real_token_reserves] {
+        b.extend_from_slice(&v.to_le_bytes());
+    }
+    b.extend_from_slice(t.fee_recipient.as_ref());
+    b.extend_from_slice(&t.fee_basis_points.to_le_bytes());
+    b.extend_from_slice(&t.fee.to_le_bytes());
+    b.extend_from_slice(t.creator.as_ref());
+    b.extend_from_slice(&t.creator_fee_basis_points.to_le_bytes());
+    b.extend_from_slice(&t.creator_fee.to_le_bytes());
+    b.push(u8::from(t.track_volume));
+    for v in [t.total_unclaimed_tokens, t.total_claimed_tokens, t.current_sol_volume] {
+        b.extend_from_slice(&v.to_le_bytes());
+    }
+    b.extend_from_slice(&t.last_update_timestamp.to_le_bytes());
+    b
+}
+
+/// A kind-3 LaserStream record of `user`'s pump `buy_exact_sol_in` of `lamports` on `mint` (the
+/// direct layout the detector reads, `tests/shred_tier.rs`), with `trade` as its `TradeEvent`.
+#[cfg(feature = "laserstream")]
+fn review_a5_laser_buy(user: &solana_keypair::Keypair, mint: Pubkey, lamports: u64, slot: u64, txi: u64, trade: Option<&crate::wire::events::Trade>, at_ns: u64) -> crate::frame::Record {
+    use solana_instruction::{AccountMeta, Instruction};
+    use solana_message::VersionedMessage;
+    use solana_transaction::versioned::VersionedTransaction;
+    use yellowstone_grpc_proto::prelude::{
+        subscribe_update::UpdateOneof, CompiledInstruction, InnerInstruction, InnerInstructions, Message, MessageHeader, SubscribeUpdate, SubscribeUpdateTransaction, SubscribeUpdateTransactionInfo, Transaction, TransactionStatusMeta,
+    };
+    use yellowstone_grpc_proto::prost::Message as _;
+    let dummy = |i: usize| {
+        let mut a = [0xD0u8; 32];
+        a[0] = (i & 0xff) as u8;
+        a[1] = ((i >> 8) & 0xff) as u8;
+        a[31] = 0x11;
+        Pubkey::new_from_array(a)
+    };
+    let mut accts: Vec<Pubkey> = (0..16).map(dummy).collect();
+    for (i, k) in [(2, mint), (3, wire::bonding_curve(&mint)), (5, dummy(783)), (6, user.pubkey()), (11, wire::PUMP)] {
+        accts[i] = k;
+    }
+    let mut data = wire::BUY_EXACT_SOL_IN_DISC.to_vec();
+    data.extend_from_slice(&lamports.to_le_bytes());
+    data.extend_from_slice(&0u64.to_le_bytes());
+    let ix = Instruction { program_id: wire::PUMP, accounts: accts.iter().map(|k| AccountMeta::new(*k, *k == user.pubkey())).collect(), data };
+    let msg = solana_message::Message::new_with_blockhash(&[ix], Some(&user.pubkey()), &solana_hash::Hash::new_from_array([9; 32]));
+    let tx = VersionedTransaction::try_new(VersionedMessage::Legacy(msg.clone()), &[user]).expect("sign");
+    let sig: Vec<u8> = tx.signatures[0].as_ref().to_vec();
+    let pump_ix = msg.account_keys.iter().position(|k| *k == wire::PUMP).expect("pump among the keys") as u32;
+    let proto_msg = Message {
+        header: Some(MessageHeader {
+            num_required_signatures: u32::from(msg.header.num_required_signatures),
+            num_readonly_signed_accounts: u32::from(msg.header.num_readonly_signed_accounts),
+            num_readonly_unsigned_accounts: u32::from(msg.header.num_readonly_unsigned_accounts),
+        }),
+        account_keys: msg.account_keys.iter().map(|k| k.to_bytes().to_vec()).collect(),
+        recent_blockhash: msg.recent_blockhash.to_bytes().to_vec(),
+        instructions: msg.instructions.iter().map(|c| CompiledInstruction { program_id_index: u32::from(c.program_id_index), accounts: c.accounts.clone(), data: c.data.clone() }).collect(),
+        versioned: false,
+        address_table_lookups: Vec::new(),
+        config: None,
+    };
+    let inner = trade.map(|t| vec![InnerInstructions { index: 0, instructions: vec![InnerInstruction { program_id_index: pump_ix, accounts: Vec::new(), data: review_a5_trade_bytes(t), stack_height: Some(2) }] }]).unwrap_or_default();
+    let info = SubscribeUpdateTransactionInfo {
+        signature: sig.clone(),
+        is_vote: false,
+        transaction: Some(Transaction { signatures: vec![sig], message: Some(proto_msg) }),
+        meta: Some(TransactionStatusMeta { err: None, inner_instructions: inner, ..Default::default() }),
+        index: txi,
+    };
+    let update = SubscribeUpdate { filters: vec![crate::streams::laser::FILTER_NAME.into()], update_oneof: Some(UpdateOneof::Transaction(SubscribeUpdateTransaction { transaction: Some(info), slot })), created_at: None };
+    crate::frame::Record::new(crate::frame::kind::LASER, at_ns, at_ns, slot, update.encode_to_vec())
+}
+
+/// A live runtime with no position, the coin of `mint` created at 1,000 and traded at 1,001 (the
+/// start of `live_runtime_with_a_position`), behind a pipeline whose list holds `lead` as "hot".
+#[cfg(feature = "laserstream")]
+fn review_a5_live_pipeline(tag: &str, lead: Pubkey, mint: Pubkey) -> (crate::ingest::Pipeline, std::path::PathBuf) {
+    let dir = std::env::temp_dir().join(format!("hft-rt-a5-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("mkdir");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("root");
+    let engine = EngineConfig::load(&root.join("bot/engine/FINAL_MATH_ENGINE_v2.json")).expect("engine v2");
+    let mut tips = BTreeMap::new();
+    tips.insert("helius_sender_fra".to_string(), vec![pk(0x71)]);
+    tips.insert("jito_fra".to_string(), vec![pk(0x72)]);
+    let cfg = RuntimeCfg {
+        shadow: false,
+        out_dir: dir.join("rt"),
+        relays: vec!["helius_sender_fra".into(), "jito_fra".into()],
+        tip_accounts: tips,
+        tip_placeholder: pk(0x7A),
+        executor: pk(0xE1),
+        v1_record_every: 0,
+        list_max_age_s: 7_200,
+        config_risk: crate::config::Risk { max_open_positions: 10, max_sol_per_position: 3.0, max_sol_per_hour: 100.0, failed_copy_fees_sol_per_hour: 1.0, credits_per_day: 1_000_000, max_loss_sol: 0.0, min_balance_reserve_sol: 0.0, max_positions_per_mint: 1 },
+        nonce_pool_size: 4,
+        nonce_accounts: vec![pk(0xA0), pk(0xA1)],
+        service_relay: "helius_rpc".into(),
+        sell_verdict_slots: 4,
+        reclaim_grace_slots: 2,
+        guard_mode: crate::guard_rule::GuardMode::Tight,
+        reclaim_wait_slots: 8,
+        cu_limit_sweep: 50_000,
+        burst: None,
+        leader_slot_offset: 1,
+        slot_leaders_refresh_s: 30,
+        slot_leaders_limit: 200,
+        buy_envelope: crate::types::EnvelopeKind::Legacy,
+        sell_envelope: crate::types::EnvelopeKind::Legacy,
+        fee_estimate_poll_ms: 2_000,
+        run_id: 7,
+        live_clock: crate::streams::LiveClock::new(),
+        paper: crate::config::PaperCfg::default(),
+    };
+    std::fs::create_dir_all(dir.join("rt")).expect("mkdir");
+    let hot = crate::landing::shadow_keypair(&[0x5A; 32]);
+    let mut rt = Runtime::new(&dir.join("rt"), "t", Arc::new(engine), cfg, hot, MetricsTx::disabled(), Arc::new(AtomicU8::new(0))).expect("runtime");
+    rt.global = Some(crate::templates::test_support::test_support_global());
+    rt.rent = Some(Rent { lamports_per_byte_year: 3_480, exemption_threshold: 2.0 });
+    rt.fee_config = Some(a_fee_config(95, 30));
+    rt.landing.nonces = crate::landing::NoncePool::live(vec![(pk(0xA0), [0x11; 32]), (pk(0xA1), [0x22; 32])], 7);
+    rt.live_sender = Some(Box::new(RefusingSender(Arc::new(std::sync::Mutex::new(std::collections::HashSet::new())))));
+    rt.on_blockhash(1_000, [0xBB; 32]);
+    let create = crate::wire::events::Create {
+        name: "t".into(), symbol: "T".into(), mint, bonding_curve: wire::bonding_curve(&mint), user: pk(9), creator: pk(9), timestamp: 0,
+        virtual_token_reserves: 1_073_000_000_000_000, virtual_sol_reserves: 30_000_000_000, real_token_reserves: 793_100_000_000_000,
+        token_total_supply: 1_000_000_000_000_000, token_program: wire::TOKEN, is_mayhem_mode: Some(false), is_cashback_enabled: Some(false),
+        quote_mint: None, virtual_quote_reserves: None, extra_u64: None, is_holder_reward: Some(false), bytes_unread: 0,
+    };
+    rt.apply_events(1_000, 1, &[(0, PumpEvent::Create(create))]);
+    rt.apply_events(1_001, 1, &[(0, PumpEvent::Trade(a_trade(mint, pk(5), true, 1_000_000_000, 31_000_000_000, 1_040_000_000_000_000)))]);
+    let mut p = crate::ingest::Pipeline::new(&dir.join("pipe"), "t", crate::list::ListHandle::new(a_list(lead, "hot"))).expect("pipeline");
+    p.set_runtime(rt);
+    (p, dir)
+}
+
+/// A5: the replayed trigger of the outage is voided through the server's head; the first live
+/// one after it acts.  Before the fix both replayed triggers were acted on — BUYs whose guard
+/// deadline (trigger slot + 1) had passed on chain long before they were sent.
+#[cfg(feature = "laserstream")]
+#[test]
+fn review_a5_a_trigger_replayed_after_a_backbone_reconnect_is_never_sent() {
+    use crate::frame::{Control, Record};
+    use crate::types::StreamId;
+    let lead_kp = solana_keypair::Keypair::new_from_array([0x44; 32]);
+    let market = solana_keypair::Keypair::new_from_array([0x55; 32]);
+    let (lead, mint) = (lead_kp.pubkey(), pk(1));
+    let (mut p, dir) = review_a5_live_pipeline("replay", lead, mint);
+    let ms = 1_000_000u64;
+    let trade = |user: Pubkey, sol: u64, vs: u64, vt: u64| a_trade(mint, user, true, sol, vs, vt);
+    // the backbone up to slot 1,005: a market buy on the coin
+    p.feed(review_a5_laser_buy(&market, mint, 300_000_000, 1_005, 3, Some(&trade(market.pubkey(), 300_000_000, 31_300_000_000, 1_030_000_000_000_000)), 10 * ms), StreamId::Laser);
+    // the session ends; the resubscription replays from 1,005 and the server's head was 1,030
+    p.feed(Record::control(11 * ms, 11 * ms, &Control::Close { stream: StreamId::Laser, reason: "stream closed".into() }), StreamId::Laser);
+    p.feed(Record::control(11 * ms, 11 * ms, &Control::Gap { feeds: vec![StreamId::Laser], through_slot: None }), StreamId::Laser);
+    p.feed(Record::control(9_000 * ms, 9_000 * ms, &Control::Gap { feeds: vec![StreamId::Laser], through_slot: Some(1_030) }), StreamId::Laser);
+    // the replay, stamped as it arrives: a market buy refreshes the coin, then the lead's buys at
+    // 1,020 and at the head itself
+    p.feed(review_a5_laser_buy(&market, mint, 200_000_000, 1_015, 2, Some(&trade(market.pubkey(), 200_000_000, 31_500_000_000, 1_020_000_000_000_000)), 9_001 * ms), StreamId::Laser);
+    p.feed(review_a5_laser_buy(&lead_kp, mint, 2_000_000_000, 1_020, 4, None, 9_002 * ms), StreamId::Laser);
+    p.feed(review_a5_laser_buy(&lead_kp, mint, 2_100_000_000, 1_030, 4, None, 9_003 * ms), StreamId::Laser);
+    // live again: a market buy, then the lead's next buy
+    p.feed(review_a5_laser_buy(&market, mint, 100_000_000, 1_031, 2, Some(&trade(market.pubkey(), 100_000_000, 31_600_000_000, 1_010_000_000_000_000)), 9_400 * ms), StreamId::Laser);
+    p.feed(review_a5_laser_buy(&lead_kp, mint, 2_200_000_000, 1_032, 4, None, 9_800 * ms), StreamId::Laser);
+    let rt = p.runtime.as_ref().expect("runtime");
+    let built: Vec<u64> = rt.live.sent.iter().filter(|s| matches!(s.kind, crate::runtime::SentKind::Buy(_))).filter_map(|s| rt.book.intents.iter().find(|b| b.id == s.intent_id).map(|b| b.built_slot)).collect();
+    assert_eq!(built, vec![1_032], "no BUY for a trigger the replay delivered; the live one goes out: decisions {:?}, refusals {:?}", rt.counters.by_reason, rt.counters.build_refusals);
+    assert_eq!(rt.counters.by_reason.get("gap"), Some(&2), "{:?}", rt.counters.by_reason);
+    assert_eq!(p.counters.gaps, 2, "the session's gap and the resubscription's");
+    drop(p);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+// ================================================================== review batch 4 (2026-10-04)
+//
+// Fix batch 4 of the whole-system review (`docs/review_2026-10-03/fixes/batch4_send_ops.md`): the
+// leader map's age (E-09) and the in-box path at microsecond resolution with a bounded shadow
+// sender (B2).
+
+/// A shadow runtime on engine v2 whose burst carries a leader path (the 2026-09-30 six-path
+/// table, as `the_leader_copy_follows_the_slot_leader_window_joined_with_the_map`), a chain
+/// reader's inbox and a metrics ring.
+fn review_e09_leader_runtime(tag: &str) -> (Runtime, crate::metrics::MetricsRx, std::path::PathBuf) {
+    let dir = std::env::temp_dir().join(format!("hft-rt-{tag}-{}", std::process::id()));
+    let v2 = EngineConfig::parse(&engine_v2_text(), std::path::Path::new("<v2>")).expect("v2");
+    let table = crate::burst::BurstTable::parse(&serde_json::json!({
+        "buy": [
+            {"path": "node1_quic", "relay": "node1_fra", "variant": "quic", "region": "fra", "tip_lamports": 1100000, "priority_multiplier": 1.0, "priority_floor_lamports": 0},
+            {"path": "sender_max_leader", "relay": "helius_sender_fra", "variant": "sender_max", "region": "leader", "tip_lamports": 1100000, "priority_multiplier": 1.0, "priority_floor_lamports": 10000},
+            {"path": "sender_max_fra", "relay": "helius_sender_fra", "variant": "sender_max", "region": "fra", "tip_lamports": 1100000, "priority_multiplier": 1.0, "priority_floor_lamports": 10000}
+        ],
+        "max_bid_lamports": 10000000,
+        "derivation": "test fixture: a leader path beside its fixed fra copy"
+    }))
+    .expect("a table with a leader path");
+    let mut relays: BTreeMap<String, crate::config::RelayCfg> = BTreeMap::new();
+    for n in table.relay_names() {
+        relays.insert(n, crate::config::RelayCfg::default());
+    }
+    let plan = crate::burst::BurstPlan::resolve(&table, v2.landing.priority_fee.0, &relays, false).expect("a shadow plan");
+    let rt0 = a_runtime(&dir);
+    let mut cfg = rt0.cfg.clone();
+    drop(rt0);
+    cfg.burst = Some(Arc::new(plan));
+    for r in crate::leader_map::Region::ALL {
+        cfg.tip_accounts.insert(r.sender_relay(), vec![pk(0x11), pk(0x12), pk(0x13)]);
+    }
+    cfg.tip_accounts.insert("node1_fra".into(), vec![pk(0x22)]);
+    let hot = crate::landing::shadow_keypair(&[0x5A; 32]);
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("mkdir");
+    let (tx, rx) = crate::metrics::ring(64);
+    let mut rt = Runtime::new(&dir, "t", Arc::new(v2), cfg, hot, tx, Arc::new(AtomicU8::new(0))).expect("runtime");
+    rt.global = Some(crate::templates::test_support::test_support_global());
+    rt.rent = Some(Rent { lamports_per_byte_year: 3_480, exemption_threshold: 2.0 });
+    (rt, rx, dir)
+}
+
+/// E-09: the leader map's `generated_at` was parsed and never compared with now, so a map whose
+/// daily builder had stopped kept choosing the leader copy's region for ever.  A map older than
+/// 48 h on the RECORD clock (the slot-leader reply's stamp: a replay judges it the same way) is
+/// treated as absent — the leader copy falls back exactly as for a leader the map does not place
+/// — each window left unjoined is counted, one alarm is raised per map, and a rewritten map is
+/// used at once.
+#[test]
+fn review_e09_a_leader_map_older_than_48_hours_is_treated_as_absent() {
+    use crate::leader_map::Region;
+    let (mut rt, rx, dir) = review_e09_leader_runtime("e09-map-age");
+    let t0 = crate::list::unix_ns_of_rfc3339("2026-10-01T00:00:00Z").expect("a stamp");
+    let at = |s: u64| t0 + s * 1_000_000_000;
+    let tyo_leader = pk(0xA1);
+    let window = |rt: &mut Runtime, unix_ns: u64| {
+        let leaders: Vec<String> = vec![tyo_leader.to_string(); 200];
+        let reply = serde_json::json!({"method": "getSlotLeaders", "params": [1000, 200], "response": {"result": leaders}, "latency_ms": 3});
+        rt.on_rpc_record(reply.to_string().as_bytes(), unix_ns);
+    };
+    rt.on_leader_regions("2026-10-01T00:00:00Z", &[(tyo_leader.to_string(), "tyo".into())]);
+    // 47 h old at the window's record: in use
+    window(&mut rt, at(47 * 3_600));
+    assert_eq!(rt.leader_region_for(1_002), Some(Region::Tyo));
+    assert_eq!(rt.counters.leader_map_stale, 0);
+    assert!(review_f_alarms(&rx).iter().all(|(_, code, _)| code != "leader_map_stale"));
+    // the same map at the next window, now past 48 h: absent
+    window(&mut rt, at(48 * 3_600 + 1));
+    assert_eq!(rt.leader_region_for(1_002), None, "a map older than 48 h places no leader");
+    assert_eq!(rt.counters.leader_map_stale, 1);
+    let alarms = review_f_alarms(&rx);
+    assert_eq!(alarms.iter().filter(|(_, code, _)| code == "leader_map_stale").count(), 1, "{alarms:?}");
+    // an acted trigger: the leader copy falls back to its own relay's lane (fra), where the fixed
+    // fra copy already goes — dropped, as for an unknown leader, and counted as a fallback
+    let (mint, lead) = (pk(1), pk(4));
+    seed_coin(&mut rt, mint, 1_000);
+    assert!(rt.on_trigger(&a_trigger(mint, lead, 1_002, 2_000_000_000), &a_list(lead, "hot"), 1_002, 0, "sig").is_act(), "{:?}", rt.counters.build_refusals);
+    let sent = rt.sender.drain();
+    assert!(sent.iter().all(|s| s.relay != "helius_sender_tyo"), "{:?}", sent.iter().map(|s| (s.path.clone(), s.relay.clone())).collect::<Vec<_>>());
+    assert_eq!((rt.counters.leader_region_used, rt.counters.leader_region_fallback), (0, 1));
+    // every further window is counted; the alarm is raised once per map
+    window(&mut rt, at(48 * 3_600 + 31));
+    assert_eq!(rt.counters.leader_map_stale, 2);
+    assert!(review_f_alarms(&rx).iter().all(|(_, code, _)| code != "leader_map_stale"), "one alarm per map");
+    // the builder runs again: the rewritten map is used at once, on the clock the runtime holds
+    rt.on_leader_regions("2026-10-03T00:00:00Z", &[(tyo_leader.to_string(), "tyo".into())]);
+    assert_eq!(rt.leader_region_for(1_002), Some(Region::Tyo), "a fresh map is joined with the window in hand");
+    window(&mut rt, at(48 * 3_600 + 61));
+    assert_eq!(rt.leader_region_for(1_002), Some(Region::Tyo));
+    assert_eq!(rt.counters.leader_map_stale, 2);
+    let mint2 = pk(2);
+    seed_coin(&mut rt, mint2, 1_000);
+    assert!(rt.on_trigger(&a_trigger(mint2, lead, 1_002, 2_000_000_000), &a_list(lead, "hot"), 1_002, 0, "sig2").is_act(), "{:?}", rt.counters.build_refusals);
+    assert!(rt.sender.drain().iter().any(|s| s.relay == "helius_sender_tyo" && s.path == "sender_max_leader"));
+    assert_eq!((rt.counters.leader_region_used, rt.counters.leader_region_fallback), (1, 1));
+    drop(rt);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// B2, the buckets: 50 µs steps under 5 ms, coarse above, keys that sort by their lower edge.
+#[test]
+fn review_b2_the_in_box_buckets_are_50_microseconds_wide() {
+    use super::timing::in_box_bucket;
+    assert_eq!(in_box_bucket(0), "000000-000050us");
+    assert_eq!(in_box_bucket(49_999), "000000-000050us");
+    assert_eq!(in_box_bucket(50_000), "000050-000100us");
+    assert_eq!(in_box_bucket(337_000), "000300-000350us");
+    assert_eq!(in_box_bucket(4_999_999), "004950-005000us");
+    assert_eq!(in_box_bucket(5_000_000), "005000-010000us");
+    assert_eq!(in_box_bucket(9_999_999), "005000-010000us");
+    assert_eq!(in_box_bucket(10_000_000), "010000-050000us");
+    assert_eq!(in_box_bucket(50_000_000), "050000+us");
+    assert_eq!(in_box_bucket(u64::MAX), "050000+us");
+    let keys = [in_box_bucket(60_000), in_box_bucket(1_200_000), in_box_bucket(7_000_000), in_box_bucket(20_000_000), in_box_bucket(80_000_000)];
+    let mut sorted = keys.to_vec();
+    sorted.sort();
+    assert_eq!(sorted, keys.to_vec(), "the keys sort by their lower edge");
+}
+
+/// B2: a shadow run recorded no per-copy send stamp anywhere a report could read it — the
+/// `ShadowSender` kept every record in a `Vec` nothing drained (35 more per intent, for ever) and
+/// the only in-box figure was a whole-millisecond histogram taken BEFORE the send.  Every BUY now
+/// adds one count to each of two 50 µs histograms on the live clock — receive → first hand-off,
+/// receive → last hand-off — in the counters only (no row carries them: a replay's rows stay
+/// byte-identical), and the shadow sender keeps a bounded tail.
+#[test]
+fn review_b2_every_buy_is_timed_in_box_and_the_shadow_sender_is_bounded() {
+    let dir = std::env::temp_dir().join(format!("hft-rt-b2-inbox-{}", std::process::id()));
+    let v2 = EngineConfig::parse(&engine_v2_text(), std::path::Path::new("<v2>")).expect("v2");
+    let mut rt = a_runtime_on(&dir, v2, crate::types::EnvelopeKind::Legacy);
+    let mut plan = review_b2_burst(35, rt.engine.landing.priority_fee.0);
+    plan.first_batch = 7;
+    rt.cfg.burst = Some(Arc::new(plan));
+    let lead = pk(4);
+    let list = a_list(lead, "hot");
+    let lower_edge = |h: &BTreeMap<String, u64>| -> u64 { h.keys().next().and_then(|k| k.get(..6)).and_then(|d| d.parse().ok()).expect("a bucket key that starts with its lower edge") };
+    let intents = 20u64;
+    for i in 0..intents {
+        let mint = pk(100 + i as u8);
+        seed_coin(&mut rt, mint, 1_000);
+        let mut t = a_trigger(mint, lead, 1_002, 2_000_000_000);
+        t.key.lead_txi = 5 + i as u32;
+        // stamped on the runtime's own clock, as a live source stamps a record
+        t.recv_mono_ns = rt.cfg.live_clock.mono_ns();
+        assert!(rt.on_trigger(&t, &list, 1_002, 0, &format!("sig{i}")).is_act(), "intent {i}: {:?}", rt.counters.build_refusals);
+        if i == 0 {
+            assert_eq!(rt.counters.in_box_first_us_hist.values().sum::<u64>(), 1, "one count per BUY: {:?}", rt.counters.in_box_first_us_hist);
+            assert_eq!(rt.counters.in_box_last_us_hist.values().sum::<u64>(), 1, "{:?}", rt.counters.in_box_last_us_hist);
+            assert!(lower_edge(&rt.counters.in_box_first_us_hist) <= lower_edge(&rt.counters.in_box_last_us_hist), "the last hand-off is not before the first");
+        }
+    }
+    assert_eq!(rt.counters.intents_built, intents, "{:?}", rt.counters.build_refusals);
+    assert_eq!(rt.counters.burst_second_batches, intents, "setup: two batches per intent (7 + 28)");
+    assert_eq!(rt.counters.in_box_first_us_hist.values().sum::<u64>(), intents);
+    assert_eq!(rt.counters.in_box_last_us_hist.values().sum::<u64>(), intents);
+    // the shadow sender: 700 copies went through it, a bounded tail is kept — the newest
+    assert_eq!(rt.sender.sent_total(), 35 * intents);
+    assert!(rt.sender.len() <= crate::landing::ShadowSender::KEEP, "{} records held after {} copies", rt.sender.len(), 35 * intents);
+    let tail = rt.sender.drain();
+    assert_eq!(tail.last().map(|r| r.path.as_str()), Some("sender_max_34"), "the newest record is the last copy sent");
+    assert!(tail.len() >= 35, "a test still reads the last intent's copies");
+    // nothing of the timing on any row
+    rt.finish_writes();
+    for path in [&rt.decisions_path, &rt.intents_path] {
+        let text = std::fs::read_to_string(path).expect("a log");
+        assert!(!text.is_empty());
+        assert!(!text.contains("in_box") && !text.contains("us_hist") && !text.contains("mono_ns"), "{}: a timing field on a row breaks the replay's byte identity", path.display());
+    }
+    // …and it is in the run's counters, which `run_summary.json` carries
+    let counters = serde_json::to_value(&rt.counters).expect("counters");
+    assert_eq!(counters["in_box_first_us_hist"].as_object().map(|o| o.values().filter_map(|v| v.as_u64()).sum::<u64>()), Some(intents));
+    assert_eq!(counters["in_box_last_us_hist"].as_object().map(|o| o.values().filter_map(|v| v.as_u64()).sum::<u64>()), Some(intents));
+    drop(rt);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+// ================================================================== review batch 8 (2026-10-04): the lead's third, its arrival score and its side wallets on the rows
+//
+// `docs/review_2026-10-03/fixes/batch8_bot_selection.md`: the scorer's arrival hints
+// (`bot_hints.contention_tercile`, `ev_arrival`, `side_wallets`; `pump_scorer` batch 7) on the
+// decision row and the live open row, and the buyers ahead of a fill counted apart from the
+// lead's own side wallets (`k_strangers`, `side_ahead`).  Study: `22_edge_only_selection` run 4.
+
+/// A list whose one wallet `lead` carries the given `bot_hints`.
+fn review_b8_list(lead: Pubkey, hints: serde_json::Value) -> std::sync::Arc<ListSnapshot> {
+    let text = serde_json::json!({"entries": [{"address": lead.to_string(), "role": "wallet", "class": "hot", "group": "g", "status": "listed", "bot_hints": hints}]}).to_string();
+    ListSnapshot::parse(text, std::path::Path::new("<t>"), 0).expect("list")
+}
+
+/// The decision rows a shadow runtime on the v2 engine writes for one acting trigger (2 SOL)
+/// and one skipped one (0.1 SOL: under the size floor) of `lead` — the raw lines.
+fn review_b8_decision_rows(tag: &str, list: &std::sync::Arc<ListSnapshot>, lead: Pubkey) -> Vec<String> {
+    let dir = std::env::temp_dir().join(format!("hft-rt-b8-{tag}-{}", std::process::id()));
+    let engine = EngineConfig::parse(&engine_v2_text(), std::path::Path::new("<e>")).expect("engine");
+    let mut rt = a_runtime_on(&dir, engine, crate::types::EnvelopeKind::Legacy);
+    let mint = pk(1);
+    seed_coin(&mut rt, mint, 1_000);
+    assert!(rt.on_trigger(&a_trigger(mint, lead, 1_002, 2_000_000_000), list, 1_002, 0, "sig").is_act(), "{tag}: {:?}", rt.counters.build_refusals);
+    let mut small = a_trigger(mint, lead, 1_003, 100_000_000);
+    small.sig = [8u8; 64];
+    assert!(matches!(rt.on_trigger(&small, list, 1_003, 0, "sig2"), crate::decide::Decision::Skip(crate::decide::SkipReason::SizeBelowFloor)), "{tag}");
+    rt.finish_writes();
+    let rows: Vec<String> = std::fs::read_to_string(&rt.decisions_path).expect("decisions").lines().filter(|l| l.contains("\"ev\":\"decision\"")).map(String::from).collect();
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(rows.len(), 2, "{tag}: one act row, one skip row");
+    rows
+}
+
+/// Item 3: every decision row of a listed lead — the act and the skip — carries the lead's
+/// contention third and the scorer's `ev_arrival` when the list carries them; the third is
+/// resolved as the fee and guard rules resolve it (the scorer's own, else its share through the
+/// engine's bounds).  A list without the hints writes the line it wrote before: the two keys
+/// are absent, and the line still ends on `txi_known`.
+#[test]
+fn the_decision_row_carries_the_leads_third_and_arrival_score_only_when_the_list_does() {
+    let lead = pk(4);
+    let hinted = review_b8_list(lead, serde_json::json!({"contention_tercile": "mid", "contention_share": 0.75, "ev_arrival": 0.0773, "fill_share_arrival": 0.25, "side_wallets": [{"address": pk(0x51).to_string(), "count": 3}]}));
+    for row in review_b8_decision_rows("hinted", &hinted, lead) {
+        let v: serde_json::Value = serde_json::from_str(&row).expect("json");
+        assert_eq!((v["contention_tercile"].as_str(), v["ev_arrival"].as_f64()), (Some("mid"), Some(0.0773)), "{row}");
+        assert!(row.ends_with(",\"contention_tercile\":\"mid\",\"ev_arrival\":0.0773}"), "appended at the end of the line: {row}");
+        assert!(v.get("side_wallets").is_none() && v.get("fill_share_arrival").is_none(), "the row carries the third and the score, nothing else of the hints: {row}");
+    }
+    // a share alone: the engine's bounds (v2: 0.62 / 0.80) give the third; no score, no key
+    let share_only = review_b8_list(lead, serde_json::json!({"contention_share": 0.9}));
+    for row in review_b8_decision_rows("share", &share_only, lead) {
+        let v: serde_json::Value = serde_json::from_str(&row).expect("json");
+        assert_eq!(v["contention_tercile"].as_str(), Some("high"), "{row}");
+        assert!(v.get("ev_arrival").is_none(), "{row}");
+    }
+    // under the scorer's depth the keys are null: nothing is written
+    let thin = review_b8_list(lead, serde_json::json!({"contention_tercile": null, "contention_share": null, "ev_arrival": null, "side_wallets": []}));
+    let plain = a_list(lead, "hot");
+    let thin_rows = review_b8_decision_rows("thin", &thin, lead);
+    let plain_rows = review_b8_decision_rows("plain", &plain, lead);
+    assert_eq!(thin_rows, plain_rows, "a lead without a measured hint writes the lines of a list without hints");
+    for row in &plain_rows {
+        assert!(!row.contains("contention_tercile") && !row.contains("ev_arrival"), "{row}");
+        assert!(row.ends_with("\"txi_known\":true}"), "the line a run before 2026-10-04 wrote: {row}");
+    }
+    // and the hinted act row is the plain act row plus the two keys — nothing else moved
+    let hinted_rows = review_b8_decision_rows("hinted-2", &hinted, lead);
+    assert_eq!(hinted_rows[0].replace(",\"contention_tercile\":\"mid\",\"ev_arrival\":0.0773}", "}"), plain_rows[0]);
+}
+
+/// A live BUY of the fixture's runtime on a fresh coin (mint `pk(2)`, trigger at `slot`, the
+/// lead at index 5) under `list`; returns the sent intent.
+fn review_b8_live_buy(rt: &mut Runtime, list: &std::sync::Arc<ListSnapshot>, lead: Pubkey, mint: Pubkey, slot: u64, sig: u8) -> crate::runtime::SentIntent {
+    seed_coin(rt, mint, slot - 2);
+    let mut t = a_trigger(mint, lead, slot, 2_000_000_000);
+    t.sig = [sig; 64];
+    assert!(rt.on_trigger(&t, list, slot, 0, "sig-b8").is_act(), "setup: the trigger acts ({:?})", rt.counters.by_reason);
+    rt.live.sent.iter().find(|s| matches!(&s.kind, crate::runtime::SentKind::Buy(b) if b.mint == mint)).cloned().expect("the BUY in flight")
+}
+
+/// The `buy_landed` row of `intent_id` in the live log.
+fn review_b8_open_row(rt: &mut Runtime, intent_id: u64) -> serde_json::Value {
+    rt.writer.sync();
+    let lines = std::fs::read_to_string(&rt.live_path).expect("live lines");
+    let row = lines.lines().find(|l| l.contains("\"buy_landed\"") && l.contains(&format!("\"intent_id\":{intent_id},"))).unwrap_or_else(|| panic!("no buy_landed row of intent {intent_id}: {lines}"));
+    serde_json::from_str(row).expect("json")
+}
+
+/// Items 2 and 3 on the live open row.  Behind the lead in its slot: its side wallet, a
+/// stranger, its second side wallet, the lead itself again — then our fill.  `k_upper` counts
+/// everyone but the lead and ourselves (3), as it always did; `k_strangers` leaves the lead's
+/// side wallets out as well (1) and `side_ahead` says how many they were (2): the study counts a
+/// fill right behind the lead's own side wallets as position 1.  The identities are the list's
+/// AT THE TIME OF THE BUY, carried on the sent intent — the row also carries the lead's third and
+/// its `ev_arrival` from that same moment.  A lead whose entry names nobody still gets the two
+/// counts (`side_ahead` 0); a list without the identities writes the row it wrote before.
+#[test]
+fn the_open_row_counts_strangers_apart_from_the_leads_side_wallets() {
+    use solana_signer::Signer;
+    let (mut rt, _reads, dir, _mint, _refused) = live_runtime_with_a_position("b8-strangers");
+    let hot = rt.hot.pubkey();
+    let lead = pk(4);
+    let (side1, side2, stranger) = (pk(0x51), pk(0x52), pk(0x60));
+    let buy_of = |rt: &mut Runtime, mint: Pubkey, user: Pubkey, slot: u64, txi: u32| rt.apply_events(slot, txi, &[(0, PumpEvent::Trade(a_trade(mint, user, true, 300_000_000, 31_500_000_000, 1_020_000_000_000_000)))]);
+    let land = |rt: &mut Runtime, sent: &crate::runtime::SentIntent, mint: Pubkey, slot: u64, txi: u32| {
+        let mut fill = a_trade(mint, hot, true, 10_000_000, 32_000_000_000, 1_005_000_000_000_000);
+        fill.token_amount = 300_000_000_000;
+        rt.on_own_tx(&sent.sigs[0], slot, txi, None, &[(3, PumpEvent::Trade(fill))], -12_200_000);
+        // the chain's advance frees the nonce for the next BUY (the pool holds two)
+        let n = sent.nonce.expect("a BUY leases a nonce");
+        rt.on_nonce_account(n.account, &review_f_nonce_data(hot, [0x80 + (slot - 1_000) as u8; 32]), slot, Some(&sent.sigs[0]));
+    };
+    // the fixture's own BUY landed at 1_003: its nonce is free once the chain shows the advance
+    rt.on_nonce_account(pk(0xA0), &review_f_nonce_data(hot, [0x33; 32]), 1_004, None);
+
+    // (a) the list names two side wallets, a third and an arrival score
+    let hinted = review_b8_list(lead, serde_json::json!({"contention_tercile": "high", "contention_share": 0.9, "ev_arrival": 0.0773,
+        "side_wallets": [{"address": side1.to_string(), "count": 3}, {"address": side2.to_string(), "count": 2}]}));
+    let mint_a = pk(2);
+    let sent = review_b8_live_buy(&mut rt, &hinted, lead, mint_a, 1_010, 0x21);
+    match &sent.kind {
+        crate::runtime::SentKind::Buy(b) => {
+            assert_eq!(b.side_wallets, Some(vec![side1, side2]), "the identities ride on the sent intent");
+            assert_eq!((b.contention, b.ev_arrival), (Some(crate::fee_rule::Tercile::High), Some(0.0773)));
+        }
+        _ => unreachable!(),
+    }
+    for (user, txi) in [(side1, 6), (stranger, 7), (side2, 8), (lead, 9)] {
+        buy_of(&mut rt, mint_a, user, 1_010, txi);
+    }
+    land(&mut rt, &sent, mint_a, 1_010, 12);
+    let row = review_b8_open_row(&mut rt, sent.intent_id);
+    assert_eq!(row["buyers_ahead"].as_array().map(|a| a.len()), Some(4), "{row}");
+    assert_eq!((row["k_upper"].as_u64(), row["k_strangers"].as_u64(), row["side_ahead"].as_u64()), (Some(3), Some(1), Some(2)), "{row}");
+    assert_eq!((row["contention_tercile"].as_str(), row["ev_arrival"].as_f64()), (Some("high"), Some(0.0773)), "{row}");
+
+    // (b) the scorer names nobody for this lead (an empty list is still a measured statement):
+    // the two counts are written, every buyer ahead is a stranger; no third, no score → no key
+    let nobody = review_b8_list(lead, serde_json::json!({"contention_tercile": null, "ev_arrival": null, "side_wallets": []}));
+    let mint_b = pk(3);
+    let sent_b = review_b8_live_buy(&mut rt, &nobody, lead, mint_b, 1_020, 0x22);
+    for (user, txi) in [(side1, 6), (stranger, 7)] {
+        buy_of(&mut rt, mint_b, user, 1_020, txi);
+    }
+    land(&mut rt, &sent_b, mint_b, 1_020, 12);
+    let row_b = review_b8_open_row(&mut rt, sent_b.intent_id);
+    assert_eq!((row_b["k_upper"].as_u64(), row_b["k_strangers"].as_u64(), row_b["side_ahead"].as_u64()), (Some(2), Some(2), Some(0)), "{row_b}");
+    assert!(row_b.get("contention_tercile").is_none() && row_b.get("ev_arrival").is_none(), "{row_b}");
+
+    // (c) a list written before the scorer carried the identities: the row of before — the bot
+    // cannot tell a side wallet from a stranger, and does not pretend to
+    let plain = a_list(lead, "hot");
+    let mint_c = pk(0x0C);
+    let sent_c = review_b8_live_buy(&mut rt, &plain, lead, mint_c, 1_030, 0x23);
+    match &sent_c.kind {
+        crate::runtime::SentKind::Buy(b) => assert_eq!((b.side_wallets.clone(), b.contention, b.ev_arrival), (None, None, None)),
+        _ => unreachable!(),
+    }
+    // nothing of the tags in the journal line of a BUY on a list without them
+    let journal = serde_json::to_string(&sent_c).expect("json");
+    assert!(!journal.contains("side_wallets") && !journal.contains("ev_arrival") && !journal.contains("\"contention\""), "{journal}");
+    let back: crate::runtime::SentIntent = serde_json::from_str(&journal).expect("an intent written before the tags reads back");
+    assert!(matches!(&back.kind, crate::runtime::SentKind::Buy(b) if b.side_wallets.is_none()));
+    // …and the tags of (a) survive the journal (a restart between the send and the landing)
+    let journal_a = serde_json::to_string(&sent).expect("json");
+    assert!(journal_a.contains(&format!("\"side_wallets\":[\"{side1}\",\"{side2}\"]")), "base58, as every key on a line: {journal_a}");
+    let back_a: crate::runtime::SentIntent = serde_json::from_str(&journal_a).expect("reads back");
+    assert!(matches!(&back_a.kind, crate::runtime::SentKind::Buy(b) if b.side_wallets == Some(vec![side1, side2]) && b.contention == Some(crate::fee_rule::Tercile::High) && b.ev_arrival == Some(0.0773)));
+    for (user, txi) in [(side1, 6), (stranger, 7)] {
+        buy_of(&mut rt, mint_c, user, 1_030, txi);
+    }
+    land(&mut rt, &sent_c, mint_c, 1_030, 12);
+    let row_c = review_b8_open_row(&mut rt, sent_c.intent_id);
+    assert_eq!(row_c["k_upper"].as_u64(), Some(2), "{row_c}");
+    for key in ["k_strangers", "side_ahead", "contention_tercile", "ev_arrival"] {
+        assert!(row_c.get(key).is_none(), "{key} on a row whose list carried none: {row_c}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+// ================================================================== review batch 8b (2026-10-04): more than one open position
+//
+// `docs/review_2026-10-03/fixes/batch8b_multi_position.md`: what still assumed a single open
+// position once three were allowed live (`risk.max_open_positions` 3, 0.05 SOL a position) — the
+// balance the next buy may use, the loss stop with buys in flight, one position per coin, the
+// stuck-holder alarm per holder.  (The nonce-pool rule is in `config_tests.rs`, the snapshot's
+// arithmetic in `decide.rs`.)
+
+/// A live runtime with NO position yet: the batch-1 fixture's configuration on engine v2 (its
+/// position cap makes every buy 0.01 SOL, its own ceiling is 4 positions), `max_open` slots and
+/// four nonce accounts — one for every buy that can be in flight.
+fn review_b8b_live_runtime(tag: &str, max_open: u32) -> (Runtime, std::sync::mpsc::Receiver<crate::streams::rpc::RpcMethod>, std::path::PathBuf) {
+    let (seed, _reads, seed_dir, _mint, _refused) = live_runtime_with_a_position(&format!("b8b-{tag}-cfg"));
+    let mut cfg = seed.cfg.clone();
+    drop(seed);
+    let _ = std::fs::remove_dir_all(&seed_dir);
+    let dir = std::env::temp_dir().join(format!("hft-rt-b8b-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("mkdir");
+    let nonces = [pk(0xA0), pk(0xA1), pk(0xA2), pk(0xA3)];
+    cfg.out_dir = dir.clone();
+    cfg.config_risk.max_open_positions = max_open;
+    cfg.nonce_accounts = nonces.to_vec();
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("root");
+    let engine = EngineConfig::load(&root.join("bot/engine/FINAL_MATH_ENGINE_v2.json")).expect("engine v2");
+    let hot = crate::landing::shadow_keypair(&[0x5A; 32]);
+    let mut rt = Runtime::new(&dir, "t", Arc::new(engine), cfg, hot, MetricsTx::disabled(), Arc::new(AtomicU8::new(0))).expect("runtime");
+    rt.global = Some(crate::templates::test_support::test_support_global());
+    rt.rent = Some(Rent { lamports_per_byte_year: 3_480, exemption_threshold: 2.0 });
+    rt.fee_config = Some(a_fee_config(95, 30));
+    rt.landing.nonces = crate::landing::NoncePool::live(nonces.iter().enumerate().map(|(i, k)| (*k, [0x11 + i as u8; 32])).collect(), 7);
+    rt.live_sender = Some(Box::new(RefusingSender(Arc::new(std::sync::Mutex::new(std::collections::HashSet::new())))));
+    rt.on_blockhash(1_000, [0xBB; 32]);
+    let (reads_tx, reads_rx) = std::sync::mpsc::sync_channel(256);
+    rt.chain_reads = Some(reads_tx);
+    (rt, reads_rx, dir)
+}
+
+/// The hot key's balance as a `getBalance` reply reports it: the start-up read (the first one is
+/// the run's starting point), the orphan sweep's every 60 s, a re-read.
+fn review_b8b_balance(rt: &mut Runtime, lamports: u64, slot: u64) {
+    use solana_signer::Signer;
+    let hot = rt.hot.pubkey().to_string();
+    let rec = serde_json::json!({"method": "getBalance", "params": [hot, {"commitment": "processed"}], "response": {"jsonrpc": "2.0", "id": 1, "result": {"context": {"slot": slot}, "value": lamports}}, "latency_ms": 3});
+    rt.on_rpc_record(rec.to_string().as_bytes(), 1);
+}
+
+/// The size of every live buy of these fixtures (engine v2's position cap, 0.01 SOL) and the hot
+/// key's change when one lands: the size, the fees, the tip and the seeded account's rent.
+const REVIEW_B8B_SIZE: u64 = 10_000_000;
+const REVIEW_B8B_LANDED_DELTA: i64 = -12_200_000;
+
+/// Our own fill of a 0.01 SOL buy of `mint`, as its `TradeEvent` reports it.
+fn review_b8b_fill(rt: &Runtime, mint: Pubkey) -> crate::wire::events::Trade {
+    use solana_signer::Signer;
+    let mut fill = a_trade(mint, rt.hot.pubkey(), true, REVIEW_B8B_SIZE, 32_000_000_000, 1_005_000_000_000_000);
+    fill.token_amount = 300_000_000_000;
+    fill
+}
+
+/// The BUYs in flight.
+fn review_b8b_in_flight(rt: &Runtime) -> usize {
+    rt.live.sent.iter().filter(|s| matches!(s.kind, crate::runtime::SentKind::Buy(_))).count()
+}
+
+/// A listed wallet's 2 SOL buy of `mint` at `slot` (the coin already seeded), decided.
+fn review_b8b_trigger(rt: &mut Runtime, list: &std::sync::Arc<ListSnapshot>, lead: Pubkey, mint: Pubkey, slot: u64, n: u8) -> Decision {
+    let mut t = a_trigger(mint, lead, slot, 2_000_000_000);
+    t.sig = [0x30 + n; 64];
+    t.key.lead_txi = 5 + n as u32;
+    rt.on_trigger(&t, list, slot, 0, "sig-b8b")
+}
+
+/// Item 1 — the balance the next buy may use.  Three listed buys in one slot against a hot key
+/// that funds two (each: its size plus what a buy costs beyond it) and the reserve.  The chain
+/// balance moves only when a transaction of ours lands, so all three were approved against the
+/// same lamports and the third would have failed on chain, its fee burned.  Now each BUY in
+/// flight commits its size and its cost off the balance the next one is sized and vetoed against:
+/// two go out, the third is a `balance_floor` skip.  A key that funds three takes all three — the
+/// reserve is held once for the sum, not once per buy.
+#[test]
+fn review_b8b_three_triggers_in_one_slot_against_a_key_that_funds_two() {
+    let lead = pk(4);
+    let list = a_list(lead, "hot");
+    let mints = [pk(0x41), pk(0x42), pk(0x43)];
+    let run = |tag: &str, funded_buys: u64| -> (Runtime, std::path::PathBuf, Vec<Decision>, u64, u64) {
+        let (mut rt, _reads, dir) = review_b8b_live_runtime(tag, 3);
+        let (cost, reserve) = (rt.buy_cost_lamports(), rt.reserve_lamports());
+        assert_eq!(rt.fixed_cost_lamports(), cost + reserve, "the floor's cost term: one buy's cost and the reserve");
+        for m in mints {
+            seed_coin(&mut rt, m, 1_008);
+        }
+        review_b8b_balance(&mut rt, funded_buys * (REVIEW_B8B_SIZE + cost) + reserve, 1_009);
+        let decisions = mints.iter().enumerate().map(|(i, m)| review_b8b_trigger(&mut rt, &list, lead, *m, 1_010, i as u8)).collect();
+        (rt, dir, decisions, cost, reserve)
+    };
+    // the key funds two
+    let (rt, dir, d, cost, reserve) = run("floor-two", 2);
+    assert!(d[0].is_act() && d[1].is_act(), "the two the key funds go out: {d:?} / {:?}", rt.counters.build_refusals);
+    assert_eq!(d[2], Decision::Skip(SkipReason::RiskCap(crate::engine_json::RiskKey::BalanceFloor)), "the third was approved against lamports two buys in flight had already committed");
+    assert_eq!(review_b8b_in_flight(&rt), 2);
+    assert_eq!(rt.counters.by_reason.get("risk_cap:balance_floor"), Some(&1));
+    assert_eq!(rt.hot_lamports, Some(2 * (REVIEW_B8B_SIZE + cost) + reserve), "nothing has landed: the chain balance still shows every lamport");
+    let snap = rt.risk_snapshot(&mints[2]);
+    assert_eq!(snap.in_flight_committed_lamports, 2 * (REVIEW_B8B_SIZE + cost), "each buy in flight commits its size and its cost");
+    assert_eq!(snap.spendable_lamports(), Some(reserve), "what a third buy may count on is the reserve, which no buy may touch");
+    let _ = std::fs::remove_dir_all(&dir);
+    // the key funds three: all three go out
+    let (rt, dir, d, _, _) = run("floor-three", 3);
+    assert!(d.iter().all(|x| x.is_act()), "a key that funds three takes three — the reserve is held once: {d:?}");
+    assert_eq!(review_b8b_in_flight(&rt), 3);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Item 2 — the loss stop with three buys in flight and none landed.  The balance is debited at
+/// the landing (the own-transaction frame's delta), which is also when a buy stops being "in
+/// flight"; a buy still in flight has taken nothing from the balance, so adding its size back
+/// made the loss read one size smaller per buy — 0.15 SOL low on three 0.05 SOL buys against the
+/// 0.25 SOL stop.  Here: the run is 0.10 SOL down on the chain's own balance while three buys are
+/// in flight; the loss reads 0.10 (it read 0.07), and the 0.10 SOL stop refuses the next buy.
+#[test]
+fn review_b8b_the_loss_stop_adds_nothing_back_for_buys_that_have_not_landed() {
+    let (mut rt, _reads, dir) = review_b8b_live_runtime("loss-flight", 4);
+    rt.cfg.config_risk.max_loss_sol = 0.10;
+    let lead = pk(4);
+    let list = a_list(lead, "hot");
+    review_b8b_balance(&mut rt, 1_000_000_000, 1_007);
+    assert_eq!(rt.hot_lamports_start, Some(1_000_000_000));
+    for (i, m) in [pk(0x41), pk(0x42), pk(0x43)].into_iter().enumerate() {
+        review_b8_live_buy(&mut rt, &list, lead, m, 1_010, 0x31 + i as u8);
+    }
+    assert_eq!(review_b8b_in_flight(&rt), 3);
+    // the sweep's balance read: 0.10 SOL is gone since the start, and none of the three has landed
+    review_b8b_balance(&mut rt, 900_000_000, 1_010);
+    let snap = rt.risk_snapshot(&pk(0x44));
+    assert_eq!((snap.in_flight_buys, snap.open_positions), (3, 0));
+    assert!((snap.realised_loss_sol - 0.10).abs() < 1e-9, "start 1.0, balance 0.90, nothing landed: the loss is 0.10 SOL, read {}", snap.realised_loss_sol);
+    // …and the stop holds: one slot is free, the fourth trigger is refused for the loss
+    seed_coin(&mut rt, pk(0x44), 1_008);
+    let d = review_b8b_trigger(&mut rt, &list, lead, pk(0x44), 1_010, 4);
+    assert_eq!(d, Decision::Skip(SkipReason::RiskCap(crate::engine_json::RiskKey::LossStop)), "{:?}", rt.counters.by_reason);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Item 2 — the loss stop with one buy landed and booked, one landed whose fill is still being
+/// fetched, one in flight.  A booked position's size is added back (the balance was debited for
+/// it at its landing); so is a buy whose own frame debited the balance while it is still listed
+/// (its fill carried no TradeEvent of ours and is being fetched); a buy that has not landed adds
+/// nothing.  What is left is what the landings cost beyond their sizes.
+#[test]
+fn review_b8b_the_loss_stop_adds_back_only_what_the_balance_was_debited_for() {
+    let (mut rt, _reads, dir) = review_b8b_live_runtime("loss-landed", 3);
+    let lead = pk(4);
+    let list = a_list(lead, "hot");
+    review_b8b_balance(&mut rt, 1_000_000_000, 1_007);
+    let (mint_a, mint_b, mint_c) = (pk(0x41), pk(0x42), pk(0x43));
+    let a = review_b8_live_buy(&mut rt, &list, lead, mint_a, 1_010, 0x31);
+    let b = review_b8_live_buy(&mut rt, &list, lead, mint_b, 1_010, 0x32);
+    let _c = review_b8_live_buy(&mut rt, &list, lead, mint_c, 1_010, 0x33);
+    let cost = rt.buy_cost_lamports();
+    let landing_cost = (-REVIEW_B8B_LANDED_DELTA) as u64 - REVIEW_B8B_SIZE;
+    // A lands: its own frame carries the fill and the hot key's delta; the position is booked
+    let fill = review_b8b_fill(&rt, mint_a);
+    rt.on_own_tx(&a.sigs[0], 1_011, 7, None, &[(3, PumpEvent::Trade(fill))], REVIEW_B8B_LANDED_DELTA);
+    assert_eq!(rt.hot_lamports, Some(1_000_000_000 - 12_200_000));
+    assert_eq!((rt.book.positions.len(), rt.book.positions[0].sol_in, review_b8b_in_flight(&rt)), (1, REVIEW_B8B_SIZE, 2));
+    let snap = rt.risk_snapshot(&pk(0x44));
+    assert!((snap.realised_loss_sol - landing_cost as f64 / 1e9).abs() < 1e-9, "one landed and booked, two in flight: the loss is A's landing cost (0.0022 SOL), read {}", snap.realised_loss_sol);
+    assert_eq!(snap.in_flight_committed_lamports, 2 * (REVIEW_B8B_SIZE + cost), "B and C are still to come off the balance");
+    // B lands and its frame carries no TradeEvent of ours: the balance is debited, the fill is
+    // fetched, B stays listed — its size is added back, and it commits nothing more
+    rt.on_own_tx(&b.sigs[0], 1_011, 9, None, &[], REVIEW_B8B_LANDED_DELTA);
+    assert_eq!(rt.hot_lamports, Some(1_000_000_000 - 24_400_000));
+    assert!(rt.live.sent.iter().any(|s| s.intent_id == b.intent_id && s.landed_sig.is_some()), "B landed, its fill is being fetched");
+    let snap = rt.risk_snapshot(&pk(0x44));
+    assert!((snap.realised_loss_sol - 2.0 * landing_cost as f64 / 1e9).abs() < 1e-9, "two landings' costs (0.0044 SOL), read {}", snap.realised_loss_sol);
+    assert_eq!(snap.in_flight_committed_lamports, REVIEW_B8B_SIZE + cost, "only C is still to come off the balance");
+    assert_eq!((snap.in_flight_buys, snap.open_positions), (2, 1), "B still holds its slot");
+    // B's fill reads back: it is booked, and the delta its frame already applied is not applied again
+    let fill_b = review_b8b_fill(&rt, mint_b);
+    let reply = serde_json::json!({"result": {"slot": 1_011, "meta": {"err": null, "preBalances": [987_800_000u64], "postBalances": [975_600_000u64],
+        "innerInstructions": [{"index": 3, "instructions": [{"data": bs58::encode(review_a5_trade_bytes(&fill_b)).into_string()}]}]}}});
+    rt.on_live_rpc_reply("getTransaction", &serde_json::json!([b.sigs[0].clone()]), &reply);
+    assert_eq!((rt.book.positions.len(), review_b8b_in_flight(&rt)), (2, 1), "B is booked, C is in flight");
+    assert_eq!(rt.hot_lamports, Some(1_000_000_000 - 24_400_000), "one landing, one debit");
+    let snap = rt.risk_snapshot(&pk(0x44));
+    assert!((snap.realised_loss_sol - 2.0 * landing_cost as f64 / 1e9).abs() < 1e-9, "read {}", snap.realised_loss_sol);
+    assert_eq!(snap.in_flight_committed_lamports, REVIEW_B8B_SIZE + cost);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Takes a BUY in flight to the fetch of its fill with its own frame LOST: the deadline passes,
+/// the nonce read says the account moved, a status names the landed copy.  Returns the slot.
+fn review_b8b_landed_by_status(rt: &mut Runtime, reads: &std::sync::mpsc::Receiver<crate::streams::rpc::RpcMethod>, b: &crate::runtime::SentIntent) -> u64 {
+    use solana_signer::Signer;
+    let n = b.nonce.expect("a BUY holds a nonce");
+    let d = b.deadline_slot + rt.cfg.reclaim_grace_slots + 1;
+    rt.on_slot_boundary(d, 10_000);
+    while reads.try_recv().is_ok() {}
+    let hot = rt.hot.pubkey();
+    rt.on_live_rpc_reply("getAccountInfo", &serde_json::json!([n.account.to_string()]), &review_f_account_reply(&review_f_nonce_data(hot, [0x44; 32]), d));
+    while reads.try_recv().is_ok() {}
+    let mut vals = vec![serde_json::Value::Null; b.sigs.len()];
+    vals[0] = serde_json::json!({"slot": d - 3, "err": null, "confirmationStatus": "processed"});
+    rt.on_live_rpc_reply("getSignatureStatuses", &serde_json::json!([b.sigs.clone()]), &serde_json::json!({"result": {"context": {"slot": d}, "value": vals}}));
+    d
+}
+
+/// Item 2 — a BUY booked WITHOUT its own frame (the frame was lost; a status named the landed
+/// copy and `getTransaction` returned the fill).  Only a frame or a balance read ever moved the
+/// running balance, so this position's size was added back to a balance it had never left: the
+/// loss read (size + landing cost) low, and the floor counted lamports the chain no longer held,
+/// until the next 60 s balance read.  The fetch's own balance delta is applied when the fill is
+/// booked, and the balance is read again.
+#[test]
+fn review_b8b_a_buy_booked_from_a_fetched_fill_takes_its_delta_off_the_balance() {
+    use crate::streams::rpc::RpcMethod;
+    let (mut rt, reads, dir) = review_b8b_live_runtime("loss-fetch", 3);
+    let lead = pk(4);
+    let list = a_list(lead, "hot");
+    review_b8b_balance(&mut rt, 1_000_000_000, 1_007);
+    let mint = pk(0x41);
+    let b = review_b8_live_buy(&mut rt, &list, lead, mint, 1_010, 0x31);
+    let d = review_b8b_landed_by_status(&mut rt, &reads, &b);
+    assert!(matches!(reads.try_recv(), Ok(RpcMethod::GetTransaction { signature }) if signature == b.sigs[0]), "setup: the fill is fetched");
+    while reads.try_recv().is_ok() {}
+    assert_eq!(rt.hot_lamports, Some(1_000_000_000), "setup: no frame, so nothing has moved the balance");
+    let fill = review_b8b_fill(&rt, mint);
+    let reply = serde_json::json!({"result": {"slot": d - 3, "meta": {"err": null, "preBalances": [1_000_000_000u64], "postBalances": [987_800_000u64],
+        "innerInstructions": [{"index": 3, "instructions": [{"data": bs58::encode(review_a5_trade_bytes(&fill)).into_string()}]}]}}});
+    rt.on_live_rpc_reply("getTransaction", &serde_json::json!([b.sigs[0].clone()]), &reply);
+    let p = rt.book.positions.iter().find(|p| p.mint == mint).expect("booked from the fetched fill");
+    assert_eq!((p.sol_in, review_b8b_in_flight(&rt)), (REVIEW_B8B_SIZE, 0));
+    assert_eq!(rt.hot_lamports, Some(987_800_000), "the fetch's own delta comes off the balance: no frame did it");
+    let snap = rt.risk_snapshot(&pk(0x44));
+    assert!((snap.realised_loss_sol - 0.0022).abs() < 1e-9, "the landing's cost beyond its size, read {}", snap.realised_loss_sol);
+    let mut reread = false;
+    while let Ok(m) = reads.try_recv() {
+        reread |= matches!(m, RpcMethod::GetBalance { .. });
+    }
+    assert!(reread, "the balance is read again: a 60 s read that fell between the landing and the fetch would have counted it twice");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Item 2 — the same for a BUY booked from its seeded account's balance (review F1: the fill
+/// never read back).  What the buy cost is unknown there; its size is certain, comes off the
+/// running balance, and the balance is read again — the read's own number then stands.
+#[test]
+fn review_b8b_a_buy_booked_from_its_seeded_balance_takes_its_size_off_the_balance() {
+    use solana_signer::Signer;
+    use crate::streams::rpc::RpcMethod;
+    let (mut rt, reads, dir) = review_b8b_live_runtime("loss-seeded", 3);
+    let lead = pk(4);
+    let list = a_list(lead, "hot");
+    review_b8b_balance(&mut rt, 1_000_000_000, 1_007);
+    let mint = pk(0x41);
+    let b = review_b8_live_buy(&mut rt, &list, lead, mint, 1_010, 0x31);
+    let seeded = match &b.kind {
+        crate::runtime::SentKind::Buy(bb) => bb.seeded,
+        _ => unreachable!(),
+    };
+    let d = review_b8b_landed_by_status(&mut rt, &reads, &b);
+    let hot = rt.hot.pubkey();
+    // `getTransaction` answers null every time; the seeded account holds the tokens
+    let mut reread = false;
+    for s in d..d + 40 {
+        if s > d {
+            rt.on_slot_boundary(s, 11_000 + s);
+        }
+        while let Ok(m) = reads.try_recv() {
+            match m {
+                RpcMethod::GetTransaction { signature } => rt.on_live_rpc_reply("getTransaction", &serde_json::json!([signature]), &serde_json::json!({"result": null})),
+                RpcMethod::GetAccountInfo { pubkey } if pubkey == seeded => {
+                    rt.on_live_rpc_reply("getAccountInfo", &serde_json::json!([pubkey.to_string()]), &review_f_account_reply(&review_f_token_account(mint, hot, 777_000), s));
+                }
+                RpcMethod::GetBalance { .. } => reread = true,
+                _ => {}
+            }
+        }
+        if rt.book.positions.iter().any(|p| p.mint == mint) {
+            break;
+        }
+    }
+    let p = rt.book.positions.iter().find(|p| p.mint == mint).expect("booked from the seeded account's balance");
+    assert_eq!((p.tokens, p.sol_in), (777_000, REVIEW_B8B_SIZE));
+    while let Ok(m) = reads.try_recv() {
+        reread |= matches!(m, RpcMethod::GetBalance { .. });
+    }
+    assert_eq!(rt.hot_lamports, Some(1_000_000_000 - REVIEW_B8B_SIZE), "the size it certainly took comes off the balance");
+    assert!(reread, "and the balance is read again for what the landing really cost");
+    // the read's own number stands
+    review_b8b_balance(&mut rt, 987_800_000, d + 40);
+    let snap = rt.risk_snapshot(&pk(0x44));
+    assert!((snap.realised_loss_sol - 0.0022).abs() < 1e-9, "read {}", snap.realised_loss_sol);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A list of two listed hot wallets.
+fn review_b8b_two_leads(a: Pubkey, b: Pubkey) -> std::sync::Arc<ListSnapshot> {
+    let entries: Vec<serde_json::Value> = [a, b].iter().map(|x| serde_json::json!({ "address": x.to_string(), "role": "wallet", "class": "hot", "group": "g", "status": "listed" })).collect();
+    ListSnapshot::parse(serde_json::json!({ "entries": entries }).to_string(), std::path::Path::new("<test>"), 0).expect("list")
+}
+
+/// Item 3 — one position per coin, live.  With a cap of 1 the bot could never hold two positions
+/// in one coin; with 3 nothing refused a second buy of a coin it holds or has a BUY in flight
+/// for.  `risk.max_positions_per_mint` (default 1) is the rule: a trigger on such a coin is the
+/// skip `mint_held`, counted; a different coin is still bought; the coin is free again once
+/// nothing of ours is on it; and with the number at 2 a second position is taken, a third not.
+#[test]
+fn review_b8b_a_coin_already_held_is_not_bought_again() {
+    use solana_signer::Signer;
+    let (mut rt, _reads, dir) = review_b8b_live_runtime("mint-held", 4);
+    let hot = rt.hot.pubkey();
+    let (lead, lead2) = (pk(4), pk(0x45));
+    let list = review_b8b_two_leads(lead, lead2);
+    let (coin, other) = (pk(0x41), pk(0x42));
+    // the chain's advance of a ruled BUY's nonce frees it for the next one
+    let free_nonce = |rt: &mut Runtime, sent: &crate::runtime::SentIntent, value: u8| {
+        let n = sent.nonce.expect("a BUY leases a nonce");
+        rt.on_nonce_account(n.account, &review_f_nonce_data(hot, [value; 32]), 1_011, Some(&sent.sigs[0]));
+    };
+    assert_eq!(rt.cfg.config_risk.max_positions_per_mint, 1, "the default");
+    let a = review_b8_live_buy(&mut rt, &list, lead, coin, 1_010, 0x31);
+    // a second listed wallet buys the same coin in the same slot: our BUY for it is in flight
+    assert_eq!(review_b8b_trigger(&mut rt, &list, lead2, coin, 1_010, 1), Decision::Skip(SkipReason::MintHeld), "a BUY in flight holds the coin: {:?}", rt.counters.by_reason);
+    assert_eq!(rt.risk_snapshot(&coin).mint_positions, 1);
+    // a different coin is still bought
+    review_b8_live_buy(&mut rt, &list, lead2, other, 1_010, 0x32);
+    assert_eq!(review_b8b_in_flight(&rt), 2);
+    // our BUY of the coin lands and reverts: nothing of ours is on the coin, it is bought again
+    rt.on_own_tx(&a.sigs[0], 1_011, 4, Some(r#"{"InstructionError":[3,{"Custom":212}]}"#), &[], -5_000);
+    free_nonce(&mut rt, &a, 0x81);
+    assert_eq!(rt.risk_snapshot(&coin).mint_positions, 0, "a dead BUY holds nothing");
+    let d = review_b8b_trigger(&mut rt, &list, lead2, coin, 1_011, 2);
+    assert!(d.is_act(), "the coin is free again: {d:?} / {:?}", rt.counters.build_refusals);
+    let a2 = rt.live.sent.iter().find(|s| matches!(&s.kind, crate::runtime::SentKind::Buy(b) if b.mint == coin)).cloned().expect("the second BUY of the coin");
+    // it lands: the open position holds the coin
+    let fill = review_b8b_fill(&rt, coin);
+    rt.on_own_tx(&a2.sigs[0], 1_011, 12, None, &[(3, PumpEvent::Trade(fill))], REVIEW_B8B_LANDED_DELTA);
+    free_nonce(&mut rt, &a2, 0x82);
+    assert_eq!(rt.book.positions.iter().filter(|p| p.mint == coin).count(), 1);
+    assert_eq!(review_b8b_trigger(&mut rt, &list, lead, coin, 1_012, 3), Decision::Skip(SkipReason::MintHeld), "an open position holds the coin: {:?}", rt.counters.by_reason);
+    assert_eq!(rt.counters.by_reason.get("mint_held"), Some(&2), "counted under its own name");
+    rt.writer.sync();
+    let rows = std::fs::read_to_string(&rt.decisions_path).expect("decisions");
+    assert_eq!(rows.lines().filter(|l| l.contains("\"decision\":\"mint_held\"") && l.contains("\"reason\":\"mint_held\"")).count(), 2, "{rows}");
+    // the rule is the number in the risk block: with 2 a second position is taken, a third is not
+    rt.cfg.config_risk.max_positions_per_mint = 2;
+    let d = review_b8b_trigger(&mut rt, &list, lead2, coin, 1_012, 4);
+    assert!(d.is_act(), "{d:?} / {:?}", rt.counters.build_refusals);
+    assert_eq!(rt.risk_snapshot(&coin).mint_positions, 2, "the position and the second BUY in flight");
+    assert_eq!(review_b8b_trigger(&mut rt, &list, lead, coin, 1_012, 5), Decision::Skip(SkipReason::MintHeld));
+    assert_eq!(rt.risk_snapshot(&other).mint_positions, 1, "counted per coin");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Item 3 — the same rule in shadow: a skip, not a recorded veto, so the shadow twin's rows say
+/// what the live run would do.  The paper position holds the coin until its paper sale settles.
+#[test]
+fn review_b8b_a_held_coin_is_skipped_in_shadow_too() {
+    let dir = std::env::temp_dir().join(format!("hft-rt-b8b-shadow-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("mkdir");
+    let mut rt = a_runtime(&dir);
+    assert!(rt.cfg.shadow);
+    let (lead, lead2) = (pk(4), pk(0x45));
+    let list = review_b8b_two_leads(lead, lead2);
+    let (coin, other) = (pk(0x41), pk(0x42));
+    seed_coin(&mut rt, coin, 1_000);
+    seed_coin(&mut rt, other, 1_000);
+    assert!(review_b8b_trigger(&mut rt, &list, lead, coin, 1_002, 0).is_act(), "{:?}", rt.counters.build_refusals);
+    assert_eq!(rt.counters.positions_opened, 1, "the paper position is open");
+    assert_eq!(review_b8b_trigger(&mut rt, &list, lead2, coin, 1_002, 1), Decision::Skip(SkipReason::MintHeld), "{:?}", rt.counters.by_reason);
+    assert!(review_b8b_trigger(&mut rt, &list, lead2, other, 1_002, 2).is_act(), "a different coin is still bought");
+    assert_eq!((rt.counters.acted, rt.counters.positions_opened, rt.counters.by_reason.get("mint_held").copied()), (2, 2, Some(1)));
+    // the flip sells at 1,003 and settles at 1,004: the coin is free again
+    rt.apply_events(1_003, 1, &[(0, PumpEvent::Trade(a_trade(coin, pk(7), true, 500_000_000, 33_500_000_000, 990_000_000_000_000)))]);
+    rt.on_slot_boundary(1_003, 1_000_000_000);
+    assert_eq!(review_b8b_trigger(&mut rt, &list, lead2, coin, 1_003, 3), Decision::Skip(SkipReason::MintHeld), "selling still holds the coin");
+    rt.apply_events(1_004, 1, &[(0, PumpEvent::Trade(a_trade(coin, pk(8), true, 100_000_000, 33_600_000_000, 989_000_000_000_000)))]);
+    rt.on_slot_boundary(1_004, 2_000_000_000);
+    assert!(rt.book.positions.iter().filter(|p| p.mint == coin).all(|p| matches!(p.state, PosState::Closed { .. })), "setup: the paper sale settled");
+    assert!(review_b8b_trigger(&mut rt, &list, lead2, coin, 1_004, 4).is_act(), "{:?}", rt.counters.by_reason);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Item 4 — the stuck-holder alarm, per holder.  The alarm followed the OLDEST holder and was
+/// raised only on a refusal for the cap, so with three slots a stuck position kept one of them
+/// for ever unseen while the other two turned over.  Every holder — a position, a BUY in flight
+/// — that has kept its slot for more than `CAP_HOLD_ALARM_SLOTS` raises one level-4 alarm,
+/// whether or not the cap is full: here three slots, a position whose sell never lands and a BUY
+/// nobody rules on, one slot free — no trigger is ever refused for the cap, and both are named.
+#[test]
+fn review_b8b_a_stuck_holder_alarms_while_other_slots_are_free() {
+    use solana_signer::Signer;
+    let (mut rt, reads, dir, _mint, _refused) = live_runtime_with_a_position("b8b-stuck");
+    let (mtx, mrx) = crate::metrics::ring(4_096);
+    rt.metrics = mtx;
+    rt.cfg.config_risk.max_open_positions = 3;
+    let hot = rt.hot.pubkey();
+    // the fixture's own BUY landed at 1,003: its nonce is free once the chain shows the advance
+    rt.on_nonce_account(pk(0xA0), &review_f_nonce_data(hot, [0x33; 32]), 1_004, None);
+    let pid = rt.book.positions[0].id;
+    // a BUY of another coin goes out at 1,006 and nothing is ever heard of it
+    let b = review_f_second_buy(&mut rt, &reads, 1_006);
+    let mut cap_held: Vec<String> = Vec::new();
+    let run = |rt: &mut Runtime, from: u64, to: u64, out: &mut Vec<String>| {
+        for s in from..=to {
+            rt.on_slot_boundary(s, s * 1_000);
+            while reads.try_recv().is_ok() {}
+            out.extend(review_f_alarms(&mrx).into_iter().filter(|(l, c, _)| *l == 4 && c == "cap_held").map(|(_, _, t)| t));
+        }
+    };
+    run(&mut rt, 1_007, 1_150, &mut cap_held);
+    assert!(cap_held.is_empty(), "inside {} slots nothing is stuck: {cap_held:?}", crate::runtime::recovery::CAP_HOLD_ALARM_SLOTS);
+    assert!(rt.book.positions.iter().any(|p| p.id == pid && matches!(p.state, PosState::Open | PosState::Selling)), "setup: the position still holds its slot");
+    assert!(rt.live.sent.iter().any(|s| s.intent_id == b.intent_id), "setup: the BUY is still in flight");
+    run(&mut rt, 1_151, 1_170, &mut cap_held);
+    assert_eq!(cap_held.len(), 2, "one alarm per stuck holder, with a slot still free: {cap_held:?}");
+    assert!(cap_held.iter().any(|t| t.contains(&format!("position {pid}"))), "{cap_held:?}");
+    assert!(cap_held.iter().any(|t| t.contains(&format!("BUY intent {}", b.intent_id))), "{cap_held:?}");
+    // the third slot kept turning over: no trigger was ever refused for the cap, and a third coin is bought
+    assert_eq!(rt.counters.by_reason.get("risk_cap:max_open_positions"), None);
+    let lead = pk(4);
+    let list = a_list(lead, "hot");
+    seed_coin(&mut rt, pk(0x43), 1_169);
+    let d = review_b8b_trigger(&mut rt, &list, lead, pk(0x43), 1_171, 7);
+    assert!(d.is_act(), "{d:?} / {:?} / {:?}", rt.counters.by_reason, rt.counters.build_refusals);
+    // once per holder
+    run(&mut rt, 1_172, 1_190, &mut cap_held);
+    assert_eq!((cap_held.len(), rt.counters.live.cap_held_alarms), (2, 2), "{cap_held:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Item 5, on the chain's side — the pool the start-up read INSTALLS (an account that is not an
+/// initialised nonce, or whose authority is not the hot key, is left out and alarmed) must cover
+/// the positions too: with two usable accounts of three and three positions allowed, the third
+/// buy in flight would be a `no_nonce` skip for the whole run.  The start refuses it, as it
+/// refused a pool below two.
+#[test]
+fn review_b8b_the_installed_nonce_pool_covers_the_position_cap() {
+    use solana_signer::Signer;
+    let (mut rt, _reads, dir) = review_b8b_live_runtime("nonces", 3);
+    let hot = rt.hot.pubkey();
+    let accounts = [pk(0xA0), pk(0xA1), pk(0xA2)];
+    let reply = |authorities: [Pubkey; 3]| {
+        let values: Vec<serde_json::Value> = authorities.iter().enumerate().map(|(i, a)| serde_json::json!({"data": [base64_of(&review_f_nonce_data(*a, [0x11 + i as u8; 32])), "base64"], "owner": "11111111111111111111111111111111", "lamports": 1_447_680})).collect();
+        serde_json::json!({"result": {"context": {"slot": 1_000}, "value": values}})
+    };
+    // three accounts, all the hot key's: three positions are covered
+    rt.install_live_nonces(&accounts, &reply([hot, hot, hot]));
+    assert_eq!(rt.live_nonces(), (3, 3), "(installed, needed)");
+    assert!(rt.nonces_ready());
+    // the third account's authority is somebody else's: two usable accounts for three positions
+    rt.install_live_nonces(&accounts, &reply([hot, hot, pk(0x77)]));
+    assert_eq!(rt.live_nonces(), (2, 3));
+    assert!(!rt.nonces_ready(), "two usable nonce accounts cannot carry three buys in flight");
+    // with the cap at 2 (or 1) the same pool is enough; the floor of two stands
+    rt.cfg.config_risk.max_open_positions = 2;
+    assert!(rt.nonces_ready());
+    rt.cfg.config_risk.max_open_positions = 1;
+    assert_eq!(rt.live_nonces(), (2, 2), "never fewer than two");
+    assert!(rt.nonces_ready());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Item 2 — principal that was already out when the run's starting balance was read: a live
+/// position carried over a restart (re-armed in `Runtime::new` before any read).  The start
+/// balance never held its size, yet the size was added back while it was open, and its sale's
+/// proceeds then read as a gain — so the loss stop stayed loose by about that position's size for
+/// the rest of the run (three carried positions of 0.05 SOL: 0.15 SOL against a 0.25 SOL stop).
+/// The starting point is the balance PLUS the principal out at that moment.
+#[test]
+fn review_b8b_the_loss_stop_counts_the_principal_that_was_out_at_the_start() {
+    use solana_signer::Signer;
+    // a live position of 0.01 SOL is open before the run's first balance read
+    let (mut rt, _reads, dir, mint, _refused) = live_runtime_with_a_position("b8b-carried");
+    let hot = rt.hot.pubkey();
+    assert_eq!((rt.hot_lamports_start, rt.book.positions[0].sol_in), (None, REVIEW_B8B_SIZE));
+    review_b8b_balance(&mut rt, 1_000_000_000, 1_004);
+    assert!(rt.risk_snapshot(&pk(0x44)).realised_loss_sol.abs() < 1e-12, "nothing is lost at the start");
+    // it is sold at a loss: 0.006 SOL comes home for the 0.01 SOL that went out
+    rt.on_slot_boundary(1_005, 5_000);
+    let sell = rt.live.sent.iter().find(|s| matches!(s.kind, crate::runtime::SentKind::Sell { .. })).cloned().expect("the flip sell");
+    let mut out = a_trade(mint, hot, false, 6_100_000, 31_003_900_000, 1_040_000_000_000_000);
+    out.token_amount = 335_000_000_000;
+    rt.on_own_tx(&sell.sigs[0], 1_006, 3, None, &[(2, PumpEvent::Trade(out))], 6_000_000);
+    assert!(matches!(rt.book.positions[0].state, PosState::Closed { .. }), "{:?}", rt.book.positions[0].state);
+    assert_eq!(rt.hot_lamports, Some(1_006_000_000));
+    let snap = rt.risk_snapshot(&pk(0x44));
+    assert!((snap.realised_loss_sol - 0.004).abs() < 1e-9, "0.01 SOL out before the start, 0.006 SOL home: the run lost 0.004 SOL, read {}", snap.realised_loss_sol);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+// ================================================================== review batch 9 (2026-10-04)
+//
+// `docs/review_2026-10-03/fixes/batch9_arms.md`: the reversed target's exits as paper arms beside
+// the ten, a switch per arm family, and the arm set on our OWN landed fill in a live run.  (The
+// arms' arithmetic against the study's is in `paper_tests.rs`; the evaluator's rule in
+// `exit_loop_tests.rs`; the config keys in `config_tests.rs`.)
+
+/// A shadow runtime as `a_runtime` builds it, with the paper switches of `paper`.
+fn review_b9_shadow_runtime(tag: &str, paper: crate::config::PaperCfg) -> (Runtime, std::path::PathBuf) {
+    let seed_dir = std::env::temp_dir().join(format!("hft-rt-b9-{tag}-seed-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&seed_dir);
+    std::fs::create_dir_all(&seed_dir).expect("mkdir");
+    let seed = a_runtime(&seed_dir);
+    let mut cfg = seed.cfg.clone();
+    drop(seed);
+    let _ = std::fs::remove_dir_all(&seed_dir);
+    let dir = std::env::temp_dir().join(format!("hft-rt-b9-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("mkdir");
+    cfg.out_dir = dir.clone();
+    cfg.paper = paper;
+    let hot = crate::landing::shadow_keypair(&[0x5A; 32]);
+    let mut rt = Runtime::new(&dir, "t", Arc::new(engine()), cfg, hot, MetricsTx::disabled(), Arc::new(AtomicU8::new(0))).expect("runtime");
+    rt.global = Some(crate::templates::test_support::test_support_global());
+    rt.rent = Some(Rent { lamports_per_byte_year: 3_480, exemption_threshold: 2.0 });
+    (rt, dir)
+}
+
+/// The lines of the run's `paper_positions_t.jsonl`, parsed (after `finish_writes`).
+fn review_b9_paper_rows(dir: &std::path::Path) -> Vec<serde_json::Value> {
+    let text = std::fs::read_to_string(dir.join("paper_positions_t.jsonl")).expect("the paper file");
+    text.lines().map(|l| serde_json::from_str(l).expect("a paper line")).collect()
+}
+
+/// Item 2 — a switch per paper family.  One acted trigger and one refused trigger the backbone
+/// showed to be a buy, under four configs: everything on (the default) — both paper sizes carry
+/// the ten and then the target's seventeen, the late-default copy carries its ten; the target's
+/// arms off — the ten alone; the late-default copies off — nothing is queued; every arm off —
+/// the acted trigger opens no paper position at all (the decision and its intent are unchanged).
+#[test]
+fn review_b9_the_switches_choose_what_the_paper_book_opens() {
+    use crate::config::{PaperArms, PaperCfg};
+    let run = |tag: &str, paper: PaperCfg| -> (Vec<serde_json::Value>, u64, u64, usize) {
+        let (mut rt, dir) = review_b9_shadow_runtime(tag, paper);
+        let (mint, other, lead) = (pk(1), pk(2), pk(4));
+        let list = a_list(lead, "hot");
+        seed_coin(&mut rt, mint, 1_000);
+        seed_coin(&mut rt, other, 1_000);
+        let t = a_trigger(mint, lead, 1_002, 2_000_000_000);
+        assert!(rt.on_trigger(&t, &list, 1_002, 0, "sig-b9").is_act(), "{:?}", rt.counters.by_reason);
+        rt.apply_events(1_002, 5, &[(0, PumpEvent::Trade(a_trade(mint, lead, true, 2_000_000_000, 33_000_000_000, 1_000_000_000_000_000)))]);
+        // a trigger the detector refused, on another coin, the backbone later showing a buy
+        rt.queue_late_default(&other, &lead, 1_002, 9, "padre", 0, &list);
+        let queued = rt.late_pending.len();
+        for k in 1..=4u64 {
+            rt.apply_events(1_002 + k, 1, &[(0, PumpEvent::Trade(a_trade(mint, pk(7), true, 500_000_000, 33_000_000_000 + k * 500_000_000, 1_000_000_000_000_000 - k * 10_000_000_000_000)))]);
+            rt.on_slot_boundary(1_003 + k, k * 1_000_000_000);
+        }
+        let intents = rt.counters.intents_built;
+        rt.finish_writes();
+        let rows = review_b9_paper_rows(&dir);
+        let late = rt.counters.late_default_opened;
+        let _ = std::fs::remove_dir_all(&dir);
+        (rows, intents, late, queued)
+    };
+    let ids = |row: &serde_json::Value| -> Vec<String> { row["arms"].as_array().unwrap().iter().map(|a| format!("{}{}", a["id"].as_str().unwrap(), if a["protect"] == true { "+p" } else { "" })).collect() };
+    let of = |rows: &[serde_json::Value], ev: &str| -> Vec<serde_json::Value> { rows.iter().filter(|r| r["ev"] == ev).cloned().collect() };
+    const TEN: [&str; 10] = ["flip", "hold5", "hold6", "flow_all", "green1", "flip+p", "hold5+p", "hold6+p", "flow_all+p", "green1+p"];
+
+    // the default: everything on
+    let (rows, intents_on, late, queued) = run("on", PaperCfg::default());
+    let (acted, late_rows) = (of(&rows, "paper_position"), of(&rows, "paper_late_default"));
+    assert_eq!((acted.len(), late_rows.len(), late, queued), (2, 1, 1, 1), "two paper sizes and the late-default copy");
+    for r in &acted {
+        let got = ids(r);
+        assert_eq!(got.len(), 27, "the ten and the target's seventeen");
+        assert_eq!(&got[..10], &TEN[..], "the ten first, in their order");
+        assert_eq!(&got[10..13], &["his_L40", "his_L40+cond", "his_L40+cond_cap1"]);
+        assert_eq!(got[26], "35_30_30");
+    }
+    assert_eq!(ids(&late_rows[0]), TEN, "a late-default copy keeps its ten");
+    assert!(of(&rows, "paper_live_fill").is_empty(), "shadow: nothing of ours is on chain");
+
+    // the target's arms off: the ten alone, as before this batch
+    let (rows, intents, _, _) = run("study", PaperCfg { arms: PaperArms { study: true, target: false }, late_default: true, age_out: true });
+    assert_eq!(intents, intents_on);
+    assert_eq!(of(&rows, "paper_position").iter().map(ids).collect::<Vec<_>>(), vec![TEN.to_vec(), TEN.to_vec()]);
+    assert_eq!(of(&rows, "paper_late_default").len(), 1);
+
+    // the late-default copies off: nothing is queued, nothing is opened
+    let (rows, _, late, queued) = run("nolate", PaperCfg { arms: PaperArms::default(), late_default: false, age_out: true });
+    assert_eq!((of(&rows, "paper_position").len(), of(&rows, "paper_late_default").len(), late, queued), (2, 0, 0, 0));
+
+    // every paper arm off: the trigger is decided and built as it was, and opens no paper position
+    let (rows, intents, late, queued) = run("off", PaperCfg { arms: PaperArms { study: false, target: false }, late_default: false, age_out: false });
+    assert_eq!((rows.len(), late, queued), (0, 0, 0), "{rows:?}");
+    assert_eq!(intents, intents_on, "the switches touch no decision and no intent");
+}
+
+/// Item 3 — the arms on OUR OWN fill, live.  A BUY that lands with its own frame books the live
+/// position from the chain and — one message to the paper thread — opens the whole arm set on
+/// that fill: its real size, the tokens and the SOL the chain reported, the reserves it left,
+/// the position's id.  The trigger's own paper positions (the study's fill, 1 and 3 SOL) are
+/// written beside it as before.  A BUY booked WITHOUT its frame (the fill fetched later) opens
+/// none and is counted: the trades since its landing were never shown to a new window.
+#[test]
+fn review_b9_a_live_position_opens_the_arm_set_on_its_own_fill() {
+    use crate::streams::rpc::RpcMethod;
+    let (mut rt, reads, dir) = review_b8b_live_runtime("b9-own", 3);
+    let lead = pk(4);
+    let list = a_list(lead, "hot");
+    review_b8b_balance(&mut rt, 1_000_000_000, 1_007);
+    let (mint_a, mint_b) = (pk(0x41), pk(0x42));
+    let a = review_b8_live_buy(&mut rt, &list, lead, mint_a, 1_010, 0x31);
+    let b = review_b8_live_buy(&mut rt, &list, lead, mint_b, 1_010, 0x32);
+    // A lands in the next slot at index 7: the frame carries our fill; then, as the feed does,
+    // the frame's events reach the cache and the books
+    let fill = review_b8b_fill(&rt, mint_a);
+    let events = [(3, PumpEvent::Trade(fill.clone()))];
+    rt.on_own_tx(&a.sigs[0], 1_011, 7, None, &events, REVIEW_B8B_LANDED_DELTA);
+    rt.apply_events(1_011, 7, &events);
+    assert_eq!((rt.counters.paper_live_fills, rt.counters.paper_live_fills_unframed), (1, 0));
+    let position_id = rt.book.positions.iter().find(|p| p.mint == mint_a).expect("booked from the chain").id;
+    // a stranger buys behind us, and the slot closes
+    rt.apply_events(1_011, 9, &[(0, PumpEvent::Trade(a_trade(mint_a, pk(7), true, 200_000_000, 32_200_000_000, 998_800_000_000_000)))]);
+    rt.on_slot_boundary(1_012, 1_000_000_000);
+    rt.apply_events(1_012, 2, &[(0, PumpEvent::Trade(a_trade(mint_a, pk(7), true, 100_000_000, 32_300_000_000, 995_700_000_000_000)))]);
+    rt.on_slot_boundary(1_013, 2_000_000_000);
+    // B's frame is lost: a status names its copy, the fill is fetched — booked, but no arm set
+    while reads.try_recv().is_ok() {}
+    let d = review_b8b_landed_by_status(&mut rt, &reads, &b);
+    assert!(std::iter::from_fn(|| reads.try_recv().ok()).any(|m| matches!(m, RpcMethod::GetTransaction { ref signature } if *signature == b.sigs[0])), "setup: B's fill is fetched");
+    let fill_b = review_b8b_fill(&rt, mint_b);
+    let reply = serde_json::json!({"result": {"slot": d - 3, "meta": {"err": null, "preBalances": [987_800_000u64], "postBalances": [975_600_000u64],
+        "innerInstructions": [{"index": 3, "instructions": [{"data": bs58::encode(review_a5_trade_bytes(&fill_b)).into_string()}]}]}}});
+    rt.on_live_rpc_reply("getTransaction", &serde_json::json!([b.sigs[0].clone()]), &reply);
+    assert!(rt.book.positions.iter().any(|p| p.mint == mint_b), "setup: B is booked from the fetched fill");
+    assert_eq!((rt.counters.paper_live_fills, rt.counters.paper_live_fills_unframed), (1, 1), "a fill booked without its frame opens no arm set, and is counted");
+    rt.finish_writes();
+    let rows = review_b9_paper_rows(&dir);
+    let own: Vec<&serde_json::Value> = rows.iter().filter(|r| r["ev"] == "paper_live_fill").collect();
+    assert_eq!(own.len(), 1, "one arm set, on A's fill");
+    let r = own[0];
+    assert_eq!(r["position_id"], position_id, "the live position's id");
+    assert_eq!((r["mint"].as_str(), r["lead"].as_str()), (Some(mint_a.to_string().as_str()), Some(lead.to_string().as_str())));
+    assert_eq!((r["slot"].as_u64(), r["lead_txi"].as_u64()), (Some(1_010), Some(5)), "the trigger's key, as on the decision row");
+    assert_eq!((r["fill_slot"].as_u64(), r["fill_txi"].as_u64(), r["fill_position"].as_u64()), (Some(1_011), Some(7), Some(3)), "where OUR buy landed");
+    assert_eq!((r["size_lamports"].as_u64(), r["s_net"].as_u64(), r["t_us"].as_u64()), (Some(REVIEW_B8B_SIZE), Some(fill.sol_amount), Some(fill.token_amount)), "the position's real size, the SOL that reached the curve, the tokens");
+    assert_eq!((r["vs_fill"].as_u64(), r["vt_fill"].as_u64()), (Some(fill.virtual_sol_reserves), Some(fill.virtual_token_reserves)), "the reserves our buy left");
+    assert_eq!(r["base_arm"], "flip");
+    assert_eq!(r["arms"].as_array().map(|a| a.len()), Some(27), "the whole arm set");
+    assert_eq!((r["vs_end_k"][0].as_u64(), r["buys_all_k"][0].as_u64()), (Some(32_200_000_000), Some(200_000_000)), "k counts from our fill slot: the stranger behind us");
+    // the flip on our own fill: sold at the end of the slot after it, on the pool as observed
+    let flip = r["arms"].as_array().unwrap().iter().find(|a| a["id"] == "flip" && a["protect"] == false).expect("flip");
+    let want = crate::paper::sell_sol(32_300_000_000, 995_700_000_000_000, u128::from(fill.token_amount)) as f64 * (1.0 - 0.0125) / 1e9;
+    assert_eq!((flip["sales"][0]["k_decided"].as_u64(), flip["sales"][0]["sol_live"].as_f64()), (Some(1), Some(want)));
+    // and the trigger's own paper positions are written beside it, on the study's fill
+    let acted: Vec<&serde_json::Value> = rows.iter().filter(|r| r["ev"] == "paper_position" && r["mint"] == mint_a.to_string()).collect();
+    assert_eq!(acted.iter().map(|r| (r["size_lamports"].as_u64().unwrap(), r["fill_position"].as_u64().unwrap(), r["arms"].as_array().unwrap().len())).collect::<Vec<_>>(), vec![(1_000_000_000, 0, 27), (3_000_000_000, 0, 27)]);
+    assert!(acted.iter().all(|r| r.get("position_id").is_none() && r.get("fill_slot").is_none()), "the two new keys are on the own-fill row only");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Item 3 — with every paper arm switched off a live landing opens nothing on the paper thread.
+#[test]
+fn review_b9_no_arm_set_on_our_fill_when_the_arms_are_off() {
+    let (seed, _reads, seed_dir) = review_b8b_live_runtime("b9-own-off-seed", 3);
+    let mut cfg = seed.cfg.clone();
+    drop(seed);
+    let _ = std::fs::remove_dir_all(&seed_dir);
+    let dir = std::env::temp_dir().join(format!("hft-rt-b9-own-off-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("mkdir");
+    cfg.out_dir = dir.clone();
+    cfg.paper = crate::config::PaperCfg { arms: crate::config::PaperArms { study: false, target: false }, late_default: false, age_out: false };
+    let nonces = [pk(0xA0), pk(0xA1), pk(0xA2), pk(0xA3)];
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("root");
+    let engine = EngineConfig::load(&root.join("bot/engine/FINAL_MATH_ENGINE_v2.json")).expect("engine v2");
+    let hot = crate::landing::shadow_keypair(&[0x5A; 32]);
+    let mut rt = Runtime::new(&dir, "t", Arc::new(engine), cfg, hot, MetricsTx::disabled(), Arc::new(AtomicU8::new(0))).expect("runtime");
+    rt.global = Some(crate::templates::test_support::test_support_global());
+    rt.rent = Some(Rent { lamports_per_byte_year: 3_480, exemption_threshold: 2.0 });
+    rt.fee_config = Some(a_fee_config(95, 30));
+    rt.landing.nonces = crate::landing::NoncePool::live(nonces.iter().enumerate().map(|(i, k)| (*k, [0x11 + i as u8; 32])).collect(), 7);
+    rt.live_sender = Some(Box::new(RefusingSender(Arc::new(std::sync::Mutex::new(std::collections::HashSet::new())))));
+    rt.on_blockhash(1_000, [0xBB; 32]);
+    let (reads_tx, _reads_rx) = std::sync::mpsc::sync_channel(256);
+    rt.chain_reads = Some(reads_tx);
+    let lead = pk(4);
+    let list = a_list(lead, "hot");
+    review_b8b_balance(&mut rt, 1_000_000_000, 1_007);
+    let mint = pk(0x41);
+    let a = review_b8_live_buy(&mut rt, &list, lead, mint, 1_010, 0x31);
+    let fill = review_b8b_fill(&rt, mint);
+    rt.on_own_tx(&a.sigs[0], 1_011, 7, None, &[(3, PumpEvent::Trade(fill))], REVIEW_B8B_LANDED_DELTA);
+    assert_eq!(rt.book.positions.len(), 1, "the live position is booked as ever");
+    assert_eq!((rt.counters.paper_live_fills, rt.counters.paper_live_fills_unframed), (0, 0));
+    rt.on_slot_boundary(1_012, 1_000_000_000);
+    rt.finish_writes();
+    assert!(review_b9_paper_rows(&dir).is_empty(), "no paper row of any kind");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+// ================================================================== review batch 10 (2026-10-04)
+//
+// `docs/review_2026-10-03/fixes/batch10_age_out.md`: `paper.age_out` — a lane-W trigger `decide`
+// skips ONLY for the coin's age (unknown, or older than the row's window) opens the paper
+// position an acted trigger would, under its own name.  Paper only: the decision, the intents,
+// the book, the meters and every existing row are what they were.  (Which triggers: `decide`'s
+// own tests, `decide_age_out_tests.rs`; the row: `paper_age_out_tests.rs`; the queue:
+// `paper_thread.rs`; the config key: `config_tests.rs`.)
+
+/// A coin whose creation was never seen: the cache's first sight of it is a trade, so its age is
+/// unknown (`create_slot == None`) — a coin older than the run.
+fn review_b10_unseen_coin(rt: &mut Runtime, mint: Pubkey, slot: u64) {
+    rt.apply_events(slot, 1, &[(0, PumpEvent::Trade(a_trade(mint, pk(5), true, 1_000_000_000, 31_000_000_000, 1_040_000_000_000_000)))]);
+    assert_eq!(rt.cache.get(&mint).map(|c| c.create_slot), Some(None), "setup: the creation was not seen");
+}
+
+/// One shadow run of five lane-W triggers at slot 2,000 — an old coin (age 1,000), a coin of
+/// unknown age, the old coin again with a buy under the trigger floor, a coin in its creation
+/// slot (age 0), a coin inside the window (acted) — then some market and the end of the run.
+/// Returns the decisions, the files' text (paper, decisions, intents) and the runtime's counters.
+fn review_b10_run(tag: &str, paper: crate::config::PaperCfg) -> (Vec<Decision>, String, String, String, RuntimeCounters, (u64, u64)) {
+    let (mut rt, dir) = review_b9_shadow_runtime(tag, paper);
+    let lead = pk(4);
+    let list = a_list(lead, "hot");
+    let (old, unseen, young, inside) = (pk(1), pk(2), pk(3), pk(0x21));
+    seed_coin(&mut rt, old, 1_000);
+    review_b10_unseen_coin(&mut rt, unseen, 1_001);
+    seed_coin(&mut rt, inside, 1_990);
+    // the young coin: its create is in the trigger's own slot
+    let create = crate::wire::events::Create {
+        name: "y".into(),
+        symbol: "Y".into(),
+        mint: young,
+        bonding_curve: wire::bonding_curve(&young),
+        user: pk(9),
+        creator: pk(9),
+        timestamp: 0,
+        virtual_token_reserves: 1_073_000_000_000_000,
+        virtual_sol_reserves: 30_000_000_000,
+        real_token_reserves: 793_100_000_000_000,
+        token_total_supply: 1_000_000_000_000_000,
+        token_program: wire::TOKEN,
+        is_mayhem_mode: Some(false),
+        is_cashback_enabled: Some(false),
+        quote_mint: None,
+        virtual_quote_reserves: None,
+        extra_u64: None,
+        is_holder_reward: Some(false),
+        bytes_unread: 0,
+    };
+    rt.apply_events(2_000, 1, &[(0, PumpEvent::Create(create))]);
+    // the reserves the copies must open on: `R1`, what `decide` projects for an acted trigger
+    let r1_of = |rt: &Runtime, t: &Trigger| {
+        let c = rt.with_fee_tier(rt.cache.get(&t.key.mint).cloned().expect("cached"));
+        let r1 = crate::decide::project_r1(t, &c);
+        (r1.0 as u64, r1.1 as u64)
+    };
+    let triggers = [
+        a_trigger(old, lead, 2_000, 2_000_000_000),
+        a_trigger(unseen, lead, 2_000, 2_000_000_000),
+        a_trigger(old, lead, 2_000, 300_000_000),
+        a_trigger(young, lead, 2_000, 2_000_000_000),
+        a_trigger(inside, lead, 2_000, 2_000_000_000),
+    ];
+    let r1 = (r1_of(&rt, &triggers[0]), r1_of(&rt, &triggers[1]));
+    let decisions: Vec<Decision> = triggers.iter().enumerate().map(|(i, t)| rt.on_trigger(t, &list, 2_000, 0, &format!("sig-b10-{i}"))).collect();
+    // the leads' buys reach the books, then four slots of strangers on the two age-out coins
+    rt.apply_events(2_000, 5, &[(0, PumpEvent::Trade(a_trade(old, lead, true, 2_000_000_000, 33_000_000_000, 1_000_000_000_000_000)))]);
+    for k in 1..=4u64 {
+        for (i, mint) in [old, unseen, inside].into_iter().enumerate() {
+            rt.apply_events(2_000 + k, 1 + i as u32, &[(0, PumpEvent::Trade(a_trade(mint, pk(7), true, 500_000_000, 33_000_000_000 + k * 500_000_000, 1_000_000_000_000_000 - k * 10_000_000_000_000)))]);
+        }
+        rt.on_slot_boundary(2_001 + k, k * 1_000_000_000);
+    }
+    assert_eq!((rt.book.positions.len(), rt.sol_hour.len(), rt.late_pending.len()), (1, 1, 0), "the one acted trigger is the only position and the only charge on the hour");
+    rt.finish_writes();
+    let read = |name: &str| std::fs::read_to_string(dir.join(name)).unwrap_or_else(|e| panic!("{name}: {e}"));
+    let out = (decisions, read("paper_positions_t.jsonl"), read("decisions_t.jsonl"), read("intents_t.jsonl"), rt.counters.clone(), (r1.0 .0, r1.1 .0));
+    let _ = std::fs::remove_dir_all(&dir);
+    out
+}
+
+/// Items 2–4.  A lane-W trigger skipped only for the coin's age opens the acted trigger's paper
+/// position — `R1`, 1 and 3 SOL, the whole arm set — as `paper_age_out` rows with `age_slots`
+/// and `skip`; a trigger that also fails a population gate, and a coin in its creation slot,
+/// open nothing.  The decisions are what they are without the family, to the byte: with
+/// `paper.age_out = false` the decision rows, the intents and every other paper row are
+/// identical and no `paper_age_out` row exists.
+#[test]
+fn review_b10_a_trigger_skipped_only_for_the_coins_age_opens_a_paper_copy() {
+    use crate::config::PaperCfg;
+    let (decisions, paper, decision_rows, intents, counters, r1) = review_b10_run("b10-on", PaperCfg::default());
+    let skip = |r| Decision::Skip(r);
+    assert_eq!(decisions[..4], [skip(SkipReason::AgeOutOfRange), skip(SkipReason::AgeUnknown), skip(SkipReason::AgeOutOfRange), skip(SkipReason::AgeOutOfRange)], "the engine's window is what it was");
+    assert!(decisions[4].is_act(), "{:?}", decisions[4]);
+    assert_eq!((counters.decisions, counters.acted, counters.skipped, counters.intents_built), (5, 1, 4, 2), "the acted trigger's own intents: nothing is built for a copy");
+    let intent_mints: Vec<String> = intents.lines().map(|l| serde_json::from_str::<serde_json::Value>(l).expect("an intent line")["mint"].as_str().unwrap_or_default().to_string()).collect();
+    assert!(intent_mints.len() >= 2 && intent_mints.iter().all(|m| *m == pk(0x21).to_string()), "every intent line (the BUY, the SELL, the account's close) is on the coin inside the window: {intent_mints:?}");
+    assert_eq!((counters.by_reason.get("age_out_of_range"), counters.by_reason.get("age_unknown")), (Some(&3), Some(&1)));
+    assert_eq!((counters.paper_age_out_opened, counters.paper_age_out_dropped), (2, 0), "the old coin and the coin of unknown age");
+    let rows: Vec<serde_json::Value> = paper.lines().map(|l| serde_json::from_str(l).expect("a paper line")).collect();
+    let of = |ev: &str| -> Vec<&serde_json::Value> { rows.iter().filter(|r| r["ev"] == ev).collect() };
+    let (copies, acted) = (of("paper_age_out"), of("paper_position"));
+    assert_eq!((copies.len(), acted.len(), rows.len()), (4, 2, 6), "two copies at two sizes, the acted trigger at two sizes");
+    let on = |mint: Pubkey| -> Vec<&serde_json::Value> { copies.iter().copied().filter(|r| r["mint"] == mint.to_string()).collect() };
+    let (old, unseen) = (on(pk(1)), on(pk(2)));
+    for (name, rows, age, skip, vs_fill) in [("old", &old, serde_json::json!(1_000), "age_out_of_range", r1.0), ("unseen", &unseen, serde_json::Value::Null, "age_unknown", r1.1)] {
+        assert_eq!(rows.iter().map(|r| r["size_lamports"].as_u64().unwrap()).collect::<Vec<_>>(), vec![1_000_000_000, 3_000_000_000], "{name}: the two paper sizes");
+        for r in rows.iter() {
+            assert!(r.get("age_slots").is_some(), "{name}: the key is written even when the age is unknown");
+            assert_eq!((&r["age_slots"], r["skip"].as_str()), (&age, Some(skip)), "{name}");
+            assert_eq!((r["lane"].as_str(), r["slot"].as_u64(), r["lead"].as_str(), r["lead_txi"].as_u64()), (Some("W"), Some(2_000), Some(pk(4).to_string().as_str()), Some(5)), "{name}: the trigger's key, as on its decision row");
+            assert_eq!((r["fill_position"].as_u64(), r["vs_fill"].as_u64(), r["base_arm"].as_str(), r["class"].as_str(), r["engine_class"].as_str()), (Some(0), Some(vs_fill), Some("flip"), Some("hot"), Some("hot")), "{name}: filled right behind the lead's buy, on R1");
+            assert_eq!(r["arms"].as_array().map(|a| a.len()), Some(27), "{name}: the whole arm set");
+            assert_eq!(r["last_k"].as_u64(), Some(4), "{name}: the window saw the four slots after the trigger");
+        }
+    }
+    assert!(old[0]["vs_fill"].as_u64() > Some(31_000_000_000), "R1 is past the lead's own buy");
+    assert!(acted.iter().all(|r| r.get("age_slots").is_none() && r.get("skip").is_none()), "the two keys are on the copies only");
+    // the decision rows say what they said: no row names the copy
+    assert!(!decision_rows.contains("paper_age_out") && decision_rows.lines().count() == 5);
+
+    // the family off: nothing of it, and everything else to the byte
+    let (decisions_off, paper_off, decision_rows_off, intents_off, counters_off, _) = review_b10_run("b10-off", PaperCfg { age_out: false, ..PaperCfg::default() });
+    assert_eq!(decisions_off, decisions, "`decide` returns what it returned");
+    assert_eq!((decision_rows_off, intents_off), (decision_rows, intents), "the decision rows and the intents, byte for byte");
+    assert_eq!((counters_off.paper_age_out_opened, counters_off.paper_age_out_dropped), (0, 0));
+    let json_off = serde_json::to_value(&counters_off).unwrap();
+    assert!(json_off.get("paper_age_out_opened").is_none() && json_off.get("paper_age_out_dropped").is_none(), "not written while 0: the counters file is the one it was");
+    assert_eq!(serde_json::to_value(&counters).unwrap()["paper_age_out_opened"], 2);
+    assert!(!paper_off.contains("paper_age_out"));
+    let others: String = paper.lines().filter(|l| !l.starts_with("{\"ev\":\"paper_age_out\"")).map(|l| format!("{l}\n")).collect();
+    assert_eq!(others, paper_off, "every other paper row, byte for byte");
+    assert_eq!((counters_off.paper_positions, counters.paper_positions), (2, 6));
+    let (by_on, by_off) = (&counters.by_reason, &counters_off.by_reason);
+    assert_eq!((by_on, counters.acted, counters.intents_built), (by_off, counters_off.acted, counters_off.intents_built));
+}
+
+/// Item 2, live.  In a LIVE run the copy opens the same way and nothing is built, signed, sent
+/// or fetched for it: no intent, no nonce leased, no chain read — on a coin of unknown age the
+/// mint check has never run (its creation was not seen) and no fetch is started for a paper
+/// row.  The caps and the meters are untouched.  KILL comes before the age: no copy.
+#[test]
+fn review_b10_a_live_run_opens_the_copy_and_sends_nothing() {
+    let (mut rt, reads, dir) = review_b8b_live_runtime("b10-live", 3);
+    let lead = pk(4);
+    let list = a_list(lead, "hot");
+    review_b8b_balance(&mut rt, 1_000_000_000, 1_007);
+    let (old, unseen) = (pk(0x51), pk(0x52));
+    seed_coin(&mut rt, old, 500);
+    review_b10_unseen_coin(&mut rt, unseen, 1_008);
+    assert_eq!(rt.cache.get(&unseen).map(|c| c.mint_checked), Some(false), "setup: an unseen coin's mint was never checked");
+    while reads.try_recv().is_ok() {}
+    let free = rt.landing.nonces.free_count();
+    let before = rt.risk_snapshot(&unseen);
+    let d_unseen = rt.on_trigger(&a_trigger(unseen, lead, 1_010, 2_000_000_000), &list, 1_010, 0, "sig-b10-live-1");
+    let d_old = rt.on_trigger(&a_trigger(old, lead, 1_010, 2_000_000_000), &list, 1_010, 0, "sig-b10-live-2");
+    assert_eq!((d_unseen, d_old), (Decision::Skip(SkipReason::AgeUnknown), Decision::Skip(SkipReason::AgeOutOfRange)));
+    assert_eq!((rt.counters.paper_age_out_opened, rt.counters.paper_age_out_dropped), (2, 0));
+    assert!(reads.try_recv().is_err(), "no chain read was asked for: a paper row starts no fetch");
+    assert_eq!((rt.live.sent.len(), rt.counters.intents_built, rt.counters.copies_recorded, rt.landing.nonces.free_count()), (0, 0, 0, free), "nothing built, nothing sent, no nonce leased");
+    assert_eq!(rt.risk_snapshot(&unseen), before, "the caps, the meters and the balance read what they read");
+    assert!(rt.book.positions.is_empty() && rt.sol_hour.is_empty());
+    // KILL: `decide` says so before it looks at the age — not an age skip, no copy
+    rt.kill.store(1, Ordering::Relaxed);
+    assert_eq!(rt.on_trigger(&a_trigger(old, lead, 1_011, 2_000_000_000), &list, 1_011, 0, "sig-b10-live-3"), Decision::Skip(SkipReason::Kill));
+    assert_eq!(rt.counters.paper_age_out_opened, 2);
+    rt.kill.store(0, Ordering::Relaxed);
+    // a paper thread that takes nothing more (its queue refuses): dropped and counted, and the
+    // decision comes back all the same — the decision thread never waits for the paper thread
+    let _ = rt.paper.finish();
+    assert_eq!(rt.on_trigger(&a_trigger(old, lead, 1_012, 2_000_000_000), &list, 1_012, 0, "sig-b10-live-4"), Decision::Skip(SkipReason::AgeOutOfRange));
+    assert_eq!((rt.counters.paper_age_out_opened, rt.counters.paper_age_out_dropped), (2, 1));
+    let rows = review_b9_paper_rows(&dir);
+    assert_eq!(rows.iter().filter(|r| r["ev"] == "paper_age_out").count(), 4, "two copies at two sizes");
+    assert_eq!(rows.len(), 4, "and no other row: nothing was bought");
+    assert!(rows.iter().any(|r| r["skip"] == "age_unknown" && r["age_slots"].is_null()) && rows.iter().any(|r| r["skip"] == "age_out_of_range" && r["age_slots"] == 510));
     let _ = std::fs::remove_dir_all(&dir);
 }

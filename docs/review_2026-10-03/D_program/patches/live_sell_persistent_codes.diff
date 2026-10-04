@@ -1,0 +1,31 @@
+--- a/bot/src/runtime/live.rs
++++ b/bot/src/runtime/live.rs
+@@ -405,11 +405,26 @@
+         if let Some(p) = self.book.position_mut(position_id).filter(|p| matches!(p.state, PosState::Selling | PosState::SellingAmm)) {
+             match code.as_str() {
+-                "6003" | "6004" => {
++                // 6003 is the curve's slippage; 6004 is slippage only on the AMM (on the curve it
++                // is `MintDoesNotMatchBondingCurve`, a persistent account-list error)
++                "6003" => {
+                     p.sell.n6003 += 1;
+                     p.sell.consecutive_6003 += 1;
+                     p.state = PosState::Open; // the boundary evaluates and sends again, wider
+                 }
++                "6004" if matches!(p.state, PosState::SellingAmm) => {
++                    p.sell.n6003 += 1;
++                    p.sell.consecutive_6003 += 1;
++                    p.state = PosState::Open;
++                }
++                // program/SPEC_CORE.md §8: nothing can sell a frozen account — alarm, stop
++                "215" => {
++                    p.state = PosState::Paused { why: crate::exit_loop::PauseReason::Frozen215 };
++                    paused = Some("215 TokenAccountFrozen: unsellable by any template");
++                }
++                // program/SPEC_CORE.md §8 / DECISIONS 43: OUR codes = the transaction we built is
++                // wrong — stop the lane, alarm, no further send of any kind (classify.rs:207-222)
++                "201" | "202" | "203" | "204" | "213" | "221" | "222" | "224" | "225" | "226" | "6004" => {
++                    let c = code.parse::<u32>().unwrap_or(0);
++                    p.state = PosState::Paused { why: crate::exit_loop::PauseReason::TemplateBug(c) };
++                    paused = Some("template bug: our program refused the sell (see the code) — repair, then resume");
++                }
+                 // the curve completed under us: the curve sell can never land again and

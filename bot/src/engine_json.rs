@@ -97,6 +97,63 @@ pub enum Base {
     Tick(usize),
     /// `(k, pct_of_original)`, ascending by k; the last chunk sells the rest
     Ladder(Vec<(usize, u8)>),
+    /// Review batch 9 (2026-10-04) — the target's clock with his one conditional hold, **paper
+    /// arms only** (no engine row parses to it): the same `(k, pct_of_original)` chunks as a
+    /// `Ladder`, but each chunk's slot is CHAINED from the slot the previous chunk landed in
+    /// (the gaps of the nominal schedule), and a chunk that comes due is held — never sold
+    /// early — while `defer` holds, then looked at again one tick later
+    /// (`research/docs/study_final/results/06_tails_exit_replay/tails_replay.py:33-39, 64-127`,
+    /// the function `10_his_rule_on_our_tails/his_rule.py` runs every arm through).  Without a
+    /// deferral the chain IS the ladder, so the plain schedules stay `Ladder` values.
+    Chain { chunks: Vec<(usize, u8)>, defer: Deferral },
+}
+
+/// The target's one conditional element (`P1_price_ge_110_prev_chunk`, `his_rule.py:99`;
+/// `tails_replay.py:25, 90-94`): a chunk that comes due is HELD when the market's end-of-slot
+/// price is at least `num / den` × the end-of-slot price of the slot his previous chunk landed
+/// in (before any chunk has landed: the slot before the first chunk first came due).  Integer
+/// reserves, cross-multiplied — `den·vs_k·vt_ref ≥ num·vs_ref·vt_k` — exactly the study's test.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Deferral {
+    /// 11 / 10 = "at least 1.10 ×" (`SKIP_NUM, SKIP_DEN`)
+    pub num: u32,
+    pub den: u32,
+    /// the most deferrals ONE chunk may take (`+cond_cap1` = 1); `None` = for as long as the
+    /// condition holds (`+cond`)
+    pub cap: Option<u32>,
+}
+
+impl Deferral {
+    /// `den·vs_k·vt_ref ≥ num·vs_ref·vt_k` on the two slots' end reserves; false when either
+    /// slot has no reserves (`tails_replay.py:94`).
+    pub fn holds(&self, vs_k: u64, vt_k: u64, vs_ref: u64, vt_ref: u64) -> bool {
+        if vs_ref == 0 || vt_ref == 0 || vt_k == 0 {
+            return false;
+        }
+        u128::from(self.den) * u128::from(vs_k) * u128::from(vt_ref) >= u128::from(self.num) * u128::from(vs_ref) * u128::from(vt_k)
+    }
+}
+
+/// `tails_replay.py:33-39` `_prep`: the gap that chains chunk `i` to the chunk before it (the
+/// first chunk's gap is its own slot).
+pub fn chain_gap(chunks: &[(usize, u8)], i: usize) -> usize {
+    match i {
+        0 => chunks.first().map(|c| c.0).unwrap_or(0),
+        _ => chunks[i].0.saturating_sub(chunks[i - 1].0),
+    }
+}
+
+/// `tails_replay.py:33-39` `_prep`: how far a deferral moves chunk `i` — 1 slot for a single
+/// chunk, else the gap to the NEXT chunk (the last chunk: the gap behind it), at least 1.
+pub fn chain_tick(chunks: &[(usize, u8)], i: usize) -> usize {
+    let n = chunks.len();
+    if n <= 1 {
+        1
+    } else if i + 1 < n {
+        chain_gap(chunks, i + 1).max(1)
+    } else {
+        chain_gap(chunks, i).max(1)
+    }
 }
 
 impl Base {
@@ -114,7 +171,7 @@ impl Base {
     pub fn tick(&self) -> usize {
         match self {
             Base::Tick(k) => *k,
-            Base::Ladder(cs) => cs.first().map(|(k, _)| *k).unwrap_or(usize::MAX),
+            Base::Ladder(cs) | Base::Chain { chunks: cs, .. } => cs.first().map(|(k, _)| *k).unwrap_or(usize::MAX),
         }
     }
 }
@@ -1005,6 +1062,47 @@ mod tests {
         assert!(on.landing.priority_fee_rule.as_ref().unwrap().polls_estimate() && on.fee_rule_summary().starts_with("ON"));
     }
 
+    /// DECISIONS 96 (2026-10-04, reverting 95(c)): every shipped engine keeps the study's three
+    /// acting rows — wallets `hot`, consistent-neutral wallets, creators `good`.  The user did not
+    /// mean classes under the +0.081 bar to be removed; what acts is selected per LEAD by the
+    /// scorer (its own net per send at our arrival), not by switching a class row off.
+    #[test]
+    fn every_shipped_engine_keeps_the_studys_three_acting_rows() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("repo root").to_path_buf();
+        for name in ["FINAL_MATH_ENGINE_v2", "FINAL_MATH_ENGINE_L1", "FINAL_MATH_ENGINE_L1_guard", "FINAL_MATH_ENGINE_L1_probe", "FINAL_MATH_ENGINE_L2", "FINAL_MATH_ENGINE_L2_probe"] {
+            let e = EngineConfig::load(&root.join(format!("bot/engine/{name}.json"))).unwrap_or_else(|err| panic!("{name}: {err}"));
+            let acting: Vec<(Lane, &str)> = e.classes.iter().filter(|c| c.act).map(|c| (c.lane, c.class.as_str())).collect();
+            assert_eq!(acting, vec![(Lane::W, "hot"), (Lane::W, "neutral|strict, consistent"), (Lane::C, "good")], "{name}");
+        }
+    }
+
+    /// Review batch 8 (2026-10-04; `22_edge_only_selection`): a dated note in the derivation of
+    /// the per-lead guard and of the fee rule in every shipped engine — their tercile bounds
+    /// (0.62 / 0.80) and the stranger admission were derived on `21_placement_levers`, whose
+    /// population included creation-slot triggers the bot never acts on; on the bot's own
+    /// population the thirds' bounds are 0.70 / 0.88 and a side-inclusive floor gained nothing;
+    /// both rules stay OFF until re-derived there.  A note only: no number of either rule moved
+    /// (the two tests around this one pin the blocks), and the fee rule is off in every file.
+    #[test]
+    fn the_guard_and_fee_rule_derivations_carry_the_2026_10_04_population_note() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("repo root").to_path_buf();
+        for name in ["FINAL_MATH_ENGINE_v2", "FINAL_MATH_ENGINE_L1", "FINAL_MATH_ENGINE_L1_guard", "FINAL_MATH_ENGINE_L1_probe", "FINAL_MATH_ENGINE_L2", "FINAL_MATH_ENGINE_L2_probe"] {
+            let e = EngineConfig::load(&root.join(format!("bot/engine/{name}.json"))).unwrap_or_else(|err| panic!("{name}: {err}"));
+            let guard = e.landing.guard_rule.as_ref().unwrap_or_else(|| panic!("{name}: guard_rule absent"));
+            let fee = e.landing.priority_fee_rule.as_ref().unwrap_or_else(|| panic!("{name}: priority_fee_rule absent"));
+            for (what, d) in [("guard_rule", &guard.derivation), ("priority_fee_rule", &fee.derivation)] {
+                for needle in ["2026-10-04", "21_placement_levers", "creation-slot triggers", "0.70 / 0.88", "22_edge_only_selection run 3", "side-inclusive floor gained nothing", "stay OFF", "re-derived on the bot's population"] {
+                    assert!(d.contains(needle), "{name} landing.{what}.derivation lacks {needle:?}");
+                }
+                assert_eq!(d.matches("2026-10-04").count(), 1, "{name} landing.{what}: one dated sentence");
+            }
+            // no rule change: the fee rule is off, the guard's numbers are the ones of 2026-09-30
+            assert!(!fee.enabled, "{name}");
+            assert_eq!(guard.admit_strangers, [0, 0, 1], "{name}");
+            assert_eq!(guard.tercile_bounds.map(|b| (b.mid_min, b.high_min)), Some((0.62, 0.80)), "{name}");
+        }
+    }
+
     /// Step 3E: every shipped file carries the per-lead guard block with the study's values
     /// (side volume from the registry capped at 5 SOL, one stranger on the high tercile only,
     /// the tercile bounds 0.62 / 0.80, a derivation naming the study's result files); a file
@@ -1082,7 +1180,7 @@ mod tests {
         let e = EngineConfig::parse(&complete_json(), Path::new("<x>")).expect("loads");
         assert_eq!(e.risk.failed_copy_fees_sol_per_hour, 0.05);
         // the config can only tighten (§5 step 9)
-        let c = crate::config::Risk { max_open_positions: 1, max_sol_per_position: 0.5, max_sol_per_hour: 10.0, failed_copy_fees_sol_per_hour: 0.2, credits_per_day: 500, max_loss_sol: 0.0, min_balance_reserve_sol: 0.0 };
+        let c = crate::config::Risk { max_open_positions: 1, max_sol_per_position: 0.5, max_sol_per_hour: 10.0, failed_copy_fees_sol_per_hour: 0.2, credits_per_day: 500, max_loss_sol: 0.0, min_balance_reserve_sol: 0.0, max_positions_per_mint: 1 };
         let eff = e.risk.min_with(&c);
         assert_eq!(eff.max_open_positions, 1);
         assert_eq!(eff.max_sol_per_position, 0.5);

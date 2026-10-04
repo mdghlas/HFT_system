@@ -1,0 +1,67 @@
+== 2026-10-03T23:27:24Z sign stages (release)
+    Finished `release` profile [optimized] target(s) in 2m 17s
+     Running unittests src/lib.rs (target/release/deps/hft_bot-0a0e8588b5d6e1cd)
+
+running 1 test
+message bytes 1032
+BuyCopyBuilder::new (once per intent)        n=  300  p50=      5.3 us  p99=     37.3 us
+first batch, 7 copies                        n=  300  p50=    308.3 us  p99=   1349.6 us
+second batch, 28 copies                      n=  300  p50=   1220.7 us  p99=  12470.6 us
+new + all 35 copies                          n=  300  p50=   1583.1 us  p99=  12882.5 us
+per copy (both batches / 35)                 n=  300  p50=     44.8 us  p99=    368.0 us
+ed25519 sign alone (1 copy)                  n=  300  p50=     20.3 us  p99=     30.7 us
+bs58 of one signature                        n=  300  p50=      4.7 us  p99=      5.1 us
+test templates::buy::tests::stage_costs_of_the_burst_build ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.72s
+
+== 2026-10-03T23:29:43Z replay timing (release), run_8 frames
+    Finished `release` profile [optimized] target(s) in 1m 55s
+     Running tests/hotpath_replay_timing.rs (target/release/deps/hotpath_replay_timing-36b885f626376a4f)
+
+running 1 test
+burst: 35 paths, first batch 7
+status SHADOW | up 0h01m00s | slot 452955757 age 0.0s | ws 132.9 msg/s gaps 0 reconn 1 silent 0.0s | preproc 9.4 msg/s gaps 0 reconn 0 silent 0.0s | hit - | list 500 (w 399 c 101) reloaded 1031950s ago STALE | triggers seen 18 acted 0 skipped 18 (age_unknown 5 list_stale 4 listed_but_sell 9) | discards 109 (router:DhpyNWkdxFh3DRPsBrwRwrK3TYC5t7Q4arnSvf3t84HY 102 router:j7pour 7) | xmis 0 | hr 1/0/0 | positions open 0 paper 0 | intents built 0 | fees 0.0000 tips 0.0000 failed 0.0000 SOL | credits 0 (24h 0, 0/h) | pnl 1h -0.000 24h -0.000 all +0.000 SOL | events dropped 0 | last error: -
+status SHADOW | up 0h02m00s | slot 452955981 age 0.0s | ws 127.7 msg/s gaps 0 reconn 1 silent 0.0s | preproc 7.3 msg/s gaps 0 reconn 0 silent 0.0s | hit - | list 500 (w 399 c 101) reloaded 1032010s ago STALE | triggers seen 49 acted 0 skipped 49 (age_unknown 7 list_stale 16 listed_but_sell 23 size_below_floor 3) | discards 304 (pump-mobile 2 router:5kZmvKbaqNjSNEnQKEREEKu5r9JkaDRKrQMUvZagCMoz 58 router:DhpyNWkdxFh3DRPsBrwRwrK3TYC5t7Q4arnSvf3t84HY 220 router:j7pour 22 router:pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ 2) | xmis 0 | hr 2/0/0 | positions open 0 paper 0 | intents built 0 | fees 0.0000 tips 0.0000 failed 0.0000 SOL | credits 0 (24h 0, 0/h) | pnl 1h -0.000 24h -0.000 all +0.000 SOL | events dropped 0 | last error: -
+status SHADOW | up 0h03m00s | slot 452956203 age 0.0s | ws 115.8 msg/s gaps 0 reconn 1 silent 0.0s | preproc 23.6 msg/s gaps 0 reconn 0 silent 0.0s | hit - | list 500 (w 399 c 101) reloaded 1032070s ago STALE | triggers seen 77 acted 0 skipped 77 (age_out_of_range 1 age_unknown 8 curve_unknown 1 list_stale 18 listed_but_sell 41 non_sol_quote 1 size_below_floor 7) | discards 1180 (pump-mobile 2 router:4L6H72mhSLz9CtbcBbnwWjE7F9Xg2NcNR5p62h7NaCmC 743 router:5kZmvKbaqNjSNEnQKEREEKu5r9JkaDRKrQMUvZagCMoz 58 router:DhpyNWkdxFh3DRPsBrwRwrK3TYC5t7Q4arnSvf3t84HY 347 router:j7pour 26 router:pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ 4) | xmis 0 | hr 3/0/0 | positions open 0 paper 0 | intents built 0 | fees 0.0000 tips 0.0000 failed 0.0000 SOL | credits 0 (24h 0, 0/h) | pnl 1h -0.000 24h -0.000 all +0.000 SOL | events dropped 0 | last error: -
+records 25545 in 4.5 s wall; acted signatures 0
+listed_not_acted   n=   1636  p50=     50.9 us  p99=    309.8 us  max=   3370.8 us  total=   119.3 ms
+rest               n=  23909  p50=    101.5 us  p99=    283.3 us  max=   8988.7 us  total=  2108.3 ms
+runtime: acted 0 intents 0 second batches 0 copies 0
+slow: kind 6 8988.7 us 
+slow: kind 1 7864.6 us x2sdW3bRCEDsr1nugZQyWHtoByUmgCEQjuAJarRwKiCvXJhrdXoMpyvD7VVwSEx9a8iBABNa4f2Zdw1wMaKkzxQ
+slow: kind 1 3863.0 us 5DDpPkDbvdajSVjkWB2q7mrN9rwrzKagKpkoGNGShYbng6s9FmnsLdaqd416b6Ea1gG4iAbf13bnNPHUQL7rVo1Z
+slow: kind 1 3370.8 us 43r6Ctq9QCWps55ha51i2BFwA3H5Q1UNShjhPYLPZorYpNbKfntHZPW5TRPGRLTM8QHBBb5aMrrQ6hqHdNYh8PSL
+slow: kind 1 3326.0 us aTuh4zYKFUqx7qW6HQ8jAj7FzQVbc4xhjYQetX5mxmzN5x7KY6N2K3aE3YExd8uANh1AZBwdQSH1ESVXxFzi8aR
+slow: kind 1 2560.4 us rAj3gcojbZ1jk99wwrT7Qt2mr1mzgqAiwARPs3igkcUsS9xoiMEm1MBdWt7UnWaW3NdS8icp1WAL1MukTbPFFQ3
+slow: kind 1 2500.3 us 3XaTwFc7ZfMFKQzapMG8exc7ro4n8iLhfrjQNhBbMUGAbAjbAq4QTxo8V6ezFa9ua4ziEgbMGwAU6JqQ5LYDWeBa
+slow: kind 1 2237.2 us 4rTnonnt9oK6XXv3tfkxPHq94xBZPk34boYKXbcWDAQLM2jDdczBxRJrn7p8kE8VaXTfzAPytJgAfdLqKPxp4xP1
+test per_record_service_time_on_the_decision_thread ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.61s
+
+== 2026-10-03T23:31:43Z done
+== 2026-10-03T23:32:01Z replay timing (release), run_8 frames, list age gate lifted
+    Finished `release` profile [optimized] target(s) in 3.82s
+     Running tests/hotpath_replay_timing.rs (target/release/deps/hotpath_replay_timing-36b885f626376a4f)
+
+running 1 test
+burst: 35 paths, first batch 7
+records 25545 in 4.5 s wall; acted signatures 18
+acted              n=     36  p50=   1801.6 us  p99=   4394.9 us  max=   4394.9 us  total=    43.7 ms
+listed_not_acted   n=   1600  p50=     47.3 us  p99=    316.7 us  max=    829.3 us  total=   104.5 ms
+rest               n=  23909  p50=    100.1 us  p99=    309.3 us  max=   9917.4 us  total=  2139.1 ms
+runtime: acted 18 intents 36 second batches 18 copies 684
+slow: kind 1 9917.4 us 3bXB9vVeTzjtjhZJd9jR6JwuN1sZwdS5zMqSWVg4VLNTNbcoHFmueyZt9jnsUXVyohT7fWyQc7cu5PXwPvmJ1CCk
+slow: kind 1 9316.0 us 3Lm4Jhzj2fVaiLQJD3j1uzw5fKPD4TKJDjWUoh1RkJaqCGATJxhiRBKv3STsanQr1S2K3sGAzQc27RA9GFLXb7Pa
+slow: kind 6 9009.2 us 
+slow: kind 1 8742.0 us 58Sy8kJ7bvTkLv71TpYG7GNrnmHAWLpFtJkQQTDBYt9pvU4R71nCReC6gbPmk3Qv9ysoKBQURsDDcLXjmaH9GJGX
+slow: kind 1 4394.9 us 5qhZxWhptLTAmNEznBS8ZyD4rDzZTgrhq4VdQSLTbF3KoAE9CG1rQ6G5FhsnNMJP7LrChMSy41gtf2cCFwF4Au9A
+slow: kind 1 3179.5 us 2B3SckciTkBYJAuw3forR8z1yqbLojv5Szgh3YiYqVys5wiUzu1ta7B7pA18YgrAPMSWm72wMep5pWZczrZJrY1u
+slow: kind 1 2929.1 us 2USHXPEUn87nJXEELM9aqQn2jTMPR13msT6PuqDCDc9iHU3x8D8nYi2gSrmb8KsWYa1NLEvpvbV7LXCghNAyAjne
+slow: kind 1 2876.5 us 4tFqCwLDUyHP9xn3ukiJsK6VWcBXRvQQwijiweWHJBtjVDyYr2wjVEr4NSprFjSePaBiUcZYvcTPFBvjFp2wgAz6
+test per_record_service_time_on_the_decision_thread ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.61s
+
+== 2026-10-03T23:32:09Z done

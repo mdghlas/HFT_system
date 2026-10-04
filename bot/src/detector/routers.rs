@@ -8,14 +8,14 @@
 use solana_pubkey::Pubkey;
 
 use super::tier2::{
-    check_user, nonzero, program_at, ta, trade, u64_at, Terminal, Tier2, AXIOM_HOP_AMM, AXIOM_HOP_AMM_V2, AXIOM_HOP_CURVE_BUY, AXIOM_HOP_CURVE_BUY_V2,
-    AXIOM_HOP_CURVE_BUY_V3, AXIOM_HOP_CURVE_SELL, AXIOM_HOP_CURVE_SELL_V2, AXIOM_HOP_CURVE_SELL_V3, AXIOM_HOP_UNWRAP,
+    check_user, nonzero, program_at, ta, trade, u16_at, u64_at, Terminal, Tier2, AXIOM_HOP_AMM, AXIOM_HOP_AMM_V2, AXIOM_HOP_CURVE_BUY,
+    AXIOM_HOP_CURVE_BUY_V2, AXIOM_HOP_CURVE_BUY_V3, AXIOM_HOP_CURVE_SELL, AXIOM_HOP_CURVE_SELL_V2, AXIOM_HOP_CURVE_SELL_V3, AXIOM_HOP_UNWRAP,
 };
 use super::tier2::{
     disc, need, try_d, AXIOM_GAP_OLD, AXIOM_GAP_V3_BUY, AXIOM_GAP_V3_SELL, PADRE_AMM_SELL_EXACT_OUT_DISC, PADRE_BUY_DISC, PADRE_BUY_WSOL_DISC,
-    PADRE_INITIALIZE_DISC, PADRE_RAYDIUM_CLMM_DISC, PADRE_RAYDIUM_V4_DISC, PADRE_ROUTE_CLOSE_DISC, PADRE_ROUTE_DISC, PADRE_ROUTE_OPEN_DISC,
-    PADRE_SELL_ALL_CLMM_DISC, PADRE_SELL_DISC, PADRE_SELL_EXACT_OUT_DISC, PADRE_SELL_WSOL_DISC, PADRE_VALIDATE_NONCE_DISC, PADRE_OP_BUY, PADRE_OP_SELL,
-    PADRE_VENUE_CURVE,
+    PADRE_FEE_BLOCK, PADRE_FEE_BPS, PADRE_INITIALIZE_DISC, PADRE_RAYDIUM_CLMM_DISC, PADRE_RAYDIUM_V4_DISC, PADRE_ROUTE_CLOSE_DISC, PADRE_ROUTE_DISC,
+    PADRE_ROUTE_OPEN_DISC, PADRE_SELL_ALL_CLMM_DISC, PADRE_SELL_DISC, PADRE_SELL_EXACT_OUT_DISC, PADRE_SELL_WSOL_DISC, PADRE_VALIDATE_NONCE_DISC,
+    PADRE_OP_BUY, PADRE_OP_SELL, PADRE_VENUE_CURVE,
 };
 use super::DiscardReason;
 use crate::envelope::{CompiledIx, TxView};
@@ -231,17 +231,24 @@ pub(super) fn padre(view: &TxView, i: u8, ix: &CompiledIx, listed: &[Pubkey], de
 
 /// Padre's `Route` — DECISIONS 47; rule `bot/facts/padre_route.md` §8, confirmed out of sample
 /// (§B: side 365/365, size 365/365 exact, accounts 365/365, PDA 365/365) and independently
-/// re-derived in `bot/out/analysis/padre_route_independent.md`.
+/// re-derived in `bot/out/analysis/padre_route_independent.md`.  The platform-fee forms of
+/// 2026-10: `docs/review_2026-10-03/padre_drift/REPORT.md`.
 ///
-/// Only the **two proven single-leg SOL forms** are accepted; every other length, op, venue and
-/// account count is a counted discard (§B.7: doing so lost 0 SOL-quoted pump.fun trades out of
-/// 526 Routes, while the multi-leg forms carry no SOL amount *in the transaction at all*).
+/// Only the **two proven single-leg SOL forms** are accepted, each without and with Padre's
+/// platform fee; every other length, op, venue, fee rate and account count is a counted discard
+/// (§B.7: doing so lost 0 SOL-quoted pump.fun trades out of 526 Routes, while the multi-leg forms
+/// carry no SOL amount *in the transaction at all*).
 ///
 /// ```text
-/// len 60, data[36..39] == 05 18 01 -> BUY  size = u64 LE @14 (fee-inclusive lamports, EXACT)
+/// len 60, data[36..39] == 05 18 01 -> BUY  declared = u64 LE @14 (== @39)
 ///                                    mint ta[9] (== ta[13]), curve ta[11], user ta[0] (== ta[1])
 /// len 51, data[27..30] == 05 17 01 -> SELL size = u64 LE @30 (exact tokens)
 ///                                    mint ta[11], curve ta[9], user ta[0]
+/// both: fee_bps = u16 LE @len-5:   0 -> 36 / 33 accounts
+///                                100 -> 39 / 36 accounts, ta[n-4] fee wallet, ta[n-3] WSOL,
+///                                       ta[n-2] == ta[6], ta[n-1] WSOL
+///                                else -> Discard
+/// BUY size = declared - floor(declared * fee_bps / 10_000)  (fee-inclusive lamports, EXACT)
 /// both: bonding_curve_pda(mint) == curve, else Discard
 /// ```
 ///
@@ -252,11 +259,11 @@ pub(super) fn padre(view: &TxView, i: u8, ix: &CompiledIx, listed: &[Pubkey], de
 /// anchors on nothing and derives the curve instead.
 fn padre_route(view: &TxView, i: u8, ix: &CompiledIx, listed: &[Pubkey], dedup: Option<(Pubkey, u16)>) -> Tier2 {
     let d = &ix.data;
-    // (buy, marker offset, size offset, mint index, curve index, lead-ATA index, account count)
-    let (buy, marker, size_at, mint_i, curve_i, lta_i, n_acct) = match d.len() {
+    // (buy, marker offset, size offset, mint index, curve index, lead-ATA index, fee-less account count)
+    let (buy, marker, size_at, mint_i, curve_i, lta_i, n_base) = match d.len() {
         60 => (true, 36, 14, 9, 11, 8, 36),
         51 => (false, 27, 30, 11, 9, 13, 33),
-        // 33 / 63 / 64 / 71 / 73 / 77 / 81 / 86 and anything unseen: the pump leg carries
+        // 33 / 63 / 64 / 71 / 73 / 77 / 81 / 82 / 86 and anything unseen: the pump leg carries
         // `has_amount = 0` there (its input is the previous leg's output, computed on chain) and
         // every one of them is token-quoted — the number is not in the transaction (§3)
         _ => return Tier2::Discard(DiscardReason::Unknown),
@@ -267,13 +274,47 @@ fn padre_route(view: &TxView, i: u8, ix: &CompiledIx, listed: &[Pubkey], dedup: 
         // venue/op (§B.5 found ten more venues out of sample) — discard, never guess a side
         return Tier2::Discard(DiscardReason::Unknown);
     }
+    // Padre's platform fee (2026-10): the u16 at `len-5`, the field `padre_route.md` §1 saw as
+    // `0000` on 358/358.  It reads 100 on 2,293 of the 2,312 SOL forms of 2026-10-03 and 0 on the
+    // other 19; any other rate is a form the size rule below was never checked on.
+    let fee_bps = need!(u16_at(d, d.len() - 5));
+    let fee_block = match fee_bps {
+        0 => 0,
+        PADRE_FEE_BPS => PADRE_FEE_BLOCK,
+        _ => return Tier2::Discard(DiscardReason::Unknown),
+    };
     // the account list follows the LEG list, not the data length (§B.5 corrects §1), so the count
-    // is pinned per form: 36 on 405 buys and 33 on 258 sells across two disjoint windows
-    if ix.accounts.len() != n_acct {
+    // is pinned per form: 36 on 405 buys and 33 on 258 sells across two disjoint windows, and three
+    // more exactly when a fee is charged — 39 on 1,263 buys and 36 on 1,030 sells of 2026-10-03,
+    // where 2,293 of 2,293 fee forms carried the block and 19 of 19 fee-less ones did not.  This pin
+    // ALONE discarded every Padre trade of 2026-10-03 as `layout_drift` (160 of 160 logged rows)
+    // before the fee was read.
+    let n = ix.accounts.len();
+    if n != n_base + fee_block {
         return Tier2::Discard(DiscardReason::LayoutDrift);
     }
-    // the pre-block copy of the size (177/177, 228/228) and the zero pre-block on sells
-    // (121/121, 137/137): a mismatch means the grammar moved under us
+    if fee_block > 0 {
+        // the fee block, inserted before the fee-less list's final WSOL (2,293/2,293): `ta[n-4]`
+        // the fee wallet (one wallet, `J5XGHmzr…`, credited exactly the buy's cut below on
+        // 1,226/1,226), `ta[n-3]` WSOL, `ta[n-2]` the SAME index as `ta[6]` (the trader's
+        // temporary WSOL account), `ta[n-1]` WSOL.  Every index read below sits in front of it.
+        // The wallet is read by no rule, so it is not pinned; the block's shape is.
+        if ix.accounts.get(n - 2) != ix.accounts.get(6) {
+            return Tier2::Discard(DiscardReason::LayoutDrift);
+        }
+        // WSOL is table-loaded on a v0 frame, so — as `ta[7]` below — a cross-check only when it
+        // resolves (every fee form seen so far is v1, where it always does)
+        for w in [n - 3, n - 1] {
+            if let Ok(q) = ta(view, ix, w) {
+                if q != WSOL {
+                    return Tier2::Discard(DiscardReason::LayoutDrift);
+                }
+            }
+        }
+    }
+    // the pre-block copy of the size (177/177, 228/228; and on the fee form 1,263/1,263 — the
+    // copy is the GROSS declared amount too) and the zero pre-block on sells (121/121, 137/137,
+    // 1,030/1,030): a mismatch means the grammar moved under us
     let pre_ok = if buy { u64_at(d, 14) == u64_at(d, 39) } else { u64_at(d, 13) == Some(0) };
     if !pre_ok {
         return Tier2::Discard(DiscardReason::LayoutDrift);
@@ -305,13 +346,29 @@ fn padre_route(view: &TxView, i: u8, ix: &CompiledIx, listed: &[Pubkey], dedup: 
     let Some(key) = dedup else {
         return Tier2::Discard(DiscardReason::NoDedupKey);
     };
-    let size = try_d!(nonzero(u64_at(d, size_at)));
+    let declared = try_d!(nonzero(u64_at(d, size_at)));
+    // BUY: the declared amount is GROSS of Padre's cut, which leaves before the pump leg, so what
+    // reaches the curve fee-inclusive — the amount `decide.rs` projects as `ExactSolIn` — is
+    // `declared − ⌊declared · fee_bps / 10 000⌋`: equal to `quote + fee + creator_fee` on 1,226 of
+    // 1,226 landed fee-form buys of 2026-10-03 (rounding the cut UP fails 50 of them; the declared
+    // amount itself matched 0), with the fee wallet credited exactly the cut on 1,226/1,226.  At
+    // 0 bps this is `declared`, as before.  SELL: Padre's cut comes off the SOL received, after the
+    // curve, so the token amount is untouched (`== TradeEvent.token_amount` on 996/996 fee forms).
+    let size = if buy {
+        let cut = (u128::from(declared) * u128::from(fee_bps) / 10_000) as u64;
+        try_d!(nonzero(Some(declared - cut)))
+    } else {
+        declared
+    };
     let lta = ta(view, ix, lta_i).ok();
-    // Both sizes are EXACT, not bounds: the buy field equals `quote + fee + creator_fee` on
-    // 405/405 and the sell field equals `TradeEvent.token_amount` on 258/258, across two
-    // disjoint windows.  §C keeps one caveat open — a partially-absorbed buy could in principle
-    // declare more than it spends — which the position book's declared-vs-reconciled alarm
-    // catches; an unknown op is a discard above, so no unseen form reaches here.
+    // Both sizes are EXACT, not bounds: the buy size equals `quote + fee + creator_fee` on
+    // 405/405 fee-less buys across two disjoint windows and 1,226/1,226 fee buys, and the sell
+    // field equals `TradeEvent.token_amount` on 258/258 and 996/996.  §C's open caveat — a
+    // partially-absorbed buy could declare more than it spends — has one MEASURED case: on a coin
+    // whose creator fee is 0, pump leaves 0.2963% of the input unspent (9 of 9 such buys in the
+    // 2026-09-21 11:00Z hour; the shadow run's cross-check counted 6 `size_mismatch` in 1,915 Padre
+    // triggers), and none such occurred among the fee forms.  The position book's declared-vs-
+    // reconciled alarm catches it; an unknown op is a discard above, so no unseen form reaches here.
     let side = if buy { Side::Buy } else { Side::Sell };
     trade(Terminal::Padre, i, side, Venue::Curve, size, true, None, mint, curve, user, lta, Some(key))
 }

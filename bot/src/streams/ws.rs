@@ -55,6 +55,10 @@ pub const MAX_REJECTIONS_AFTER_SUBSCRIBED: u32 = 20;
 pub const CLOCK_MARK_INTERVAL: Duration = Duration::from_secs(1);
 /// the request id of the one subscription a session sends (the scorer's pump id, `ws.rs:230`)
 pub const SUBSCRIBE_REQUEST_ID: u64 = 1;
+/// the pre-confirmation filter's list cap (`streams.md:109-110`): the first 500 addresses go out
+pub const PRECONF_LIST_CAP: usize = 500;
+/// how often a list feed with nothing to subscribe looks for a reloaded list (review A7 / G2)
+pub const LIST_WAIT_POLL: Duration = Duration::from_millis(200);
 
 // ------------------------------------------------------------------ requests
 
@@ -105,7 +109,7 @@ pub fn transaction_subscribe_request(id: u64, include: &[Pubkey], commitment: &s
 /// config refuses that combination.
 #[allow(clippy::too_many_arguments)]
 pub fn preconf_subscribe_request(id: u64, include: &[Pubkey], regions: &[String], include_bam: bool, required: &[Pubkey], by_signer: bool, any: &[Pubkey], exclude: &[Pubkey]) -> String {
-    let keys = |v: &[Pubkey]| -> Vec<String> { v.iter().take(500).map(|k| k.to_string()).collect() };
+    let keys = |v: &[Pubkey]| -> Vec<String> { v.iter().take(PRECONF_LIST_CAP).map(|k| k.to_string()).collect() };
     let mut params = serde_json::json!({ "includeBam": include_bam, "failed": false, "accountExclude": keys(exclude), "accountRequired": keys(required) });
     // an absent list is "no constraint"; the one that is set is the only list filter
     params[if by_signer { "signerInclude" } else { "accountInclude" }] = serde_json::json!(keys(include));
@@ -263,15 +267,24 @@ impl Feed {
     /// listed address, it is also excluded — a muted wallet's own transactions that name other
     /// listed wallets would match through them (measured 2026-10-03, DECISIONS 91(o)).  The
     /// pre-confirmation feed matches on the signer, so leaving it out is enough there.
-    pub fn request_dynamic(&self, include: &[Pubkey], muted: &[Pubkey]) -> String {
-        match self {
+    ///
+    /// `None` when `include` (the list, mutes out) is empty — review A7 / G2 (2026-10-03): Helius
+    /// reads an empty `signerInclude` / `accountInclude` as no constraint, every signer's pump
+    /// buys or every pump transaction, so a list feed with nothing to subscribe sends nothing.
+    /// The raw builders above still take an empty include: `hft-bot feed-lead` streams a whole
+    /// program on purpose (`tools.rs`), and never through a list.
+    pub fn request_dynamic(&self, include: &[Pubkey], muted: &[Pubkey]) -> Option<String> {
+        if include.is_empty() {
+            return None;
+        }
+        Some(match self {
             Feed::Preprocessed { required, exclude, .. } if !muted.is_empty() => {
                 let mut ex = exclude.clone();
                 ex.extend(muted.iter().filter(|m| !exclude.contains(m)));
                 preprocessed_subscribe_request(SUBSCRIBE_REQUEST_ID, include, required, &ex)
             }
             _ => self.request_with(include),
-        }
+        })
     }
 
     pub fn request(&self) -> String {
@@ -299,6 +312,10 @@ pub struct WsStats {
     /// set when the endpoint rejected the key / subscription past the limit (exit 2 material)
     pub fatal: AtomicBool,
     pub last_error: Mutex<String>,
+    /// LaserStream only (review A5, 2026-10-03): the head reads (`getSlot`) of resubscriptions
+    /// that replay, and the ones that failed — each failure voided a conservative span instead
+    pub head_reads: AtomicU64,
+    pub head_read_failures: AtomicU64,
 }
 
 impl WsStats {
@@ -463,6 +480,11 @@ impl Task {
             if self.stop.load(Ordering::Relaxed) {
                 break;
             }
+            // review A7 / G2: a list feed never subscribes an empty list — it waits here,
+            // unconnected (no subscription, no connection credit), for a reload with an address
+            if !self.wait_for_list().await {
+                break;
+            }
             attempt += 1;
             let url = endpoint_with_key(&self.cfg.url, self.key.expose());
             self.control(Control::Connect { stream: self.stream(), endpoint: self.cfg.url.clone() });
@@ -509,6 +531,28 @@ impl Task {
         // dropping `tx` closes the channel: the consumer's `next()` returns `None`
     }
 
+    /// A list feed (`dynamic`) whose list leaves nothing to subscribe waits until a reload brings
+    /// an address (`true`) or the run stops (`false`); every other feed passes at once.  The list
+    /// can only be empty here at start: `DynamicInclude::set` keeps the last non-empty list and the
+    /// mute never takes the last address.
+    async fn wait_for_list(&self) -> bool {
+        let Some(d) = self.cfg.dynamic.as_ref().filter(|_| self.cfg.feed.is_sparse()) else { return true };
+        let mut said = false;
+        loop {
+            if self.stop.load(Ordering::Relaxed) {
+                return false;
+            }
+            if !d.addrs().is_empty() {
+                return true;
+            }
+            if !said {
+                said = true;
+                warn!(stream = ?self.stream(), "the follow list leaves nothing to subscribe: not connected until a reload brings an address");
+            }
+            tokio::time::sleep(LIST_WAIT_POLL).await;
+        }
+    }
+
     async fn wait_stop(&self) {
         while !self.stop.load(Ordering::Relaxed) {
             tokio::time::sleep(Duration::from_millis(50)).await;
@@ -541,7 +585,12 @@ impl Task {
         // the version this session subscribed with (`DynamicInclude`)
         let list_version = self.cfg.dynamic.as_ref().map(|d| d.version());
         let request = match &self.cfg.dynamic {
-            Some(d) if self.cfg.feed.is_sparse() => self.cfg.feed.request_dynamic(&d.addrs(), &d.muted()),
+            Some(d) if self.cfg.feed.is_sparse() => match self.cfg.feed.request_dynamic(&d.addrs(), &d.muted()) {
+                Some(r) => r,
+                // never an empty include (review A7 / G2): `run` waits for a list before it connects,
+                // so this is the race of a list emptied in between — no subscription, the loop waits
+                None => return Err(Failure { error: "the follow list leaves no address to subscribe".into(), rejected: false }),
+            },
             _ => self.cfg.feed.request(),
         };
         sink.send(Message::Text(request.clone())).await.map_err(|e| Failure { error: self.redact(&format!("subscribe send: {e}")), rejected: false })?;
@@ -749,7 +798,7 @@ impl Task {
         }
         self.streamed.store(true, Ordering::Relaxed);
         if self.gap_pending.load(Ordering::Relaxed) {
-            let gap = Record::control(u, m, &Control::Gap { feeds: vec![self.stream()] });
+            let gap = Record::control(u, m, &Control::Gap { feeds: vec![self.stream()], through_slot: None });
             match self.tx.try_send(gap) {
                 Ok(()) => {
                     self.gap_pending.store(false, Ordering::Relaxed);
@@ -912,12 +961,71 @@ mod tests {
         assert_eq!(p["params"]["accountRequired"], serde_json::json!([PUMP.to_string(), BUY.to_string()]));
         assert_eq!(p["params"]["accountExclude"], serde_json::json!([router.to_string()]));
         // a muted wallet: out of the list everywhere, and excluded on the feed that matches mentions
-        let p: serde_json::Value = serde_json::from_str(&pre.request_dynamic(&keys[1..], &keys[..1])).expect("json");
+        let p: serde_json::Value = serde_json::from_str(&pre.request_dynamic(&keys[1..], &keys[..1]).expect("a list")).expect("json");
         assert_eq!(p["params"]["accountInclude"].as_array().map(|a| a.len()), Some(2));
         assert_eq!(p["params"]["accountExclude"], serde_json::json!([router.to_string(), keys[0].to_string()]));
-        let f: serde_json::Value = serde_json::from_str(&feed.request_dynamic(&keys[1..], &keys[..1])).expect("json");
+        let f: serde_json::Value = serde_json::from_str(&feed.request_dynamic(&keys[1..], &keys[..1]).expect("a list")).expect("json");
         assert_eq!(f["params"][0]["signerInclude"].as_array().map(|a| a.len()), Some(2));
         assert_eq!(f["params"][0]["accountExclude"], serde_json::json!([router.to_string()]), "the signer filter needs no exclusion");
+    }
+
+    // ---------------------------------------------------------------- review 2026-10-03 (A7 / G2)
+
+    /// Review A7 (the reviewer's test, `A_streams/tests/dynamic_include_empty_list.rs`, adapted):
+    /// Helius reads an empty `signerInclude` as "every signer".  The request of the LIST path is
+    /// refused when the list is empty.  The raw builders still take an empty include: `hft-bot
+    /// feed-lead` subscribes pump-wide on purpose (`tools.rs`), never through a list.
+    #[test]
+    fn a_preconf_request_never_goes_out_without_a_signer_list() {
+        let feed = Feed::Preconf { include: Vec::new(), regions: Vec::new(), include_bam: true, required: vec![PUMP], by_signer: true, any: Vec::new(), exclude: Vec::new() };
+        assert!(feed.request_dynamic(&[], &[]).is_none(), "a pre-confirmation subscription with no signer list streams the whole network");
+        let a = Pubkey::new_from_array([1; 32]);
+        let v: serde_json::Value = serde_json::from_str(&feed.request_dynamic(&[a], &[]).expect("one signer")).expect("json");
+        assert_eq!(v["params"][0]["signerInclude"].as_array().map(|x| x.len()), Some(1), "a list of one is a request");
+    }
+
+    /// G2 (`G_scorer/tests/bot_preproc_empty_list.rs`, adapted to the list path): an empty follow
+    /// list with `accountRequired [pump]` would stream every pump transaction at 0.1 credits each.
+    #[test]
+    fn an_empty_follow_list_never_subscribes_the_whole_program() {
+        let feed = Feed::Preprocessed { include: Vec::new(), required: vec![PUMP], exclude: Vec::new() };
+        assert!(feed.request_dynamic(&[], &[]).is_none(), "an empty accountInclude with accountRequired [pump] streams every pump transaction");
+        assert!(feed.request_dynamic(&[], &[Pubkey::new_from_array([1; 32])]).is_none(), "muted addresses are not a list");
+    }
+
+    /// Review A7: a list feed whose list is empty at start does not connect — no subscription, no
+    /// connection credit — until a reload brings an address; then it subscribes.  The endpoint has
+    /// a scheme no client speaks, so an attempt fails before any socket opens: the test watches the
+    /// `connect` record the task writes before every attempt.
+    #[test]
+    fn review_a7_a_list_feed_waits_for_an_address_before_it_connects() {
+        let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().expect("runtime");
+        let d = Arc::new(DynamicInclude::new(Vec::new()));
+        let feed = Feed::Preconf { include: Vec::new(), regions: Vec::new(), include_bam: true, required: vec![PUMP], by_signer: true, any: Vec::new(), exclude: Vec::new() };
+        let cfg = WsSourceCfg { url: "notws://no.network".into(), feed, channel_capacity: 64, silence_warn: SILENCE_WARN, silence_reconnect: SILENCE_RECONNECT, dynamic: Some(d.clone()), extra_requests: Vec::new() };
+        let mut src = LiveWsSource::spawn(rt.handle(), cfg, ApiKey::test_key("k"), LiveClock::new(), Arc::new(CreditMeter::new()));
+        let connects = |src: &mut LiveWsSource| -> usize {
+            let mut n = 0;
+            while let TryNext::Record(r) = src.try_next() {
+                if matches!(r.as_control(), Some(Control::Connect { .. })) {
+                    n += 1;
+                }
+            }
+            n
+        };
+        std::thread::sleep(Duration::from_millis(400));
+        assert_eq!(connects(&mut src), 0, "an empty list: no connect, no subscription");
+        assert_eq!(src.stats.connections.load(Ordering::Relaxed), 0);
+        // the scorer's next round lists an address: the feed connects
+        assert_eq!(d.set(vec![Pubkey::new_from_array([1; 32])]), super::super::merge::ListUpdate::Changed);
+        let t0 = std::time::Instant::now();
+        let mut seen = 0;
+        while seen == 0 && t0.elapsed() < Duration::from_secs(5) {
+            std::thread::sleep(Duration::from_millis(50));
+            seen += connects(&mut src);
+        }
+        assert!(seen > 0, "a list with an address is subscribed");
+        src.stop();
     }
 
     #[test]

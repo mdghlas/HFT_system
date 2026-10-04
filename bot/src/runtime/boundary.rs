@@ -57,10 +57,20 @@ impl Runtime {
         self.halted = false;
         let restore = std::mem::take(&mut self.halted_ids);
         let n = restore.len();
+        let shadow = self.cfg.shadow;
         for (id, was) in restore {
+            // review F2 (2026-10-03): the own-transaction feed keeps running under HALT, so a live
+            // sell's verdict can be consumed DURING it (the paused position takes no change and
+            // the intent is gone): restored `Selling` with no intent behind it, the position was
+            // never sold again — the boundary sends nothing for a `Selling` one and nothing
+            // re-arms it.  It resumes `Open` instead, and the next boundary sends again.
+            let sell_listed = self.live.sent.iter().any(|s| matches!(&s.kind, super::SentKind::Sell { position_id, .. } if *position_id == id));
             if let Some(p) = self.book.position_mut(id) {
                 if matches!(p.state, PosState::Paused { why: crate::exit_loop::PauseReason::Operator }) {
-                    p.state = was;
+                    p.state = match was {
+                        PosState::Selling | PosState::SellingAmm if !shadow && !p.paper && !sell_listed => PosState::Open,
+                        other => other,
+                    };
                 }
             }
         }
@@ -171,6 +181,14 @@ impl Runtime {
                     if !self.cfg.shadow {
                         let Some(p) = self.book.positions.iter().find(|p| p.id == id) else { continue };
                         if matches!(p.state, PosState::Selling | PosState::SellingAmm) {
+                            continue;
+                        }
+                        // review F6 (2026-10-03): a coin the cache does not hold cannot be priced or
+                        // built — `build_sell` returned `None` silently, every slot.  Counted; the
+                        // position stays `Open` while the curve read it waits on (or the next orphan
+                        // sweep's) brings the coin in, or says there is none (`recovery.rs`)
+                        if self.cache.get(&p.mint).is_none() {
+                            self.note_refusal("sell_no_curve");
                             continue;
                         }
                         // SPEC §5.2 (restored by the 2026-09-22 audit — the earlier "two sends

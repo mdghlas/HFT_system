@@ -1,0 +1,5 @@
+61 ('duplicate', None, 'v1', 'LD1_count(len 60, 39 accts)', 'nonce ok')
+51 ('duplicate', None, 'v1', 'LD1_count(len 51, 36 accts)', 'nonce ok')
+26 ('discard', 'layout_drift', 'v1', 'LD1_count(len 60, 39 accts)', 'nonce ok')
+22 ('discard', 'layout_drift', 'v1', 'LD1_count(len 51, 36 accts)', 'nonce ok')
+rows 160 distinct sigs 117
