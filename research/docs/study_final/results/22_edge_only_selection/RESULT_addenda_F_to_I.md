@@ -78,3 +78,26 @@ between 1 SOL and a small position).
   SOL gross, far under the replay's fills: at that fill quality no size breaks even.
 - Reaching the bar (+0.081 net per SOL filled) at arrival 113 needs about 0.8 SOL a position on the top third; 0.25 SOL
   gives +0.063, 0.5 SOL +0.077.
+
+## J. The position size with the target's bids (added 2026-10-04; DECISIONS 102 in ~/SYSTEM_LIVE)
+
+Declared in `DECLARATION.md` J before the numbers; tables `RESULT_size_with_bids.md` (the declared rule: no size up to
+1 SOL passes under the stress case, every miss landing an expensive priority copy), `RESULT_size_with_bids_sens.md`
+(after the fact, misses bounded at 0.0046 SOL by the design: 0.75 SOL) and `RESULT_size_with_bids_built.md` (after the
+fact, the ladder as built: 0.5 SOL passes the first part, but only at 0.75 SOL does the actual top bid on the
+most-contested third, 0.042 SOL, reach the target's 0.039 median there). Chosen: 0.75 SOL a position. Replay figures.
+
+## K. Our edge with the bids as built, by size and exit, beside the target (added 2026-10-04)
+
+Declared in `DECLARATION.md` K; table `RESULT_realistic_table.md`, numbers `realistic_table.json`, script
+`realistic_table.py`. Replay (the optimistic reading), second half, misses 0.0018 / 0.0046 SOL, per SOL FILLED (the
+unit of the +0.081 bar). At 0.75 SOL, flip: kept hot wallets +0.038 to +0.047 (arrival 113) and +0.027 to +0.038 (175);
+the top third by the arrival score +0.055 to +0.061 / +0.043 to +0.051; good creators with hold5 (lane C's exit) +0.061 /
++0.058. The target's exits on the same sends never beat ours: on wallets his ladder model and the five-slot hold sit
+within noise of the flip or under it (top third, 113: ladder +0.046 against flip +0.055); on creators his ladder trails
+the hold5 by about 0.012. Size: 3 SOL (his median copy size) adds only +0.006 to +0.016 per SOL filled over 0.75 SOL
+(fixed costs spread, impact grows) but multiplies the SOL per send by about 5.5. If the live landing looks like the
+trial's (about 10% of sends filled, fills at about +0.008 per SOL gross), every row turns negative: about −0.13 to −0.38
+SOL per 100 sends at 0.75 SOL (arithmetic, not replayed). The target for comparison: +0.081 per SOL net over all his
+lanes (real balance changes); his wallet-copy lane alone +0.032 ± 0.010 and his sniping lane −0.006 ± 0.006, both
+market-priced lower bounds (`11_edge_by_position/RESULT.md`), at a median 3.0 / 1.8 SOL.

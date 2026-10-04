@@ -134,3 +134,43 @@ unknown age, against +0.108 inside the window).** Descriptive: by half, the posi
 (position-1 guard, costs as run 4) for hot rows at age 301–3000 and at unknown age, curve ≤ 60 SOL, beside the acting
 window. No rule is adopted from it: the lane-W window is the study's, and a wider one needs a declared test on data not
 yet seen (a paper family in the bot on triggers skipped for age only).
+
+**J. The position size for the landing test with the target's bids (written 2026-10-04 before `size_with_bids.py`; the
+user: "we can increase our position size for what lets us not lose and bid enough to know our bids don't fail the live
+test for tiny bid or inappropriate tips").** Arithmetic on run 4's groups (second half; thirds and score from the first
+half), no hypothesis: per send at arrival X ∈ {113, 175}, a fill (no stranger ahead at X) earns S × (flip + 0.00211)
+minus the buy bid minus 0.0015 SOL of sale costs; the buy bid is the target's median landed bid for the slot's rival
+band (0.0049 / 0.0094 / 0.023 / 0.039 SOL at 0 / 1 / 2–3 / 4+ non-affiliated buyers, `refute/E_relays__E-01.md`)
+capped at half the win's value (0.5 × S × the lead third's position-1 edge, the user's capped rule) and never below
+today's 0.0029; a send that does not fill costs 0.0018 (and, as a stress case, the capped priority share of the bid).
+Sizes 0.1 / 0.25 / 0.5 / 0.75 / 1 SOL. The choice rule, fixed before the numbers: the smallest size at which (a) the
+leads the scorer keeps earn more than zero per send by two standard errors at BOTH arrivals under the stress case, and
+(b) the cap reaches the target's 4+ median bid (0.039 SOL) on the most-contested third.
+
+**J, sensitivity (written AFTER J's table, labelled as such):** J's rule picked no size up to 1 SOL because its stress
+case lets every miss land an expensive priority copy. The batch-11 design can bound that: big bids only as tips (a
+reverted copy's tip transfer reverts) and Jito bundle tips (a losing bundle is never included), and the priority a copy
+carries capped at the target's node1 median, 44M µlamports/CU ≈ 0.0046 SOL at our 105k CU limit. `size_with_bids_sens.py`
+re-runs J with a miss costing max(0.0018, min(0.0046, half the capped bid)), adds 1.5 SOL, and reports the spread of
+one send's result and the cumulative result of 50 and 100 sends at the 5th percentile. Not a confirmation of anything.
+
+**J2, a check of J against the ladder as built (written 2026-10-04 after batch 11 and the edge correction, DECISIONS
+102; labelled as an after-the-fact check).** J priced a fill at the target's median bid for the slot's rival band; the
+built ladder bids its own: a fill in a slot with no rival is taken by the cheap copy (0.0029 SOL), a fill in a contested
+slot by the costliest copy — the Jito tip, 0.287 × W, W = S × the lead third's edge, capped at 0.5 × W and 0.075 SOL; a
+miss costs 0.0018 (base) or the priority cap 0.0046 (bound). `size_with_bids_built.py`, sizes 0.5 / 0.75 / 1 SOL.
+
+**K. Our edge with the built bids, by size and exit, beside the target (written 2026-10-04 before `realistic_table.py`;
+descriptive, asked by the user: "a table of our realistic edge according to these bids, and if our flip can match his
+PnLs which depend on higher sizes and other exits of his").** J2's rules (the ladder as built, misses 0.0018 and the
+0.0046 bound), the second half, sizes 0.75 / 1 / 3 SOL (3 = his median copy size; 3 SOL read from the rows' own 3-SOL
+fills, the others on the 1–2 SOL line), arrivals 113 / 175, three exits on the same sends — flip (ours), hold5 (the
+closest the rows carry to his slot-6 dump) and `ladder` (the study's model of his schedule) — for the kept hot leads, the
+top third by the arrival score, and lane-C good creators (no score; their class figure 0.1003 prices the bid).
+
+**L. Scenarios for the new system (written 2026-10-04 before `scenarios.py`; descriptive, the user asked for "what you
+think we can get" across sizes, landing rates and positions).** K's rules (the ladder as built, misses 0.0046 SOL),
+arrivals 35 (the fastest rival on our hot list, p50), 64 (the target's p50), 113 (the bar's) and 175 (the trial's),
+sizes 0.75 / 1 / 2 / 3 SOL (2 and 3 from the rows' own 2- and 3-SOL fills), kept hot wallets (flip), good creators
+(hold5), and the two together weighted by their sends; sends a day = the second half's trigger count over its span
+(400 ms slots), every trigger acted, no cap. No rule is chosen from it.

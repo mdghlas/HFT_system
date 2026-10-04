@@ -216,3 +216,16 @@ session resumes from this file alone. One dated line per completed step.
   touched their provenance note, restored); scorer -> ../pump_scorer link; deploy paths; new CLAUDE.md/README/tui
   README; DECISIONS 99, STATUS_LOG, queue note. Tests there 613/567/557, clippy clean, check-config OK. Committed
   `008d300`, no remote. Here: frozen notices, CLAUDE.md §0, DECISIONS pointer, queue pointer.
+
+## 2026-10-04 — bids like the target (capped), 0.75 SOL (SYSTEM_LIVE decisions 101, 102)
+- Batch 11 (agent; brief `~/SYSTEM_LIVE/docs/batches/batch11_bid_ladder_prompt.md`, log `batch11_bid_ladder.md`): his
+  bid shares (21g, `RESULT_bid_shares.md`), the capped ladder, two bid levels on the fastest paths, money accounting on
+  the costliest copy, rivals' fees on landing rows, ALT cache across restarts, market floors (Jito tip floor p75, Helius
+  high), size 0.75 + risk scaled (sent mid-batch). 645/599/589.
+- Size: study 22 J declared (no size ≤ 1 SOL under stress), J-sens (misses ≤ 0.0046 → 0.75), J2 on the built ladder
+  (0.5 passes (a) but top bid 0.028 < 0.039; 0.75 → 0.042). Chosen 0.75; loss stop 0.6, 120 SOL/h, 0.3 SOL/h fees.
+- My brief's error fixed: W = the hot lead's own third, not the LOWER (edge_per_sol_by_third_classes ["hot"]); unit tests
+  read no .env (ENV_FILES). Tests 646/600/590, clippy clean, check-config OK. DECISIONS 102, CLAUDE.md, HOW_IT_WORKS,
+  runbook funding (≈3.1 SOL), NEXT_SESSION. Nothing committed (SYSTEM_LIVE: the console prompt's step 0 commits).
+- 2026-10-04: K (our edge with the built bids by size and exit, beside the target): 22_edge_only_selection/RESULT_realistic_table.md; summary in RESULT_addenda_F_to_I.md §K.
+- 2026-10-04: L (scenarios: landing speed x size x lane, per day): 22_edge_only_selection/RESULT_scenarios.md (+ creator volume note: ~590 launches/day for a 100-creator list).
