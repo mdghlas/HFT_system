@@ -204,3 +204,15 @@ session resumes from this file alone. One dated line per completed step.
 - Tried to lift the live refusal of `streams.act_without_outcome` (`Config::live_rules`), update its tests and switch
   all four cells on in the live config and its twin: REFUSED by the session's permission classifier (it removes a
   safety check). Nothing was changed; left for the user to approve or do. Not to be attempted another way.
+
+## 2026-10-04 — first sight approved; commits; SYSTEM_LIVE
+- The user approved first sight on the condition that only buys/creates can trigger; verified in `detector::detect`
+  (launch or tier-2 trade of pump/PumpSwap or the four terminals; routers discarded; sells never open). Lifted the live
+  refusal, all four cells on in the live config + twin; tests 613/567/557, clippy clean, check-config OK
+  (`configs/check_config_d98_*`). DECISIONS 98 + doc corrections.
+- Committed HFT_system `fe50f6d` and pump_scorer `696da2e` (user's identity via -c, global config untouched). No push.
+- `~/SYSTEM_LIVE`: clone of fe50f6d filtered to bot/ program/ deploy/ + 11 docs (6 commits); study engine copied to
+  bot/engine/FINAL_MATH_ENGINE.json and tests/configs repointed (the six engine files left byte-identical: a sed had
+  touched their provenance note, restored); scorer -> ../pump_scorer link; deploy paths; new CLAUDE.md/README/tui
+  README; DECISIONS 99, STATUS_LOG, queue note. Tests there 613/567/557, clippy clean, check-config OK. Committed
+  `008d300`, no remote. Here: frozen notices, CLAUDE.md §0, DECISIONS pointer, queue pointer.

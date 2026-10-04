@@ -1,5 +1,7 @@
 # Next session — the box
 
+> **2026-10-04 — FROZEN here. The queue continues in `~/SYSTEM_LIVE/docs/NEXT_SESSION.md`** (decision 99 there).
+
 Read this page, then `docs/REVIEW_2026-10-03.md` (the whole-system review: what was found and fixed, the box's
 measurements in order, the decisions that wait for the user) and `docs/DECISIONS.md` 94. Older context: `docs/PLACEMENT_LEVERS.md`,
 DECISIONS 72, 73, 73a, 91, 92. Progress is logged in `research/docs/study_final/results/SESSION_LOG.md`.

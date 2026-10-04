@@ -14,6 +14,14 @@ previous version of this file is `docs/archive/CLAUDE_until_2026-09-27.md`: cita
 
 ## 0. State and map (2026-10-04)
 
+**The running system moved to `~/SYSTEM_LIVE` on 2026-10-04** (its decision 99): `bot/`, `program/`, `deploy/` and the
+documents that describe the running system (`docs/` HOW_IT_WORKS, TUI_SPEC, NEXT_SESSION, DECISIONS, REVIEW_2026-10-03,
+SHRED_FEED, RELAY_FACTS, LANDING_TEST_CRITERION, TRIAL_REPORT_2026-09-22, GLOSSARY, PROJECT_MAP) continue there, with
+their history. **Here they are frozen at commit `fe50f6d`: read them, never edit them here** — a change to the bot, the
+program, the deploy files or those documents is made in `~/SYSTEM_LIVE`; decisions from 99 on and the queue live there.
+Deleting the frozen copies is the user's decision, after `~/SYSTEM_LIVE` has run on the box. This directory is the
+research archive: the study, the target dossier, the review's evidence folder, the status history to 2026-10-04.
+
 | path | what | state |
 |---|---|---|
 | `research/` | the research archive (reverse engineering, the study and its results) | read; never delete |

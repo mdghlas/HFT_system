@@ -2402,3 +2402,6 @@ second Newark box earns its keep against ~18–20% US leader stake.
     false 0 of 11, shred wallet buys 10 of 57 (review §5 item 9); the shadow twin's per-cell counters measure it on the
     box. Whether it is faster: whichever feed shows a trigger first decides — nothing earlier exists; how much the shred
     tier leads at the box is still [pending] (`docs/SHRED_FEED.md`).
+
+**From 99 on, the decision log continues in `~/SYSTEM_LIVE/docs/DECISIONS.md`** (99: the running system moved there on
+2026-10-04 with its history; this copy is frozen at `fe50f6d`).
