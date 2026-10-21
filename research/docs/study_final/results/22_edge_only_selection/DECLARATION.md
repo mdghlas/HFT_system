@@ -174,3 +174,79 @@ arrivals 35 (the fastest rival on our hot list, p50), 64 (the target's p50), 113
 sizes 0.75 / 1 / 2 / 3 SOL (2 and 3 from the rows' own 2- and 3-SOL fills), kept hot wallets (flip), good creators
 (hold5), and the two together weighted by their sends; sends a day = the second half's trigger count over its span
 (400 ms slots), every trigger acted, no cap. No rule is chosen from it.
+
+**M. Our edge with the built bids, by the lead's contention third (written 2026-10-05 before `by_third_with_bids.py`;
+descriptive, asked by the user: "how much our edge per sol is after our bid modifications, and how often we would land
+and for which classes, the congested ones and the middle ones, i need to see the edge in sol and percentages").** J2's
+rules unchanged — the ladder as built (the cheap copy, 0.0029 SOL, when no rival bought in the slot; else the Jito copy,
+0.287 × S × the lead third's edge, capped at half of it and at 0.075 SOL), 0.0015 of sale costs and base fees, a miss
+0.0018 or the 0.0046 priority cap — the second half, run 4's thirds and arrival score from the first half, the flip,
+sizes 0.75 (the live size) and 1 SOL, arrivals 113 / 175. Cells: each third (most contested, middle, least contested) ×
+(every eligible hot lead in it | the leads the scorer keeps in it), and both over every third. Per cell: sends, leads,
+coins, the share of sends that fill (no stranger ahead at our arrival); on the fills: the flip per SOL before our bid,
+the mean bid, the net per fill in SOL and per SOL; per send: the mean in SOL with its coin-clustered SE at both miss
+costs; net per SOL filled with the misses charged to the fills. No rule is chosen from it.
+
+**N. An allowance wider than today's on the on-chain position check (written 2026-10-05 17:35Z before
+`allowance_ahead.py` was run; asked by the user: "are you sure … wouldn't let us miss any positions 1 or 2?").** Since
+`0x04 guard_fill` (SYSTEM_LIVE decisions 120–122) the rule the chain enforces is exact: a copy fills iff the SOL that
+entered the curve between the lead's buy and our execution is at most an allowance A. Today A is the tight floor said
+in SOL (virtual SOL × 25 / 20,000, about 0.05 SOL): position 1 only. **One hypothesis:** on the most-contested third of
+the hot leads the bot acts on, a larger A raises the net per send. Population, halves, thirds, the kept group and the
+costs are run 4's as `by_third_with_bids.py` computes them (hot lane-W rows the bot acts on; thirds by the lead's
+first-half share of triggers with at least two strangers behind it; kept = first-half arrival score above zero; a
+refused send 0.0018 SOL, a fill 0.0023 SOL beyond the study's tips), the flip, 1 SOL, arrivals 113 and 175. Rules
+compared, each "a fill iff the virtual SOL of the curve at our arrival less the virtual SOL right behind the lead is at
+most A": today's A; A = 0.25, 0.5, 1, 2, 3, 5 SOL; and two references that are not allowances — the study's ideal guard
+(no stranger ahead) and "at most one stranger ahead". A fill is valued at the row's own simulation at position
+(strangers ahead + 1), as run 4 does. **Decision rule:** for each third and for the kept leads, the A with the highest
+net per send at arrival 113 on the FIRST half is named; it is proposed for that group only if, on the SECOND half, its
+paired gain per send over today's rule (per row, coin-clustered SE) is above zero by two standard errors at BOTH
+arrivals. Every A is reported on both halves — a tie set, never the best cell alone. A pass is a proposal for a shadow
+window with a per-lead allowance (the scorer's contention third), not a live change; where the test fails, today's rule
+stays.
+
+**N2. The same with the bids as built (written 2026-10-05 17:40Z, AFTER N's tables were read and BEFORE
+`allowance_ahead_bids.py` was run).** N charges a fill run 4's flat 0.0023 SOL. The bot pays more on a contested
+trigger: the ladder of decision 101. A fill behind strangers earns less than a position-1 fill and pays the same bid, so
+N's gain may not survive it. N2 repeats N's rules under M's cost model, unchanged: a fill earns S × the flip per SOL at
+its position (study tips added back, on the line through the row's 1 and 2 SOL fills at that position) minus our bid
+(the cheap copy, 0.0029 SOL, when no rival bought in the slot; else the Jito copy, 0.287 × S × the lead third's edge,
+capped at half of it and at 0.075 SOL) minus 0.0015 of sale costs and base fees; a send that does not fill costs 0.0018
+or the 0.0046 priority cap. Sizes 0.75 (the live size) and 1 SOL. **Decision rule:** a rule wider than today's is
+proposed for a group only if, on the SECOND half at 0.75 SOL, its paired gain per send over today's rule is above zero
+by two coin-clustered standard errors at BOTH arrivals and at BOTH miss costs; the rule named for the test is the one
+with the highest first-half net per send at arrival 113, 0.75 SOL, miss 0.0018, among "at most one stranger ahead" and
+A = 0.5, 1, 2, 3, 5 SOL. Every rule is reported. N2 governs over N where they differ: it is the cost model the bot has.
+
+**O. Leads that buy alone against leads that buy with their own companions, by our arrival (written 2026-10-05
+18:58Z before `alone_or_with_companions.py` was run; descriptive, asked by the user after the first live sends: "we
+dont need to act on the uncongested wallets, we need ones with inflow only after our lands").** The first live run
+(SYSTEM_LIVE decision 126; 24 wallet copies) showed that half of the triggers had the lead's own companion wallets
+buying within a few places of it, that a fill behind them was worth about nothing, and that a fill behind a lead
+that bought alone was worth +18% of the position. On the archive: hot lane-W triggers the bot acts on, run 4's
+eligible leads, split by the lead's FIRST-half share of triggers that carry a side buy (the rows' own side flag) —
+"alone" at most 0.10, "sometimes" up to 0.50, "mostly with companions" above — and, as a second split, by whether THIS
+trigger carries a side buy. SECOND half, 0.75 SOL, M's cost model (the bids as built), today's rule (a fill iff the
+SOL entered between the lead and our arrival is within the 25 bps allowance), arrivals 35, 64, 113, 175, 250 and 350
+places behind the lead. Per cell: leads, sends, the share that fills, net per send at both miss costs with its
+coin-clustered SE, net per SOL filled. No rule is chosen from it; a selection rule would be declared separately.
+
+**P. An allowance for the lead's OWN side wallets on the on-chain check (written 2026-10-05 19:17Z before
+`side_allowance.py` was run; asked by the user: "the target wallet landed in between the follow wallet and its side
+wallets sometimes, so optimize our guards and buy TXs upon that, we dont need too strict rules which make us lose some
+congested trades").** Today's rule refuses a copy as soon as more than about 0.05 SOL entered behind the lead — so a
+lead's own companion wallets, buying in the same breath, cost us every such trigger (O: they fill 1–6%). **One
+hypothesis:** letting the lead's own usual side volume in ahead of us raises the net per send. Population, halves,
+thirds, costs: O's (second half judged, 0.75 SOL, the bids as built, a miss 0.0018 or 0.0046). Rules, each "a fill
+iff the SOL entered between the lead and our arrival is at most A": today's A; **side50** = today's + the lead's
+first-half MEDIAN side SOL over its triggers that had a side buy (0 for a lead that never had one), capped at 5 SOL;
+**side75** = the same with the 75th percentile; **side75+1** = side75 plus, on the most-contested third only, the
+lead's first-half median size of the first stranger, capped at 5 SOL. A fill is valued at the row's simulation at
+position (strangers ahead + 1) — position 1 is "behind the lead and its side wallets" in the rows. **Decision rule:**
+the rule with the highest first-half net per send at arrival 113 (miss 0.0018) is named; it is adopted only if, on
+the SECOND half, its paired gain per send over today's rule is above zero by two coin-clustered standard errors at
+arrivals 113 AND 175 and at both miss costs. Arrivals 35, 64 and 250 are reported beside them, and the three lead
+groups of O apart. A pass is a rule for the bot's `fill` guard (the allowance from the scorer's per-lead side
+volume), to be run in shadow before it is sent.
+
