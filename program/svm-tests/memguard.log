@@ -3,3 +3,9 @@
 10:01:48 memguard_procs: killing pid 690452 rss 1093MB > 900MB: python3 -
 10:37:08 memguard_procs: killing pid 704309 rss 904MB > 900MB: python3 extract.py padre_raw.jsonl
 10:38:43 memguard_procs: killing pid 704876 rss 1019MB > 900MB: python3 extract.py padre_raw.jsonl
+14:44:26 memguard_procs: killing pid 1712594 rss 983MB > 900MB: python3 /tmp/claude-1000/-home-mdghlas-SYSTEM-LIVE/b854e602-e949-494c-b768-ccb1e279c8c1/sc
+14:33:40 memguard_procs: killing pid 3511671 rss 966MB > 900MB: python3 -I scripts/dl_replay.py --current 3 --improved 2
+14:34:10 memguard_procs: killing pid 3511835 rss 982MB > 900MB: python3 -I scripts/dl_replay.py --current 3 --improved 2
+15:49:06 memguard_procs: killing pid 3756020 rss 1119MB > 900MB: python3 -
+17:48:34 memguard_procs: killing pid 407209 rss 931MB > 900MB: python3 -I timeline.py
+17:48:49 memguard_procs: killing pid 407346 rss 1003MB > 900MB: python3 -I timeline.py
